@@ -579,11 +579,20 @@ it.each(['<div>\n```\n</div>', '<!--\n```\n-->'])('rejects a retired operation a
 
 it.each([
   ['Read [the guide](/guide "MUST")', 'must contain SHALL or MUST'],
+  ['Read <https://example.invalid/MUST>.', 'must contain SHALL or MUST'],
+  ['<!--\nRoot MUST remain an example.\n-->', 'missing Section text'],
   ['<template>\n<p>example</p>\n\n<p>Only MUST in template</p>\n</template>', 'missing Section text'],
 ])('rejects keywords outside Markdown prose across delivery paths (%j)', async (body, problem) => {
   const sections = `## ADDED Sections\n\n### Section: Missing rule\n\n${body}`;
   await expectInvalidDelivery('elements/root.md', elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root',
     definition: 'Project root definition.', sections }), problem);
+});
+
+it('rejects a mapped Section that would swallow its Formal successor', async () => {
+  const declaration = { identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.' };
+  const formal = elementUnit({ ...declaration, sections: '## Specification\n\n### Section: A\n\nRoot SHALL keep A.\n\n### Section: B\n\nRoot SHALL keep B.' });
+  const delta = elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n### Section: A\n\nRoot SHALL keep A.\n\n```md\nExample reaches EOF.' });
+  await expectInvalidDelivery('elements/root.md', delta, 'CONTRACT_ROUNDTRIP_MISMATCH', 'Delta', formal);
 });
 
 it('delivers the same Sections previewed, retaining Markdown literally', async () => {

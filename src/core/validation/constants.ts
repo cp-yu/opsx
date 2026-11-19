@@ -5,6 +5,8 @@
 // Maximum character/item limits
 export const MAX_SECTION_TEXT_LENGTH = 500;
 
+export const SECTION_PROSE_EXAMPLE = 'Example: put "The system SHALL retain the record." in the Section body before any Acceptance Case.';
+
 // Validation messages
 export const VALIDATION_MESSAGES = {
   // Required content

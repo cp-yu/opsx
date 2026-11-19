@@ -42,6 +42,12 @@ describe('validateTaskStructure', () => {
     expect(result.issues).toContainEqual(expect.objectContaining({ code: 'unsupported-task-format', line: 5 }));
   });
 
+  it('rejects unrelated content after Required Corrections', () => {
+    const result = validateTaskStructure(targetTasks + '\n## Additional work\n\n- [ ] Untracked task\n');
+    expect(result.valid).toBe(false);
+    expect(result.issues).toContainEqual(expect.objectContaining({ code: 'unsupported-task-format' }));
+  });
+
   it('rejects goal entries without a verification direction', () => {
     const result = validateTaskStructure(`## Goals\n\n- [ ] G1: Implement behavior\n  - Contract: \`some-element\` / Section "Behavior"\n`);
     expect(result.valid).toBe(false);

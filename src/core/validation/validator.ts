@@ -4,6 +4,7 @@ import path from 'path';
 import { ValidationReport, ValidationIssue } from './types.js';
 import {
   MAX_SECTION_TEXT_LENGTH,
+  SECTION_PROSE_EXAMPLE,
   VALIDATION_MESSAGES
 } from './constants.js';
 import {
@@ -140,11 +141,14 @@ export class Validator {
     }
     const prose = extractContractProse(serializeContract(element));
     for (const section of element.sections) {
-      if (!containsShallOrMust(prose.get(section.name) ?? '')) {
-        issues.push({ level: 'ERROR', path: unitPath, message: `Section "${section.name}" ${VALIDATION_MESSAGES.SECTION_NO_SHALL}` });
+      const identity = `${element.declaration.identity}#${section.name}`;
+      const text = prose.get(section.name) ?? '';
+      if (!containsShallOrMust(text)) {
+        const requirement = text ? VALIDATION_MESSAGES.SECTION_NO_SHALL : VALIDATION_MESSAGES.SECTION_EMPTY;
+        issues.push({ level: 'ERROR', path: unitPath, identity, message: `Section "${section.name}": ${requirement}. ${SECTION_PROSE_EXAMPLE}` });
       }
       if (section.body.length > MAX_SECTION_TEXT_LENGTH) {
-        issues.push({ level: 'INFO', path: unitPath, message: `Section "${section.name}": ${VALIDATION_MESSAGES.SECTION_TOO_LONG}` });
+        issues.push({ level: 'INFO', path: unitPath, identity, message: `Section "${section.name}": ${VALIDATION_MESSAGES.SECTION_TOO_LONG}` });
       }
     }
     return this.createReport(issues);

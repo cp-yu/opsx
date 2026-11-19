@@ -19,7 +19,8 @@ export function readSectionMarkdown(lines: string[]) {
   const headings = new Map<number, { depth: number; end: number }>();
   const acceptanceCases = new Map<number, string>();
   const removalItems = new Set<number>();
-  const { children } = markdown.parse(lines.join('\n'));
+  const source = lines.join('\n');
+  const { children } = markdown.parse(source);
   const visit = (node: MarkdownNode, topLevel: boolean, inline: boolean): void => {
     if (!node.position) return;
     const { start, end } = node.position;
@@ -62,7 +63,7 @@ export function readSectionMarkdown(lines: string[]) {
     }
   };
   children.forEach(node => visit(node, true, false));
-  return { literal, headings, acceptanceCases, removalItems, proseByLine: () => markdownProseByLine(children) };
+  return { literal, headings, acceptanceCases, removalItems, proseByLine: () => markdownProseByLine(children, source) };
 }
 
 /** Whole-word SHALL/MUST detection shared by Contract and Delta validation. */
@@ -71,10 +72,13 @@ export function containsShallOrMust(text: string): boolean {
 }
 
 /** Only paragraph text contributes, not headings, code, definitions or raw HTML. */
-function markdownProseByLine(nodes: MarkdownNode[]): Map<number, string> {
+function markdownProseByLine(nodes: MarkdownNode[], source: string): Map<number, string> {
   const prose = new Map<number, string>();
   const inlineText = (node: MarkdownNode): string => {
     if (node.type === 'text') return node.value;
+    const start = node.position?.start.offset;
+    // CommonMark autolinks use the address itself as the generated label.
+    if (node.type === 'link' && start !== undefined && source[start] === '<') return ' ';
     if ('children' in node) return node.children.map(inlineText).join('');
     return node.type === 'html' ? '' : ' ';
   };

@@ -157,6 +157,18 @@ describe('business specification 4+N', () => {
     }
   });
 
+  it('locates incomplete business structures and explains the minimum valid Contract', async () => {
+    const project = await createProject(contract.replace('### Section: Business Logic', '### Section: Other logic'));
+    const result = await runCLI(['validate', 'inventory', '--type', 'contract', '--json'], { cwd: project });
+    expect(result.exitCode).toBe(1);
+    const issue = JSON.parse(result.stderr).issues.find((item: { identity?: string }) => item.identity === 'inventory#Business Logic');
+    expect(issue.path).toBe('elements/inventory.md');
+    expect(issue.message).toContain('xirang-business-specification-standard.md');
+    expect(issue.message).toContain('## Specification');
+    expect(issue.message).toContain('### Section: Business Logic');
+    expect(issue.message).toContain('#### Acceptance Case:');
+  });
+
   it('exposes the format to Agents through outline and query', async () => {
     const project = await createProject();
     const outline = await runCLI(['arch', 'outline', '--metamodel', '--format', 'json'], { cwd: project });

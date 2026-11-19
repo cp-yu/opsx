@@ -371,12 +371,12 @@ function applyEntry(state: ApplyState, entry: DeltaEntry, touched: Set<string>, 
     const owned = ensureOwnedElement(state, host)!;
     if (entry.operation === 'ADDED') {
       if (index >= 0) {
-        diagnostics.push(error('ADDED_IDENTITY_EXISTS', '', `ADDED Section already exists: ${entry.identity}`, entry.identity, 'section'));
+        diagnostics.push(error('ADDED_IDENTITY_EXISTS', '', `ADDED Section already exists: ${entry.identity}. Use ## MODIFIED Sections to change it.`, entry.identity, 'section'));
         return;
       }
       owned.sections.push(entry.target as Section);
     } else if (index < 0) {
-      diagnostics.push(error(`${entry.operation}_IDENTITY_MISSING`, '', `${entry.operation} Section does not exist: ${entry.identity}`, entry.identity, 'section'));
+      diagnostics.push(error(`${entry.operation}_IDENTITY_MISSING`, '', `${entry.operation} Section does not exist: ${entry.identity}${entry.operation === 'MODIFIED' ? '. Use ## ADDED Sections to create it.' : '.'}`, entry.identity, 'section'));
       return;
     } else if (entry.operation === 'REMOVED') {
       owned.sections.splice(index, 1);

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { runCLI } from '../helpers/run-cli.js';
-import { minimalModel, writeChangeDelta, writeProjectModel } from '../helpers/model-fixture.js';
+import { elementUnit, minimalModel, writeChangeDelta, writeProjectModel } from '../helpers/model-fixture.js';
 
 const ALPHA_CONTRACT = [
   '## Specification',
@@ -100,6 +100,51 @@ describe('top-level validate command', () => {
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toBe('');
     expect(json.issues.some((issue: { message: string }) => issue.message.includes('unsupported-task-format'))).toBe(true);
+  });
+
+  it('resolves goal references against Expected and Formal Sections', async () => {
+    const split = 'Validator SHALL support alpha change deltas';
+    const formal = 'Alpha module SHALL produce deterministic output';
+    await writeChangeDelta(testDir, 'c1', {
+      'elements/alpha.id.md': `${ALPHA_DELTA}\n## REMOVED Sections\n\n### Section: ${formal}\n`,
+    });
+    const tasks = path.join(changesDir, 'c1', 'tasks.md');
+    const write = (...references: Array<[string, string]>) => fs.writeFile(tasks, '## Goals\n\n' + references.map(([element, section], i) =>
+      `- [ ] G${i + 1}: Verify behavior\n  - Contract: \`${element}\` / Section "${section}"\n  - Verify: The stated result is observable.\n`).join('\n'));
+    const validate = () => runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    await write(['alpha.id', split], ['alpha.id', formal]);
+    expect(await validate()).toMatchObject({ exitCode: 0, stderr: '' });
+    await write(['nonexistent', split], ['alpha.id', 'Imaginary']);
+    const invalid = await validate();
+    expect(invalid.exitCode).toBe(1);
+    expect(JSON.parse(invalid.stderr).issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ path: 'tasks.md', line: 4, identity: `nonexistent#${split}` }),
+      expect.objectContaining({ path: 'tasks.md', line: 8, identity: 'alpha.id#Imaginary' }),
+    ]));
+  });
+
+  it('rejects a Formal link title as the only normative keyword', async () => {
+    const formal = elementUnit({ identity: 'alpha.id', sections: '## Specification\n\n### Section: Reading\n\nRead [the guide](/guide "MUST").' });
+    await fs.writeFile(path.join(testDir, '.xirang', 'model', 'elements', 'alpha.id.md'), formal);
+    const result = await runCLI(['validate', 'alpha.id', '--type', 'contract', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({
+      path: 'elements/alpha.id.md', identity: 'alpha.id#Reading', message: expect.stringContaining('Example:'),
+    }));
+  });
+
+  it.each([
+    ['ADDED', 'Alpha module SHALL produce deterministic output', 'MODIFIED'],
+    ['MODIFIED', 'New rule', 'ADDED'],
+  ])('suggests the valid operation when %s cannot map a Section', async (operation, section, suggested) => {
+    const file = 'elements/alpha.id.md';
+    const unit = elementUnit({ identity: 'alpha.id', sections: `## ${operation} Sections\n\n### Section: ${section}\n\nRoot SHALL preserve behavior.` });
+    await writeChangeDelta(testDir, 'c1', { [file]: unit });
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({
+      path: file, identity: `alpha.id#${section}`, message: expect.stringContaining(`Use ## ${suggested} Sections`),
+    }));
   });
 
   it('accepts a no-delta change carrying the .delta-noop marker', async () => {

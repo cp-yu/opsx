@@ -1,7 +1,10 @@
+import type { SemanticModel } from '../model/types.js';
+
 export interface TaskStructureIssue {
-  code: 'missing-goals-section' | 'unsupported-task-format' | 'missing-goals' | 'malformed-goal' | 'missing-goal-contract' | 'missing-goal-verification';
+  code: 'missing-goals-section' | 'unsupported-task-format' | 'missing-goals' | 'malformed-goal' | 'missing-goal-contract' | 'unknown-goal-contract' | 'missing-goal-verification';
   message: string;
   line?: number;
+  identity?: string;
   severity: 'error' | 'warning';
 }
 
@@ -15,11 +18,24 @@ export interface TaskStructureValidation {
 
 const GOAL_SECTION = /^##\s+Goals\s*$/;
 const CORRECTIONS_SECTION = /^##\s+Required Corrections\s*$/;
+const CORRECTION_ITEM = /^\s*-\s+\[[ xX]\]\s+\[(?:code_fix|artifact_fix)\]\s+\S/;
 const GOAL_ITEM = /^\s*-\s+\[([ xX])\]\s+(G\d+):\s*(\S.*)$/;
 const CONTRACT_FIELD = /^\s+-\s+Contract:\s*`([^`]+)`\s*\/\s*Section\s+"([^"]+)"\s*$/;
 const VERIFY_FIELD = /^\s+-\s+Verify:\s*(\S.*)$/;
 
-export function validateTaskStructure(content: string): TaskStructureValidation {
+export function validateChangeTaskStructure(content: string, formal: SemanticModel, expected: SemanticModel | null): TaskStructureValidation {
+  const sections = new Map<string, Set<string>>();
+  for (const model of [formal, expected]) {
+    for (const { declaration, sections: declared } of model?.elements ?? []) {
+      let names = sections.get(declaration.identity);
+      if (!names) sections.set(declaration.identity, names = new Set());
+      for (const { name } of declared) names.add(name);
+    }
+  }
+  return validateTaskStructure(content, (element, section) => sections.get(element)?.has(section) === true);
+}
+
+export function validateTaskStructure(content: string, hasSection?: (element: string, section: string) => boolean): TaskStructureValidation {
   const lines = content.replace(/\r\n?/g, '\n').split('\n');
   const issues: TaskStructureIssue[] = [];
   const sectionStart = lines.findIndex((line) => GOAL_SECTION.test(line));
@@ -45,10 +61,18 @@ export function validateTaskStructure(content: string): TaskStructureValidation 
     }
   };
 
+  let inCorrections = false;
   for (let i = sectionStart + 1; i < lines.length; i++) {
     const line = lines[i];
-    if (CORRECTIONS_SECTION.test(line)) break;
     if (!line.trim()) continue;
+    if (inCorrections) {
+      if (!CORRECTION_ITEM.test(line)) issues.push(error('unsupported-task-format', 'Expected a Required Corrections checkbox.', i + 1));
+      continue;
+    }
+    if (CORRECTIONS_SECTION.test(line)) {
+      inCorrections = true;
+      continue;
+    }
     if (/^\s*-\s+\[[ xX]\]/.test(line)) {
       finishGoal();
       const match = line.match(GOAL_ITEM);
@@ -64,8 +88,17 @@ export function validateTaskStructure(content: string): TaskStructureValidation 
       }
       continue;
     }
-    if (current && !current.hasContract && CONTRACT_FIELD.test(line)) current.hasContract = true;
-    else if (current && !current.hasVerify && VERIFY_FIELD.test(line)) current.hasVerify = true;
+    const contract = current && !current.hasContract ? line.match(CONTRACT_FIELD) : null;
+    if (current && contract) {
+      current.hasContract = true;
+      const [, element, section] = contract;
+      if (hasSection && !hasSection(element, section)) {
+        issues.push({
+          ...error('unknown-goal-contract', `Goal ${current.id} must reference a Section in the Expected or Formal Contract; "${element}#${section}" does not exist.`, i + 1),
+          identity: `${element}#${section}`,
+        });
+      }
+    } else if (current && !current.hasVerify && VERIFY_FIELD.test(line)) current.hasVerify = true;
     else issues.push(error('unsupported-task-format', 'Expected a goal with one Contract and one Verify field.', i + 1));
   }
   finishGoal();

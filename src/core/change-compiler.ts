@@ -4,7 +4,7 @@ import path from 'node:path';
 import { applySemanticDelta, parseSemanticDeltaFiles, type DeltaEntry, type ParsedDelta, type SemanticDelta } from './model/delta.js';
 import type { ModelIndex } from './model/index-map.js';
 import { changeRoot, modelRoot } from './model/paths.js';
-import { parseSemanticModel, readDeltaFiles, type ParsedModel } from './model/parser.js';
+import { parseContract, parseSemanticModel, readDeltaFiles, type ParsedModel } from './model/parser.js';
 import {
   DIAGNOSTIC_UNIT,
   relationshipIdentity,
@@ -15,6 +15,7 @@ import { validateSemanticModel } from './model/validator.js';
 import { serializeContract } from './model/serializer.js';
 import { extractContractProse } from './parsers/section-blocks.js';
 import { containsShallOrMust } from './parsers/section-text.js';
+import { SECTION_PROSE_EXAMPLE } from './validation/constants.js';
 import {
   canonicalJson,
   createSemanticDiff,
@@ -123,33 +124,51 @@ function suppressApplied(base: SemanticModel, delta: SemanticDelta, diagnostics:
   });
 }
 
-function validateChangedSectionBodies(
-  target: SemanticModel, delta: SemanticDelta, allowAlreadyApplied: boolean,
-): ModelDiagnostic[] {
+function validateChangedContracts(base: SemanticModel, target: SemanticModel, delta: SemanticDelta, allowAlreadyApplied: boolean): ModelDiagnostic[] {
   const diagnostics: ModelDiagnostic[] = [];
-  const hosts = new Map(target.elements.map(element => [element.declaration.identity, element]));
-  const proseByHost = new Map<string, Map<string, string>>();
+  const before = new Map(base.elements.map(element => [element.declaration.identity, element]));
+  const after = new Map(target.elements.map(element => [element.declaration.identity, element]));
+  const entriesByHost = new Map<string, DeltaEntry[]>();
   for (const entry of delta.entries) {
-    if (entry.entity !== 'section' || entry.operation === 'REMOVED') continue;
-    const separator = entry.identity.indexOf('#');
-    const name = entry.identity.slice(separator + 1);
-    const host = entry.identity.slice(0, separator);
-    const element = hosts.get(host);
-    const section = element?.sections.find(section => section.name === name);
-    if (!element || section === undefined || (section !== entry.target
-      && !(allowAlreadyApplied && equalSemanticEntity('section', section, entry.target)))) continue;
-    let prose = proseByHost.get(host);
-    if (!prose) {
-      prose = extractContractProse(serializeContract(element));
-      proseByHost.set(host, prose);
+    if (entry.entity !== 'section' && entry.entity !== 'element-declaration') continue;
+    const host = entry.identity.split('#', 1)[0];
+    const entries = entriesByHost.get(host);
+    if (entries) entries.push(entry);
+    else entriesByHost.set(host, [entry]);
+  }
+  for (const [host, entries] of entriesByHost) {
+    const element = after.get(host);
+    if (!element) continue;
+    const rendered = serializeContract(element);
+    if (!equalSemanticEntity('element-declaration', before.get(host), element)) {
+      const readBack = parseContract(rendered);
+      if (readBack.leftover || !equalSemanticEntity('element-declaration', element, { ...element, sections: readBack.sections })) {
+        const source = entries.find(entry => entry.entity === 'section') ?? entries[0];
+        diagnostics.push({
+          level: 'ERROR', code: 'CONTRACT_ROUNDTRIP_MISMATCH',
+          entity: source.entity === 'section' ? 'section' : 'element-declaration', identity: source.identity, path: '',
+          message: `Writing the Contract for "${host}" would change its Section or Acceptance Case boundaries. Close any open Markdown block before the next structure marker.`,
+        });
+        continue;
+      }
     }
-    const text = prose.get(name) ?? '';
-    if (containsShallOrMust(text)) continue;
-    diagnostics.push({
-      level: 'ERROR', entity: 'section', identity: entry.identity, path: '',
-      code: text ? 'SECTION_NO_NORMATIVE_KEYWORD' : 'SECTION_NO_PROSE',
-      message: `${entry.operation} "${name}" ${text ? 'must contain SHALL or MUST' : 'is missing Section text'}`,
-    });
+    let prose: Map<string, string> | undefined;
+    const sections = new Map(element.sections.map(section => [section.name, section]));
+    for (const entry of entries) {
+      if (entry.entity !== 'section' || entry.operation === 'REMOVED') continue;
+      const name = entry.identity.slice(host.length + 1);
+      const section = sections.get(name);
+      if (section === undefined || (section !== entry.target
+        && !(allowAlreadyApplied && equalSemanticEntity('section', section, entry.target)))) continue;
+      prose ??= extractContractProse(rendered);
+      const text = prose.get(name) ?? '';
+      if (containsShallOrMust(text)) continue;
+      diagnostics.push({
+        level: 'ERROR', entity: 'section', identity: entry.identity, path: '',
+        code: text ? 'SECTION_NO_NORMATIVE_KEYWORD' : 'SECTION_NO_PROSE',
+        message: `${entry.operation} "${name}" ${text ? 'must contain SHALL or MUST' : 'is missing Section text'}. ${SECTION_PROSE_EXAMPLE}`,
+      });
+    }
   }
   return diagnostics;
 }
@@ -185,7 +204,7 @@ export async function compileChangeDelta(
     ...parsed.diagnostics,
     ...applicationIssues,
     ...validateSemanticModel(applied.expected),
-    ...validateChangedSectionBodies(applied.expected, parsed.delta, options.allowAlreadyApplied === true),
+    ...validateChangedContracts(base.model, applied.expected, parsed.delta, options.allowAlreadyApplied === true),
   ];
   const diagnostics = raw.map(item => toChangeDiagnostic(base.index, parsed.sources, item));
   const valid = diagnostics.every(item => item.level !== 'ERROR');

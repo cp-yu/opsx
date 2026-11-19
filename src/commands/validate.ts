@@ -8,12 +8,12 @@ import { validateSemanticModel } from '../core/model/validator.js';
 import { isInteractive } from '../utils/interactive.js';
 import { getActiveChangeIds, getContractElementIds } from '../utils/item-discovery.js';
 import { nearestMatches } from '../utils/match.js';
-import type { ValidationReport } from '../core/validation/types.js';
-import { readFormalSemanticModel, compileChange, type CompiledChange } from '../core/change-compiler.js';
+import type { ValidationIssue, ValidationReport } from '../core/validation/types.js';
+import { readFormalSemanticModel, compileChangeDelta, type CompiledChange } from '../core/change-compiler.js';
 import { readDeltaFiles, type ParsedModel } from '../core/model/parser.js';
-import type { ModelDiagnostic } from '../core/model/types.js';
+import { DIAGNOSTIC_UNIT, type ModelDiagnostic, type SemanticModel } from '../core/model/types.js';
 import { conciseDiffEntries, renderChangeDiff } from '../core/change-diff-renderer.js';
-import { validateTaskStructure } from '../core/parsers/task-structure.js';
+import { validateChangeTaskStructure } from '../core/parsers/task-structure.js';
 
 type ItemType = 'change' | 'contract';
 
@@ -35,7 +35,7 @@ interface BulkItemResult {
   id: string;
   type: ItemType;
   valid: boolean;
-  issues: { level: 'ERROR' | 'WARNING' | 'INFO'; path: string; message: string }[];
+  issues: ValidationIssue[];
   durationMs: number;
 }
 
@@ -188,7 +188,7 @@ export class ValidateCommand {
     process.exitCode = report.valid ? 0 : 1;
   }
 
-  private printReport(type: ItemType, id: string, report: { valid: boolean; issues: any[] }, _durationMs: number, json: boolean, compiled?: CompiledChange): void {
+  private printReport(type: ItemType, id: string, report: Pick<ValidationReport, 'valid' | 'issues'>, _durationMs: number, json: boolean, compiled?: CompiledChange): void {
     if (report.issues.length) {
       if (json) console.error(JSON.stringify({ id, type, issues: report.issues }));
       else for (const issue of report.issues) diagnostic(`${issue.level} ${id} ${issue.path}: ${issue.message}`);
@@ -203,11 +203,12 @@ export class ValidateCommand {
     base?: ParsedModel,
   ): Promise<{ report: ValidationReport; compiled: CompiledChange }> {
     const files = await readDeltaFiles(changeDir);
-    const compiled = await compileChange(process.cwd(), id, { base, deltaFiles: files });
+    const { compiled, base: formal } = await compileChangeDelta(process.cwd(), id, { base, deltaFiles: files });
     const notationReport = await validator.validateChangeDeltaSpecs(changeDir, { files });
     const compilerIssues = compiled.diagnostics.map(item => ({
       level: item.level,
       path: item.path,
+      ...(item.identity ? { identity: item.identity } : {}),
       message: `${item.code}: ${item.message}`,
     }));
     const compilerReport: ValidationReport = {
@@ -219,21 +220,22 @@ export class ValidateCommand {
         info: 0,
       },
     };
-    return { report: mergeValidationReports(notationReport, compilerReport, await this.validateTasksStructure(changeDir)), compiled };
+    return { report: mergeValidationReports(notationReport, compilerReport, await this.validateTasksStructure(changeDir, formal.model, compiled.target)), compiled };
   }
 
-  private async validateTasksStructure(changeDir: string): Promise<ValidationReport> {
+  private async validateTasksStructure(changeDir: string, formal: SemanticModel, expected: SemanticModel | null): Promise<ValidationReport> {
     const tasksPath = path.join(changeDir, 'tasks.md');
     const content = await fs.readFile(tasksPath, 'utf8').catch(() => '');
     if (content === '') {
       return { valid: true, issues: [], summary: { errors: 0, warnings: 0, info: 0 } };
     }
 
-    const result = validateTaskStructure(content);
+    const result = validateChangeTaskStructure(content, formal, expected);
     const issues = result.issues.map((issue) => ({
       level: issue.severity === 'error' ? 'ERROR' as const : 'WARNING' as const,
       path: 'tasks.md',
       ...(issue.line ? { line: issue.line } : {}),
+      ...(issue.identity ? { identity: issue.identity } : {}),
       message: `${issue.code}: ${issue.message}`,
     }));
 
@@ -352,7 +354,9 @@ async function validateElementContract(validator: Validator, identity: string, b
   const warnings = diagnostics.filter(item => item.level === 'WARNING').length;
   return mergeValidationReports(report, {
     valid: errors === 0,
-    issues: diagnostics.map(item => ({ level: item.level, path: item.path || unitPath, message: `${item.code}: ${item.message}` })),
+    issues: diagnostics.map(item => ({
+      level: item.level, path: item.path || unitPath, identity: item[DIAGNOSTIC_UNIT]?.identity ?? item.identity, message: `${item.code}: ${item.message}`,
+    })),
     summary: { errors, warnings, info: 0 },
   });
 }

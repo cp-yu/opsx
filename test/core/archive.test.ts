@@ -539,7 +539,7 @@ git:
       const source = await writeChangeDelta(tempDir, name, { [unit]: delta });
       const rename = vi.spyOn(fs, 'rename');
       try {
-        await expect(archiveCommand.execute(name, { quick: true, yes: true })).rejects.toThrow(/Expected Semantic Model/);
+        await expect(archiveCommand.execute(name, { quick: true, yes: true })).rejects.toThrow(/CONTRACT_ROUNDTRIP_MISMATCH/);
         expect(rename).not.toHaveBeenCalled();
       } finally {
         rename.mockRestore();
