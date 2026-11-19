@@ -8,16 +8,15 @@ import {
 } from './constants.js';
 import {
   parseDeltaSpec,
+  extractContractProse,
   normalizeSectionName,
-  type DeltaSectionBlock,
+  type SectionBlock,
 } from '../parsers/section-blocks.js';
 import { splitFrontmatter } from '../model/frontmatter.js';
 import { normalizeProse, readEntity, readDeltaFiles } from '../model/parser.js';
 import type { ModelElement } from '../model/types.js';
-import {
-  containsShallOrMust as containsShallOrMustShared,
-  extractSectionBody,
-} from '../parsers/section-text.js';
+import { serializeContract } from '../model/serializer.js';
+import { containsShallOrMust } from '../parsers/section-text.js';
 
 export interface ChangeDeltaValidationContext {
   projectRoot?: string;
@@ -82,8 +81,8 @@ export class Validator {
       const modifiedNames = new Set<string>();
       const removedNames = new Set<string>();
 
-      this.validateDeltaSectionBlocks(plan.added, 'ADDED', addedNames, entryPath, issues);
-      this.validateDeltaSectionBlocks(plan.modified, 'MODIFIED', modifiedNames, entryPath, issues);
+      this.collectSectionNames(plan.added, 'ADDED', addedNames, entryPath, issues);
+      this.collectSectionNames(plan.modified, 'MODIFIED', modifiedNames, entryPath, issues);
 
       // Validate REMOVED (names only)
       for (const name of plan.removed) {
@@ -139,8 +138,9 @@ export class Validator {
     if (element.sections.length === 0) {
       issues.push({ level: 'ERROR', path: unitPath, message: VALIDATION_MESSAGES.CONTRACT_NO_SECTIONS });
     }
+    const prose = extractContractProse(serializeContract(element));
     for (const section of element.sections) {
-      if (!this.containsShallOrMust(section.body)) {
+      if (!containsShallOrMust(prose.get(section.name) ?? '')) {
         issues.push({ level: 'ERROR', path: unitPath, message: `Section "${section.name}" ${VALIDATION_MESSAGES.SECTION_NO_SHALL}` });
       }
       if (section.body.length > MAX_SECTION_TEXT_LENGTH) {
@@ -182,8 +182,8 @@ export class Validator {
     return report.valid;
   }
 
-  private validateDeltaSectionBlocks(
-    blocks: DeltaSectionBlock[],
+  private collectSectionNames(
+    blocks: SectionBlock[],
     section: 'ADDED' | 'MODIFIED',
     seenNames: Set<string>,
     entryPath: string,
@@ -197,18 +197,7 @@ export class Validator {
       } else {
         seenNames.add(key);
       }
-
-      const sectionText = extractSectionBody(block.body);
-      if (!sectionText) {
-        issues.push({ level: 'ERROR', path: entryPath, message: `${section} "${block.name}" is missing Section text` });
-      } else if (!this.containsShallOrMust(sectionText)) {
-        issues.push({ level: 'ERROR', path: entryPath, message: `${section} "${block.name}" must contain SHALL or MUST` });
-      }
     }
-  }
-
-  private containsShallOrMust(text: string): boolean {
-    return containsShallOrMustShared(text);
   }
 
   private formatSectionList(sections: string[]): string {

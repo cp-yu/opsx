@@ -1,18 +1,15 @@
-import { buildCodeFenceMask, readDeltaSectionMarkdown, type SectionBodyMarkdown } from './section-text.js';
+import { readSectionMarkdown } from './section-text.js';
 
 export interface SectionBlock {
   headerLine: string; // e.g., '### Section: Something'
   name: string; // e.g., 'Something'
   raw: string; // full block including headerLine and following content
-}
-
-export interface DeltaSectionBlock extends SectionBlock {
-  body: SectionBodyMarkdown;
+  body: { lines: string[]; acceptanceCases: ReadonlyMap<number, string> };
 }
 
 export interface SpecificationSectionParts {
   before: string;
-  headerLine: string; // the '## Specification' line
+  headerLine: string; // empty when the Specification is absent
   preamble: string; // content between headerLine and the first Section block
   bodyBlocks: SectionBlock[]; // parsed Section blocks in order
   after: string;
@@ -22,13 +19,13 @@ export function normalizeSectionName(name: string): string {
   return name.trim();
 }
 
-const FORMAL_SECTION_HEADER = /^###\s*Section:\s*(.+)\s*$/;
+const SPECIFICATION_HEADER = /^ {0,3}##[ \t]+Specification[ \t]*$/i;
 const SECTION_HEADER = /^ {0,3}###[ \t]+Section:(.*)$/;
 const SECTION_LIKE = /^ {0,3}###\s*Section:/;
 const REMOVED_BULLET_PREFIX = /^ {0,3}-[ \t]+`?###[ \t]+Section:/;
 const OVER_INDENTED_OPERATION = /^(?: {4}|[ \t]*\t)[ \t]*##[ \t]+\S.*[ \t]+Sections[ \t]*#*[ \t]*$/i;
 
-function deltaSectionName(raw: string | undefined): string | undefined {
+function sectionName(raw: string | undefined): string | undefined {
   const name = raw?.trim();
   return name && !/(?:^|[ \t])#+$/.test(name) ? name : undefined;
 }
@@ -37,7 +34,7 @@ function normalizeLineEndings(content: string): string {
   return content.replace(/\r\n?/g, '\n');
 }
 
-function makeDeltaSectionBlock(lines: string[], markdown: ReturnType<typeof readDeltaSectionMarkdown>, start: number, end: number, name: string): DeltaSectionBlock {
+function makeSectionBlock(lines: string[], markdown: ReturnType<typeof readSectionMarkdown>, start: number, end: number, name: string): SectionBlock {
   const headerLine = lines[start];
   const acceptanceCases = new Map<number, string>();
   for (let i = start + 1; i < end; i++) {
@@ -51,95 +48,66 @@ function makeDeltaSectionBlock(lines: string[], markdown: ReturnType<typeof read
     body: {
       lines: lines.slice(start + 1, end),
       acceptanceCases,
-      hidden: markdown.hidden.slice(start + 1, end),
     },
   };
 }
 
-/**
- * Extracts the Specification section from an Element unit and parses Section blocks.
- */
+function specificationLayout(content: string) {
+  const lines = normalizeLineEndings(content).split('\n');
+  const markdown = readSectionMarkdown(lines);
+  const { headings } = markdown;
+  const header = [...headings].find(([line, { depth, end }]) =>
+    depth === 2 && end === line && SPECIFICATION_HEADER.test(lines[line]))?.[0];
+  const sections: Array<{ name: string; start: number; end: number }> = [];
+  let end = lines.length;
+  if (header !== undefined) {
+    for (const [line, heading] of headings) {
+      if (line <= header) continue;
+      if (heading.depth <= 2) {
+        end = line;
+        break;
+      }
+      const name = heading.depth === 3 ? sectionName(lines[line].match(SECTION_HEADER)?.[1]) : undefined;
+      if (name === undefined) continue;
+      const previous = sections.at(-1);
+      if (previous) previous.end = line;
+      sections.push({ name, start: line, end });
+    }
+    const last = sections.at(-1);
+    if (last) last.end = end;
+  }
+  return { lines, markdown, header, sections, end };
+}
+
 export function extractSpecificationSection(content: string): SpecificationSectionParts {
-  const normalized = normalizeLineEndings(content);
-  const lines = normalized.split('\n');
-  const codeFenceMask = buildCodeFenceMask(lines);
-  const specHeaderIndex = lines.findIndex((line, index) => !codeFenceMask[index]
-    && /^##\s+Specification\s*$/i.test(line));
-
-  if (specHeaderIndex === -1) {
-    // No Specification section; create an empty one at the end
-    const before = content.trimEnd();
-    const headerLine = '## Specification';
-    return {
-      before: before ? before + '\n\n' : '',
-      headerLine,
-      preamble: '',
-      bodyBlocks: [],
-      after: '\n',
-    };
-  }
-
-  // Find end of this section: next line that starts with '## ' at same or higher level
-  let endIndex = lines.length;
-  for (let i = specHeaderIndex + 1; i < lines.length; i++) {
-    if (!codeFenceMask[i] && /^##\s+/.test(lines[i])) {
-      endIndex = i;
-      break;
-    }
-  }
-
-  const before = lines.slice(0, specHeaderIndex).join('\n');
-  const headerLine = lines[specHeaderIndex];
-  const sectionBodyLines = lines.slice(specHeaderIndex + 1, endIndex);
-  const sectionBodyFenceMask = codeFenceMask.slice(specHeaderIndex + 1, endIndex);
-  const isSectionHeader = (index: number) => !sectionBodyFenceMask[index]
-    && FORMAL_SECTION_HEADER.test(sectionBodyLines[index]);
-
-  const blocks: SectionBlock[] = [];
-  let cursor = 0;
-  const preambleLines: string[] = [];
-
-  // Collect preamble lines until the first Section header
-  while (cursor < sectionBodyLines.length && !isSectionHeader(cursor)) {
-    preambleLines.push(sectionBodyLines[cursor]);
-    cursor++;
-  }
-
-  while (cursor < sectionBodyLines.length) {
-    const headerLineCandidate = sectionBodyLines[cursor];
-    const headerMatch = headerLineCandidate.match(FORMAL_SECTION_HEADER);
-    if (!headerMatch) {
-      // Not a Section header; skip line defensively
-      cursor++;
-      continue;
-    }
-    const name = normalizeSectionName(headerMatch[1]);
-    cursor++;
-    // Gather lines until the next Section header or end of the Specification section
-    const bodyLines: string[] = [headerLineCandidate];
-    while (cursor < sectionBodyLines.length && !isSectionHeader(cursor)) {
-      bodyLines.push(sectionBodyLines[cursor]);
-      cursor++;
-    }
-    const raw = bodyLines.join('\n').trimEnd();
-    blocks.push({ headerLine: headerLineCandidate, name, raw });
-  }
-
-  const after = lines.slice(endIndex).join('\n');
-  const preamble = preambleLines.join('\n').trimEnd();
-
+  const { lines, markdown, header, sections, end } = specificationLayout(content);
+  if (header === undefined) return { before: content, headerLine: '', preamble: '', bodyBlocks: [], after: '' };
   return {
-    before: before.trimEnd() ? before + '\n' : before,
-    headerLine,
-    preamble,
-    bodyBlocks: blocks,
-    after: after.startsWith('\n') ? after : '\n' + after,
+    before: lines.slice(0, header).join('\n'),
+    headerLine: lines[header],
+    preamble: lines.slice(header + 1, sections[0]?.start ?? end).join('\n'),
+    bodyBlocks: sections.map(range => makeSectionBlock(lines, markdown, range.start, range.end, range.name)),
+    after: lines.slice(end).join('\n'),
   };
 }
 
+/** Resolve Markdown reference links with the whole Contract, then project each Section's own prose. */
+export function extractContractProse(content: string): Map<string, string> {
+  const { markdown, sections } = specificationLayout(content);
+  const paragraphs = markdown.proseByLine();
+  return new Map(sections.map(({ name, start, end }) => {
+    const prose: string[] = [];
+    for (let line = start + 1; line < end && !markdown.acceptanceCases.has(line); line++) {
+      const paragraph = paragraphs.get(line);
+      if (paragraph !== undefined) prose.push(paragraph);
+    }
+    return [name, prose.join('\n').trim()];
+  }));
+}
+
 export interface DeltaPlan {
-  added: DeltaSectionBlock[];
-  modified: DeltaSectionBlock[];
+  added: SectionBlock[];
+  modified: SectionBlock[];
   removed: string[]; // Section titles
   unsupportedSections: string[];
   duplicateSections: string[];
@@ -195,7 +163,7 @@ export function parseDeltaSpec(content: string): DeltaPlan {
 }
 
 function splitTopLevelSections(content: string): {
-  sections: Array<[string, DeltaSectionBlock[]]>;
+  sections: Array<[string, SectionBlock[]]>;
   removed: string[];
   unscopedSections: string[];
   malformedOperationLines: number[];
@@ -204,19 +172,19 @@ function splitTopLevelSections(content: string): {
   removedContentLines: number[];
 } {
   const lines = content.split('\n');
-  const sections: Array<[string, DeltaSectionBlock[]]> = [];
+  const sections: Array<[string, SectionBlock[]]> = [];
   const removed: string[] = [];
   const unscopedSections: string[] = [];
   const malformedOperationLines: number[] = [];
   const malformedSectionLines: number[] = [];
   const unscopedContentLines: number[] = [];
   const removedContentLines: number[] = [];
-  const markdown = readDeltaSectionMarkdown(lines);
+  const markdown = readSectionMarkdown(lines);
   const { headings, literal, removalItems } = markdown;
-  let block: [string, DeltaSectionBlock[]] | undefined;
+  let block: [string, SectionBlock[]] | undefined;
   let section: { start: number; name: string } | undefined;
   const finishSection = (end: number) => {
-    if (section && block) block[1].push(makeDeltaSectionBlock(lines, markdown, section.start, end, section.name));
+    if (section && block) block[1].push(makeSectionBlock(lines, markdown, section.start, end, section.name));
     section = undefined;
   };
   for (let i = 0; i < lines.length; i++) {
@@ -243,7 +211,7 @@ function splitTopLevelSections(content: string): {
     const sectionHeader = heading?.depth === 3 ? line.match(SECTION_HEADER) : null;
     if (sectionHeader || (!literal[i] && SECTION_LIKE.test(line))) {
       finishSection(i);
-      const name = deltaSectionName(sectionHeader?.[1]);
+      const name = sectionName(sectionHeader?.[1]);
       if (!name) malformedSectionLines.push(i + 1);
       else if (!block) unscopedSections.push(name);
       else if (operation === 'removed sections') removed.push(name);
@@ -266,5 +234,5 @@ function splitTopLevelSections(content: string): {
 
 function removedBulletName(line: string, prefix: string): string | undefined {
   const name = line.slice(prefix.length).trim();
-  return deltaSectionName(prefix.includes('`') ? (name.endsWith('`') ? name.slice(0, -1) : undefined) : name);
+  return sectionName(prefix.includes('`') ? (name.endsWith('`') ? name.slice(0, -1) : undefined) : name);
 }

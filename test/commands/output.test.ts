@@ -571,6 +571,42 @@ it('does not count fenced code as Delta Section prose', async () => {
     definition: 'Project root definition.', sections }), 'missing Section text');
 });
 
+it.each(['<div>\n```\n</div>', '<!--\n```\n-->'])('rejects a retired operation after a Markdown HTML block (%j)', async example => {
+  const sections = `## ADDED Sections\n\n### Section: Real rule\n\nRoot SHALL keep the record.\n\n${example}\n\n## RENAMED Sections\n\n### Section: Old rule\nRoot SHALL keep the old rule.`;
+  await expectInvalidDelivery('elements/root.md', elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root',
+    definition: 'Project root definition.', sections }), 'UNSUPPORTED_OPERATION');
+});
+
+it.each([
+  ['Read [the guide](/guide "MUST")', 'must contain SHALL or MUST'],
+  ['<template>\n<p>example</p>\n\n<p>Only MUST in template</p>\n</template>', 'missing Section text'],
+])('rejects keywords outside Markdown prose across delivery paths (%j)', async (body, problem) => {
+  const sections = `## ADDED Sections\n\n### Section: Missing rule\n\n${body}`;
+  await expectInvalidDelivery('elements/root.md', elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root',
+    definition: 'Project root definition.', sections }), problem);
+});
+
+it('delivers the same Sections previewed, retaining Markdown literally', async () => {
+  await writeProjectModel(root, minimalModel());
+  const first = '### Section: Real rule\n\nRoot SHALL keep the record.\n\n<!--\n### Section: Commented example\nRoot SHALL NOT be installed.\n#### Acceptance Case: Commented case\nThis is an example.\n-->\n\n<div>\n```\n</div>';
+  const second = '### Section: Next\n\n[The system MUST keep the record](/guide)';
+  const sections = `## ADDED Sections\n\n${first}\n\n${second}`;
+  const delta = elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.', sections });
+  const source = await writeChangeDelta(root, 'preserve-markdown', { 'proposal.md': '# Preserve Markdown\n', 'elements/root.md': delta });
+  const preview = await runCLI(['validate', '--change', 'preserve-markdown', '--preview', '--json'], { cwd: root });
+  expect(preview).toMatchObject({ exitCode: 0, stderr: '' });
+  expect(JSON.parse(preview.stdout).entries.map((entry: { identity: string }) => entry.identity)).toEqual(['root#Next', 'root#Real rule']);
+  const result = await runCLI(['archive', 'preserve-markdown', '--yes', '--quick', '--json'], { cwd: root });
+  expect(result).toMatchObject({ exitCode: 0, stderr: expect.stringContaining('QUALITY_SKIPPED') });
+  const location = path.join(root, '.xirang', 'model', 'elements', 'root.md');
+  const formal = await fs.readFile(location, 'utf8');
+  expect(formal.slice(formal.indexOf('## Specification'))).toBe(`## Specification\n\n${first}\n\n${second}\n`);
+  const archives = await fs.readdir(path.join(path.dirname(source), 'archive'));
+  expect(archives).toHaveLength(1);
+  await expect(fs.readFile(path.join(path.dirname(source), 'archive', archives[0], 'elements', 'root.md'), 'utf8')).resolves.toBe(delta);
+  expect(await runCLI(['validate', '--type', 'contract', 'root'], { cwd: root })).toMatchObject({ exitCode: 0, stderr: '' });
+});
+
 it.each(['    ', '\t'])('rejects an unfenced retired Section operation indented by %j', async indent => {
   const sections = `## ADDED Sections\n\n### Section: Valid rule\n\nRoot SHALL follow the rule.\n\n${indent}## RENAMED Sections\n\n${indent}### Section: Old rule\n${indent}Root SHALL NOT treat this as ADDED.`;
   await expectInvalidDelivery('elements/root.md', elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root',

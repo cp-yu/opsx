@@ -874,7 +874,7 @@ describe('buildViewRuntimeSnapshot last-known-good', () => {
       let file: string;
       if (source === 'change') {
         await writeChangeDelta(tempDir, 'valid-change', {
-          'elements/analysis.md': '---\nentity: element-declaration\nidentity: analysis\nkind: capability\nparent: root\ntitle: analysis\ndefinition: Definition of analysis.\n---\n\n## MODIFIED Sections\n\n### Section: Read\n[evidence](../../../model/elements/evidence.md)',
+          'elements/analysis.md': '---\nentity: element-declaration\nidentity: analysis\nkind: capability\nparent: root\ntitle: analysis\ndefinition: Definition of analysis.\n---\n\n## MODIFIED Sections\n\n### Section: Read\nThe system SHALL reference [evidence](../../../model/elements/evidence.md)',
         });
         file = path.join(tempDir, '.xirang', 'changes', 'valid-change', 'elements', 'analysis.md');
       } else {
@@ -944,8 +944,8 @@ describe('source-aware Contract references', () => {
     candidateFixture.elements!.find(e => e.identity === 'evidence.id')!.sections = contract('Candidate evidence.');
     await writeModel(candidate, candidateFixture);
     await writeChangeDelta(root, 'references', {
-      'elements/analysis.md': '## MODIFIED Sections\n\n### Section: Modified\nUpdated [evidence](case.md).\n\n## ADDED Sections\n\n### Section: Delta\n[evidence](case.md)\n\n#### Acceptance Case: Detail\n[formal](../../../model/elements/case.md) [analysis](analysis.md)\n',
-      'elements/case.md': '---\noperation: ADDED\nentity: element-declaration\nidentity: delta.id\nkind: capability\nparent: root\ntitle: Delta\ndefinition: Delta evidence\n---\n\n## ADDED Sections\n\n### Section: Read\nDelta evidence.\n',
+      'elements/analysis.md': '## MODIFIED Sections\n\n### Section: Modified\nReaders SHALL use updated [evidence](case.md).\n\n## ADDED Sections\n\n### Section: Delta\nReaders SHALL consult [evidence](case.md)\n\n#### Acceptance Case: Detail\n[formal](../../../model/elements/case.md) [analysis](analysis.md)\n',
+      'elements/case.md': '---\noperation: ADDED\nentity: element-declaration\nidentity: delta.id\nkind: capability\nparent: root\ntitle: Delta\ndefinition: Delta evidence\n---\n\n## ADDED Sections\n\n### Section: Read\nReaders SHALL consult Delta evidence.\n',
     });
     // A section-only Delta declares its host identity explicitly.
     const deltaPath = path.join(root, '.xirang', 'changes', 'references', 'elements', 'analysis.md');

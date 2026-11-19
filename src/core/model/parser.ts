@@ -3,8 +3,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { compareUtf8Bytes } from '../candidate/canonical.js';
-import { extractSpecificationSection, type DeltaSectionBlock } from '../parsers/section-blocks.js';
-import { buildCodeFenceMask } from '../parsers/section-text.js';
+import { extractSpecificationSection, type SectionBlock } from '../parsers/section-blocks.js';
 import { normalizeLineEndings, splitFrontmatter } from './frontmatter.js';
 import { createModelIndex, type IndexedEntity, type IndexedRelationship, type ModelIndex, type SourceModule } from './index-map.js';
 import { isIgnoredDeltaFile } from './paths.js';
@@ -113,7 +112,7 @@ function kindConstraint(value: unknown, field: string, file: string, identity: s
   return kinds;
 }
 
-export function parseSectionBlock({ name, body: { lines, acceptanceCases } }: DeltaSectionBlock, file: string, diagnostics: ModelDiagnostic[]): Section {
+export function parseSectionBlock({ name, body: { lines, acceptanceCases } }: SectionBlock, file: string, diagnostics: ModelDiagnostic[]): Section {
   for (const [index, title] of acceptanceCases) {
     if (title === '') {
       diagnostics.push(error('MALFORMED_ACCEPTANCE_CASE_HEADER', file,
@@ -121,13 +120,6 @@ export function parseSectionBlock({ name, body: { lines, acceptanceCases } }: De
     }
   }
   return assembleSection(name, lines, index => acceptanceCases.get(index));
-}
-
-function readFormalSectionBlock(name: string, raw: string): Section {
-  const lines = normalizeLineEndings(raw).split('\n').slice(1);
-  const mask = buildCodeFenceMask(lines);
-  const header = /^####\s+Acceptance Case:\s*(.+?)\s*$/;
-  return assembleSection(name, lines, index => mask[index] ? undefined : lines[index].match(header)?.[1]);
 }
 
 function assembleSection(name: string, lines: string[], acceptanceCaseAt: (index: number) => string | undefined): Section {
@@ -154,19 +146,13 @@ export interface ParsedContract {
   leftover: string;
 }
 
-function hasSpecificationHeader(normalized: string): boolean {
-  const lines = normalized.split('\n');
-  const mask = buildCodeFenceMask(lines);
-  return lines.some((line, index) => !mask[index] && /^##\s+Specification\s*$/i.test(line));
-}
-
 export function parseContract(body: string): ParsedContract {
   const normalized = normalizeProse(body);
   if (normalized === '') return { sections: [], leftover: '' };
-  if (!hasSpecificationHeader(normalized)) return { sections: [], leftover: normalized };
   const section = extractSpecificationSection(normalized);
   return {
-    sections: section.bodyBlocks.map(block => readFormalSectionBlock(block.name, block.raw)),
+    sections: section.bodyBlocks.map(({ name, body: { lines, acceptanceCases } }) =>
+      assembleSection(name, lines, index => acceptanceCases.get(index) || undefined)),
     leftover: normalizeProse(`${section.before}\n${section.preamble}\n${section.after}`),
   };
 }

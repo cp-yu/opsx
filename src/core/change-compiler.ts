@@ -12,6 +12,9 @@ import {
   type SemanticModel,
 } from './model/types.js';
 import { validateSemanticModel } from './model/validator.js';
+import { serializeContract } from './model/serializer.js';
+import { extractContractProse } from './parsers/section-blocks.js';
+import { containsShallOrMust } from './parsers/section-text.js';
 import {
   canonicalJson,
   createSemanticDiff,
@@ -120,6 +123,37 @@ function suppressApplied(base: SemanticModel, delta: SemanticDelta, diagnostics:
   });
 }
 
+function validateChangedSectionBodies(
+  target: SemanticModel, delta: SemanticDelta, allowAlreadyApplied: boolean,
+): ModelDiagnostic[] {
+  const diagnostics: ModelDiagnostic[] = [];
+  const hosts = new Map(target.elements.map(element => [element.declaration.identity, element]));
+  const proseByHost = new Map<string, Map<string, string>>();
+  for (const entry of delta.entries) {
+    if (entry.entity !== 'section' || entry.operation === 'REMOVED') continue;
+    const separator = entry.identity.indexOf('#');
+    const name = entry.identity.slice(separator + 1);
+    const host = entry.identity.slice(0, separator);
+    const element = hosts.get(host);
+    const section = element?.sections.find(section => section.name === name);
+    if (!element || section === undefined || (section !== entry.target
+      && !(allowAlreadyApplied && equalSemanticEntity('section', section, entry.target)))) continue;
+    let prose = proseByHost.get(host);
+    if (!prose) {
+      prose = extractContractProse(serializeContract(element));
+      proseByHost.set(host, prose);
+    }
+    const text = prose.get(name) ?? '';
+    if (containsShallOrMust(text)) continue;
+    diagnostics.push({
+      level: 'ERROR', entity: 'section', identity: entry.identity, path: '',
+      code: text ? 'SECTION_NO_NORMATIVE_KEYWORD' : 'SECTION_NO_PROSE',
+      message: `${entry.operation} "${name}" ${text ? 'must contain SHALL or MUST' : 'is missing Section text'}`,
+    });
+  }
+  return diagnostics;
+}
+
 function declaredOperations(delta: SemanticDelta): Array<{ entity: string; identity: string; operation: DiffOperation }> {
   return delta.entries.map(entry => ({ entity: entry.entity, identity: entry.identity, operation: entry.operation }));
 }
@@ -151,6 +185,7 @@ export async function compileChangeDelta(
     ...parsed.diagnostics,
     ...applicationIssues,
     ...validateSemanticModel(applied.expected),
+    ...validateChangedSectionBodies(applied.expected, parsed.delta, options.allowAlreadyApplied === true),
   ];
   const diagnostics = raw.map(item => toChangeDiagnostic(base.index, parsed.sources, item));
   const valid = diagnostics.every(item => item.level !== 'ERROR');

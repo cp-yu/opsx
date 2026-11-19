@@ -36,6 +36,12 @@ describe('validateTaskStructure', () => {
     expect(result.issues.map((issue) => issue.code)).toContain('unsupported-task-format');
   });
 
+  it('reports an unrecognized field without needing a list of old layouts', () => {
+    const result = validateTaskStructure(targetTasks.replace('  - Verify: Old', '  - Notes: Not a goal field.\n  - Verify: Old'));
+    expect(result.valid).toBe(false);
+    expect(result.issues).toContainEqual(expect.objectContaining({ code: 'unsupported-task-format', line: 5 }));
+  });
+
   it('rejects goal entries without a verification direction', () => {
     const result = validateTaskStructure(`## Goals\n\n- [ ] G1: Implement behavior\n  - Contract: \`some-element\` / Section "Behavior"\n`);
     expect(result.valid).toBe(false);

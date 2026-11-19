@@ -14,11 +14,10 @@ export interface TaskStructureValidation {
 }
 
 const GOAL_SECTION = /^##\s+Goals\s*$/;
-const SECOND_LEVEL_HEADING = /^##\s+/;
+const CORRECTIONS_SECTION = /^##\s+Required Corrections\s*$/;
 const GOAL_ITEM = /^\s*-\s+\[([ xX])\]\s+(G\d+):\s*(\S.*)$/;
 const CONTRACT_FIELD = /^\s+-\s+Contract:\s*`([^`]+)`\s*\/\s*Section\s+"([^"]+)"\s*$/;
 const VERIFY_FIELD = /^\s+-\s+Verify:\s*(\S.*)$/;
-const LEGACY_MARKER = /^#{1,4}\s+(?:\d+\.\s+)?(?:Actions|Checks)\s*$|^###\s+Task\s+\d+:|^\*\*(?:Goal|Files|Sections)\*\*:/;
 
 export function validateTaskStructure(content: string): TaskStructureValidation {
   const lines = content.replace(/\r\n?/g, '\n').split('\n');
@@ -27,25 +26,12 @@ export function validateTaskStructure(content: string): TaskStructureValidation 
   const goalIds: string[] = [];
 
   if (sectionStart < 0) {
-    issues.push(error(
-      'unsupported-task-format',
-      LEGACY_MARKER.test(content)
-        ? 'Legacy task formats are unsupported. Rewrite tasks.md using the goal-level ## Goals format.'
-        : 'Expected the goal-level ## Goals section; legacy task formats are unsupported.'
-    ));
+    issues.push(error('unsupported-task-format', 'Expected the goal-level ## Goals section.'));
     return result(issues, goalIds);
   }
-
-  if (lines.some((line) => LEGACY_MARKER.test(line))) {
-    issues.push(error('unsupported-task-format', 'Legacy Actions/Checks and coarse Task layouts are unsupported.'));
-  }
-
-  let sectionEnd = lines.length;
-  for (let i = sectionStart + 1; i < lines.length; i++) {
-    if (SECOND_LEVEL_HEADING.test(lines[i])) {
-      sectionEnd = i;
-      break;
-    }
+  const firstContent = lines.findIndex(line => line.trim() !== '');
+  if (firstContent !== sectionStart) {
+    issues.push(error('unsupported-task-format', 'Expected ## Goals before any task content.', firstContent + 1));
   }
 
   let current: { id: string; line: number; hasContract: boolean; hasVerify: boolean } | undefined;
@@ -59,8 +45,10 @@ export function validateTaskStructure(content: string): TaskStructureValidation 
     }
   };
 
-  for (let i = sectionStart + 1; i < sectionEnd; i++) {
+  for (let i = sectionStart + 1; i < lines.length; i++) {
     const line = lines[i];
+    if (CORRECTIONS_SECTION.test(line)) break;
+    if (!line.trim()) continue;
     if (/^\s*-\s+\[[ xX]\]/.test(line)) {
       finishGoal();
       const match = line.match(GOAL_ITEM);
@@ -76,9 +64,9 @@ export function validateTaskStructure(content: string): TaskStructureValidation 
       }
       continue;
     }
-    if (!current) continue;
-    if (CONTRACT_FIELD.test(line)) current.hasContract = true;
-    if (VERIFY_FIELD.test(line)) current.hasVerify = true;
+    if (current && !current.hasContract && CONTRACT_FIELD.test(line)) current.hasContract = true;
+    else if (current && !current.hasVerify && VERIFY_FIELD.test(line)) current.hasVerify = true;
+    else issues.push(error('unsupported-task-format', 'Expected a goal with one Contract and one Verify field.', i + 1));
   }
   finishGoal();
 

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { compileChange } from '../../src/core/change-compiler.js';
-import { minimalModel, writeChangeDelta, writeProjectModel } from '../helpers/model-fixture.js';
+import { elementUnit, minimalModel, writeChangeDelta, writeProjectModel } from '../helpers/model-fixture.js';
 
 const OLD_CONTRACT = '## Specification\n\n### Section: Old behavior\nThe system SHALL behave.\n\n#### Acceptance Case: Existing acceptanceCase\n- **WHEN** old\n- **THEN** result';
 
@@ -178,6 +178,48 @@ describe('compileChange', () => {
       expect.objectContaining({ kind: 'acceptance-case', identity: 'old.id#Old behavior#Existing acceptanceCase', operation: 'MODIFIED' }),
       expect.objectContaining({ kind: 'acceptance-case', identity: 'old.id#Old behavior#New acceptanceCase', operation: 'ADDED' }),
     ]));
+  });
+
+  it('checks only complete materialized ADDED or MODIFIED Section bodies', async () => {
+    const declaration = { identity: 'old.id', parent: 'project.root', title: 'Old', definition: 'Old summary' };
+    const formal = '## Specification\n\n### Section: A\n\nRoot SHALL preserve A.\n\n### Section: B\n\nB has no keyword.';
+    await fs.writeFile(path.join(root, '.xirang', 'model', 'elements', 'old.id.md'), elementUnit({ ...declaration, sections: formal }));
+    const file = 'elements/nested/rules.md';
+    const modifyA = '## MODIFIED Sections\n\n### Section: A\n\nRoot SHALL preserve A.\n\nUpdated detail.';
+    const compile = async (sections: string) => {
+      await writeChangeDelta(root, 'scoped-prose', { [file]: elementUnit({ ...declaration, sections }) });
+      return compileChange(root, 'scoped-prose');
+    };
+    expect((await compile(modifyA)).diagnostics).toEqual([]);
+    expect((await compile(`${modifyA}\n\n### Section: B\n\nB still has no keyword.`)).diagnostics).toEqual([
+      expect.objectContaining({ level: 'ERROR', path: file, identity: 'old.id#B', message: expect.stringContaining('must contain SHALL or MUST') }),
+    ]);
+    expect((await compile(`${modifyA}\n\n## REMOVED Sections\n\n### Section: B`)).diagnostics).toEqual([]);
+  });
+
+  it.each([
+    ['<!-- note --> <script>\nconst example = "MUST";\n</script>', true],
+    ['<span title="<!--">Root MUST keep the record.</span>', true],
+    ['[The rule SHALL be kept](/guide "title")', true],
+    ['See [the guide][MUST].\n\n[MUST]: /guide', false],
+  ])('uses Markdown rather than HTML tag state to project prose (%j)', async (body, valid) => {
+    const sections = `## ADDED Sections\n\n### Section: Markdown\n\n${body}`;
+    await writeChangeDelta(root, 'markdown-prose', {
+      'elements/old.id.md': elementUnit({ identity: 'old.id', parent: 'project.root', title: 'Old', definition: 'Old summary', sections }),
+    });
+    expect((await compileChange(root, 'markdown-prose')).valid).toBe(valid);
+  });
+
+  it('resolves reference links in the complete mapped Contract without checking the unchanged Section', async () => {
+    const declaration = { identity: 'old.id', parent: 'project.root', title: 'Old', definition: 'Old summary' };
+    const formal = '## Specification\n\n### Section: Legacy links\n\n[MUST]: /guide';
+    await fs.writeFile(path.join(root, '.xirang', 'model', 'elements', 'old.id.md'), elementUnit({ ...declaration, sections: formal }));
+    const sections = '## ADDED Sections\n\n### Section: Read\n\nRead [the guide][MUST].';
+    await writeChangeDelta(root, 'reference-prose', { 'elements/old.id.md': elementUnit({ ...declaration, sections }) });
+    const compiled = await compileChange(root, 'reference-prose');
+    expect(compiled.diagnostics).toEqual([
+      expect.objectContaining({ code: 'SECTION_NO_NORMATIVE_KEYWORD', identity: 'old.id#Read' }),
+    ]);
   });
 
   it('treats an already-synced change as applied when allowAlreadyApplied is set', async () => {

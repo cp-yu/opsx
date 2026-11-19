@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
 import path from 'path';
+import { compileChange } from '../../src/core/change-compiler.js';
+import { minimalModel, writeProjectModel } from '../helpers/model-fixture.js';
 import { Validator } from '../../src/core/validation/validator.js';
 import {
   AcceptanceCaseSchema,
@@ -148,31 +150,6 @@ The system SHALL handle all errors gracefully.
       expect(report.summary.errors).toBe(0);
     });
 
-    it('should fail when section text lacks SHALL/MUST', async () => {
-      const changeDir = path.join(testDir, 'test-change-3');
-
-      const deltaSpec = `## ADDED Sections
-
-### Section: Logging Feature
-**ID**: REQ-LOG-001
-
-The system will log all events.
-
-#### Acceptance Case: Event occurs
-**Given** an event
-**When** it occurs
-**Then** it is logged`;
-
-      await writeDeltaUnit(changeDir, deltaSpec);
-
-      const validator = new Validator(true);
-      const report = await validator.validateChangeDeltaSpecs(changeDir);
-
-      expect(report.valid).toBe(false);
-      expect(report.summary.errors).toBeGreaterThan(0);
-      expect(report.issues.some(i => i.message.includes('must contain SHALL or MUST'))).toBe(true);
-    });
-
     it('should handle sections without metadata fields', async () => {
       const changeDir = path.join(testDir, 'test-change-4');
 
@@ -243,14 +220,14 @@ The system SHALL validate labels.
   });
 
   describe('section reader fidelity (fence, multi-line, metadata, whole-word)', () => {
-    async function writeChangeDelta(name: string, deltaSpec: string): Promise<string> {
-      const changeDir = path.join(testDir, name);
-      await writeDeltaUnit(changeDir, deltaSpec);
-      return changeDir;
+    async function compileSectionDelta(name: string, delta: string) {
+      await writeProjectModel(testDir, minimalModel({ elements: [{ identity: 'test-spec' }] }));
+      await writeDeltaUnit(path.join(testDir, '.xirang', 'changes', name), delta);
+      return compileChange(testDir, name);
     }
 
     it('multi-line: SHALL on a later body line is recognized', async () => {
-      const changeDir = await writeChangeDelta(
+      const report = await compileSectionDelta(
         'fidelity-multi-line',
         `## ADDED Sections
 
@@ -263,13 +240,12 @@ continues onto a second line where SHALL appears in full.
 - **THEN** accepted`,
       );
 
-      const report = await new Validator(true).validateChangeDeltaSpecs(changeDir);
       expect(report.valid).toBe(true);
-      expect(report.summary.errors).toBe(0);
+      expect(report.diagnostics).toEqual([]);
     });
 
     it('metadata-only body carrying MUST is accepted', async () => {
-      const changeDir = await writeChangeDelta(
+      const report = await compileSectionDelta(
         'fidelity-metadata-only',
         `## ADDED Sections
 
@@ -281,13 +257,12 @@ continues onto a second line where SHALL appears in full.
 - **THEN** rejected`,
       );
 
-      const report = await new Validator(true).validateChangeDeltaSpecs(changeDir);
       expect(report.valid).toBe(true);
-      expect(report.summary.errors).toBe(0);
+      expect(report.diagnostics).toEqual([]);
     });
 
     it('fence-after-body: prose after fenced block supplies keyword', async () => {
-      const changeDir = await writeChangeDelta(
+      const report = await compileSectionDelta(
         'fidelity-fence-after-body',
         `## ADDED Sections
 
@@ -303,13 +278,12 @@ The system SHALL handle fenced examples before the prose line.
 - **THEN** prose is used`,
       );
 
-      const report = await new Validator(true).validateChangeDeltaSpecs(changeDir);
       expect(report.valid).toBe(true);
-      expect(report.summary.errors).toBe(0);
+      expect(report.diagnostics).toEqual([]);
     });
 
     it('fence: section whose only Acceptance Case is fenced stays valid (no Acceptance Case required)', async () => {
-      const changeDir = await writeChangeDelta(
+      const report = await compileSectionDelta(
         'fidelity-fence-acceptanceCase',
         `## ADDED Sections
 
@@ -323,13 +297,12 @@ The system SHALL do something real.
 \`\`\``,
       );
 
-      const report = await new Validator(true).validateChangeDeltaSpecs(changeDir);
       expect(report.valid).toBe(true);
-      expect(report.summary.errors).toBe(0);
+      expect(report.diagnostics).toEqual([]);
     });
 
     it('surviving: unlabeled real acceptanceCase coexists with fenced example', async () => {
-      const changeDir = await writeChangeDelta(
+      const report = await compileSectionDelta(
         'fidelity-surviving-mixed',
         `## ADDED Sections
 
@@ -347,13 +320,12 @@ The system SHALL accept real acceptanceCases only.
 \`\`\``,
       );
 
-      const report = await new Validator(true).validateChangeDeltaSpecs(changeDir);
       expect(report.valid).toBe(true);
-      expect(report.summary.errors).toBe(0);
+      expect(report.diagnostics).toEqual([]);
     });
 
     it('whole-word: SHALL substring inside MARSHALL is not a keyword', async () => {
-      const changeDir = await writeChangeDelta(
+      const report = await compileSectionDelta(
         'fidelity-whole-word',
         `## ADDED Sections
 
@@ -365,9 +337,8 @@ The MARSHALL coordinates parade logistics.
 - **THEN** coordinated`,
       );
 
-      const report = await new Validator(true).validateChangeDeltaSpecs(changeDir);
       expect(report.valid).toBe(false);
-      expect(report.issues.some(i => i.message.includes('must contain SHALL or MUST'))).toBe(true);
+      expect(report.diagnostics.some(i => i.message.includes('must contain SHALL or MUST'))).toBe(true);
     });
 
 
@@ -387,17 +358,13 @@ continues with SHALL on line two.
 #### Acceptance Case: Real
 - **WHEN** real
 - **THEN** counts`;
-      const crlf = lf.replace(/\n/g, '\r\n');
-
-      const lfDir = await writeChangeDelta('fidelity-crlf-lf', lf);
-      const crlfDir = await writeChangeDelta('fidelity-crlf-crlf', crlf);
-
-      const lfReport = await new Validator(true).validateChangeDeltaSpecs(lfDir);
-      const crlfReport = await new Validator(true).validateChangeDeltaSpecs(crlfDir);
-
+      const lfReport = await compileSectionDelta('fidelity-lf', lf);
       expect(lfReport.valid).toBe(true);
-      expect(crlfReport.valid).toBe(lfReport.valid);
-      expect(crlfReport.summary.errors).toBe(lfReport.summary.errors);
+      for (const eol of ['\r\n', '\r']) {
+        const report = await compileSectionDelta('fidelity-other-eol', lf.replace(/\n/g, eol));
+        expect(report.valid).toBe(true);
+        expect(report.target).toEqual(lfReport.target);
+      }
     });
   });
 

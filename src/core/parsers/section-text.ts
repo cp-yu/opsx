@@ -1,9 +1,6 @@
-/** Delta operation boundaries and the existing Formal fence reader. */
-
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 
-const METADATA_LINE = /^\*\*[^*]+\*\*:/;
 const ACCEPTANCE_CASE_HEADER = /^ {0,3}####[ \t]+Acceptance Case:(.*)$/;
 const FENCE_START = /^(?:`{3,}|~{3,})/;
 const markdown = unified().use(remarkParse);
@@ -17,57 +14,8 @@ function readAcceptanceCaseHeader(line: string): string | undefined {
   return /^#+$/.test(title) ? '' : title;
 }
 
-export function buildCodeFenceMask(lines: string[]): boolean[] {
-  const mask = new Array(lines.length).fill(false);
-  let activeFence: { marker: '`' | '~'; length: number } | null = null;
-
-  for (let i = 0; i < lines.length; i++) {
-    const fence = getFenceMarker(lines[i]);
-
-    if (!activeFence) {
-      if (fence) {
-        activeFence = fence;
-        mask[i] = true;
-      }
-      continue;
-    }
-
-    mask[i] = true;
-    if (isClosingFence(lines[i], activeFence)) {
-      activeFence = null;
-    }
-  }
-
-  return mask;
-}
-
-function getFenceMarker(line: string): { marker: '`' | '~'; length: number } | null {
-  const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/);
-  if (!fenceMatch) {
-    return null;
-  }
-
-  return {
-    marker: fenceMatch[1][0] as '`' | '~',
-    length: fenceMatch[1].length,
-  };
-}
-
-function isClosingFence(
-  line: string,
-  activeFence: { marker: '`' | '~'; length: number },
-): boolean {
-  const fenceMatch = line.match(/^\s*(`{3,}|~{3,})\s*$/);
-  return Boolean(
-    fenceMatch &&
-      fenceMatch[1][0] === activeFence.marker &&
-      fenceMatch[1].length >= activeFence.length,
-  );
-}
-
-export function readDeltaSectionMarkdown(lines: string[]) {
+export function readSectionMarkdown(lines: string[]) {
   const literal = new Array<boolean>(lines.length).fill(false);
-  const hidden = new Array<boolean>(lines.length).fill(false);
   const headings = new Map<number, { depth: number; end: number }>();
   const acceptanceCases = new Map<number, string>();
   const removalItems = new Set<number>();
@@ -78,7 +26,6 @@ export function readDeltaSectionMarkdown(lines: string[]) {
     const first = start.line - 1;
     const last = end.line - 1;
     if (node.type === 'definition' || node.type === 'code') {
-      if (node.type === 'code') hidden.fill(true, first, last + 1);
       if (node.type === 'definition' || !topLevel || FENCE_START.test(lines[first].slice(start.column - 1))) {
         literal.fill(true, first, last + 1);
       }
@@ -90,7 +37,6 @@ export function readDeltaSectionMarkdown(lines: string[]) {
       const to = inline ? last : last + 1;
       literal.fill(true, from, to);
     } else if (node.type === 'heading') {
-      hidden.fill(true, first, last + 1);
       if (!topLevel) literal.fill(true, first, last + 1);
       else {
         headings.set(first, { depth: node.depth, end: last });
@@ -116,7 +62,7 @@ export function readDeltaSectionMarkdown(lines: string[]) {
     }
   };
   children.forEach(node => visit(node, true, false));
-  return { literal, hidden, headings, acceptanceCases, removalItems };
+  return { literal, headings, acceptanceCases, removalItems, proseByLine: () => markdownProseByLine(children) };
 }
 
 /** Whole-word SHALL/MUST detection shared by Contract and Delta validation. */
@@ -124,38 +70,18 @@ export function containsShallOrMust(text: string): boolean {
   return /\b(SHALL|MUST)\b/.test(text);
 }
 
-export interface SectionBodyMarkdown {
-  lines: string[];
-  acceptanceCases: ReadonlyMap<number, string>;
-  hidden: boolean[];
-}
-
-/** Extracts Delta Section text before its first Acceptance Case. */
-export function extractSectionBody({ lines, acceptanceCases, hidden }: SectionBodyMarkdown): string {
-  const captured: string[] = [];
-  const metadata: string[] = [];
-
-  for (let i = 0; i < lines.length; i++) {
-    if (acceptanceCases.has(i)) break;
-    if (hidden[i]) continue;
-    const trimmed = lines[i].trim();
-    if (trimmed.length === 0) continue;
-    if (METADATA_LINE.test(trimmed)) {
-      metadata.push(trimmed);
-      continue;
-    }
-    captured.push(trimmed);
-  }
-
-  if (captured.length > 0) return captured.join('\n');
-  return metadata.join('\n');
-}
-
-/**
- * Display helper from a precomputed body: first line, else header title.
- * Callers must pass extractSectionBody output (no second extraction).
- */
-export function extractSectionDisplayText(headerTitle: string, body: string): string {
-  if (!body) return headerTitle.trim();
-  return body.split('\n')[0] ?? headerTitle.trim();
+/** Only paragraph text contributes, not headings, code, definitions or raw HTML. */
+function markdownProseByLine(nodes: MarkdownNode[]): Map<number, string> {
+  const prose = new Map<number, string>();
+  const inlineText = (node: MarkdownNode): string => {
+    if (node.type === 'text') return node.value;
+    if ('children' in node) return node.children.map(inlineText).join('');
+    return node.type === 'html' ? '' : ' ';
+  };
+  const visit = (node: MarkdownNode): void => {
+    if (node.type === 'paragraph' && node.position) prose.set(node.position.start.line - 1, inlineText(node));
+    else if (node.type !== 'heading' && 'children' in node) node.children.forEach(visit);
+  };
+  nodes.forEach(visit);
+  return prose;
 }
