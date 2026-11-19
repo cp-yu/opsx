@@ -90,6 +90,11 @@ describe('top-level validate command', () => {
     expect(result.stdout).toBe('');
     expect(json.issues.some((issue: { message: string }) => issue.message.includes('unsupported-task-format'))).toBe(true);
     expect(json.issues.some((issue: { path: string }) => issue.path === 'tasks.md')).toBe(true);
+
+    const preview = await runCLI(['validate', '--change', 'c1', '--preview'], { cwd: testDir });
+    expect(preview.exitCode).toBe(1);
+    expect(preview.stdout).toContain('Status: Failed');
+    expect(preview.stdout).toContain('+ section alpha.id#Validator SHALL support alpha change deltas');
   });
 
   it('rejects legacy Test action tasks through the CLI', async () => {
@@ -266,11 +271,40 @@ describe('top-level validate command', () => {
     expect(result.stderr).not.toContain('xirang diff');
   });
 
-  it('rejects missing explicit changes deterministically', async () => {
-    const result = await runCLI(['validate', '--change', 'missing-change'], { cwd: testDir });
+  it.each([
+    ['### Section: ###', 'MALFORMED_SECTION_HEADER'],
+    ['#### Acceptance Case:', 'MALFORMED_ACCEPTANCE_CASE_HEADER'],
+  ])('rejects %j as structure in both Formal and Delta without crediting its prose', async (marker, code) => {
+    const section = `### Section: Earlier\n\nAn ordinary sentence.\n\n${marker}\n\nAlpha MUST not contribute this text.`;
+    const declaration = { identity: 'alpha.id', title: 'Alpha', definition: 'Alpha summary' };
+    await fs.writeFile(path.join(testDir, '.xirang/model/elements/alpha.id.md'),
+      elementUnit({ ...declaration, sections: `## Specification\n\n${section}` }));
+    const formal = await runCLI(['validate', 'alpha.id', '--type', 'contract', '--json'], { cwd: testDir });
+    expect(formal.exitCode).toBe(1);
+    expect(JSON.parse(formal.stderr).issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ path: 'elements/alpha.id.md', message: expect.stringContaining(code) }),
+      expect.objectContaining({ identity: 'alpha.id#Earlier', message: expect.stringContaining('must contain SHALL or MUST') }),
+    ]));
 
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain("Unknown change 'missing-change'");
+    await fs.writeFile(path.join(testDir, '.xirang/model/elements/alpha.id.md'),
+      elementUnit({ ...declaration, sections: ALPHA_CONTRACT }));
+    await writeChangeDelta(testDir, 'c1', {
+      'elements/alpha.id.md': elementUnit({ ...declaration, sections: `## ADDED Sections\n\n${section}` }),
+    });
+    const delta = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(delta.exitCode).toBe(1);
+    expect(JSON.parse(delta.stderr).issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ path: 'elements/alpha.id.md', message: expect.stringContaining(code) }),
+      expect.objectContaining({ identity: 'alpha.id#Earlier', message: expect.stringContaining('SECTION_NO_NORMATIVE_KEYWORD') }),
+    ]));
+  });
+
+  it.each(['missing-change', 'retired', 'archive'])('rejects inactive explicit Change %j without a preview', async id => {
+    await writeChangeDelta(testDir, 'archive/2026-01-01-retired', { 'proposal.md': '# Retired' });
+    for (const args of [['--change', id], [id, '--type', 'change']]) {
+      const result = await runCLI(['validate', ...args, '--preview'], { cwd: testDir });
+      expect(result).toMatchObject({ exitCode: 1, stdout: '', stderr: expect.stringContaining(`Unknown change '${id}'`) });
+    }
   });
 
   it('validates all with --all and outputs JSON summary', async () => {
@@ -283,6 +317,26 @@ describe('top-level validate command', () => {
     const result = await runCLI(['validate', '--contracts', '--json', '--concurrency', '1'], { cwd: testDir });
     expect(result.exitCode).toBe(0);
     expect(result).toMatchObject({ stdout: '', stderr: '' });
+  });
+
+  it('keeps invalid active Changes and Formal Contracts in their selected bulk scopes, never the archive', async () => {
+    const nonNormative = ALPHA_DELTA.replace('The validator SHALL accept deltas provided by the test harness.', 'No normative keyword here.');
+    await writeChangeDelta(testDir, 'c1', { 'elements/alpha.id.md': nonNormative });
+    await writeChangeDelta(testDir, 'archive', { 'proposal.md': '# Archive directory', 'elements/alpha.id.md': nonNormative });
+    await writeChangeDelta(testDir, 'archive/2026-01-01-retired', { 'proposal.md': '# Retired', 'elements/alpha.id.md': nonNormative });
+    await fs.writeFile(path.join(testDir, '.xirang/model/elements/alpha.id.md'), elementUnit({
+      identity: 'alpha.id', title: 'Alpha', definition: 'Alpha summary',
+      sections: ALPHA_CONTRACT.replace('The alpha module SHALL produce a deterministic response for validation.', 'No normative keyword here.'),
+    }));
+
+    const change = { id: 'c1', type: 'change' };
+    const contract = { id: 'alpha.id', type: 'contract' };
+    for (const [flag, expected] of [['--all', [contract, change]], ['--changes', [change]], ['--contracts', [contract]]] as const) {
+      const result = await runCLI(['validate', flag, '--json'], { cwd: testDir });
+      expect(result).toMatchObject({ exitCode: 1, stdout: '' });
+      const items = result.stderr.trim().split('\n').map(line => JSON.parse(line)).map(({ id, type }) => ({ id, type }));
+      expect(items).toEqual(expected);
+    }
   });
 
   it('validates one Element Contract with --type contract', async () => {
@@ -358,6 +412,13 @@ describe('top-level validate command', () => {
     expect(strict.exitCode).toBe(1);
     expect(strict.stdout).toBe('');
     expect(JSON.parse(strict.stderr).issues).toContainEqual(expect.objectContaining({ level: 'WARNING' }));
+
+    for (const [flags, exitCode, status] of [[[], 0, 'Passed'], [['--strict'], 1, 'Failed']] as const) {
+      const preview = await runCLI(['validate', 'c1', '--type', 'change', '--preview', ...flags], { cwd: testDir });
+      expect(preview.exitCode).toBe(exitCode);
+      expect(preview.stdout).toContain(`Status: ${status}`);
+      expect(preview.stdout).toContain('+ section alpha.id#Validator SHALL support alpha change deltas');
+    }
   });
 
   it('accepts change proposals saved with CRLF line endings', async () => {

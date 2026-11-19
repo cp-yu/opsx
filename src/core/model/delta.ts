@@ -3,6 +3,7 @@ import { compareUtf8Bytes } from '../candidate/canonical.js';
 import { parseDeltaSpec } from '../parsers/section-blocks.js';
 import { frontmatterKeys, normalizeLineEndings, splitFrontmatter } from './frontmatter.js';
 import {
+  malformedSectionHeader,
   normalizeProse,
   parseRelationshipContainer,
   parseSectionBlock,
@@ -125,7 +126,7 @@ function parseElementUnit(file: string, data: Record<string, unknown>, body: str
     diagnostics.push(error('MALFORMED_SECTION_OPERATION_HEADER', file, `Expected a named ## Section operation header at body line ${line}`, identity));
   }
   for (const line of plan.malformedSectionLines) {
-    diagnostics.push(error('MALFORMED_SECTION_HEADER', file, `Malformed Section header at body line ${line}; use ### Section: <name>`, identity));
+    diagnostics.push(malformedSectionHeader(file, identity, line));
   }
   for (const line of plan.unscopedContentLines) {
     diagnostics.push(error('UNSCOPED_SECTION_CONTENT', file, `Content at body line ${line} is outside a Section operation`, identity));
@@ -153,8 +154,9 @@ function parseElementUnit(file: string, data: Record<string, unknown>, body: str
       'Section entries must appear under ## ADDED/MODIFIED/REMOVED Sections', identity));
     return;
   }
-  for (const block of plan.added) entries.push(sectionEntry('ADDED', identity, parseSectionBlock(block, file, diagnostics)));
-  for (const block of plan.modified) entries.push(sectionEntry('MODIFIED', identity, parseSectionBlock(block, file, diagnostics)));
+  const source = { file, identity, diagnostics };
+  for (const block of plan.added) entries.push(sectionEntry('ADDED', identity, parseSectionBlock(block, source)));
+  for (const block of plan.modified) entries.push(sectionEntry('MODIFIED', identity, parseSectionBlock(block, source)));
   for (const name of plan.removed) entries.push({ operation: 'REMOVED', entity: 'section', identity: `${identity}#${name}` });
 }
 

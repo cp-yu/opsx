@@ -112,11 +112,23 @@ function kindConstraint(value: unknown, field: string, file: string, identity: s
   return kinds;
 }
 
-export function parseSectionBlock({ name, body: { lines, acceptanceCases } }: SectionBlock, file: string, diagnostics: ModelDiagnostic[]): Section {
-  for (const [index, title] of acceptanceCases) {
-    if (title === '') {
-      diagnostics.push(error('MALFORMED_ACCEPTANCE_CASE_HEADER', file,
-        `Section "${name}" has an untitled Acceptance Case at Section line ${index + 2}; use #### Acceptance Case: <name>`));
+export function malformedSectionHeader(file: string, identity: string, line: number): ModelDiagnostic {
+  return error('MALFORMED_SECTION_HEADER', file, `Malformed Section header at body line ${line}; use ### Section: <name>`, identity);
+}
+
+interface ContractSource {
+  file: string;
+  identity: string;
+  diagnostics: ModelDiagnostic[];
+}
+
+export function parseSectionBlock({ name, body: { lines, acceptanceCases } }: SectionBlock, source?: ContractSource): Section {
+  if (source) {
+    for (const [index, title] of acceptanceCases) {
+      if (title === '') {
+        source.diagnostics.push(error('MALFORMED_ACCEPTANCE_CASE_HEADER', source.file,
+          `Section "${name}" has an untitled Acceptance Case at Section line ${index + 2}; use #### Acceptance Case: <name>`, source.identity));
+      }
     }
   }
   return assembleSection(name, lines, index => acceptanceCases.get(index));
@@ -146,13 +158,15 @@ export interface ParsedContract {
   leftover: string;
 }
 
-export function parseContract(body: string): ParsedContract {
-  const normalized = normalizeProse(body);
-  if (normalized === '') return { sections: [], leftover: '' };
-  const section = extractSpecificationSection(normalized);
+export function parseContract(body: string, source?: ContractSource): ParsedContract {
+  const section = extractSpecificationSection(body);
+  if (source) {
+    for (const line of section.malformedSectionLines) {
+      source.diagnostics.push(malformedSectionHeader(source.file, source.identity, line));
+    }
+  }
   return {
-    sections: section.bodyBlocks.map(({ name, body: { lines, acceptanceCases } }) =>
-      assembleSection(name, lines, index => acceptanceCases.get(index) || undefined)),
+    sections: section.bodyBlocks.map(block => parseSectionBlock(block, source)),
     leftover: normalizeProse(`${section.before}\n${section.preamble}\n${section.after}`),
   };
 }
@@ -185,7 +199,7 @@ export function parseUnit(file: string, data: Record<string, unknown>, body: str
   const diagnostics: ModelDiagnostic[] = [];
 
   if (entity === 'element-declaration') {
-    const contract = parseContract(body);
+    const contract = parseContract(body, { file, identity, diagnostics });
     const definition = text(data.definition);
     const parent = text(data.parent);
     const title = text(data.title);

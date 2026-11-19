@@ -2,6 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { extractSpecificationSection, parseDeltaSpec } from '../../../src/core/parsers/section-blocks.js';
 
 describe('Specification section extraction', () => {
+  it('keeps Section-like text inside a list out of Formal and Delta structure', () => {
+    const block = '### Section: Actual\n\n- Example\n  ###Section:\n  This stays in the list.';
+    const formal = extractSpecificationSection(`## Specification\n\n${block}`);
+    const delta = parseDeltaSpec(`## ADDED Sections\n\n${block}`);
+    expect(formal.malformedSectionLines).toEqual([]);
+    expect(delta.malformedSectionLines).toEqual([]);
+    expect(formal.bodyBlocks.map(section => section.raw)).toEqual([block]);
+    expect(delta.added.map(section => section.raw)).toEqual([block]);
+  });
+
   it('ignores Section headings inside fenced code blocks', () => {
     const parts = extractSpecificationSection(`## Specification
 

@@ -75,7 +75,9 @@ export class ValidateCommand {
       process.exitCode = 1;
       return;
     }
-    await this.validateDirectItem(itemName, { typeOverride, strict: !!options.strict, json: !!options.json, preview: !!options.preview });
+    const opts = { strict: !!options.strict, json: !!options.json, preview: !!options.preview };
+    if (typeOverride === 'change') await this.validateExplicitChange(itemName, opts);
+    else await this.validateDirectItem(itemName, { ...opts, typeOverride });
   }
 
   private normalizeType(value?: string): ItemType | undefined {
@@ -158,14 +160,7 @@ export class ValidateCommand {
       return;
     }
 
-    const validator = new Validator(opts.strict);
-    const changeDir = path.join(process.cwd(), XIRANG_DIR_NAME, 'changes', id);
-    const start = Date.now();
-    const result = await this.validateChangeWithPreview(validator, id, changeDir);
-    const durationMs = Date.now() - start;
-    if (opts.strict && result.report.summary.warnings) result.report.valid = false;
-    this.printReport('change', id, result.report, durationMs, opts.json, opts.preview ? result.compiled : undefined);
-    process.exitCode = result.report.valid ? 0 : 1;
+    await this.validateByType('change', id, opts);
   }
 
   private async validateByType(type: ItemType, id: string, opts: { strict: boolean; json: boolean; preview?: boolean }): Promise<void> {
@@ -193,7 +188,9 @@ export class ValidateCommand {
       if (json) console.error(JSON.stringify({ id, type, issues: report.issues }));
       else for (const issue of report.issues) diagnostic(`${issue.level} ${id} ${issue.path}: ${issue.message}`);
     }
-    if (compiled) console.log(json ? JSON.stringify({ summary: compiled.diff.summary, entries: conciseDiffEntries(compiled.diff) }) : renderChangeDiff(compiled.diff).trimEnd());
+    if (compiled) console.log(json
+      ? JSON.stringify({ summary: compiled.diff.summary, entries: conciseDiffEntries(compiled.diff) })
+      : renderChangeDiff({ ...compiled.diff, valid: report.valid }).trimEnd());
   }
 
   private async validateChangeWithPreview(

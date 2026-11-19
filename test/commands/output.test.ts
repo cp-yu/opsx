@@ -580,6 +580,7 @@ it.each(['<div>\n```\n</div>', '<!--\n```\n-->'])('rejects a retired operation a
 it.each([
   ['Read [the guide](/guide "MUST")', 'must contain SHALL or MUST'],
   ['Read <https://example.invalid/MUST>.', 'must contain SHALL or MUST'],
+  ['Root MAY keep the record.', 'must contain SHALL or MUST'],
   ['<!--\nRoot MUST remain an example.\n-->', 'missing Section text'],
   ['<template>\n<p>example</p>\n\n<p>Only MUST in template</p>\n</template>', 'missing Section text'],
 ])('rejects keywords outside Markdown prose across delivery paths (%j)', async (body, problem) => {
@@ -593,6 +594,23 @@ it('rejects a mapped Section that would swallow its Formal successor', async () 
   const formal = elementUnit({ ...declaration, sections: '## Specification\n\n### Section: A\n\nRoot SHALL keep A.\n\n### Section: B\n\nRoot SHALL keep B.' });
   const delta = elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n### Section: A\n\nRoot SHALL keep A.\n\n```md\nExample reaches EOF.' });
   await expectInvalidDelivery('elements/root.md', delta, 'CONTRACT_ROUNDTRIP_MISMATCH', 'Delta', formal);
+});
+
+it('locates a round-trip mismatch at the Section that opened the fence, not an earlier Delta unit', async () => {
+  const declaration = { identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.' };
+  await writeProjectModel(root, minimalModel({ elements: [{ ...declaration, sections:
+    '## Specification\n\n### Section: A\n\nRoot SHALL keep A.\n\n### Section: B\n\nRoot SHALL keep B.\n\n### Section: C\n\nRoot SHALL keep C.' }] }));
+  await writeChangeDelta(root, 'split-contract', {
+    'proposal.md': '# Split Contract\n',
+    'elements/a.md': elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n### Section: A\n\nRoot SHALL update A.' }),
+    'elements/b.md': elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n### Section: B\n\nRoot SHALL update B.\n\n```md\nExample reaches EOF.' }),
+  });
+
+  const result = await runCLI(['validate', '--change', 'split-contract', '--preview', '--json'], { cwd: root });
+  expect(result.exitCode).toBe(1);
+  expect(JSON.parse(result.stderr).issues).toEqual([
+    expect.objectContaining({ path: 'elements/b.md', identity: 'root#B', message: expect.stringContaining('CONTRACT_ROUNDTRIP_MISMATCH') }),
+  ]);
 });
 
 it('delivers the same Sections previewed, retaining Markdown literally', async () => {

@@ -143,10 +143,12 @@ function validateChangedContracts(base: SemanticModel, target: SemanticModel, de
     if (!equalSemanticEntity('element-declaration', before.get(host), element)) {
       const readBack = parseContract(rendered);
       if (readBack.leftover || !equalSemanticEntity('element-declaration', element, { ...element, sections: readBack.sections })) {
-        const source = entries.find(entry => entry.entity === 'section') ?? entries[0];
+        const divergent = element.sections.find((section, index) => !equalSemanticEntity('section', section, readBack.sections[index]));
+        const identity = divergent && `${host}#${divergent.name}`;
+        const source = entries.find(entry => entry.entity === 'section' && entry.operation !== 'REMOVED' && entry.identity === identity);
         diagnostics.push({
           level: 'ERROR', code: 'CONTRACT_ROUNDTRIP_MISMATCH',
-          entity: source.entity === 'section' ? 'section' : 'element-declaration', identity: source.identity, path: '',
+          entity: source ? 'section' : 'element-declaration', identity: source?.identity ?? host, path: '',
           message: `Writing the Contract for "${host}" would change its Section or Acceptance Case boundaries. Close any open Markdown block before the next structure marker.`,
         });
         continue;

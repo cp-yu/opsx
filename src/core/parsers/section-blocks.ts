@@ -13,6 +13,7 @@ export interface SpecificationSectionParts {
   preamble: string; // content between headerLine and the first Section block
   bodyBlocks: SectionBlock[]; // parsed Section blocks in order
   after: string;
+  malformedSectionLines: number[];
 }
 
 export function normalizeSectionName(name: string): string {
@@ -28,6 +29,12 @@ const OVER_INDENTED_OPERATION = /^(?: {4}|[ \t]*\t)[ \t]*##[ \t]+\S.*[ \t]+Secti
 function sectionName(raw: string | undefined): string | undefined {
   const name = raw?.trim();
   return name && !/(?:^|[ \t])#+$/.test(name) ? name : undefined;
+}
+
+/** Undefined means prose or literal content; an empty name means a malformed Section marker. */
+function sectionMarker(line: string, index: number, { headings, literal }: ReturnType<typeof readSectionMarkdown>): string | undefined {
+  if (literal[index] || !SECTION_LIKE.test(line)) return undefined;
+  return headings.get(index)?.depth === 3 ? sectionName(line.match(SECTION_HEADER)?.[1]) ?? '' : '';
 }
 
 function normalizeLineEndings(content: string): string {
@@ -59,35 +66,36 @@ function specificationLayout(content: string) {
   const header = [...headings].find(([line, { depth, end }]) =>
     depth === 2 && end === line && SPECIFICATION_HEADER.test(lines[line]))?.[0];
   const sections: Array<{ name: string; start: number; end: number }> = [];
-  let end = lines.length;
+  const malformedSectionLines: number[] = [];
+  const end = header === undefined ? lines.length : [...headings].find(([line, { depth }]) => line > header && depth <= 2)?.[0] ?? lines.length;
+  let current: typeof sections[number] | undefined;
   if (header !== undefined) {
-    for (const [line, heading] of headings) {
-      if (line <= header) continue;
-      if (heading.depth <= 2) {
-        end = line;
-        break;
-      }
-      const name = heading.depth === 3 ? sectionName(lines[line].match(SECTION_HEADER)?.[1]) : undefined;
+    for (let line = header + 1; line < end; line++) {
+      const name = sectionMarker(lines[line], line, markdown);
       if (name === undefined) continue;
-      const previous = sections.at(-1);
-      if (previous) previous.end = line;
-      sections.push({ name, start: line, end });
+      if (current) current.end = line;
+      if (name === '') {
+        malformedSectionLines.push(line + 1);
+        current = undefined;
+      } else {
+        current = { name, start: line, end };
+        sections.push(current);
+      }
     }
-    const last = sections.at(-1);
-    if (last) last.end = end;
   }
-  return { lines, markdown, header, sections, end };
+  return { lines, markdown, header, sections, end, malformedSectionLines };
 }
 
 export function extractSpecificationSection(content: string): SpecificationSectionParts {
-  const { lines, markdown, header, sections, end } = specificationLayout(content);
-  if (header === undefined) return { before: content, headerLine: '', preamble: '', bodyBlocks: [], after: '' };
+  const { lines, markdown, header, sections, end, malformedSectionLines } = specificationLayout(content);
+  if (header === undefined) return { before: content, headerLine: '', preamble: '', bodyBlocks: [], after: '', malformedSectionLines };
   return {
     before: lines.slice(0, header).join('\n'),
     headerLine: lines[header],
-    preamble: lines.slice(header + 1, sections[0]?.start ?? end).join('\n'),
+    preamble: lines.slice(header + 1, Math.min(sections[0]?.start ?? end, (malformedSectionLines[0] ?? end + 1) - 1)).join('\n'),
     bodyBlocks: sections.map(range => makeSectionBlock(lines, markdown, range.start, range.end, range.name)),
     after: lines.slice(end).join('\n'),
+    malformedSectionLines,
   };
 }
 
@@ -208,10 +216,9 @@ function splitTopLevelSections(content: string): {
       continue;
     }
     const operation = block?.[0].toLowerCase();
-    const sectionHeader = heading?.depth === 3 ? line.match(SECTION_HEADER) : null;
-    if (sectionHeader || (!literal[i] && SECTION_LIKE.test(line))) {
+    const name = sectionMarker(line, i, markdown);
+    if (name !== undefined) {
       finishSection(i);
-      const name = sectionName(sectionHeader?.[1]);
       if (!name) malformedSectionLines.push(i + 1);
       else if (!block) unscopedSections.push(name);
       else if (operation === 'removed sections') removed.push(name);

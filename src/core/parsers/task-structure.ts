@@ -1,3 +1,5 @@
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
 import type { SemanticModel } from '../model/types.js';
 
 export interface TaskStructureIssue {
@@ -22,6 +24,29 @@ const CORRECTION_ITEM = /^\s*-\s+\[[ xX]\]\s+\[(?:code_fix|artifact_fix)\]\s+\S/
 const GOAL_ITEM = /^\s*-\s+\[([ xX])\]\s+(G\d+):\s*(\S.*)$/;
 const CONTRACT_FIELD = /^\s+-\s+Contract:\s*`([^`]+)`\s*\/\s*Section\s+"([^"]+)"\s*$/;
 const VERIFY_FIELD = /^\s+-\s+Verify:\s*(\S.*)$/;
+const markdown = unified().use(remarkParse);
+
+function taskListLayout(content: string) {
+  const headings = new Set<number>();
+  const items = new Set<number>();
+  const fieldParents = new Map<number, number>();
+  for (const block of markdown.parse(content).children) {
+    if (block.type === 'heading' && block.depth === 2 && block.position) headings.add(block.position.start.line - 1);
+    if (block.type !== 'list') continue;
+    for (const item of block.children) {
+      if (!item.position || item.children[0]?.type !== 'paragraph') continue;
+      const line = item.position.start.line - 1;
+      items.add(line);
+      for (const child of item.children) {
+        if (child.type !== 'list') continue;
+        for (const field of child.children) {
+          if (field.position && field.children[0]?.type === 'paragraph') fieldParents.set(field.position.start.line - 1, line);
+        }
+      }
+    }
+  }
+  return { headings, items, fieldParents };
+}
 
 export function validateChangeTaskStructure(content: string, formal: SemanticModel, expected: SemanticModel | null): TaskStructureValidation {
   const sections = new Map<string, Set<string>>();
@@ -36,9 +61,11 @@ export function validateChangeTaskStructure(content: string, formal: SemanticMod
 }
 
 export function validateTaskStructure(content: string, hasSection?: (element: string, section: string) => boolean): TaskStructureValidation {
-  const lines = content.replace(/\r\n?/g, '\n').split('\n');
+  const normalized = content.replace(/\r\n?/g, '\n');
+  const lines = normalized.split('\n');
+  const { headings, items, fieldParents } = taskListLayout(normalized);
   const issues: TaskStructureIssue[] = [];
-  const sectionStart = lines.findIndex((line) => GOAL_SECTION.test(line));
+  const sectionStart = lines.findIndex((line, index) => headings.has(index) && GOAL_SECTION.test(line));
   const goalIds: string[] = [];
 
   if (sectionStart < 0) {
@@ -66,14 +93,14 @@ export function validateTaskStructure(content: string, hasSection?: (element: st
     const line = lines[i];
     if (!line.trim()) continue;
     if (inCorrections) {
-      if (!CORRECTION_ITEM.test(line)) issues.push(error('unsupported-task-format', 'Expected a Required Corrections checkbox.', i + 1));
+      if (!items.has(i) || !CORRECTION_ITEM.test(line)) issues.push(error('unsupported-task-format', 'Expected a Required Corrections checkbox.', i + 1));
       continue;
     }
-    if (CORRECTIONS_SECTION.test(line)) {
+    if (headings.has(i) && CORRECTIONS_SECTION.test(line)) {
       inCorrections = true;
       continue;
     }
-    if (/^\s*-\s+\[[ xX]\]/.test(line)) {
+    if (items.has(i) && /^\s*-\s+\[[ xX]\]/.test(line)) {
       finishGoal();
       const match = line.match(GOAL_ITEM);
       if (!match) {
@@ -88,8 +115,12 @@ export function validateTaskStructure(content: string, hasSection?: (element: st
       }
       continue;
     }
-    const contract = current && !current.hasContract ? line.match(CONTRACT_FIELD) : null;
-    if (current && contract) {
+    if (!current || fieldParents.get(i) !== current.line - 1) {
+      issues.push(error('unsupported-task-format', 'Expected a goal with one nested Contract and one nested Verify field.', i + 1));
+      continue;
+    }
+    const contract = !current.hasContract ? line.match(CONTRACT_FIELD) : null;
+    if (contract) {
       current.hasContract = true;
       const [, element, section] = contract;
       if (hasSection && !hasSection(element, section)) {
@@ -98,8 +129,8 @@ export function validateTaskStructure(content: string, hasSection?: (element: st
           identity: `${element}#${section}`,
         });
       }
-    } else if (current && !current.hasVerify && VERIFY_FIELD.test(line)) current.hasVerify = true;
-    else issues.push(error('unsupported-task-format', 'Expected a goal with one Contract and one Verify field.', i + 1));
+    } else if (!current.hasVerify && VERIFY_FIELD.test(line)) current.hasVerify = true;
+    else issues.push(error('unsupported-task-format', 'Expected a goal with one nested Contract and one nested Verify field.', i + 1));
   }
   finishGoal();
 

@@ -26,6 +26,7 @@ export function readSectionMarkdown(lines: string[]) {
     const { start, end } = node.position;
     const first = start.line - 1;
     const last = end.line - 1;
+    if (node.type === 'list' || node.type === 'blockquote') literal.fill(true, first, last + 1);
     if (node.type === 'definition' || node.type === 'code') {
       if (node.type === 'definition' || !topLevel || FENCE_START.test(lines[first].slice(start.column - 1))) {
         literal.fill(true, first, last + 1);

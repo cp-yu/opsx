@@ -48,6 +48,22 @@ describe('validateTaskStructure', () => {
     expect(result.issues).toContainEqual(expect.objectContaining({ code: 'unsupported-task-format' }));
   });
 
+  it('does not treat an indented Markdown code example as work', () => {
+    const example = targetTasks.split('\n\n')[1].split('\n').map(line => `    ${line}`).join('\n');
+    const result = validateTaskStructure(`## Goals\n\n${example}`);
+    expect(result.valid).toBe(false);
+    expect(result.actions).toEqual([]);
+    expect(result.issues.map(issue => issue.code)).toContain('missing-goals');
+  });
+
+  it('requires both fields to be direct children of their own goal', () => {
+    const contract = '  - Contract: `task-decomposition` / Section "Checks 是任务进度源"';
+    for (const substitute of [contract.trimStart(), `    ${contract}`, contract.replace('- Contract:', '-     Contract:')]) {
+      expect(validateTaskStructure(targetTasks.replace(contract, substitute)).issues)
+        .toContainEqual(expect.objectContaining({ code: 'missing-goal-contract' }));
+    }
+  });
+
   it('rejects goal entries without a verification direction', () => {
     const result = validateTaskStructure(`## Goals\n\n- [ ] G1: Implement behavior\n  - Contract: \`some-element\` / Section "Behavior"\n`);
     expect(result.valid).toBe(false);
