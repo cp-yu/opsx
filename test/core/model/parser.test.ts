@@ -179,6 +179,7 @@ describe('parseSemanticModel', () => {
     expect(parsed.diagnostics).toEqual([{
       level: 'WARNING',
       code: 'ENTITY_PARTITION_MISMATCH',
+      entity: 'element-kind',
       path: 'views/project.md',
       message: 'element-kind project is stored in views instead of metamodel',
       identity: 'project',
@@ -218,6 +219,7 @@ describe('parseSemanticModel', () => {
       {
         level: 'ERROR',
         code: 'VIEW_BODY_UNSUPPORTED',
+        entity: 'authored-view',
         path: 'views/overview.md',
         message: 'Authored view overview must not carry a body',
         identity: 'overview',
@@ -304,6 +306,7 @@ describe('parseSemanticModel', () => {
         {
           level: 'ERROR',
           code: 'INVALID_VIEW_EXCLUDE',
+          entity: 'authored-view',
           path: 'views/broken.md',
           message: 'Authored view broken exclude must be a list of identities',
           identity: 'broken',

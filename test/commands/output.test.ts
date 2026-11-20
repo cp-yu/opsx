@@ -301,6 +301,35 @@ it('allows a replacement tuple to use the existing container for the same Relati
     .resolves.toBe('relationships:\n  - source: child\n    kind: links\n    target: root\n');
 });
 
+it.each(['Delta', 'Formal'])('preserves an independent Section preview when a %s partition is a regular file', async damaged => {
+  await writeProjectModel(root, minimalModel());
+  const model = path.join(root, '.xirang', 'model');
+  const before = await readModelTree(model);
+  const source = await writeChangeDelta(root, 'bad-partition', {
+    'proposal.md': '# Bad partition\n',
+    'elements/root.md': elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root',
+      definition: 'Project root definition.', sections: '## ADDED Sections\n\n### Section: New\n\nRoot SHALL keep the record.' }),
+  });
+  const badPartition = path.join(damaged === 'Delta' ? source : model, 'views');
+  if (damaged === 'Formal') await fs.rmdir(badPartition);
+  await fs.writeFile(badPartition, 'Not a directory.');
+
+  const preview = await runCLI(['validate', '--change', 'bad-partition', '--preview', '--json'], { cwd: root });
+  expect(preview.exitCode).toBe(1);
+  expect(JSON.parse(preview.stderr)).toEqual({ id: 'bad-partition', type: 'change', issues: [expect.objectContaining({
+    path: 'views', message: expect.stringContaining('INVALID_SEMANTIC_DIRECTORY'),
+  })] });
+  expect(JSON.parse(preview.stdout).entries).toEqual([
+    { kind: 'section', operation: 'ADDED', identity: 'root#New' },
+  ]);
+  const delivery = await runCLI(['archive', 'bad-partition', '--quick', '--yes', '--json'], { cwd: root });
+  expect(delivery).toMatchObject({ exitCode: 1, stdout: '', stderr: expect.stringContaining('INVALID_SEMANTIC_DIRECTORY') });
+  await expect(fs.readFile(badPartition, 'utf8')).resolves.toBe('Not a directory.');
+  await expect(fs.access(path.join(path.dirname(source), 'archive'))).rejects.toMatchObject({ code: 'ENOENT' });
+  await fs.unlink(badPartition);
+  await expect(readModelTree(model)).resolves.toEqual(before);
+});
+
 it.each(['delta-partition', 'formal-partition', 'formal-root'])('rejects linked semantic roots before reading or writing their target (%s)', async linked => {
   await writeProjectModel(root, minimalModel({ elements: [{ identity: 'linked-item' }] }));
   const model = path.join(root, '.xirang', 'model');
@@ -323,12 +352,16 @@ it.each(['delta-partition', 'formal-partition', 'formal-root'])('rejects linked 
     expect(JSON.parse(status.stdout).artifacts.find((item: { id: string }) => item.id === 'semantic-delta'))
       .toMatchObject({ status: 'ready', outputs: [] });
   }
-  for (const commands of [['validate', '--change', 'linked-root', '--preview'], ['archive', 'linked-root', '--yes', '--quick']]) {
-    const result = await runCLI([...commands, '--json'], { cwd: root });
-    expect(result.exitCode, result.stderr).toBe(1);
-    expect(result.stderr).toContain('INVALID_SEMANTIC_DIRECTORY');
-    expect(JSON.parse(result.stderr.trim().split('\n').at(-1)!).message).toContain(symbolic);
-  }
+  const preview = await runCLI(['validate', '--change', 'linked-root', '--preview', '--json'], { cwd: root });
+  expect(preview.exitCode).toBe(1);
+  expect(JSON.parse(preview.stderr).issues).toContainEqual(expect.objectContaining({
+    path: linked === 'formal-root' ? '.' : 'elements',
+    message: expect.stringContaining(`INVALID_SEMANTIC_DIRECTORY: ${symbolic}`),
+  }));
+  expect(JSON.parse(preview.stdout).entries).toEqual([]);
+  const delivery = await runCLI(['archive', 'linked-root', '--yes', '--quick', '--json'], { cwd: root });
+  expect(delivery).toMatchObject({ exitCode: 1, stdout: '', stderr: expect.stringContaining('INVALID_SEMANTIC_DIRECTORY') });
+  expect(JSON.parse(delivery.stderr.trim().split('\n').at(-1)!).message).toContain(symbolic);
   await expect(fs.readFile(externalFile)).resolves.toEqual(outsideBefore);
   expect((await fs.lstat(symbolic)).isSymbolicLink()).toBe(true);
   await expect(fs.readFile(path.join(source, formalUnit), 'utf8')).resolves.toBe(delta);

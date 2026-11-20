@@ -359,7 +359,8 @@ export class ValidateCommand {
 }
 
 function isUnreadableUnit(item: ModelDiagnostic): boolean {
-  return item.code === 'NON_UTF8_UNIT_PATH' || item.code === 'NON_UTF8_UNIT_CONTENT' || item.code === 'UNREADABLE_SEMANTIC_UNIT';
+  return item.code === 'NON_UTF8_UNIT_PATH' || item.code === 'NON_UTF8_UNIT_CONTENT' || item.code === 'UNREADABLE_SEMANTIC_UNIT'
+    || item.code === 'INVALID_SEMANTIC_DIRECTORY' || item.code === 'UNREADABLE_SEMANTIC_DIRECTORY';
 }
 
 function modelIssue(item: ModelDiagnostic, unitPath = ''): ValidationIssue {
@@ -383,8 +384,8 @@ function validateElementContract(validator: Validator, identity: string, parsed:
   const unitPath = parsed.index.moduleOf('element-declaration', identity)?.path ?? `elements/${identity}.md`;
   const report = validator.validateElementContract(element, unitPath);
   const diagnostics = (modelDiagnostics ?? [...parsed.diagnostics, ...validateSemanticModel(parsed.model)]).filter(item =>
-    item.identity === identity && (!item.entity || item.entity === 'element-declaration')
-    || item.identity === element.declaration.kind && (!item.entity || item.entity === 'element-kind'));
+    item.entity === 'element-declaration' && item.identity === identity
+    || item.entity === 'element-kind' && item.identity === element.declaration.kind);
   const errors = diagnostics.filter(item => item.level === 'ERROR').length;
   const warnings = diagnostics.filter(item => item.level === 'WARNING').length;
   return mergeValidationReports(report, {

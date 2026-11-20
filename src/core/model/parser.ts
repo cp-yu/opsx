@@ -51,10 +51,6 @@ function error(code: string, file: string, message: string, identity?: string): 
   return { level: 'ERROR', code, path: file, message, ...(identity ? { identity } : {}) };
 }
 
-function warning(code: string, file: string, message: string, identity?: string): ModelDiagnostic {
-  return { level: 'WARNING', code, path: file, message, ...(identity ? { identity } : {}) };
-}
-
 function parseNodePresentation(
   raw: unknown,
   file: string,
@@ -395,6 +391,13 @@ function partitionOf(relativePath: string): Partition | undefined {
   return PARTITIONS.includes(head) ? head : undefined;
 }
 
+/** Classifies a damaged unit for diagnostics only; it cannot supply model entities. */
+function hasContractNotation(split: ReturnType<typeof splitFrontmatter>): boolean {
+  const declared = split.ok ? readEntity(split.data) : undefined;
+  return (!declared || declared === 'element-declaration') && split.body !== undefined
+    && extractSpecificationSection(split.body).headerLine !== '';
+}
+
 /** Parses an in-memory partition tree keyed by POSIX paths relative to the model root. */
 export function parseSemanticModelFiles(files: Iterable<readonly [string, string]>): ParsedModel {
   const model = emptySemanticModel();
@@ -421,13 +424,10 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
       const outcome = split.ok ? parseUnit(relativePath, split.data, split.body, split.bodyStartLine)
         : [error(split.code, relativePath, split.message)];
       if (Array.isArray(outcome)) {
-        const declared = split.ok ? readEntity(split.data) : undefined;
-        const hasContract = split.body && (!declared || declared === 'element-declaration')
-          && extractSpecificationSection(split.body).headerLine !== '';
-        diagnostics.push(...(hasContract ? outcome.map(item => ({ ...item, entity: 'element-declaration' as const })) : outcome));
+        diagnostics.push(...(hasContractNotation(split) ? outcome.map(item => ({ ...item, entity: 'element-declaration' as const })) : outcome));
         continue;
       }
-      diagnostics.push(...outcome.diagnostics);
+      diagnostics.push(...outcome.diagnostics.map(item => ({ entity: outcome.entity, ...item })));
       trackIdentity(outcome.entity, outcome.identity, outcome.identity, relativePath);
       entities.push({ identity: outcome.identity, declared: outcome.entity, module });
       if (outcome.element) {
@@ -456,29 +456,32 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
   }
 
   const index = createModelIndex(entities, relationships);
-  diagnostics.push(...index.organizationWarnings().map(item => warning(
-    'ENTITY_PARTITION_MISMATCH',
-    item.path,
-    `${item.declared} ${item.identity} is stored in ${item.partition} instead of ${DEFAULT_PARTITION[item.declared]}`,
-    item.identity,
-  )));
+  diagnostics.push(...index.organizationWarnings().map(item => ({
+    level: 'WARNING' as const, code: 'ENTITY_PARTITION_MISMATCH', path: item.path,
+    message: `${item.declared} ${item.identity} is stored in ${item.partition} instead of ${DEFAULT_PARTITION[item.declared]}`,
+    entity: item.declared, identity: item.identity,
+  })));
   return { model, index, contractElementIds, diagnostics };
-}
-
-async function hasSemanticDirectory(directory: string): Promise<boolean> {
-  const stat = await fs.lstat(directory).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === 'ENOENT') return undefined;
-    throw error;
-  });
-  if (stat && !stat.isDirectory()) {
-    throw new Error(`INVALID_SEMANTIC_DIRECTORY: ${directory} must be a directory, not a file or symbolic link.`);
-  }
-  return stat !== undefined;
 }
 
 /** Reads the four partitions below `root` into a path → bytes map. */
 export async function readModelTree(root: string, includeHiddenDeltaUnits = false, diagnostics?: ModelDiagnostic[]): Promise<Map<string, Buffer>> {
   const files = new Map<string, Buffer>();
+  const reportDirectoryReadFailure = (relative: string, cause: unknown) => {
+    if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return;
+    if (!diagnostics) throw cause;
+    diagnostics.push(error('UNREADABLE_SEMANTIC_DIRECTORY', relative,
+      `Could not inspect or list semantic directory; restore read access. ${(cause as Error).message}`));
+  };
+  const hasSemanticDirectory = async (directory: string, relative: string): Promise<boolean> => {
+    const stat = await fs.lstat(directory).catch(cause => { reportDirectoryReadFailure(relative, cause); });
+    if (!stat) return false;
+    if (stat.isDirectory()) return true;
+    const message = `${directory} must be a directory, not a file or symbolic link.`;
+    if (!diagnostics) throw new Error(`INVALID_SEMANTIC_DIRECTORY: ${message}`);
+    diagnostics.push(error('INVALID_SEMANTIC_DIRECTORY', relative, message));
+    return false;
+  };
   const visit = async (directory: string, relative: string): Promise<void> => {
     let entries;
     try {
@@ -486,8 +489,8 @@ export async function readModelTree(root: string, includeHiddenDeltaUnits = fals
         ? await fs.readdir(directory, { withFileTypes: true })
         : await fs.readdir(directory, { withFileTypes: true, encoding: 'buffer' });
     } catch (cause) {
-      if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return;
-      throw cause;
+      reportDirectoryReadFailure(relative, cause);
+      return;
     }
     for (const entry of entries) {
       const name = entry.name.toString();
@@ -512,10 +515,10 @@ export async function readModelTree(root: string, includeHiddenDeltaUnits = fals
       }
     }
   };
-  if (!await hasSemanticDirectory(root)) return files;
+  if (!await hasSemanticDirectory(root, '.')) return files;
   for (const partition of PARTITIONS) {
     const directory = path.join(root, partition);
-    if (await hasSemanticDirectory(directory)) await visit(directory, partition);
+    if (await hasSemanticDirectory(directory, partition)) await visit(directory, partition);
   }
   return files;
 }
@@ -526,6 +529,7 @@ export function decodeSemanticFiles(files: ReadonlyMap<string, Buffer>, diagnost
     if (!isUtf8(bytes)) {
       const issue = error('NON_UTF8_UNIT_CONTENT', file, 'Semantic unit is not valid UTF-8; save it as UTF-8 before retrying.');
       if (!diagnostics) throw new Error(`${file}: ${issue.code}: ${issue.message}`);
+      if (hasContractNotation(splitFrontmatter(bytes.toString('utf8')))) issue.entity = 'element-declaration';
       diagnostics.push(issue);
       continue;
     }

@@ -211,6 +211,39 @@ describe('top-level validate command', () => {
     })]);
   });
 
+  it('reports a bad UTF-8 Contract by file without using replacement text as model data', async () => {
+    const model = path.join(testDir, '.xirang/model');
+    const file = 'views/damaged.md';
+    const damaged = elementUnit({ identity: 'damaged', sections: '## Specification\n\n### Section: Rule\n\nDamaged MUST keep ' });
+    await fs.writeFile(path.join(model, file), Buffer.concat([Buffer.from(damaged.trimEnd()), Buffer.from([0x80])]));
+    const contract = path.join(model, 'elements/alpha.id.md');
+    await fs.writeFile(contract, (await fs.readFile(contract, 'utf8')).replace(
+      'The alpha module SHALL produce a deterministic response for validation.', 'The alpha module may answer.'));
+    const result = await runCLI(['validate', '--contracts', '--json'], { cwd: testDir });
+    expect(result).toMatchObject({ exitCode: 1, stdout: '' });
+    const reports = result.stderr.trim().split('\n').map(line => JSON.parse(line));
+    expect(reports).toEqual([
+      { id: file, type: 'contract', issues: [expect.objectContaining({ path: file, message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') })] },
+      expect.objectContaining({ id: 'alpha.id', type: 'contract' }),
+    ]);
+    expect(reports[0].issues[0]).not.toHaveProperty('identity');
+  });
+
+  it('ignores a same-identity View error when validating a Contract', async () => {
+    const file = 'views/alpha.md';
+    await fs.writeFile(path.join(testDir, '.xirang/model', file), '---\nentity: authored-view\nidentity: alpha.id\ninclude: 42\n---\n');
+    for (const selection of [['--contracts'], ['alpha.id', '--type', 'contract']]) {
+      expect(await runCLI(['validate', ...selection, '--json'], { cwd: testDir })).toMatchObject({
+        exitCode: 0, stdout: '', stderr: '',
+      });
+    }
+    const change = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(change.exitCode).toBe(1);
+    expect(JSON.parse(change.stderr).issues).toContainEqual(expect.objectContaining({
+      path: file, identity: 'alpha.id', message: expect.stringContaining('INVALID_VIEW_INCLUDE'),
+    }));
+  });
+
   it('ignores an unrelated malformed Formal View in a clean --contracts run', async () => {
     await fs.writeFile(path.join(testDir, '.xirang/model/views/broken.md'), '---\nentity: authored-view\nidentity: [broken\n---\n\n```md\n## Specification\n```\n');
     expect(await runCLI(['validate', '--contracts', '--json'], { cwd: testDir })).toMatchObject({
