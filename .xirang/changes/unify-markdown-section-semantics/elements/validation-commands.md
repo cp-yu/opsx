@@ -28,7 +28,7 @@ Formal、Delta、预览、校验与交付 SHALL 按同一 Markdown 边界区分�
 
 - 重复新增建议用 MODIFIED；修改不存在的 Section 报其名并建议 ADDED；宿主不存在时说明不能修改。删除不存在的 Section 报错。非法 RENAMED Sections 报 `UNSUPPORTED_OPERATION`，提示先 REMOVED 旧标题再 ADDED 新标题。
 - 显式 Change 不存在或已归档时报告 unknown active change，不校验其他 Change。引用未知 Element 时指出 Delta 路径和语义错误，不改 Formal。
-- 四分区无操作时，只有存在 `.delta-noop` 且无 Semantic Delta 单元才豁免无差量错误；无标记则报告 `No deltas found` 类错误并说明允许的 Section 操作。
+- 四分区没有 Semantic Delta 源单元时，有 `.delta-noop` 才豁免无差量错误；无标记则报告 `No deltas found` 类错误并说明允许的 Section 操作。仅含导航占位的 Element 单元须与 Formal 声明一致；该单元可通过校验但不产生语义操作，无需 `.delta-noop`。
 
 ### Section: 选择、输出与预览
 

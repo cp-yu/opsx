@@ -33,6 +33,7 @@ import {
 export interface ParsedModel {
   model: SemanticModel;
   index: ModelIndex;
+  contractElementIds: ReadonlySet<string>;
   diagnostics: ModelDiagnostic[];
 }
 
@@ -151,6 +152,7 @@ function assembleSection(name: string, lines: string[], ownedWhitespace: boolean
 }
 
 export interface ParsedContract {
+  hasSpecification: boolean;
   sections: Section[];
   /** Contract content outside the `## Specification` section; the IR cannot represent it. */
   leftover: string;
@@ -164,6 +166,7 @@ export function parseContract(body: string, source?: ContractSource): ParsedCont
     }
   }
   return {
+    hasSpecification: section.headerLine !== '',
     sections: section.bodyBlocks.map(block => parseSectionBlock(block, source)),
     leftover: normalizeProse(`${section.before}\n${section.preamble}\n${section.after}`),
   };
@@ -178,6 +181,7 @@ export interface UnitParseOutcome {
   entity: EntityType;
   identity: string;
   element?: ModelElement;
+  hasSpecification?: boolean;
   elementKind?: ElementKind;
   relationshipKind?: RelationshipKind;
   view?: AuthoredView;
@@ -230,6 +234,7 @@ export function parseUnit(file: string, data: Record<string, unknown>, body: str
     return {
       entity,
       identity,
+      hasSpecification: contract.hasSpecification,
       element: {
         declaration: {
           identity,
@@ -395,6 +400,7 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
   const model = emptySemanticModel();
   const diagnostics: ModelDiagnostic[] = [];
   const entities: IndexedEntity[] = [];
+  const contractElementIds = new Set<string>();
   const relationships: IndexedRelationship[] = [];
   const ordered = [...files].sort(([left], [right]) => compareUtf8Bytes(left, right));
   const identityPaths = new Map<string, string>();
@@ -424,7 +430,10 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
       diagnostics.push(...outcome.diagnostics);
       trackIdentity(outcome.entity, outcome.identity, outcome.identity, relativePath);
       entities.push({ identity: outcome.identity, declared: outcome.entity, module });
-      if (outcome.element) model.elements.push(outcome.element);
+      if (outcome.element) {
+        model.elements.push(outcome.element);
+        if (outcome.hasSpecification) contractElementIds.add(outcome.identity);
+      }
       if (outcome.elementKind) model.elementKinds.push(outcome.elementKind);
       if (outcome.relationshipKind) model.relationshipKinds.push(outcome.relationshipKind);
       if (outcome.view) model.views.push(outcome.view);
@@ -453,7 +462,7 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
     `${item.declared} ${item.identity} is stored in ${item.partition} instead of ${DEFAULT_PARTITION[item.declared]}`,
     item.identity,
   )));
-  return { model, index, diagnostics };
+  return { model, index, contractElementIds, diagnostics };
 }
 
 async function hasSemanticDirectory(directory: string): Promise<boolean> {

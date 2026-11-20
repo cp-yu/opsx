@@ -79,6 +79,14 @@ describe('validateTaskStructure', () => {
     expect(validateTaskStructure(content).valid).toBe(true);
   });
 
+  it('accepts goal and Verify text wrapped within their Markdown paragraphs', () => {
+    const text = targetTasks.replace('Reject unsupported task layouts', 'Reject unsupported\n  task layouts')
+      .replace('Verify: Old Files/Checks and Actions/Checks layouts are rejected.', 'Verify:\n    Old layouts are rejected\n    and the result is observable.');
+    expect(validateTaskStructure(text)).toMatchObject({ valid: true, actions: ['G1', 'G2'], issues: [] });
+    const extraField = text.replace('    and the result is observable.', '  - Check: Separate, unsupported item.');
+    expect(validateTaskStructure(extraField).issues).toContainEqual(expect.objectContaining({ code: 'unsupported-task-format' }));
+  });
+
   it('rejects goal entries without a verification direction', () => {
     const result = validateTaskStructure(`## Goals\n\n- [ ] G1: Implement behavior\n  - Contract: \`some-element\` / Section "Behavior"\n`);
     expect(result.valid).toBe(false);

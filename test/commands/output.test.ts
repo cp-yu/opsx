@@ -618,7 +618,7 @@ it('locates a round-trip mismatch at the Section that opened the fence, not an e
 
 it.each(['\n', '\r\n', '\r'])('delivers the same Sections previewed, retaining Markdown with %j line endings', async ending => {
   await writeProjectModel(root, minimalModel());
-  const first = '### Section: Real rule\n\nRoot SHALL keep the record. <!--\n###Section: Inline comment example -->\n\n<!--\n### Section: Commented example\nRoot SHALL NOT be installed.\n#### Acceptance Case: Commented case\nThis is an example.\n-->\n\n<div>\n```\n</div>';
+  const first = '### Section: Real rule\n\nFormatting\n----------\n\nRoot SHALL keep the record. <!--\n###Section: Inline comment example -->\n\n<!--\n### Section: Commented example\nRoot SHALL NOT be installed.\n#### Acceptance Case: Commented case\nThis is an example.\n-->\n\n<div>\n```\n</div>';
   const second = '### Section: Next\n\n[The system MUST keep the record](/guide)\n\n    indented Section example' + '  '
     + '\n\n#### Acceptance Case: Literal example\n\n    indented case example' + ' \t';
   const sections = `## ADDED Sections\n\n${first}\n\n${second}`;

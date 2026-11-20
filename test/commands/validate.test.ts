@@ -243,7 +243,10 @@ describe('top-level validate command', () => {
       const result = await runCLI(command, { cwd: testDir });
       expect(result.exitCode, command.join(' ')).toBe(exitCode);
       if (exitCode) expect(result.stderr, command.join(' ')).toContain('MISSING_OPERATION');
-      else expect(result.stderr, command.join(' ')).toBe('');
+      else {
+        expect(result.stderr, command.join(' ')).toBe('');
+        if (command[0] === 'validate') expect(JSON.parse(result.stdout).entries).toEqual([]);
+      }
     }
   });
 
@@ -381,6 +384,21 @@ describe('top-level validate command', () => {
       expect(result).toMatchObject({ exitCode: 1, stdout: '' });
       const items = result.stderr.trim().split('\n').map(line => JSON.parse(line)).map(({ id, type }) => ({ id, type }));
       expect(items).toEqual(expected);
+    }
+  });
+
+  it('discovers an ordinary Formal Contract even when every Section marker is malformed', async () => {
+    const file = 'elements/alpha.id.md';
+    await fs.writeFile(path.join(testDir, '.xirang/model', file), elementUnit({ identity: 'alpha.id',
+      sections: '## Specification\n\n### Section: ###\n\nNo valid Section follows.',
+    }));
+    await fs.rm(path.join(changesDir, 'alpha.id'), { recursive: true });
+    for (const selection of [['--contracts'], ['alpha.id']]) {
+      const result = await runCLI(['validate', ...selection, '--json'], { cwd: testDir });
+      expect(result.exitCode).toBe(1);
+      const report = JSON.parse(result.stderr);
+      expect(report).toMatchObject({ id: 'alpha.id', type: 'contract' });
+      expect(report.issues).toContainEqual(expect.objectContaining({ path: file, message: expect.stringContaining('MALFORMED_SECTION_HEADER') }));
     }
   });
 

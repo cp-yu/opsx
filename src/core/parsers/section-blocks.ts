@@ -25,6 +25,7 @@ const SPECIFICATION_HEADER = /^ {0,3}##[ \t]+Specification[ \t]*$/i;
 const SECTION_HEADER = /^ {0,3}###[ \t]+Section:(.*)$/;
 const SECTION_LIKE = /^ {0,3}###\s*Section:/;
 const REMOVED_BULLET_PREFIX = /^ {0,3}-[ \t]+`?###[ \t]+Section:/;
+const SETEXT_OPERATION = /^\s*\S+\s+Sections\s*$/i;
 const OVER_INDENTED_OPERATION = /^(?: {4}|[ \t]*\t)[ \t]*##[ \t]+\S.*[ \t]+Sections[ \t]*#*[ \t]*$/i;
 
 function sectionName(raw: string | undefined): string | undefined {
@@ -77,7 +78,8 @@ function specificationLayout(content: string) {
     depth === 2 && end === line && SPECIFICATION_HEADER.test(lines[line]))?.[0];
   const sections: Array<{ name: string; start: number; end: number }> = [];
   const malformedSectionLines: number[] = [];
-  const end = header === undefined ? lines.length : [...headings].find(([line, { depth }]) => line > header && depth <= 2)?.[0] ?? lines.length;
+  const end = header === undefined ? lines.length : [...headings].find(([line, heading]) =>
+    line > header && heading.depth <= 2 && heading.end === line)?.[0] ?? lines.length;
   let current: typeof sections[number] | undefined;
   if (header !== undefined) {
     for (let line = header + 1; line < end; line++) {
@@ -218,6 +220,10 @@ function splitTopLevelSections(content: string): {
     const line = lines[i];
     if (!line.trim()) continue;
     const heading = headings.get(i);
+    if (heading && heading.end > i && section && !lines.slice(i, heading.end).some(text => SETEXT_OPERATION.test(text))) {
+      i = heading.end;
+      continue;
+    }
     if ((heading && heading.end > i) || (!literal[i] && OVER_INDENTED_OPERATION.test(line))) {
       finishSection(i);
       malformedOperationLines.push(i + 1);
