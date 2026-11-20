@@ -864,10 +864,14 @@ describe('buildViewRuntimeSnapshot candidate-only refresh', () => {
 });
 
 describe('buildViewRuntimeSnapshot last-known-good', () => {
-  it('renders the latest structurally valid draft even when delivery requires a normative keyword', async () => {
+  it.each([
+    ['SECTION_NO_NORMATIVE_KEYWORD', 'Latest draft without a keyword.'],
+    ['CONTRACT_ROUNDTRIP_MISMATCH', 'The system SHALL show the latest draft.\n\n```md\nExample reaches EOF.'],
+  ])('renders the latest draft despite the %s delivery issue', async (code, prose) => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xirang-draft-'));
     try {
-      await writeProjectModel(root, minimalModel({ elements: [{ identity: 'analysis', sections: CONTRACT }] }));
+      const sections = `${CONTRACT}\n\n### Section: Successor\nThe system SHALL keep the successor.`;
+      await writeProjectModel(root, minimalModel({ elements: [{ identity: 'analysis', sections }] }));
       const change = 'draft';
       const source = 'elements/analysis.md';
       const write = (prose: string) => writeChangeDelta(root, change, { [source]: elementUnit({ identity: 'analysis',
@@ -875,14 +879,14 @@ describe('buildViewRuntimeSnapshot last-known-good', () => {
       }) });
       await write('The system SHALL show the preliminary text.');
       const previous = await buildViewRuntimeSnapshot(root);
-      await write('Latest draft without a keyword.');
+      await write(prose);
       const compiled = await compileChange(root, change);
       expect(compiled.valid).toBe(false);
-      expect(compiled.diagnostics).toContainEqual(expect.objectContaining({ code: 'SECTION_NO_NORMATIVE_KEYWORD' }));
+      expect(compiled.diagnostics).toContainEqual(expect.objectContaining({ code }));
       for (const options of [{}, { previous, onlyChange: change }]) {
         const draft = (await buildViewRuntimeSnapshot(root, options)).changes[change];
         expect(draft.valid).toBe(true);
-        expect(draft.contracts?.analysis).toContain('Latest draft without a keyword.');
+        expect(draft.contracts?.analysis).toContain(prose);
         expect(draft.diffLikec4Sources).toBeDefined();
       }
     } finally {

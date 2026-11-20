@@ -32,7 +32,8 @@ export interface CompileChangeOptions {
   allowAlreadyApplied?: boolean;
   deltaFiles?: ReadonlyMap<string, string>;
   deltaReadDiagnostics?: readonly ModelDiagnostic[];
-  validateSectionProse?: boolean;
+  /** Draft presentation does not require Contract prose or lossless Formal writeback. */
+  validateDeliveryContracts?: boolean;
 }
 
 export interface CompiledChange {
@@ -128,7 +129,7 @@ function suppressApplied(base: SemanticModel, delta: SemanticDelta, diagnostics:
   });
 }
 
-function validateChangedContracts(base: SemanticModel, target: SemanticModel, delta: SemanticDelta, options: CompileChangeOptions): ModelDiagnostic[] {
+function validateChangedContracts(base: SemanticModel, target: SemanticModel, delta: SemanticDelta, allowAlreadyApplied: boolean | undefined): ModelDiagnostic[] {
   const diagnostics: ModelDiagnostic[] = [];
   const before = new Map(base.elements.map(element => [element.declaration.identity, element]));
   const after = new Map(target.elements.map(element => [element.declaration.identity, element]));
@@ -158,7 +159,6 @@ function validateChangedContracts(base: SemanticModel, target: SemanticModel, de
         continue;
       }
     }
-    if (options.validateSectionProse === false) continue;
     let prose: Map<string, string> | undefined;
     const sections = new Map(element.sections.map(section => [section.name, section]));
     for (const entry of entries) {
@@ -166,7 +166,7 @@ function validateChangedContracts(base: SemanticModel, target: SemanticModel, de
       const name = entry.identity.slice(host.length + 1);
       const section = sections.get(name);
       if (section === undefined || (section !== entry.target
-        && !(options.allowAlreadyApplied && equalSemanticEntity('section', section, entry.target)))) continue;
+        && !(allowAlreadyApplied && equalSemanticEntity('section', section, entry.target)))) continue;
       prose ??= extractContractProse(rendered);
       const text = prose.get(name) ?? '';
       if (containsShallOrMust(text)) continue;
@@ -212,7 +212,8 @@ export async function compileChangeDelta(
     ...inputIssues,
     ...applicationIssues,
     ...validateSemanticModel(applied.expected),
-    ...validateChangedContracts(base.model, applied.expected, parsed.delta, options),
+    ...(options.validateDeliveryContracts === false ? []
+      : validateChangedContracts(base.model, applied.expected, parsed.delta, options.allowAlreadyApplied)),
   ];
   const diagnostics = raw.map(item => toChangeDiagnostic(base.index, parsed.sources, item));
   const valid = diagnostics.every(item => item.level !== 'ERROR');

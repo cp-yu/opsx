@@ -268,8 +268,10 @@ export class ValidateCommand {
     const contractIds = scope.contracts ? contractElementIdsOf(base) : [];
     const contractDiagnostics = contractIds.length ? [...base.diagnostics, ...validateSemanticModel(base.model)] : [];
     // With no Change report to carry the shared input errors, report them by file, without guessing an identity.
-    const unreadable = scope.contracts && !changeIds.length ? base.diagnostics.filter(isUnreadableUnit) : [];
-    for (const item of unreadable) {
+    const unowned = scope.contracts && !changeIds.length
+      ? base.diagnostics.filter(item => item.level === 'ERROR' && item.path && !item.identity)
+      : [];
+    for (const item of unowned) {
       this.printReport('contract', item.path, { valid: false, issues: [modelIssue(item)] }, 0, opts.json);
     }
 
@@ -298,7 +300,7 @@ export class ValidateCommand {
 
     if (queue.length === 0) {
       spinner?.stop();
-      process.exitCode = unreadable.length ? 1 : 0;
+      process.exitCode = unowned.length ? 1 : 0;
       return;
     }
 
@@ -342,13 +344,13 @@ export class ValidateCommand {
 
     for (const result of results) this.printReport(result.type, result.id, result, result.durationMs, opts.json);
 
-    process.exitCode = failed > 0 || unreadable.length ? 1 : 0;
+    process.exitCode = failed > 0 || unowned.length ? 1 : 0;
   }
 
 }
 
 function isUnreadableUnit(item: ModelDiagnostic): boolean {
-  return item.code === 'NON_UTF8_UNIT_CONTENT' || item.code === 'UNREADABLE_SEMANTIC_UNIT';
+  return item.code === 'NON_UTF8_UNIT_PATH' || item.code === 'NON_UTF8_UNIT_CONTENT' || item.code === 'UNREADABLE_SEMANTIC_UNIT';
 }
 
 function modelIssue(item: ModelDiagnostic, unitPath = ''): ValidationIssue {

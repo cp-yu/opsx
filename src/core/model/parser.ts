@@ -494,7 +494,10 @@ export async function readModelTree(root: string, includeHiddenDeltaUnits = fals
       if (name.startsWith('.') && (!includeHiddenDeltaUnits || (entry.isFile() && isIgnoredDeltaFile(name)))) continue;
       if (!entry.isDirectory() && !entry.isFile()) continue;
       if (Buffer.isBuffer(entry.name) && !entry.name.equals(Buffer.from(name))) {
-        throw new Error(`NON_UTF8_UNIT_PATH: ${directory} contains an invalid UTF-8 name (bytes: ${entry.name.toString('hex')}); rename the entry before retrying.`);
+        const message = `Invalid UTF-8 name (bytes: ${entry.name.toString('hex')}); rename the entry before retrying.`;
+        if (!diagnostics) throw new Error(`NON_UTF8_UNIT_PATH: ${directory}: ${message}`);
+        diagnostics.push(error('NON_UTF8_UNIT_PATH', relative, message));
+        continue;
       }
       const child = `${relative}/${name}`;
       const location = path.join(directory, name);

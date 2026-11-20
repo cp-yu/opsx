@@ -89,12 +89,15 @@ it.each([
   await expect(fs.access(path.join(path.dirname(source), 'archive'))).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
-it.skipIf(process.platform === 'win32')('rejects a Delta snapshot that cannot represent two distinct POSIX unit paths', async context => {
+it.skipIf(process.platform === 'win32')('previews the readable Delta entry but rejects delivery when a POSIX name is not UTF-8', async context => {
   await writeProjectModel(root, minimalModel());
   const model = path.join(root, '.xirang', 'model');
   const before = await readModelTree(model);
   const add = (identity: string) => '---\noperation: ADDED\n' + elementUnit({ identity }).slice(4);
-  const source = await writeChangeDelta(root, 'bad-path', { 'elements/unit-�.md': add('utf8-unit') });
+  const source = await writeChangeDelta(root, 'bad-path', {
+    'proposal.md': '# Bad path\n',
+    'elements/unit-�.md': add('utf8-unit'),
+  });
   const opaque = Buffer.concat([Buffer.from(path.join(source, 'elements', 'unit-')), Buffer.from([0x80]), Buffer.from('.md')]);
   try { await fs.writeFile(opaque, add('raw-unit')); }
   catch (error) {
@@ -103,6 +106,15 @@ it.skipIf(process.platform === 'win32')('rejects a Delta snapshot that cannot re
     }
     throw error;
   }
+
+  const preview = await runCLI(['validate', '--change', 'bad-path', '--preview', '--json'], { cwd: root });
+  expect(preview.exitCode).toBe(1);
+  expect(JSON.parse(preview.stderr).issues).toEqual([expect.objectContaining({
+    path: 'elements', message: expect.stringMatching(/NON_UTF8_UNIT_PATH.*756e69742d802e6d64/),
+  })]);
+  expect(JSON.parse(preview.stdout).entries).toEqual([
+    { kind: 'element-declaration', operation: 'ADDED', identity: 'utf8-unit' },
+  ]);
 
   const result = await runCLI(['archive', 'bad-path', '--quick', '--yes', '--json'], { cwd: root });
   expect(result).toMatchObject({ exitCode: 1, stdout: '', stderr: expect.stringContaining('NON_UTF8_UNIT_PATH') });

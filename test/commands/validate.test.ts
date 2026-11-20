@@ -175,6 +175,31 @@ describe('top-level validate command', () => {
     }
   });
 
+  it('reports an unidentifiable Formal Contract by file and still validates discovered Contracts', async () => {
+    const file = 'elements/broken.md';
+    const model = path.join(testDir, '.xirang/model');
+    await fs.writeFile(path.join(model, file), '---\nentity: element-declaration\nidentity: broken\ntitle: [broken\n---\n\n## Specification\n\n### Section: Rule\n\nBroken MUST follow the rule.\n');
+    const validate = () => runCLI(['validate', '--contracts', '--json'], { cwd: testDir });
+    const broken = await validate();
+    expect(broken).toMatchObject({ exitCode: 1, stdout: '' });
+    const report = JSON.parse(broken.stderr);
+    expect(report).toMatchObject({ id: file, type: 'contract', issues: [expect.objectContaining({
+      path: file, message: expect.stringContaining('MALFORMED_FRONTMATTER'),
+    })] });
+    expect(report.issues[0]).not.toHaveProperty('identity');
+
+    const contract = path.join(model, 'elements/alpha.id.md');
+    await fs.writeFile(contract, (await fs.readFile(contract, 'utf8')).replace(
+      'The alpha module SHALL produce a deterministic response for validation.', 'The alpha module may answer.'));
+    const both = await validate();
+    expect(both).toMatchObject({ exitCode: 1, stdout: '' });
+    expect(both.stderr.trim().split('\n').map(line => JSON.parse(line))).toEqual([report, expect.objectContaining({
+      id: 'alpha.id', type: 'contract', issues: expect.arrayContaining([
+        expect.objectContaining({ path: 'elements/alpha.id.md', identity: 'alpha.id#Alpha module SHALL produce deterministic output' }),
+      ]),
+    })]);
+  });
+
   it('keeps Contract reports and Change validation available despite an unrelated unreadable Formal unit', async () => {
     const file = 'views/broken.md';
     await fs.writeFile(path.join(testDir, '.xirang/model', file), Buffer.from([0x80]));
