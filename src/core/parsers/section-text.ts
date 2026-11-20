@@ -16,6 +16,7 @@ function readAcceptanceCaseHeader(line: string): string | undefined {
 
 export function readSectionMarkdown(lines: string[]) {
   const literal = new Array<boolean>(lines.length).fill(false);
+  const ownedWhitespace = new Array<boolean>(lines.length).fill(false);
   const headings = new Map<number, { depth: number; end: number }>();
   const acceptanceCases = new Map<number, string>();
   const removalItems = new Set<number>();
@@ -26,17 +27,18 @@ export function readSectionMarkdown(lines: string[]) {
     const { start, end } = node.position;
     const first = start.line - 1;
     const last = end.line - 1;
+    if (inline && node.type !== 'text') literal.fill(true, first + 1, last + 1);
     if (node.type === 'list' || node.type === 'blockquote') literal.fill(true, first, last + 1);
+    if (node.type === 'code' || (node.type === 'html' && !inline)) {
+      // An exclusive end at column 1 does not include that empty line or the EOF sentinel.
+      ownedWhitespace.fill(true, first, end.column === 1 ? last : last + 1);
+    }
     if (node.type === 'definition' || node.type === 'code') {
       if (node.type === 'definition' || !topLevel || FENCE_START.test(lines[first].slice(start.column - 1))) {
         literal.fill(true, first, last + 1);
       }
-    } else if (node.type === 'inlineCode') {
-      literal.fill(true, first + 1, last + 1);
-    } else if (node.type === 'html') {
-      // The structure checks match from the start of a line. A multiline inline
-      // node covers that prefix on its closing line, but not its opening line.
-      literal.fill(true, inline ? first + 1 : first, last + 1);
+    } else if (node.type === 'html' && !inline) {
+      literal.fill(true, first, last + 1);
     } else if (node.type === 'heading') {
       if (!topLevel) literal.fill(true, first, last + 1);
       else {
@@ -63,7 +65,7 @@ export function readSectionMarkdown(lines: string[]) {
     }
   };
   children.forEach(node => visit(node, true, false));
-  return { literal, headings, acceptanceCases, removalItems, proseByLine: () => markdownProseByLine(children, source) };
+  return { literal, ownedWhitespace, headings, acceptanceCases, removalItems, proseByLine: () => markdownProseByLine(children, source) };
 }
 
 /** Whole-word SHALL/MUST detection shared by Contract and Delta validation. */

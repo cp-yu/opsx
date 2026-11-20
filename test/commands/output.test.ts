@@ -4,6 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { pendingArchivePath } from '../../src/core/archive-paths.js';
 import { readModelTree } from '../../src/core/model/parser.js';
@@ -634,6 +636,25 @@ it.each(['\n', '\r\n', '\r'])('delivers the same Sections previewed, retaining M
   expect(archives).toHaveLength(1);
   await expect(fs.readFile(path.join(path.dirname(source), 'archive', archives[0], 'elements', 'root.md'), 'utf8')).resolves.toBe(delta);
   expect(await runCLI(['validate', '--type', 'contract', 'root'], { cwd: root })).toMatchObject({ exitCode: 0, stderr: '' });
+});
+
+it.each(['', '\n', '    ', '    \n\n'])('retains EOF fence content through preview and delivery (%j tail)', async tail => {
+  await writeProjectModel(root, minimalModel());
+  const example = `\`\`\`md\nExample content.\n${tail}`;
+  const section = `### Section: Rule\n\nRoot SHALL keep the example.\n\n${example}`;
+  const delta = elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.',
+    sections: `## ADDED Sections\n\n${section}` });
+  await writeChangeDelta(root, 'keep-eof', { 'proposal.md': '# Keep EOF\n', 'elements/root.md': delta });
+  const preview = await runCLI(['validate', '--change', 'keep-eof', '--preview', '--json'], { cwd: root });
+  expect(preview).toMatchObject({ exitCode: 0, stderr: '' });
+  expect(JSON.parse(preview.stdout).entries).toEqual([{ kind: 'section', identity: 'root#Rule', operation: 'ADDED' }]);
+  const delivery = await runCLI(['archive', 'keep-eof', '--quick', '--yes', '--json'], { cwd: root });
+  expect(delivery).toMatchObject({ exitCode: 0, stderr: expect.stringContaining('QUALITY_SKIPPED') });
+  const formal = await fs.readFile(path.join(root, '.xirang/model/elements/root.md'), 'utf8');
+  expect(formal.slice(formal.indexOf('## Specification'))).toBe(`## Specification\n\n${section}\n`);
+  const fenceValue = (input: string) => unified().use(remarkParse).parse(input).children.find(node => node.type === 'code')?.value;
+  expect(fenceValue(formal)).toBe(fenceValue(delta));
+  expect(fenceValue(formal)).toBe(`Example content.\n${tail}`);
 });
 
 it.each(['    ', '\t'])('rejects an unfenced retired Section operation indented by %j', async indent => {

@@ -141,7 +141,7 @@ function validateChangedContracts(base: SemanticModel, target: SemanticModel, de
   for (const [host, entries] of entriesByHost) {
     const element = after.get(host);
     if (!element) continue;
-    const rendered = serializeContract(element);
+    const rendered = `${serializeContract(element)}\n`;
     if (!equalSemanticEntity('element-declaration', before.get(host), element)) {
       const readBack = parseContract(rendered);
       if (readBack.leftover || !equalSemanticEntity('element-declaration', element, { ...element, sections: readBack.sections })) {

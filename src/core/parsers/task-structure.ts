@@ -27,6 +27,16 @@ const GOAL_ITEM = /^\s*-\s+\[([ xX])\]\s+(G\d+):\s*(\S.*)$/;
 const CONTRACT_FIELD = /^\s+-\s+Contract:\s*`([^`]+)`\s*\/\s*Section\s+"([^"]+)"\s*$/;
 const VERIFY_FIELD = /^\s+-\s+Verify:\s*(\S.*)$/;
 const markdown = unified().use(remarkParse);
+type MarkdownNode = ReturnType<typeof markdown.parse>['children'][number];
+
+function hasMarkdownContent(content: string): boolean {
+  const visible = (node: MarkdownNode): boolean => {
+    if (node.type === 'text' || node.type === 'inlineCode' || node.type === 'code') return node.value.trim() !== '';
+    if (node.type === 'image' || node.type === 'imageReference') return !!node.alt?.trim();
+    return 'children' in node && node.children.some(visible);
+  };
+  return markdown.parse(content).children.some(visible);
+}
 
 function taskListLayout(content: string) {
   const headings = new Set<number>();
@@ -114,8 +124,8 @@ export function validateTaskStructure(content: string, hasSection?: (element: st
     if (items.has(i) && /^\s*-\s+\[[ xX]\]/.test(line)) {
       finishGoal();
       const match = line.match(GOAL_ITEM);
-      if (!match) {
-        issues.push(error('malformed-goal', 'Goal checkbox must use `G<n>: <goal>` format.', i + 1));
+      if (!match || !hasMarkdownContent(match[3])) {
+        issues.push(error('malformed-goal', 'Goal checkbox must use `G<n>: <goal>` with non-empty goal content.', i + 1));
         current = undefined;
       } else {
         current = { id: match[2], line: i + 1, hasContract: false, hasVerify: false };
@@ -131,6 +141,7 @@ export function validateTaskStructure(content: string, hasSection?: (element: st
       continue;
     }
     const contract = !current.hasContract ? line.match(CONTRACT_FIELD) : null;
+    const verify = !current.hasVerify ? line.match(VERIFY_FIELD) : null;
     if (contract) {
       current.hasContract = true;
       const [, element, section] = contract;
@@ -140,7 +151,7 @@ export function validateTaskStructure(content: string, hasSection?: (element: st
           identity: `${element}#${section}`,
         });
       }
-    } else if (!current.hasVerify && VERIFY_FIELD.test(line)) current.hasVerify = true;
+    } else if (verify && hasMarkdownContent(verify[1])) current.hasVerify = true;
     else issues.push(error('unsupported-task-format', 'Expected a goal with one nested Contract and one nested Verify field.', i + 1));
   }
   finishGoal();

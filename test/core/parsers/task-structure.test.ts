@@ -64,6 +64,21 @@ describe('validateTaskStructure', () => {
     }
   });
 
+  it.each([
+    ['G1: Reject unsupported task layouts', 'G1: <!-- no goal -->', 'malformed-goal', 3],
+    ['Verify: Old Files/Checks and Actions/Checks layouts are rejected.', 'Verify: <!-- no direction -->', 'missing-goal-verification', 3],
+  ])('rejects a %j field that only contains an HTML comment', (original, comment, code, line) => {
+    const result = validateTaskStructure(targetTasks.replace(original, comment));
+    expect(result.valid).toBe(false);
+    expect(result.issues).toContainEqual(expect.objectContaining({ code, line }));
+  });
+
+  it('accepts formatted goal and verification content with an adjacent comment', () => {
+    const content = targetTasks.replace('Reject unsupported task layouts', '**Reject** unsupported task layouts <!-- note -->')
+      .replace('Old Files/Checks and Actions/Checks layouts are rejected.', '`validate` rejects unsupported layouts.');
+    expect(validateTaskStructure(content).valid).toBe(true);
+  });
+
   it('rejects goal entries without a verification direction', () => {
     const result = validateTaskStructure(`## Goals\n\n- [ ] G1: Implement behavior\n  - Contract: \`some-element\` / Section "Behavior"\n`);
     expect(result.valid).toBe(false);

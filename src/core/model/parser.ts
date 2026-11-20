@@ -123,7 +123,7 @@ interface ContractSource {
   diagnostics: ModelDiagnostic[];
 }
 
-export function parseSectionBlock({ name, line: headerLine, body: { lines, acceptanceCases } }: SectionBlock, source?: ContractSource): Section {
+export function parseSectionBlock({ name, line: headerLine, body: { lines, ownedWhitespace, acceptanceCases } }: SectionBlock, source?: ContractSource): Section {
   if (source) {
     for (const [index, title] of acceptanceCases) {
       if (title === '') {
@@ -133,25 +133,21 @@ export function parseSectionBlock({ name, line: headerLine, body: { lines, accep
       }
     }
   }
-  return assembleSection(name, lines, index => acceptanceCases.get(index));
+  return assembleSection(name, lines, ownedWhitespace, acceptanceCases);
 }
 
-function assembleSection(name: string, lines: string[], acceptanceCaseAt: (index: number) => string | undefined): Section {
-  const bodyLines: string[] = [];
+function assembleSection(name: string, lines: string[], ownedWhitespace: boolean[], cases: ReadonlyMap<number, string>): Section {
   const acceptanceCases: AcceptanceCase[] = [];
-  let current: { name: string; lines: string[] } | null = null;
-
-  for (let index = 0; index < lines.length; index += 1) {
-    const title = acceptanceCaseAt(index);
-    if (title !== undefined) {
-      if (current) acceptanceCases.push({ name: current.name, body: trimMarkdownEdges(current.lines) });
-      current = { name: title, lines: [] };
-      continue;
-    }
-    (current ? current.lines : bodyLines).push(lines[index]);
+  const content = (start: number, end: number) => trimMarkdownEdges(lines, ownedWhitespace, start, end);
+  let body: string | undefined;
+  let previous: { name: string; start: number } | undefined;
+  for (const [index, title] of cases) {
+    if (previous) acceptanceCases.push({ name: previous.name, body: content(previous.start, index) });
+    else body = content(0, index);
+    previous = { name: title, start: index + 1 };
   }
-  if (current) acceptanceCases.push({ name: current.name, body: trimMarkdownEdges(current.lines) });
-  return { name, body: trimMarkdownEdges(bodyLines), acceptanceCases };
+  if (previous) acceptanceCases.push({ name: previous.name, body: content(previous.start, lines.length) });
+  return { name, body: body ?? content(0, lines.length), acceptanceCases };
 }
 
 export interface ParsedContract {

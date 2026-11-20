@@ -5,7 +5,7 @@ export interface SectionBlock {
   line: number; // one-based within the Markdown body
   name: string; // e.g., 'Something'
   raw: string; // full block including headerLine and following content
-  body: { lines: string[]; acceptanceCases: ReadonlyMap<number, string> };
+  body: { lines: string[]; ownedWhitespace: boolean[]; acceptanceCases: ReadonlyMap<number, string> };
 }
 
 export interface SpecificationSectionParts {
@@ -42,11 +42,10 @@ function normalizeLineEndings(content: string): string {
   return content.replace(/\r\n?/g, '\n');
 }
 
-export function trimMarkdownEdges(lines: string[]): string {
-  let start = 0;
-  let end = lines.length;
-  while (start < end && /^[ \t]*$/.test(lines[start])) start++;
-  while (end > start && /^[ \t]*$/.test(lines[end - 1])) end--;
+export function trimMarkdownEdges(lines: string[], ownedWhitespace: boolean[], start: number, end: number): string {
+  const isSeparator = (line: number) => !ownedWhitespace[line] && /^[ \t]*$/.test(lines[line]);
+  while (start < end && isSeparator(start)) start++;
+  while (end > start && isSeparator(end - 1)) end--;
   return lines.slice(start, end).join('\n');
 }
 
@@ -61,9 +60,10 @@ function makeSectionBlock(lines: string[], markdown: ReturnType<typeof readSecti
     headerLine,
     line: start + 1,
     name,
-    raw: trimMarkdownEdges(lines.slice(start, end)),
+    raw: trimMarkdownEdges(lines, markdown.ownedWhitespace, start, end),
     body: {
       lines: lines.slice(start + 1, end),
+      ownedWhitespace: markdown.ownedWhitespace.slice(start + 1, end),
       acceptanceCases,
     },
   };
