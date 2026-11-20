@@ -1,9 +1,10 @@
+import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 
 const ACCEPTANCE_CASE_HEADER = /^ {0,3}####[ \t]+Acceptance Case:(.*)$/;
 const FENCE_START = /^(?:`{3,}|~{3,})/;
-const markdown = unified().use(remarkParse);
+const markdown = unified().use(remarkParse).use(remarkGfm);
 type MarkdownNode = ReturnType<typeof markdown.parse>['children'][number];
 
 /** Undefined means no case heading; an empty name means the heading has no title. */
@@ -73,20 +74,24 @@ export function containsShallOrMust(text: string): boolean {
   return /\b(SHALL|MUST)\b/.test(text);
 }
 
-/** Only paragraph text contributes, not headings, code, definitions or raw HTML. */
+/** Only prose contributes, not headings, code, definitions or raw HTML. */
 function markdownProseByLine(nodes: MarkdownNode[], source: string): Map<number, string> {
   const prose = new Map<number, string>();
   const inlineText = (node: MarkdownNode): string => {
     if (node.type === 'text') return node.value;
     const start = node.position?.start.offset;
-    // CommonMark autolinks use the address itself as the generated label.
-    if (node.type === 'link' && start !== undefined && source[start] === '<') return ' ';
+    // Only an explicitly authored link label can contribute, not a generated autolink label.
+    if (node.type === 'link' && (start === undefined || source[start] !== '[')) return ' ';
     if ('children' in node) return node.children.map(inlineText).join('');
     return node.type === 'html' ? '' : ' ';
   };
   const visit = (node: MarkdownNode): void => {
-    if (node.type === 'paragraph' && node.position) prose.set(node.position.start.line - 1, inlineText(node));
-    else if (node.type !== 'heading' && 'children' in node) node.children.forEach(visit);
+    if ((node.type === 'paragraph' || node.type === 'tableCell') && node.position) {
+      const line = node.position.start.line - 1;
+      prose.set(line, [prose.get(line), inlineText(node)].filter(Boolean).join(' '));
+    } else if (node.type !== 'heading' && node.type !== 'footnoteDefinition' && 'children' in node) {
+      node.children.forEach(visit);
+    }
   };
   nodes.forEach(visit);
   return prose;

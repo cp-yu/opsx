@@ -231,7 +231,16 @@ export class ValidateCommand {
   }
 
   private async validateTasksStructure(changeDir: string, formal: SemanticModel, expected: SemanticModel | null): Promise<ValidationReport> {
-    const content = await readChangeTasks(changeDir);
+    let content: string | undefined;
+    try {
+      content = await readChangeTasks(changeDir);
+    } catch (cause) {
+      return {
+        valid: false,
+        issues: [{ level: 'ERROR', path: 'tasks.md', message: `UNREADABLE_TASKS: Expected a readable tasks.md file. ${(cause as Error).message}` }],
+        summary: { errors: 1, warnings: 0, info: 0 },
+      };
+    }
     if (content === undefined) {
       return { valid: true, issues: [], summary: { errors: 0, warnings: 0, info: 0 } };
     }
@@ -267,9 +276,9 @@ export class ValidateCommand {
     const base = await readFormalSemanticModel(process.cwd(), true);
     const contractIds = scope.contracts ? contractElementIdsOf(base) : [];
     const contractDiagnostics = contractIds.length ? [...base.diagnostics, ...validateSemanticModel(base.model)] : [];
-    // With no Change report to carry the shared input errors, report them by file, without guessing an identity.
+    // A visible Specification can identify the source as a Contract even without an Element identity.
     const unowned = scope.contracts && !changeIds.length
-      ? base.diagnostics.filter(item => item.level === 'ERROR' && item.path && !item.identity)
+      ? base.diagnostics.filter(item => item.level === 'ERROR' && item.entity === 'element-declaration' && !item.identity)
       : [];
     for (const item of unowned) {
       this.printReport('contract', item.path, { valid: false, issues: [modelIssue(item)] }, 0, opts.json);

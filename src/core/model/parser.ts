@@ -408,7 +408,7 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
     const key = `${entity}\u0000${identity}`;
     const first = identityPaths.get(key);
     if (first === undefined) identityPaths.set(key, file);
-    else diagnostics.push(error('DUPLICATE_FORMAL_IDENTITY', file, `Duplicate ${entity} ${label}, already declared in ${first}`));
+    else diagnostics.push({ ...error('DUPLICATE_FORMAL_IDENTITY', file, `Duplicate ${entity} ${label}, already declared in ${first}`, identity), entity });
   };
 
   for (const [relativePath, content] of ordered) {
@@ -418,13 +418,13 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
 
     if (isMarkdownUnit(content)) {
       const split = splitFrontmatter(content);
-      if (!split.ok) {
-        diagnostics.push(error(split.code, relativePath, split.message));
-        continue;
-      }
-      const outcome = parseUnit(relativePath, split.data, split.body, split.bodyStartLine);
+      const outcome = split.ok ? parseUnit(relativePath, split.data, split.body, split.bodyStartLine)
+        : [error(split.code, relativePath, split.message)];
       if (Array.isArray(outcome)) {
-        diagnostics.push(...outcome);
+        const declared = split.ok ? readEntity(split.data) : undefined;
+        const hasContract = split.body && (!declared || declared === 'element-declaration')
+          && extractSpecificationSection(split.body).headerLine !== '';
+        diagnostics.push(...(hasContract ? outcome.map(item => ({ ...item, entity: 'element-declaration' as const })) : outcome));
         continue;
       }
       diagnostics.push(...outcome.diagnostics);

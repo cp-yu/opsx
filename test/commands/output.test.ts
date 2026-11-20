@@ -594,6 +594,7 @@ it.each(['<div>\n```\n</div>', '<!--\n```\n-->'])('rejects a retired operation a
 it.each([
   ['Read [the guide](/guide "MUST")', 'must contain SHALL or MUST'],
   ['Read <https://example.invalid/MUST>.', 'must contain SHALL or MUST'],
+  ['Read https://example.invalid/MUST.', 'must contain SHALL or MUST'],
   ['Root MAY keep the record.', 'must contain SHALL or MUST'],
   ['Read the guide.\n\n#### Acceptance Case: Example outcome\n\nRoot MUST keep the record.', 'must contain SHALL or MUST'],
   ['<!--\nRoot MUST remain an example.\n-->', 'missing Section text'],

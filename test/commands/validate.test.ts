@@ -79,6 +79,18 @@ describe('top-level validate command', () => {
     }));
   });
 
+  it('reports an unreadable tasks source without discarding the computed preview', async () => {
+    await fs.mkdir(path.join(changesDir, 'c1', 'tasks.md'));
+    const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr)).toEqual({ id: 'c1', type: 'change', issues: [expect.objectContaining({
+      path: 'tasks.md', message: expect.stringContaining('UNREADABLE_TASKS'),
+    })] });
+    expect(JSON.parse(result.stdout).entries).toEqual([
+      { kind: 'section', operation: 'ADDED', identity: 'alpha.id#Validator SHALL support alpha change deltas' },
+    ]);
+  });
+
   it('reports task structure issues from tasks.md in change validation', async () => {
     const tasksContent = `### Task 1: Legacy
 
@@ -175,8 +187,7 @@ describe('top-level validate command', () => {
     }
   });
 
-  it('reports an unidentifiable Formal Contract by file and still validates discovered Contracts', async () => {
-    const file = 'elements/broken.md';
+  it.each(['elements/broken.md', 'views/broken.md'])('reports an unidentifiable Formal Contract by file (%s) while validating discovered Contracts', async file => {
     const model = path.join(testDir, '.xirang/model');
     await fs.writeFile(path.join(model, file), '---\nentity: element-declaration\nidentity: broken\ntitle: [broken\n---\n\n## Specification\n\n### Section: Rule\n\nBroken MUST follow the rule.\n');
     const validate = () => runCLI(['validate', '--contracts', '--json'], { cwd: testDir });
@@ -200,6 +211,13 @@ describe('top-level validate command', () => {
     })]);
   });
 
+  it('ignores an unrelated malformed Formal View in a clean --contracts run', async () => {
+    await fs.writeFile(path.join(testDir, '.xirang/model/views/broken.md'), '---\nentity: authored-view\nidentity: [broken\n---\n\n```md\n## Specification\n```\n');
+    expect(await runCLI(['validate', '--contracts', '--json'], { cwd: testDir })).toMatchObject({
+      exitCode: 0, stdout: '', stderr: '',
+    });
+  });
+
   it('keeps Contract reports and Change validation available despite an unrelated unreadable Formal unit', async () => {
     const file = 'views/broken.md';
     await fs.writeFile(path.join(testDir, '.xirang/model', file), Buffer.from([0x80]));
@@ -219,13 +237,17 @@ describe('top-level validate command', () => {
       expect(result).toMatchObject({ exitCode: 1, stdout: '' });
       const reports = result.stderr.trim().split('\n').map(line => JSON.parse(line));
       expect(reports).toContainEqual(issues.contract);
-      if (args[0] !== 'alpha.id') expect(reports).toContainEqual(issues.unreadable);
+      if (args[0] === '--all') expect(reports).toContainEqual(issues.unreadable);
+      else expect(reports).not.toContainEqual(issues.unreadable);
       if (args[0] === '--all') expect(reports).toContainEqual(expect.objectContaining({ type: 'change', id: 'c1' }));
     }
   });
 
   it.each([
     ['Read [the guide](/guide "MUST").'],
+    ['Read https://example.invalid/MUST.'],
+    ['Read www.example.invalid/MUST.'],
+    ['Contact MUST@example.invalid.'],
     ['Read the guide.\n\n#### Acceptance Case: Example outcome\n\nAlpha MUST keep the record.'],
   ])('does not count a keyword outside the Section’s own Formal prose (%j)', async body => {
     const formal = elementUnit({ identity: 'alpha.id', sections: `## Specification\n\n### Section: Reading\n\n${body}` });
@@ -235,6 +257,14 @@ describe('top-level validate command', () => {
     expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({
       path: 'elements/alpha.id.md', identity: 'alpha.id#Reading', message: expect.stringContaining('Example:'),
     }));
+  });
+
+  it('counts an authored link label in a GFM table as Section prose', async () => {
+    const sections = '## Specification\n\n### Section: Reading\n\n| Example | Rule |\n| --- | --- |\n| https://example.invalid/guide | [Alpha MUST keep the record](/guide) |';
+    await fs.writeFile(path.join(testDir, '.xirang/model/elements/alpha.id.md'), elementUnit({ identity: 'alpha.id', sections }));
+    expect(await runCLI(['validate', 'alpha.id', '--type', 'contract'], { cwd: testDir })).toMatchObject({
+      exitCode: 0, stdout: '', stderr: '',
+    });
   });
 
   it.each([

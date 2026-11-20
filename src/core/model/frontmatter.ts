@@ -3,7 +3,7 @@ import type { EntityType } from './types.js';
 
 export type FrontmatterResult =
   | { ok: true; data: Record<string, unknown>; body: string; bodyStartLine: number }
-  | { ok: false; code: 'MALFORMED_FRONTMATTER'; message: string };
+  | { ok: false; code: 'MALFORMED_FRONTMATTER'; message: string; body?: string };
 
 /** Key order per entity type; `operation` and `entity` are always emitted first. */
 const KEY_ORDER: Record<EntityType, readonly string[]> = {
@@ -27,8 +27,8 @@ export function normalizeLineEndings(content: string): string {
   return content.replace(/\r\n?/g, '\n');
 }
 
-function malformed(message: string): FrontmatterResult {
-  return { ok: false, code: 'MALFORMED_FRONTMATTER', message };
+function malformed(message: string, body?: string): FrontmatterResult {
+  return { ok: false, code: 'MALFORMED_FRONTMATTER', message, ...(body !== undefined ? { body } : {}) };
 }
 
 export function splitFrontmatter(content: string): FrontmatterResult {
@@ -40,16 +40,16 @@ export function splitFrontmatter(content: string): FrontmatterResult {
   const closingLine = normalized.slice(end + 1, closingLineEnd === -1 ? undefined : closingLineEnd);
   if (!/^---[ \t]*$/.test(closingLine)) return malformed('Frontmatter closing delimiter must be --- on its own line');
 
+  const body = closingLineEnd === -1 ? '' : normalized.slice(closingLineEnd + 1);
   let data: unknown;
   try {
     data = parseYaml(normalized.slice(4, end + 1));
   } catch (error) {
-    return malformed(error instanceof Error ? error.message : 'Invalid YAML frontmatter');
+    return malformed(error instanceof Error ? error.message : 'Invalid YAML frontmatter', body);
   }
   if (data === null || data === undefined) data = {};
-  if (typeof data !== 'object' || Array.isArray(data)) return malformed('Frontmatter must be a YAML mapping');
+  if (typeof data !== 'object' || Array.isArray(data)) return malformed('Frontmatter must be a YAML mapping', body);
 
-  const body = closingLineEnd === -1 ? '' : normalized.slice(closingLineEnd + 1);
   const bodyStartLine = normalized.slice(0, end + 1).split('\n').length + 1;
   return { ok: true, data: data as Record<string, unknown>, body, bodyStartLine };
 }
