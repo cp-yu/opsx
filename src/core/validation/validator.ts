@@ -4,6 +4,7 @@ import path from 'path';
 import { ValidationReport, ValidationIssue } from './types.js';
 import {
   CONTRACT_STRUCTURE_GUIDANCE,
+  DELTA_SECTION_GUIDANCE,
   MAX_SECTION_TEXT_LENGTH,
   SECTION_PROSE_EXAMPLE,
   VALIDATION_MESSAGES
@@ -126,7 +127,7 @@ export class Validator {
       issues.push({
         level: 'ERROR',
         path,
-        message: 'No delta sections found. Add headers such as "## ADDED Sections" to the Element delta unit.',
+        message: `No delta sections found. ${DELTA_SECTION_GUIDANCE}`,
       });
     }
 

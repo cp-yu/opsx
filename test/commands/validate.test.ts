@@ -264,8 +264,8 @@ describe('top-level validate command', () => {
     })] });
   });
 
-  it('reports a file read failure as incomplete Contract discovery without inferring its identity', async () => {
-    const file = 'elements/damaged.md';
+  it.each(['elements', 'views', 'metamodel', 'relationships'])('reports incomplete Contract discovery for an unreadable %s unit without inferring its identity', async partition => {
+    const file = `${partition}/damaged.md`;
     const location = path.join(testDir, '.xirang/model', file);
     await fs.writeFile(location, elementUnit({ identity: 'damaged', sections: ALPHA_CONTRACT }));
     const readFile = fs.readFile;
@@ -315,6 +315,51 @@ describe('top-level validate command', () => {
     expect(reports[0].issues[0]).not.toHaveProperty('identity');
   });
 
+  it.each([true, false])('requires evidence of Formal absence before previewing an addition (readable header: %s)', async identifiesOwner => {
+    const file = 'views/opaque.md';
+    const prefix = identifiesOwner ? elementUnit({ identity: 'existing', sections: ALPHA_CONTRACT }) : '';
+    await fs.writeFile(path.join(testDir, '.xirang/model', file), Buffer.concat([Buffer.from(prefix), Buffer.from([0x80])]));
+    const add = (id: string) => elementUnit({ identity: id }).replace('---', '---\noperation: ADDED');
+    await writeChangeDelta(testDir, 'c1', { 'elements/one.md': add('existing'), 'elements/two.md': add('other') });
+    const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({ source: 'formal', path: file, message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') }));
+    expect(JSON.parse(result.stdout).entries.map((entry: { identity: string }) => entry.identity).sort()).toEqual([
+      'alpha.id#Validator SHALL support alpha change deltas', ...(identifiesOwner ? ['other'] : []),
+    ]);
+  });
+
+  it('uses intact frontmatter rather than the partition to exclude an unreadable non-Contract from Contract discovery', async () => {
+    const file = path.join(testDir, '.xirang/model/elements/damaged.md');
+    await fs.writeFile(file, Buffer.concat([Buffer.from('---\nentity: authored-view\nidentity: overview\ninclude: "*"\n---\n'), Buffer.from([0x80])]));
+    expect(await runCLI(['validate', '--contracts', '--json'], { cwd: testDir })).toMatchObject({ exitCode: 0, stdout: '', stderr: '' });
+    expect(await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir })).toMatchObject({ exitCode: 1, stderr: expect.stringContaining('NON_UTF8_UNIT_CONTENT') });
+  });
+
+  it('locates a Kind error at its actual source in direct and bulk Contract validation', async () => {
+    const file = 'views/noncanonical.md';
+    const model = path.join(testDir, '.xirang/model');
+    await fs.rename(path.join(model, 'metamodel/capability.md'), path.join(model, file));
+    await fs.writeFile(path.join(model, file), '---\nentity: element-kind\nidentity: capability\ncontract: optional\nparents: [missing]\n---\n');
+    for (const selection of [['alpha.id', '--type', 'contract'], ['--contracts']]) {
+      const result = await runCLI(['validate', ...selection, '--json'], { cwd: testDir });
+      expect(result.exitCode).toBe(1);
+      expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({
+        path: file, identity: 'capability', message: expect.stringContaining('UNRESOLVED_KIND_REFERENCE'),
+      }));
+    }
+  });
+
+  it('gives a usable Section Delta skeleton and authoring reference for a missing operation heading', async () => {
+    const file = 'elements/alpha.id.md';
+    await writeChangeDelta(testDir, 'c1', { [file]: ALPHA_DELTA.replace('## ADDED Sections\n', '') });
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({ path: file, source: 'delta',
+      message: expect.stringMatching(/xirang-semantic-authoring\.md[\s\S]*## ADDED Sections\s+### Section: [^\n]+\s+[^\n]*SHALL/),
+    }));
+  });
+
   it('ignores a same-identity View error when validating a Contract', async () => {
     const file = 'views/alpha.md';
     await fs.writeFile(path.join(testDir, '.xirang/model', file), '---\nentity: authored-view\nidentity: alpha.id\ninclude: 42\n---\n');
@@ -337,7 +382,7 @@ describe('top-level validate command', () => {
     });
   });
 
-  it('keeps Contract reports and Change validation available despite an unrelated unreadable Formal unit', async () => {
+  it('distinguishes incomplete bulk discovery from validation of a known Contract', async () => {
     const file = 'views/broken.md';
     await fs.writeFile(path.join(testDir, '.xirang/model', file), Buffer.from([0x80]));
     const contract = path.join(testDir, '.xirang/model/elements/alpha.id.md');
@@ -356,7 +401,7 @@ describe('top-level validate command', () => {
       expect(result).toMatchObject({ exitCode: 1, stdout: '' });
       const reports = result.stderr.trim().split('\n').map(line => JSON.parse(line));
       expect(reports).toContainEqual(issues.contract);
-      if (args[0] === '--all') expect(reports).toContainEqual(issues.unreadable);
+      if (args[0] === '--all' || args[0] === '--contracts') expect(reports).toContainEqual(issues.unreadable);
       else expect(reports).not.toContainEqual(issues.unreadable);
       if (args[0] === '--all') expect(reports).toContainEqual(expect.objectContaining({ type: 'change', id: 'c1' }));
     }

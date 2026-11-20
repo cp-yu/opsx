@@ -4,7 +4,7 @@ import path from 'node:path';
 import { applySemanticDelta, parseSemanticDeltaFiles, type DeltaEntry, type ParsedDelta, type SemanticDelta } from './model/delta.js';
 import type { ModelIndex } from './model/index-map.js';
 import { changeRoot, modelRoot } from './model/paths.js';
-import { parseContract, parseSemanticModel, readDeltaFiles, type ParsedModel } from './model/parser.js';
+import { isUnreadableUnit, parseContract, parseSemanticModel, readDeltaFiles, type ParsedModel } from './model/parser.js';
 import {
   DIAGNOSTIC_UNIT,
   relationshipIdentity,
@@ -98,14 +98,35 @@ function identityKey(entity: string, identity: string): string {
   return `${entity}\u0000${identity}`;
 }
 
-function ambiguousFormalIdentities(base: ParsedModel): Set<string> {
-  return new Set(base.diagnostics.flatMap(({ code, entity, identity }) =>
-    code === 'DUPLICATE_FORMAL_IDENTITY' && entity && identity ? [identityKey(entity, identity)] : []));
+/** An omitted Formal unit is not evidence that a Delta identity is new. */
+function uncertainFormalIdentities(base: ParsedModel, delta: SemanticDelta): Set<string> {
+  const uncertain = new Set<string>();
+  let unknownOwner = false;
+  for (const issue of base.diagnostics) {
+    if (issue.code === 'DUPLICATE_FORMAL_IDENTITY' && issue.entity && issue.identity) {
+      uncertain.add(identityKey(issue.entity, issue.identity));
+    } else if (isUnreadableUnit(issue)) {
+      const owner = issue.unreadableOwner;
+      if (owner) uncertain.add(identityKey(owner.entity, owner.identity));
+      else unknownOwner = true;
+    }
+  }
+  if (unknownOwner) {
+    // A readable Element establishes its own Section inventory; do not infer absent hosts or standalone entities.
+    for (const entry of delta.entries) {
+      const entity = entry.entity === 'section' ? 'element-declaration' : entry.entity;
+      const identity = entry.entity === 'section' ? entry.identity.split('#', 1)[0] : entry.identity;
+      const known = entity === 'relationship' ? base.index.moduleOfRelationship(relationshipIdParts(identity))
+        : base.index.moduleOf(entity, identity);
+      if (!known) uncertain.add(identityKey(entity, identity));
+    }
+  }
+  return uncertain;
 }
 
-function omitAmbiguousFormalUnits(model: SemanticModel, ambiguous: ReadonlySet<string>): SemanticModel {
-  if (!ambiguous.size) return model;
-  const unique = (entity: string, identity: string) => !ambiguous.has(identityKey(entity, identity));
+function omitUncertainFormalUnits(model: SemanticModel, uncertain: ReadonlySet<string>): SemanticModel {
+  if (!uncertain.size) return model;
+  const unique = (entity: string, identity: string) => !uncertain.has(identityKey(entity, identity));
   return {
     elements: model.elements.filter(item => unique('element-declaration', item.declaration.identity)),
     elementKinds: model.elementKinds.filter(item => unique('element-kind', item.identity)),
@@ -115,17 +136,17 @@ function omitAmbiguousFormalUnits(model: SemanticModel, ambiguous: ReadonlySet<s
   };
 }
 
-function determinateOperations(parsed: ParsedDelta, ambiguous: ReadonlySet<string>): SemanticDelta {
+function determinateOperations(parsed: ParsedDelta, uncertain: ReadonlySet<string>): SemanticDelta {
   const blocked = new Set(parsed.diagnostics.flatMap(item => {
     const { entity, identity } = item[DIAGNOSTIC_UNIT] ?? item;
     return item.level === 'ERROR' && entity && identity ? [identityKey(entity, identity)] : [];
   }));
-  if (!blocked.size && !ambiguous.size) return parsed.delta;
+  if (!blocked.size && !uncertain.size) return parsed.delta;
   return { entries: parsed.delta.entries.filter(entry => {
     const key = identityKey(entry.entity, entry.identity);
-    if (blocked.has(key) || ambiguous.has(key)) return false;
+    if (blocked.has(key) || uncertain.has(key)) return false;
     // A rejected declaration does not prevent Section operations against an unambiguous Formal host.
-    return entry.entity !== 'section' || !ambiguous.has(identityKey('element-declaration', entry.identity.split('#', 1)[0]));
+    return entry.entity !== 'section' || !uncertain.has(identityKey('element-declaration', entry.identity.split('#', 1)[0]));
   }) };
 }
 
@@ -287,8 +308,8 @@ export async function compileChangeDelta(
   const parsed = parseSemanticDeltaFiles(
     options.deltaFiles ?? await readDeltaFiles(changeRoot(projectRoot, changeName)), navigationBaseline,
   );
-  const ambiguous = ambiguousFormalIdentities(base);
-  const determinateDelta = determinateOperations(parsed, ambiguous);
+  const uncertain = uncertainFormalIdentities(base, parsed.delta);
+  const determinateDelta = determinateOperations(parsed, uncertain);
   const applied = applySemanticDelta(base.model, determinateDelta);
   const applicationIssues = options.allowAlreadyApplied
     ? suppressApplied(base.model, determinateDelta, applied.diagnostics)
@@ -338,7 +359,7 @@ export async function compileChangeDelta(
   const valid = diagnostics.every(item => item.level !== 'ERROR');
   const formalFingerprint = semanticModelFingerprint(base.model);
   const changeFingerprint = fingerprint(parsed.delta.entries);
-  const diff = createSemanticDiff(omitAmbiguousFormalUnits(base.model, ambiguous), omitAmbiguousFormalUnits(previewModel, ambiguous), {
+  const diff = createSemanticDiff(omitUncertainFormalUnits(base.model, uncertain), omitUncertainFormalUnits(previewModel, uncertain), {
     change: changeName,
     valid,
     formalFingerprint,
@@ -355,7 +376,7 @@ export async function compileChangeDelta(
       title: await readChangeTitle(projectRoot, changeName),
       formalFingerprint,
       changeFingerprint,
-      target: unwritableIssues.length > 0 || ambiguous.size > 0 || inputIssues.some(item => item.level === 'ERROR') ? null : applied.expected,
+      target: unwritableIssues.length > 0 || uncertain.size > 0 || base.diagnostics.some(isUnreadableUnit) || inputIssues.some(item => item.level === 'ERROR') ? null : applied.expected,
       diff,
       diagnostics,
       valid,

@@ -13,6 +13,7 @@ import {
   DEFAULT_PARTITION,
   DIAGNOSTIC_UNIT,
   ENTITY_TYPES,
+  IDENTITY_PATTERN,
   PARTITIONS,
   emptySemanticModel,
   relationshipIdentity,
@@ -536,14 +537,26 @@ export async function readModelTree(root: string, includeHiddenDeltaUnits = fals
   return files;
 }
 
+export function isUnreadableUnit(item: ModelDiagnostic): boolean {
+  return ['INVALID_SEMANTIC_DIRECTORY', 'UNREADABLE_SEMANTIC_DIRECTORY', 'NON_UTF8_UNIT_PATH',
+    'NON_UTF8_UNIT_CONTENT', 'UNREADABLE_SEMANTIC_UNIT'].includes(item.code);
+}
+
 export function decodeSemanticFiles(files: ReadonlyMap<string, Buffer>, diagnostics?: ModelDiagnostic[]): Map<string, string> {
   const decoded = new Map<string, string>();
   for (const [file, bytes] of files) {
     if (!isUtf8(bytes)) {
       const issue = error('NON_UTF8_UNIT_CONTENT', file, 'Semantic unit is not valid UTF-8; save it as UTF-8 before retrying.');
       if (!diagnostics) throw new Error(`${file}: ${issue.code}: ${issue.message}`);
-      const content = bytes.toString('utf8');
-      if (hasContractNotation(splitFrontmatter(content), content)) issue.entity = 'element-declaration';
+      const content = normalizeLineEndings(bytes.toString('utf8'));
+      const split = splitFrontmatter(content);
+      // A decode error in the body does not invalidate an intact header. Never use replacement text as identity.
+      if (split.ok && !content.slice(0, content.length - split.body.length).includes('\uFFFD')) {
+        const entity = readEntity(split.data);
+        const identity = split.data.identity;
+        if (entity && typeof identity === 'string' && IDENTITY_PATTERN.test(identity)) issue.unreadableOwner = { entity, identity };
+      }
+      if (hasContractNotation(split, content)) issue.entity = 'element-declaration';
       diagnostics.push(issue);
       continue;
     }

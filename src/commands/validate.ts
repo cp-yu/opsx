@@ -9,7 +9,7 @@ import { contractElementIdsOf, getActiveChangeIds } from '../utils/item-discover
 import { nearestMatches } from '../utils/match.js';
 import type { ValidationIssue, ValidationReport } from '../core/validation/types.js';
 import { readFormalSemanticModel, compileChangeDelta, type CompiledChange } from '../core/change-compiler.js';
-import { readDeltaFiles, type ParsedModel } from '../core/model/parser.js';
+import { isUnreadableUnit, readDeltaFiles, type ParsedModel } from '../core/model/parser.js';
 import { DIAGNOSTIC_UNIT, type ModelDiagnostic, type SemanticModel } from '../core/model/types.js';
 import { conciseDiffEntries, renderChangeDiff } from '../core/change-diff-renderer.js';
 import { readChangeTasks, validateChangeTaskStructure } from '../core/parsers/task-structure.js';
@@ -361,18 +361,9 @@ export class ValidateCommand {
 
 }
 
-function isUnreadableDirectory(item: ModelDiagnostic): boolean {
-  return item.code === 'INVALID_SEMANTIC_DIRECTORY' || item.code === 'UNREADABLE_SEMANTIC_DIRECTORY';
-}
-
 function preventsContractDiscovery(item: ModelDiagnostic): boolean {
-  // These directories normally supply Elements and their Contract discovery policies.
-  return isUnreadableUnit(item) && ['.', 'elements', 'metamodel'].includes(item.path.split('/', 1)[0]);
-}
-
-function isUnreadableUnit(item: ModelDiagnostic): boolean {
-  return isUnreadableDirectory(item) || item.code === 'NON_UTF8_UNIT_PATH' || item.code === 'NON_UTF8_UNIT_CONTENT'
-    || item.code === 'UNREADABLE_SEMANTIC_UNIT';
+  const entity = item.unreadableOwner?.entity;
+  return isUnreadableUnit(item) && (!entity || entity === 'element-declaration' || entity === 'element-kind');
 }
 
 function modelIssue(item: ModelDiagnostic, unitPath = ''): ValidationIssue {
@@ -402,7 +393,8 @@ function validateElementContract(validator: Validator, identity: string, parsed:
   const warnings = diagnostics.filter(item => item.level === 'WARNING').length;
   return mergeValidationReports(report, {
     valid: errors === 0,
-    issues: diagnostics.map(item => modelIssue(item, unitPath)),
+    issues: diagnostics.map(item => modelIssue(item, item.identity && (item.entity === 'element-declaration' || item.entity === 'element-kind')
+      ? parsed.index.moduleOf(item.entity, item.identity)?.path : undefined)),
     summary: { errors, warnings, info: 0 },
   });
 }
