@@ -465,6 +465,7 @@ function retainLastKnownGood<T extends ViewRuntimeChangeDerivedView | ViewRuntim
     ...previous,
     valid: false,
     diagnostics: next.diagnostics,
+    ...('change' in next && next.diff ? { diff: next.diff } : {}),
     ...('changePlan' in next ? { changePlan: next.changePlan } : {}),
   };
 }

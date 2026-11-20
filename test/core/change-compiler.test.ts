@@ -134,15 +134,15 @@ describe('compileChange', () => {
       elements: [{ identity: 'old.id', kind: 'contracted', parent: 'root', sections: OLD_CONTRACT }],
     }));
     await writeChangeDelta(root, 'remove-contract', {
-      'elements/old.id.md': '---\noperation: MODIFIED\nentity: element-declaration\nidentity: old.id\nkind: contracted\nparent: root\ntitle: Old\ndefinition: Old summary\n---\n\n'
-        + '## REMOVED Sections\n\n### Section: Old behavior\n',
+      'elements/remove-rule.md': elementUnit({ identity: 'old.id', kind: 'contracted', parent: 'root',
+        sections: '## REMOVED Sections\n\n### Section: Old behavior\n' }),
     });
 
     const result = await compileChange(root, 'remove-contract');
 
     expect(result.valid).toBe(false);
     expect(result.diagnostics).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: 'MISSING_REQUIRED_CONTRACT', identity: 'old.id' }),
+      expect.objectContaining({ code: 'MISSING_REQUIRED_CONTRACT', identity: 'old.id', source: 'delta', path: 'elements/remove-rule.md' }),
     ]));
   });
 

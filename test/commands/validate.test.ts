@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { runCLI } from '../helpers/run-cli.js';
@@ -234,6 +234,50 @@ describe('top-level validate command', () => {
         path: 'views/alpha.md', identity: 'alpha.id#Rule', message: expect.stringContaining('must contain SHALL or MUST'),
       })]),
     })]);
+  });
+
+  it('does not silently omit a Contract with a broken frontmatter delimiter', async () => {
+    const file = 'views/damaged.md';
+    const unit = elementUnit({ identity: 'damaged', sections: '## Specification\n\n### Section: Rule\n\nDamaged MUST keep the rule.' });
+    await fs.writeFile(path.join(testDir, '.xirang/model', file), unit.replace(/^---/, '-----'));
+    const result = await runCLI(['validate', '--contracts', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr)).toEqual({ id: file, type: 'contract', issues: [expect.objectContaining({
+      path: file, message: expect.stringContaining('MALFORMED_FRONTMATTER'),
+    })] });
+  });
+
+  it('reports a file read failure as incomplete Contract discovery without inferring its identity', async () => {
+    const file = 'elements/damaged.md';
+    const location = path.join(testDir, '.xirang/model', file);
+    await fs.writeFile(location, elementUnit({ identity: 'damaged', sections: ALPHA_CONTRACT }));
+    const readFile = fs.readFile;
+    const spy = vi.spyOn(fs, 'readFile').mockImplementation((requested, options) => requested === location
+      ? Promise.reject(Object.assign(new Error('Permission denied'), { code: 'EACCES' }))
+      : readFile(requested, options));
+    try {
+      const result = await runCLI(['validate', '--contracts', '--json'], { cwd: testDir });
+      expect(result).toMatchObject({ exitCode: 1, stdout: '' });
+      const report = JSON.parse(result.stderr);
+      expect(report).toEqual({ id: file, type: 'contract', issues: [expect.objectContaining({
+        path: file, message: expect.stringContaining('UNREADABLE_SEMANTIC_UNIT'),
+      })] });
+      expect(report.issues[0]).not.toHaveProperty('identity');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('distinguishes Formal and Delta diagnostics at the same relative path', async () => {
+    const file = 'views/broken.md';
+    const source = '---\nentity: authored-view\nidentity: [broken\n---\n';
+    await fs.writeFile(path.join(testDir, '.xirang/model', file), source);
+    await writeChangeDelta(testDir, 'c1', { [file]: source });
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toEqual(['formal', 'delta'].map(source => expect.objectContaining({
+      path: file, source, message: expect.stringContaining('MALFORMED_FRONTMATTER'),
+    })));
   });
 
   it('reports a bad UTF-8 Contract by file without using replacement text as model data', async () => {

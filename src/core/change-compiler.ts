@@ -59,35 +59,46 @@ export async function readFormalSemanticModel(projectRoot: string, isolateUnread
 }
 
 /** Locate actual source units without attributing operations to navigation placeholders. */
-function locate(index: ModelIndex, sources: ParsedDelta['sources'], diagnostic: ModelDiagnostic): string {
-  if (diagnostic.path) return diagnostic.path;
-  const { identity, entity } = diagnostic[DIAGNOSTIC_UNIT] ?? diagnostic;
-  if (!identity || !entity) return '';
+function locate(
+  index: ModelIndex, sources: ParsedDelta['sources'], diagnostic: ModelDiagnostic, cause?: DeltaEntry,
+): Pick<ChangeDiagnostic, 'path' | 'source'> {
+  const { identity, entity } = cause ?? diagnostic[DIAGNOSTIC_UNIT] ?? diagnostic;
+  if (!identity || !entity) return { path: '' };
   const ownerOf = (kind: NonNullable<ModelDiagnostic['entity']>, id: string) => sources.find(unit => !unit.navigationOnly
     && unit.entities.some(entry => entry.entity === kind && entry.identity === id))?.path;
-  const owner = ownerOf(entity, identity);
-  if (owner) return owner;
-  if (entity === 'relationship') {
-    const [source, kind, target] = identity.split('\0');
-    return index.moduleOfRelationship({ source, kind, target })?.path ?? '';
-  }
-  if (entity === 'section') {
-    const host = identity.split('#', 1)[0];
-    return ownerOf('element-declaration', host) ?? index.moduleOf('element-declaration', host)?.path ?? '';
-  }
-  return index.moduleOf(entity, identity)?.path ?? '';
+  const host = entity === 'section' ? identity.split('#', 1)[0] : identity;
+  const delta = ownerOf(entity, identity) ?? (entity === 'section' ? ownerOf('element-declaration', host) : undefined);
+  if (delta) return { path: delta, source: 'delta' };
+  const formal = entity === 'relationship'
+    ? index.moduleOfRelationship(relationshipIdParts(identity))
+    : index.moduleOf(entity === 'section' ? 'element-declaration' : entity, host);
+  return formal ? { path: formal.path, source: 'formal' } : { path: '' };
 }
 
-function toChangeDiagnostic(index: ModelIndex, sources: ParsedDelta['sources'], diagnostic: ModelDiagnostic): ChangeDiagnostic {
+function relationshipIdParts(identity: string) {
+  const [source, kind, target] = identity.split('\0');
+  return { source, kind, target };
+}
+
+function toChangeDiagnostic(diagnostic: ModelDiagnostic, location: Pick<ChangeDiagnostic, 'path' | 'source'>): ChangeDiagnostic {
   const identity = diagnostic[DIAGNOSTIC_UNIT]?.identity ?? diagnostic.identity;
   return {
     level: diagnostic.level,
     code: diagnostic.code,
-    path: locate(index, sources, diagnostic),
+    ...location,
     message: diagnostic.message,
     ...(diagnostic.line !== undefined ? { line: diagnostic.line } : {}),
     ...(identity ? { identity } : {}),
   };
+}
+
+function withoutConflictingOperations(parsed: ParsedDelta): SemanticDelta {
+  const key = (entity: string | undefined, identity: string | undefined) => `${entity}\u0000${identity}`;
+  const conflicts = new Set(parsed.diagnostics.filter(item => item.code === 'CONFLICTING_OPERATIONS')
+    .map(item => key(item.entity, item.identity)));
+  if (!conflicts.size) return parsed.delta;
+  return { entries: parsed.delta.entries.filter(entry => !conflicts.has(key(entry.entity, entry.identity))
+    && !(entry.entity === 'section' && conflicts.has(key('element-declaration', entry.identity.split('#', 1)[0])))) };
 }
 
 function currentValue(base: SemanticModel, entry: DeltaEntry): unknown {
@@ -187,7 +198,7 @@ export interface CompiledDelta {
   delta: SemanticDelta;
   sources: ParsedDelta['sources'];
   compiled: CompiledChange;
-  /** Contract prose and writeback errors affect validity without blocking draft presentation. */
+  /** Prose errors do not block presentation; malformed Contract boundaries do. */
   canRenderTarget: boolean;
 }
 
@@ -202,14 +213,26 @@ export async function compileChangeDelta(
   const parsed = parseSemanticDeltaFiles(
     options.deltaFiles ?? await readDeltaFiles(changeRoot(projectRoot, changeName)), navigationBaseline,
   );
-  const applied = applySemanticDelta(base.model, parsed.delta);
+  const determinateDelta = withoutConflictingOperations(parsed);
+  const applied = applySemanticDelta(base.model, determinateDelta);
   const applicationIssues = options.allowAlreadyApplied
-    ? suppressApplied(base.model, parsed.delta, applied.diagnostics)
+    ? suppressApplied(base.model, determinateDelta, applied.diagnostics)
     : applied.diagnostics;
   const inputIssues = [...(options.deltaReadDiagnostics ?? []), ...parsed.diagnostics];
-  const modelIssues = [...base.diagnostics, ...inputIssues, ...applicationIssues, ...validateSemanticModel(applied.expected)];
-  const contractIssues = validateChangedContracts(base.model, applied.expected, parsed.delta, options.allowAlreadyApplied);
-  const diagnostics = [...modelIssues, ...contractIssues].map(item => toChangeDiagnostic(base.index, parsed.sources, item));
+  const targetIssues = validateSemanticModel(applied.expected);
+  const contractIssues = validateChangedContracts(base.model, applied.expected, determinateDelta, options.allowAlreadyApplied);
+  const sourceOf = (item: ModelDiagnostic) => {
+    const cause = item.code === 'MISSING_REQUIRED_CONTRACT' && item.identity
+      ? determinateDelta.entries.find(entry => entry.entity === 'section' && entry.operation === 'REMOVED'
+        && entry.identity.startsWith(item.identity + '#') && currentValue(base.model, entry) !== undefined)
+      : undefined;
+    return locate(base.index, parsed.sources, item, cause);
+  };
+  const diagnostics = [
+    ...base.diagnostics.map(item => toChangeDiagnostic(item, { path: item.path, source: 'formal' })),
+    ...inputIssues.map(item => toChangeDiagnostic(item, { path: item.path, source: 'delta' })),
+    ...[...applicationIssues, ...targetIssues, ...contractIssues].map(item => toChangeDiagnostic(item, sourceOf(item))),
+  ];
   const valid = diagnostics.every(item => item.level !== 'ERROR');
   const formalFingerprint = semanticModelFingerprint(base.model);
   const changeFingerprint = fingerprint(parsed.delta.entries);
@@ -219,14 +242,15 @@ export async function compileChangeDelta(
     formalFingerprint,
     changeFingerprint,
     diagnostics,
-    declaredOperations: declaredOperations(parsed.delta),
+    declaredOperations: declaredOperations(determinateDelta),
   });
 
   return {
     base,
     delta: parsed.delta,
     sources: parsed.sources,
-    canRenderTarget: modelIssues.every(item => item.level !== 'ERROR'),
+    canRenderTarget: [...base.diagnostics, ...inputIssues, ...applicationIssues, ...targetIssues].every(item => item.level !== 'ERROR')
+      && !contractIssues.some(item => item.code === 'CONTRACT_ROUNDTRIP_MISMATCH'),
     compiled: {
       title: await readChangeTitle(projectRoot, changeName),
       formalFingerprint,

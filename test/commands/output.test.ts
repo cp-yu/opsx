@@ -807,6 +807,25 @@ it('rejects a Section removal with an ambiguous Formal identity before preview o
   await expect(fs.access(path.join(path.dirname(source), 'archive'))).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
+it('previews only independent Sections when two Delta units conflict on one identity', async () => {
+  const declaration = { identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.' };
+  await writeProjectModel(root, minimalModel({ elements: [{ ...declaration,
+    sections: '## Specification\n\n### Section: A\n\nRoot SHALL keep A.' }] }));
+  await writeChangeDelta(root, 'conflicting-sections', {
+    'proposal.md': '# Conflicting sections\n',
+    'elements/first.md': elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n### Section: A\n\nRoot SHALL do one thing.' }),
+    'elements/second.md': elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n### Section: A\n\nRoot SHALL do another thing.\n\n## ADDED Sections\n\n### Section: C\n\nRoot SHALL keep C.' }),
+  });
+  const result = await runCLI(['validate', '--change', 'conflicting-sections', '--preview', '--json'], { cwd: root });
+  expect(result.exitCode).toBe(1);
+  expect(JSON.parse(result.stderr).issues).toEqual([expect.objectContaining({
+    identity: 'root#A', message: expect.stringContaining('CONFLICTING_OPERATIONS'),
+  })]);
+  expect(JSON.parse(result.stdout)).toMatchObject({ summary: { total: 1, ADDED: 1, MODIFIED: 0 }, entries: [
+    { kind: 'section', identity: 'root#C', operation: 'ADDED' },
+  ] });
+});
+
 it('names both Delta source units when relationship operations conflict', async () => {
   await writeProjectModel(root, minimalModel({ elements: [{ identity: 'item' }], relationshipKinds: [{ identity: 'links' }] }));
   const model = path.join(root, '.xirang', 'model');

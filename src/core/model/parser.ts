@@ -392,10 +392,10 @@ function partitionOf(relativePath: string): Partition | undefined {
 }
 
 /** Classifies a damaged unit for diagnostics only; it cannot supply model entities. */
-function hasContractNotation(split: ReturnType<typeof splitFrontmatter>): boolean {
+function hasContractNotation(split: ReturnType<typeof splitFrontmatter>, content: string): boolean {
   const declared = split.ok ? readEntity(split.data) : undefined;
-  return (!declared || declared === 'element-declaration') && split.body !== undefined
-    && extractSpecificationSection(split.body).headerLine !== '';
+  return (!declared || declared === 'element-declaration')
+    && extractSpecificationSection(split.body ?? content).headerLine !== '';
 }
 
 /** Parses an in-memory partition tree keyed by POSIX paths relative to the model root. */
@@ -424,7 +424,8 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
       const outcome = split.ok ? parseUnit(relativePath, split.data, split.body, split.bodyStartLine)
         : [error(split.code, relativePath, split.message)];
       if (Array.isArray(outcome)) {
-        diagnostics.push(...(hasContractNotation(split) ? outcome.map(item => ({ ...item, entity: 'element-declaration' as const })) : outcome));
+        diagnostics.push(...(hasContractNotation(split, content)
+          ? outcome.map(item => ({ ...item, entity: 'element-declaration' as const })) : outcome));
         continue;
       }
       diagnostics.push(...outcome.diagnostics.map(item => ({ entity: outcome.entity, ...item })));
@@ -441,6 +442,11 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
     }
 
     const container = parseRelationshipContainer(relativePath, content);
+    if (container.diagnostics.length && extractSpecificationSection(content).headerLine) {
+      diagnostics.push({ ...error('MALFORMED_FRONTMATTER', relativePath, 'Contract requires YAML frontmatter starting and ending with --- on its own line.'),
+        entity: 'element-declaration' });
+      continue;
+    }
     diagnostics.push(...container.diagnostics);
     for (const entry of container.entries) {
       const relationship = readRelationship(relativePath, entry);
@@ -529,7 +535,8 @@ export function decodeSemanticFiles(files: ReadonlyMap<string, Buffer>, diagnost
     if (!isUtf8(bytes)) {
       const issue = error('NON_UTF8_UNIT_CONTENT', file, 'Semantic unit is not valid UTF-8; save it as UTF-8 before retrying.');
       if (!diagnostics) throw new Error(`${file}: ${issue.code}: ${issue.message}`);
-      if (hasContractNotation(splitFrontmatter(bytes.toString('utf8')))) issue.entity = 'element-declaration';
+      const content = bytes.toString('utf8');
+      if (hasContractNotation(splitFrontmatter(content), content)) issue.entity = 'element-declaration';
       diagnostics.push(issue);
       continue;
     }

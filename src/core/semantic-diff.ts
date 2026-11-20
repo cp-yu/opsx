@@ -38,6 +38,7 @@ export interface ChangeDiagnostic {
   level: 'ERROR' | 'WARNING';
   code: string;
   path: string;
+  source?: 'formal' | 'delta';
   message: string;
   location?: SourceLocation;
   line?: number;

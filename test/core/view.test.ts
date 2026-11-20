@@ -865,9 +865,9 @@ describe('buildViewRuntimeSnapshot candidate-only refresh', () => {
 
 describe('buildViewRuntimeSnapshot last-known-good', () => {
   it.each([
-    ['SECTION_NO_NORMATIVE_KEYWORD', 'Latest draft without a keyword.'],
-    ['CONTRACT_ROUNDTRIP_MISMATCH', 'The system SHALL show the latest draft.\n\n```md\nExample reaches EOF.'],
-  ])('renders the latest draft while publishing the shared %s diagnostic', async (code, prose) => {
+    ['SECTION_NO_NORMATIVE_KEYWORD', 'Latest draft without a keyword.', true],
+    ['CONTRACT_ROUNDTRIP_MISMATCH', 'The system SHALL show the latest draft.\n\n```md\nExample reaches EOF.', false],
+  ])('publishes the shared %s diagnostic without exposing a broken Contract', async (code, prose, canRender) => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xirang-draft-'));
     try {
       const sections = `${CONTRACT}\n\n### Section: Successor\nThe system SHALL keep the successor.`;
@@ -877,19 +877,29 @@ describe('buildViewRuntimeSnapshot last-known-good', () => {
       const write = (prose: string) => writeChangeDelta(root, change, { [source]: elementUnit({ identity: 'analysis',
         sections: `## MODIFIED Sections\n\n### Section: Existing\n\n${prose}`,
       }) });
-      await write('The system SHALL show the preliminary text.');
+      const preliminary = 'The system SHALL show the preliminary text.';
+      await write(preliminary);
       const previous = await buildViewRuntimeSnapshot(root);
       await write(prose);
       const compiled = await compileChange(root, change);
       expect(compiled.valid).toBe(false);
       expect(compiled.diagnostics).toContainEqual(expect.objectContaining({ code }));
-      for (const options of [{}, { previous, onlyChange: change }]) {
-        const draft = (await buildViewRuntimeSnapshot(root, options)).changes[change];
+      const cold = (await buildViewRuntimeSnapshot(root)).changes[change];
+      const refreshed = (await buildViewRuntimeSnapshot(root, { previous, onlyChange: change })).changes[change];
+      for (const draft of [cold, refreshed]) {
         expect(draft.valid).toBe(false);
         expect(draft.diagnostics).toEqual(compiled.diagnostics);
         expect(draft.diff).toMatchObject({ valid: false, diagnostics: compiled.diff.diagnostics, summary: compiled.diff.summary });
-        expect(draft.contracts?.analysis).toContain(prose);
-        expect(draft.diffLikec4Sources).toBeDefined();
+      }
+      if (canRender) {
+        for (const draft of [cold, refreshed]) {
+          expect(draft.contracts?.analysis).toContain(prose);
+          expect(draft.diffLikec4Sources).toBeDefined();
+        }
+      } else {
+        expect(cold.contracts).toBeUndefined();
+        expect(refreshed.contracts?.analysis).toContain(preliminary);
+        expect(refreshed.contracts).toEqual(previous.changes[change].contracts);
       }
     } finally {
       await fs.rm(root, { recursive: true, force: true });

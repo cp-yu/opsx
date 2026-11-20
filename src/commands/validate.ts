@@ -191,7 +191,7 @@ export class ValidateCommand {
   private printReport(type: ItemType, id: string, report: Pick<ValidationReport, 'valid' | 'issues'>, _durationMs: number, json: boolean, compiled?: CompiledChange): void {
     if (report.issues.length) {
       if (json) console.error(JSON.stringify({ id, type, issues: report.issues }));
-      else for (const issue of report.issues) diagnostic(`${issue.level} ${id} ${issue.path}: ${issue.message}`);
+      else for (const issue of report.issues) diagnostic(`${issue.level} ${id} ${issue.source ? `${issue.source}:` : ''}${issue.path}: ${issue.message}`);
     }
     if (compiled) console.log(json
       ? JSON.stringify({ summary: compiled.diff.summary, entries: conciseDiffEntries(compiled.diff) })
@@ -208,10 +208,12 @@ export class ValidateCommand {
     const files = await readDeltaFiles(changeDir, deltaReadDiagnostics);
     const formal = base ?? await readFormalSemanticModel(process.cwd(), true);
     const { compiled } = await compileChangeDelta(process.cwd(), id, { base: formal, deltaFiles: files, deltaReadDiagnostics });
-    const notationReport = await validator.validateChangeDeltaSpecs(changeDir, { files, hasUnreadableUnits: deltaReadDiagnostics.length > 0 });
+    const notation = await validator.validateChangeDeltaSpecs(changeDir, { files, hasUnreadableUnits: deltaReadDiagnostics.length > 0 });
+    const notationReport = { ...notation, issues: notation.issues.map(item => ({ ...item, source: 'delta' as const })) };
     const compilerIssues = compiled.diagnostics.map(item => ({
       level: item.level,
       path: item.path,
+      ...(item.source ? { source: item.source } : {}),
       ...(item.line !== undefined ? { line: item.line } : {}),
       ...(item.identity ? { identity: item.identity } : {}),
       message: `${item.code}: ${item.message}`,
@@ -365,7 +367,7 @@ function isUnreadableDirectory(item: ModelDiagnostic): boolean {
 
 function preventsContractDiscovery(item: ModelDiagnostic): boolean {
   // These directories normally supply Elements and their Contract discovery policies.
-  return isUnreadableDirectory(item) && ['.', 'elements', 'metamodel'].includes(item.path.split('/', 1)[0]);
+  return isUnreadableUnit(item) && ['.', 'elements', 'metamodel'].includes(item.path.split('/', 1)[0]);
 }
 
 function isUnreadableUnit(item: ModelDiagnostic): boolean {
