@@ -21,6 +21,12 @@ rules:
       仍使用非 4+N 的陈旧 Contract，应向用户说明涉及范围，并询问是否在本次 Change
       中进行局部重构；用户确认后再调整 Kind、Declaration、完整 Contract 与相关引用。
       通用概念、组织性 Element 和规范指导不因未采用 4+N 而被判为陈旧格式。
+    - 在 Propose 自查本次涉及的 Element Contracts 时，主动判断是否存在值得随本次 Change 整理的重复：
+      同一抽象层级重复规定同一义务，或活动、角色、协议分别复制同一套操作步骤。
+      若有，优先在本次已涉及的范围内去重：活动说明过程与结果，角色说明责任与权限，协议说明具体机制；
+      保留各层在自身抽象层级的完整承诺，不因跨层语义覆盖而删除必要内容。
+      若整理需要改变已确认的承诺、扩大范围、调整 Kind、合并或重挂 Element，先说明依据并请用户确认；
+      其余局部去重可直接整理，并在 Propose 审阅时说明。不因相邻内容相似就发起无关重构。
   semantic-delta:
     - Include scenarios for Windows path handling when dealing with file paths
     - Requirements involving paths must specify cross-platform behavior
