@@ -276,9 +276,10 @@ export class ValidateCommand {
     const base = await readFormalSemanticModel(process.cwd(), true);
     const contractIds = scope.contracts ? contractElementIdsOf(base) : [];
     const contractDiagnostics = contractIds.length ? [...base.diagnostics, ...validateSemanticModel(base.model)] : [];
-    // A visible Specification can identify the source as a Contract even without an Element identity.
+    // Report damaged Contract notation and blocked discovery separately from known Element identities.
     const unowned = scope.contracts && !changeIds.length
-      ? base.diagnostics.filter(item => item.level === 'ERROR' && item.entity === 'element-declaration' && !item.identity)
+      ? base.diagnostics.filter(item => item.level === 'ERROR' && !item.identity && (
+        item.entity === 'element-declaration' || preventsContractDiscovery(item)))
       : [];
     for (const item of unowned) {
       this.printReport('contract', item.path, { valid: false, issues: [modelIssue(item)] }, 0, opts.json);
@@ -358,9 +359,18 @@ export class ValidateCommand {
 
 }
 
+function isUnreadableDirectory(item: ModelDiagnostic): boolean {
+  return item.code === 'INVALID_SEMANTIC_DIRECTORY' || item.code === 'UNREADABLE_SEMANTIC_DIRECTORY';
+}
+
+function preventsContractDiscovery(item: ModelDiagnostic): boolean {
+  // These directories normally supply Elements and their Contract discovery policies.
+  return isUnreadableDirectory(item) && ['.', 'elements', 'metamodel'].includes(item.path.split('/', 1)[0]);
+}
+
 function isUnreadableUnit(item: ModelDiagnostic): boolean {
-  return item.code === 'NON_UTF8_UNIT_PATH' || item.code === 'NON_UTF8_UNIT_CONTENT' || item.code === 'UNREADABLE_SEMANTIC_UNIT'
-    || item.code === 'INVALID_SEMANTIC_DIRECTORY' || item.code === 'UNREADABLE_SEMANTIC_DIRECTORY';
+  return isUnreadableDirectory(item) || item.code === 'NON_UTF8_UNIT_PATH' || item.code === 'NON_UTF8_UNIT_CONTENT'
+    || item.code === 'UNREADABLE_SEMANTIC_UNIT';
 }
 
 function modelIssue(item: ModelDiagnostic, unitPath = ''): ValidationIssue {

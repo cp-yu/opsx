@@ -867,7 +867,7 @@ describe('buildViewRuntimeSnapshot last-known-good', () => {
   it.each([
     ['SECTION_NO_NORMATIVE_KEYWORD', 'Latest draft without a keyword.'],
     ['CONTRACT_ROUNDTRIP_MISMATCH', 'The system SHALL show the latest draft.\n\n```md\nExample reaches EOF.'],
-  ])('renders the latest draft despite the %s delivery issue', async (code, prose) => {
+  ])('renders the latest draft while publishing the shared %s diagnostic', async (code, prose) => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xirang-draft-'));
     try {
       const sections = `${CONTRACT}\n\n### Section: Successor\nThe system SHALL keep the successor.`;
@@ -885,7 +885,9 @@ describe('buildViewRuntimeSnapshot last-known-good', () => {
       expect(compiled.diagnostics).toContainEqual(expect.objectContaining({ code }));
       for (const options of [{}, { previous, onlyChange: change }]) {
         const draft = (await buildViewRuntimeSnapshot(root, options)).changes[change];
-        expect(draft.valid).toBe(true);
+        expect(draft.valid).toBe(false);
+        expect(draft.diagnostics).toEqual(compiled.diagnostics);
+        expect(draft.diff).toMatchObject({ valid: false, diagnostics: compiled.diff.diagnostics, summary: compiled.diff.summary });
         expect(draft.contracts?.analysis).toContain(prose);
         expect(draft.diffLikec4Sources).toBeDefined();
       }

@@ -32,8 +32,6 @@ export interface CompileChangeOptions {
   allowAlreadyApplied?: boolean;
   deltaFiles?: ReadonlyMap<string, string>;
   deltaReadDiagnostics?: readonly ModelDiagnostic[];
-  /** Draft presentation does not require Contract prose or lossless Formal writeback. */
-  validateDeliveryContracts?: boolean;
 }
 
 export interface CompiledChange {
@@ -189,6 +187,8 @@ export interface CompiledDelta {
   delta: SemanticDelta;
   sources: ParsedDelta['sources'];
   compiled: CompiledChange;
+  /** Contract prose and writeback errors affect validity without blocking draft presentation. */
+  canRenderTarget: boolean;
 }
 
 /** Compiles the four-partition Semantic Delta of one change into its Expected Semantic Model. */
@@ -207,15 +207,9 @@ export async function compileChangeDelta(
     ? suppressApplied(base.model, parsed.delta, applied.diagnostics)
     : applied.diagnostics;
   const inputIssues = [...(options.deltaReadDiagnostics ?? []), ...parsed.diagnostics];
-  const raw = [
-    ...base.diagnostics,
-    ...inputIssues,
-    ...applicationIssues,
-    ...validateSemanticModel(applied.expected),
-    ...(options.validateDeliveryContracts === false ? []
-      : validateChangedContracts(base.model, applied.expected, parsed.delta, options.allowAlreadyApplied)),
-  ];
-  const diagnostics = raw.map(item => toChangeDiagnostic(base.index, parsed.sources, item));
+  const modelIssues = [...base.diagnostics, ...inputIssues, ...applicationIssues, ...validateSemanticModel(applied.expected)];
+  const contractIssues = validateChangedContracts(base.model, applied.expected, parsed.delta, options.allowAlreadyApplied);
+  const diagnostics = [...modelIssues, ...contractIssues].map(item => toChangeDiagnostic(base.index, parsed.sources, item));
   const valid = diagnostics.every(item => item.level !== 'ERROR');
   const formalFingerprint = semanticModelFingerprint(base.model);
   const changeFingerprint = fingerprint(parsed.delta.entries);
@@ -232,6 +226,7 @@ export async function compileChangeDelta(
     base,
     delta: parsed.delta,
     sources: parsed.sources,
+    canRenderTarget: modelIssues.every(item => item.level !== 'ERROR'),
     compiled: {
       title: await readChangeTitle(projectRoot, changeName),
       formalFingerprint,

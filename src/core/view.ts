@@ -322,7 +322,7 @@ function runtimeProjectionFor(
 
 async function buildChangeDerivedView(projectRoot: string, change: string, formal: ParsedModel): Promise<ViewRuntimeChangeDerivedView> {
   try {
-    const compiledDelta = await compileChangeDelta(projectRoot, change, { base: formal, validateDeliveryContracts: false });
+    const compiledDelta = await compileChangeDelta(projectRoot, change, { base: formal });
     const compiled = compiledDelta.compiled;
     const formalUnits = sourceUnits(formal, path.join(projectRoot, XIRANG_DIR_NAME, 'model'));
     const basePaths = new Map([...formalUnits].map(([file, identity]) => [identity, file]));
@@ -340,7 +340,7 @@ async function buildChangeDerivedView(projectRoot: string, change: string, forma
     }
     const projection = contractRuntime(compiled.target ?? compiledDelta.base.model,
       (identity, section) => sectionPaths.get(`${identity}#${section}`) ?? basePaths.get(identity), units);
-    const runtime = runtimeProjectionFor(compiledDelta.base.model, compiled.target, compiled.valid, projection);
+    const runtime = runtimeProjectionFor(compiledDelta.base.model, compiled.target, compiledDelta.canRenderTarget, projection);
     const changeRoot = path.join(projectRoot, XIRANG_DIR_NAME, 'changes', change);
     const planFiles = ['design.md', 'proposal.md', 'tasks.md'] as const;
     const planResults = await Promise.allSettled(
@@ -460,7 +460,7 @@ async function buildCandidateSources(
 }
 
 function retainLastKnownGood<T extends ViewRuntimeChangeDerivedView | ViewRuntimeCandidateSource>(next: T, previous?: T): T {
-  if (next.valid || !previous?.contracts) return next;
+  if (next.valid || next.contracts || !previous?.contracts) return next;
   return {
     ...previous,
     valid: false,

@@ -211,6 +211,31 @@ describe('top-level validate command', () => {
     })]);
   });
 
+  it.each(['--contracts', '--all'])('reports lost Contract discovery and still validates readable Contracts with %s', async flag => {
+    await fs.rm(changesDir, { recursive: true });
+    const model = path.join(testDir, '.xirang/model');
+    await fs.rm(path.join(model, 'elements'), { recursive: true });
+    await fs.writeFile(path.join(model, 'elements'), 'Not a directory.');
+    const validate = () => runCLI(['validate', flag, '--json'], { cwd: testDir });
+    const onlyDiscovery = await validate();
+    expect(onlyDiscovery).toMatchObject({ exitCode: 1, stdout: '' });
+    const report = JSON.parse(onlyDiscovery.stderr);
+    expect(report).toEqual({ id: 'elements', type: 'contract', issues: [expect.objectContaining({
+      path: 'elements', message: expect.stringContaining('INVALID_SEMANTIC_DIRECTORY'),
+    })] });
+    expect(report.issues[0]).not.toHaveProperty('identity');
+
+    await fs.writeFile(path.join(model, 'views/alpha.md'), elementUnit({ identity: 'alpha.id', sections:
+      '## Specification\n\n### Section: Rule\n\nNormative keyword intentionally missing.' }));
+    const both = await validate();
+    expect(both).toMatchObject({ exitCode: 1, stdout: '' });
+    expect(both.stderr.trim().split('\n').map(line => JSON.parse(line))).toEqual([report, expect.objectContaining({
+      id: 'alpha.id', type: 'contract', issues: expect.arrayContaining([expect.objectContaining({
+        path: 'views/alpha.md', identity: 'alpha.id#Rule', message: expect.stringContaining('must contain SHALL or MUST'),
+      })]),
+    })]);
+  });
+
   it('reports a bad UTF-8 Contract by file without using replacement text as model data', async () => {
     const model = path.join(testDir, '.xirang/model');
     const file = 'views/damaged.md';
