@@ -32,15 +32,15 @@ describe('complete target delta Specs', () => {
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'xirang-delta-validation-'));
     const changeDir = await writeChangeDelta(tempDir, 'change', {
       'elements/auth.id.md': '---\noperation: MODIFIED\nentity: element-declaration\nidentity: auth.id\nkind: capability\nparent: root\ntitle: Auth\ndefinition: Auth\n---\n\n'
-        + '## ADDED Sections\n\n### Section: Login\nThis text has no normative keyword.\n\n'
+        + '## RENAMED Sections\n\n### Section: Login\nThe system SHALL support login.\n\n'
         + '#### Acceptance Case: Existing path\n- **WHEN** x\n- **THEN** y\n',
     });
 
     const report = await new Validator().validateChangeDeltaSpecs(changeDir);
 
-    expect(report.issues).toEqual([
-      { level: 'ERROR', path: 'elements/auth.id.md', message: 'ADDED "Login" must contain SHALL or MUST' },
-    ]);
+    expect(report.issues).toContainEqual(
+      { level: 'ERROR', path: 'elements/auth.id.md', line: 11, message: expect.stringContaining('RENAMED Sections is unsupported') },
+    );
   });
 
   it('derives AcceptanceCase add, modify, and remove operations from Formal versus Expected', () => {

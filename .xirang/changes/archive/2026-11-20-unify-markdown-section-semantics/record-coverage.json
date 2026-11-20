@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 1,
+  "filename": "markdown-section-semantics.md",
+  "sourceVersion": "150a7e8a148497ca6dce38bb2be1bfd7e2f7dcb1fd33a98be4906a7e6dbbc4a5",
+  "targetFingerprint": "0df7a4fadc65eb98c94071d11651866d75941b08da451c7a7ea49ee7ffaf5265",
+  "recordedAt": "2026-11-19T13:38:15.192Z",
+  "entries": [
+    {
+      "identity": "shared-interpretation",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "读、预览与交付区分操作、承诺和示例",
+          "location": {
+            "element": "change-sync",
+            "section": "Business Logic"
+          },
+          "quote": "默认和 quick 交付 SHALL 与预览按同一 Markdown 边界识别操作、正文和示例。"
+        },
+        {
+          "detail": "Formal 与封存内容保留原文",
+          "location": {
+            "element": "change-closure",
+            "section": "交付与失败边界"
+          },
+          "quote": "成功后 Formal 正文保留作者的 Markdown，归档仍原样保留 Delta。"
+        },
+        {
+          "detail": "不解释 HTML 或改变渲染",
+          "location": {
+            "element": "validation-commands",
+            "section": "Scope and Non-goals"
+          },
+          "quote": "它不解释 HTML 标签语义，不改变 Web 渲染。"
+        }
+      ]
+    },
+    {
+      "identity": "comment-structure",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "具体输入：Real rule 及注释内的两个标题",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "注释不产生结构"
+          },
+          "quote": "## ADDED Sections\n\n### Section: Real rule\n\nRoot SHALL keep the record.\n\n<!--\n### Section: Commented example\nRoot SHALL NOT be installed.\n#### Acceptance Case: Commented case\nThis is an example.\n-->"
+        },
+        {
+          "detail": "只新增真实 Section，注释中的 Section 和案例不进入结构",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "注释不产生结构"
+          },
+          "quote": "只新增 Real rule；注释中的 Section、Acceptance Case 都不进入模型结构"
+        },
+        {
+          "detail": "回读时结构一致且原文保留",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "注释不产生结构"
+          },
+          "quote": "预览与交付后 Formal 回读均只有 Real rule；Formal 正文与封存的 Delta 保留注释原文。"
+        },
+        {
+          "detail": "注释里的 SHALL 不可替代正文",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "注释不产生结构"
+          },
+          "quote": "注释保留原文，其中的 SHALL 不能替代规范正文。"
+        }
+      ]
+    },
+    {
+      "identity": "markdown-comment-boundary",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "具体输入：Real rule 及注释内的两个标题",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "注释不产生结构"
+          },
+          "quote": "## ADDED Sections\n\n### Section: Real rule\n\nRoot SHALL keep the record.\n\n<!--\n### Section: Commented example\nRoot SHALL NOT be installed.\n#### Acceptance Case: Commented case\nThis is an example.\n-->"
+        },
+        {
+          "detail": "只新增真实 Section，注释中的 Section 和案例不进入结构",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "注释不产生结构"
+          },
+          "quote": "只新增 Real rule；注释中的 Section、Acceptance Case 都不进入模型结构"
+        },
+        {
+          "detail": "回读时结构一致且原文保留",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "注释不产生结构"
+          },
+          "quote": "预览与交付后 Formal 回读均只有 Real rule；Formal 正文与封存的 Delta 保留注释原文。"
+        },
+        {
+          "detail": "不解释内部标签",
+          "location": {
+            "element": "section",
+            "section": "组内内容不受载体与结构限制"
+          },
+          "quote": "Markdown 注释块中的 Section 和 Acceptance Case 标题不产生身份，不需解释块内 HTML 标签。"
+        }
+      ]
+    },
+    {
+      "identity": "operation-after-html",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "具体输入：div 内反引号之后的真实 RENAMED",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "块后真实操作"
+          },
+          "quote": "## ADDED Sections\n\n### Section: Real rule\n\nRoot SHALL keep the record.\n\n<div>\n```\n</div>\n\n## RENAMED Sections\n\n### Section: Old rule\nRoot SHALL keep the old rule."
+        },
+        {
+          "detail": "注释变体同样不打开围栏",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "块后真实操作"
+          },
+          "quote": "以下 HTML 块里的反引号不是 Markdown 围栏；换成含反引号的 HTML 注释同理。"
+        },
+        {
+          "detail": "后续真实操作的错误码",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "块后真实操作"
+          },
+          "quote": "随后的 RENAMED Sections 必须报 UNSUPPORTED_OPERATION"
+        },
+        {
+          "detail": "预览、两种交付均拒绝且保持状态",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "块后真实操作"
+          },
+          "quote": "预览、默认交付和 --quick 都应拒绝，不写 Formal、不移动活动目录。"
+        }
+      ]
+    },
+    {
+      "identity": "normative-prose",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "混合 script 的第二行是普通段落，其 MUST 计入",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "正文按 Markdown 节点取词"
+          },
+          "quote": "```markdown\n<!-- note --> <script>\nconst example = \"MUST\";\n</script>\n```\n第一行是 Markdown 的 HTML 块，第二行是普通段落；其中的 MUST 计入，不因 HTML 的 script 含义排除。"
+        },
+        {
+          "detail": "跨空行模板样例无正文，标签间若有普通段落则计入",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "正文按 Markdown 节点取词"
+          },
+          "quote": "```markdown\n<template>\n<p>example</p>\n\n<p>Only MUST in template</p>\n</template>\n```\n此例只产生 Markdown 原始 HTML 块，没有正文关键词；依据是 Markdown 节点，不是 template 标签。如果标签之间另有 Markdown 普通段落，按普通段落处理。"
+        },
+        {
+          "detail": "链接标题无效，可见标签有效",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "正文按 Markdown 节点取词"
+          },
+          "quote": "```markdown\nRead [the guide](/guide \"MUST\")\n```\n只有链接标题含 MUST，不计入。链接的可见标签可以承载规范正文。标签属性里的 `<!--` 不另外开启一段跨节点注释，也不得因此吞掉后续 Markdown 正文。"
+        },
+        {
+          "detail": "不额外跟踪 HTML 标签状态",
+          "location": {
+            "element": "validation-commands",
+            "section": "Business Logic"
+          },
+          "quote": "Markdown 认出的 HTML 块整体保留，不解释标签，也不跨节点追踪 script、template 或注释状态。"
+        },
+        {
+          "detail": "保留源文本",
+          "location": {
+            "element": "validation-commands",
+            "section": "Business Logic"
+          },
+          "quote": "用于校验的文字不替代 Formal 或归档中的 Markdown 原文。"
+        },
+        {
+          "detail": "可见标签正例",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "正文按 Markdown 节点取词"
+          },
+          "quote": "`[The system MUST keep the record](/guide)` 可提供关键词"
+        },
+        {
+          "detail": "属性中的注释起始符不吞正文",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "正文按 Markdown 节点取词"
+          },
+          "quote": "`<span title=\"<!--\">Root MUST keep the record.</span>` 中属性不吞掉后续正文。"
+        },
+        {
+          "detail": "代码围栏中的词不计入",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "正文按 Markdown 节点取词"
+          },
+          "quote": "把含 MUST 的代码放入 Markdown 代码围栏则不提供关键词。"
+        }
+      ]
+    },
+    {
+      "identity": "target-section-check-scope",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "输入层处理记法及操作",
+          "location": {
+            "element": "validation-commands",
+            "section": "Business Logic"
+          },
+          "quote": "先识别四分区的记法、操作及 identity 前置条件，再在同一正式基线上物化完整目标"
+        },
+        {
+          "detail": "不能映射的 RENAMED 报错",
+          "location": {
+            "element": "validation-commands",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "非法 RENAMED Sections 报 `UNSUPPORTED_OPERATION`，提示先 REMOVED 旧标题再 ADDED 新标题。"
+        },
+        {
+          "detail": "按 Formal 规则评估目标",
+          "location": {
+            "element": "semantic-delta-entry",
+            "section": "作用于 Element Contract 的 Entry 以 Section 为对象"
+          },
+          "quote": "新增、修改映射到完整目标 Section 后 SHALL 按 Formal 的正文规则校验关键词"
+        },
+        {
+          "detail": "检查新增和修改的完整目标正文",
+          "location": {
+            "element": "validation-commands",
+            "section": "Business Logic"
+          },
+          "quote": "映射后只检查本次 ADDED、MODIFIED 的完整目标 Section，不只检查修改行。"
+        },
+        {
+          "detail": "删除没有正文",
+          "location": {
+            "element": "validation-commands",
+            "section": "Business Logic"
+          },
+          "quote": "REMOVED 没有目标正文"
+        },
+        {
+          "detail": "旧 Section 不阻塞",
+          "location": {
+            "element": "validation-commands",
+            "section": "Business Logic"
+          },
+          "quote": "未改动的旧 Section 缺少关键词不阻塞本次 Change。"
+        },
+        {
+          "detail": "不减弱目标结构与引用验证",
+          "location": {
+            "element": "validation-commands",
+            "section": "Business Logic"
+          },
+          "quote": "此范围不缩小完整目标的结构与引用校验。"
+        }
+      ]
+    },
+    {
+      "identity": "migrate-validation-contract",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "使用已有的 4+N 业务 Kind；Declaration Kind 由结构门禁单独比对",
+          "location": {
+            "elementKind": "capability-specification"
+          }
+        },
+        {
+          "detail": "保留 Element identity 与原有职责",
+          "location": {
+            "element": "validation-commands"
+          },
+          "quote": "Validation Commands 是顶层 validate 的确定性校验能力。"
+        },
+        {
+          "detail": "迁移后可定位的职责与验收：Scope and Non-goals",
+          "location": {
+            "element": "validation-commands",
+            "section": "Scope and Non-goals"
+          },
+          "quote": "顶层 `validate` SHALL 只校验活动 Change 或 Formal Element Contract，支持单项、批量、按类型过滤和显式预览。校验成功或失败均不写 Formal、Delta 或审阅制品；不提供 `--artifacts` 或制品级校验。它不解释 HTML 标签语义，不改变 Web 渲染。"
+        },
+        {
+          "detail": "迁移后可定位的职责与验收：Business Logic",
+          "location": {
+            "element": "validation-commands",
+            "section": "Business Logic"
+          },
+          "quote": "Contract 与结构源分别诊断，合并判定。"
+        },
+        {
+          "detail": "迁移后可定位的职责与验收：Edge Cases and Exception Handling",
+          "location": {
+            "element": "validation-commands",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "显式 `--preview` 可呈现确实可计算的部分，不声称目标完整"
+        },
+        {
+          "detail": "迁移后可定位的职责与验收：Key Acceptance Cases",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases"
+          },
+          "quote": "以下用例 SHALL 以实际目标结构、诊断、读回内容及写入前后的状态为准。"
+        },
+        {
+          "detail": "迁移后可定位的职责与验收：选择、输出与预览",
+          "location": {
+            "element": "validation-commands",
+            "section": "选择、输出与预览"
+          },
+          "quote": "`--all` 批量检查全部活动 Change 和有 Contract 的 Formal Elements"
+        },
+        {
+          "detail": "迁移后可定位的职责与验收：任务目标校验",
+          "location": {
+            "element": "validation-commands",
+            "section": "任务目标校验"
+          },
+          "quote": "引用的 Element identity 与 Section 须存在于目标或 Formal Contract"
+        }
+      ]
+    },
+    {
+      "identity": "task-format-mismatch",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "以现行目标级格式判断，不符合即报错，不枚举旧布局或规定重写提示。",
+          "location": {
+            "element": "validation-commands",
+            "section": "任务目标校验"
+          },
+          "quote": "不符合上述目标级格式的任务内容 SHALL 报错。"
+        },
+        {
+          "detail": "缺验证方向是可观察的格式错误。",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "目标格式与无差量声明"
+          },
+          "quote": "目标缺少验证方向时报错。"
+        }
+      ]
+    }
+  ]
+}

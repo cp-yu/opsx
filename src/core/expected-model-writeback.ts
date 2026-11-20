@@ -7,7 +7,7 @@ import { renderFrontmatter, splitFrontmatter } from './model/frontmatter.js';
 import { parseUnit, readDeltaFiles } from './model/parser.js';
 import { serializeContract, serializeSemanticModel } from './model/serializer.js';
 import type { ModelElement, Section } from './model/types.js';
-import { validateTaskStructure } from './parsers/task-structure.js';
+import { readChangeTasks, validateTaskStructure } from './parsers/task-structure.js';
 import { canonicalJson } from './semantic-diff.js';
 import { Validator } from './validation/validator.js';
 import { validateChangeName } from '../utils/change-utils.js';
@@ -114,7 +114,7 @@ export async function writebackExpectedModel(
   const existingFields = { entity: 'element-declaration', ...expected.declaration };
   const ignoredChanges = [...new Set([...Object.keys(input.data), ...Object.keys(existingFields)])]
     .filter(key => key !== 'definition' && !same(input.data[key], existingFields[key as keyof typeof existingFields]));
-  const parsed = parseUnit(sourcePath, { ...existingFields, definition: input.data.definition }, input.body);
+  const parsed = parseUnit(sourcePath, { ...existingFields, definition: input.data.definition }, input.body, input.bodyStartLine);
   if (Array.isArray(parsed) || !parsed.element || parsed.diagnostics.some(item => item.level === 'ERROR')) {
     fail('INVALID_INPUT', '目标文本无法解析。', Array.isArray(parsed) ? parsed : parsed.diagnostics);
   }
@@ -138,9 +138,9 @@ export async function writebackExpectedModel(
   const content = serializeDelta(localEntries.length === 0 && base ? base : edited, localEntries);
   files.set(sourcePath, content);
   const candidate = await compileChangeDelta(root, change, { base: current.base, deltaFiles: files });
-  const notation = await new Validator().validateChangeDeltaSpecs(directory, { files });
-  const tasks = await fs.readFile(path.join(directory, 'tasks.md'), 'utf8').catch(() => '');
-  const taskErrors = tasks ? validateTaskStructure(tasks).issues.filter(issue => issue.severity === 'error') : [];
+  const notation = await new Validator().validateChangeDeltaSpecs(directory, { files, reportedDiagnostics: candidate.compiled.diagnostics });
+  const tasks = await readChangeTasks(directory);
+  const taskErrors = tasks !== undefined ? validateTaskStructure(tasks, candidate.taskSectionLookup()).issues.filter(issue => issue.severity === 'error') : [];
   if (!candidate.compiled.valid || !notation.valid || taskErrors.length) {
     fail('INVALID_TARGET', '微调后的完整 Change 校验失败。', [...candidate.compiled.diagnostics, ...notation.issues, ...taskErrors]);
   }

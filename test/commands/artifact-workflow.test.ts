@@ -160,6 +160,13 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       result = await runCLI(['status', '--change', 'goal-state', '--json'], { cwd: tempDir });
       expect(JSON.parse(result.stdout).state).toBe('blocked');
     });
+    it('uses parsed Goals for progress even when examples contain checkbox syntax', async () => {
+      const name = 'goal-boundaries';
+      const dir = await createTestChange(name, ['proposal', 'design', 'semantic-delta', 'tasks']);
+      await fs.writeFile(path.join(dir, 'tasks.md'), '## Goals\n\n- [x] G1: Wrapped goal\n  - Contract: `item` / Section "Rule"\n  - Verify: The rule holds.\n\n```md\n- [ ] G2: Literal example\n```\n\n## Notes\n- [ ] G3: Not in Goals\n');
+      const result = await runCLI(['status', '--change', name, '--json'], { cwd: tempDir });
+      expect(JSON.parse(result.stdout)).toMatchObject({ state: 'blocked', goals: { total: 1, completed: 1, remaining: 0 } });
+    });
     it('skips Quality with --no-quality even when all goals are complete', async () => {
       const name = 'artifact-only';
       const change = await createTestChange(name, ['proposal', 'design', 'semantic-delta', 'tasks']);

@@ -3,7 +3,9 @@ export type ValidationLevel = 'ERROR' | 'WARNING' | 'INFO';
 export interface ValidationIssue {
   level: ValidationLevel;
   path: string;
+  source?: 'formal' | 'delta';
   message: string;
+  identity?: string;
   line?: number;
   column?: number;
 }

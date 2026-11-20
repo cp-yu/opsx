@@ -44,10 +44,8 @@ export async function loadWorkflowStatus(projectRoot: string, changeName: string
       const content = await readFile(path.join(context.changeDir, tracks), 'utf8');
       const validation = validateTaskStructure(content);
       result.gaps.push(...validation.issues.filter(i => i.severity === 'error').map(i => ({ path: tracks, message: i.message })));
-      const section = content.replace(/\r\n?/g, '\n').split(/^##\s+Goals\s*$/m)[1]?.split(/^##\s+/m)[0] ?? '';
-      const goals = [...section.matchAll(/^\s*-\s+\[([ xX])\]\s+G\d+:\s*\S.*$/gm)];
-      const completed = goals.filter(g => g[1].toLowerCase() === 'x').length;
-      result.goals = { total: goals.length, completed, remaining: goals.length - completed };
+      const { total, completed } = validation.progress;
+      result.goals = { total, completed, remaining: total - completed };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       result.gaps.push({ path: tracks, message: 'Tracking file is missing' });

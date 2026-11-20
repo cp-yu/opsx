@@ -4,7 +4,7 @@ import { decodeSemanticFiles, parseSemanticModelFiles, readDeltaTree, readModelT
 import { Validator } from './validation/validator.js';
 import { writeMinimal } from './model/sync-writer.js';
 import { semanticModelFingerprint, type ChangeDiagnostic } from './semantic-diff.js';
-import { PARTITIONS, type Partition } from './model/types.js';
+import { PARTITIONS, type ModelDiagnostic, type Partition } from './model/types.js';
 import {
   applySemanticTreeManifest,
   archiveSnapshotFingerprint,
@@ -41,14 +41,24 @@ function countPartitions(manifest: PreparedSyncManifestEntry[]): PartitionCounts
   return counts;
 }
 
+export function formatSyncDiagnostic(item: ChangeDiagnostic): string {
+  const source = item.source ? `${item.source}:` : '';
+  const line = item.line === undefined ? '' : `:${item.line}`;
+  const identity = item.identity ? ` [${item.identity.replaceAll('\0', ' / ')}]` : '';
+  return `${source}${item.path}${line}${identity}: ${item.code}: ${item.message}`;
+}
+
 function parseModelTree(files: ReadonlyMap<string, Buffer>) {
-  return parseSemanticModelFiles(decodeSemanticFiles(files));
+  const diagnostics: ModelDiagnostic[] = [];
+  const parsed = parseSemanticModelFiles(decodeSemanticFiles(files, diagnostics));
+  parsed.diagnostics.unshift(...diagnostics);
+  return parsed;
 }
 
 function verifyTargetModel(files: ReadonlyMap<string, Buffer>, fingerprint: string): void {
   const { model, diagnostics } = parseModelTree(files);
   const errors = diagnostics.filter(item => item.level === 'ERROR');
-  if (errors.length) throw new Error(errors.map(item => `${item.path}: ${item.code}: ${item.message}`).join('\n'));
+  if (errors.length) throw new Error(errors.map(item => formatSyncDiagnostic({ ...item, source: 'formal' })).join('\n'));
   if (semanticModelFingerprint(model) !== fingerprint) {
     throw new Error('Formal units do not reconstruct the Expected Semantic Model; verify the Delta and its Section boundaries.');
   }
@@ -60,17 +70,18 @@ export async function prepareChangeSync(projectRoot: string, changeName: string)
   const base = parseModelTree(units);
   const changeDir = changeRoot(projectRoot, changeName);
   const deltaSnapshot = await readDeltaTree(changeDir);
-  const files = decodeSemanticFiles(deltaSnapshot);
+  const deltaReadDiagnostics: ModelDiagnostic[] = [];
+  const files = decodeSemanticFiles(deltaSnapshot, deltaReadDiagnostics, 'delta');
   const { compiled, delta, sources } = await compileChangeDelta(projectRoot, changeName, {
-    base, deltaFiles: files, allowAlreadyApplied: true,
+    base, deltaFiles: files, deltaReadDiagnostics, allowAlreadyApplied: true,
   });
+  const errors = compiled.diagnostics.filter(item => item.level === 'ERROR').map(formatSyncDiagnostic);
   if (base.model.elements.length === 0 && delta.entries.length > 0) {
     const unit = sources.find(source => source.entities.length > 0);
-    throw new Error(`${unit?.path ?? MODEL_PATH_PREFIX}: MISSING_FORMAL_MODEL: cannot apply a Semantic Delta without a Formal model`);
+    errors.push(`${unit ? `delta:${unit.path}` : MODEL_PATH_PREFIX}: MISSING_FORMAL_MODEL: cannot apply a Semantic Delta without a Formal model`);
   }
-  if (!compiled.valid || !compiled.target) {
-    throw new Error(compiled.diagnostics.filter(item => item.level === 'ERROR')
-      .map(item => `${item.path}: ${item.code}: ${item.message}`).join('\n'));
+  if (errors.length || !compiled.target) {
+    throw new Error(errors.join('\n'));
   }
 
   const notation = await new Validator().validateChangeDeltaSpecs(changeDir, { files, allowAlreadyApplied: true });

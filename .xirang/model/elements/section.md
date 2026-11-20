@@ -30,6 +30,8 @@ Section 正文 SHALL 以最能完整表达该大点语义的形式书写，SHALL
 - 组内 MAY 使用自定子标题组织内容；子标题不构成稳定 identity，也不参与差量寻址。
 - 规范 SHALL NOT 因缺少某类结构、某个子标题或某种载体而判定 Section 无效。
 
+正文 SHALL 保留原文；规范关键词按 Markdown 正文文字判定，不把示例或链接标题当作承诺。Markdown 注释块中的 Section 和 Acceptance Case 标题不产生身份，不需解释块内 HTML 标签。
+
 ### Section: 业务规格覆盖的必备大点
 
 声明 `contractFormat: business-specification` 的 Kind 所属 Element Contract SHALL 包含四个固定英文 Section：`Scope and Non-goals`、`Business Logic`、`Edge Cases and Exception Handling`、`Key Acceptance Cases`。CLI SHALL 校验这些 Section 的存在、唯一性与非空内容；通用概念 Contract 不自动适用。

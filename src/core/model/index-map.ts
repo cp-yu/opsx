@@ -1,4 +1,4 @@
-import { DEFAULT_PARTITION, relationshipIdentity, type EntityType, type Partition, type Relationship } from './types.js';
+import { DEFAULT_PARTITION, relationshipIdentity, type DiagnosticEntity, type EntityType, type Partition, type Relationship } from './types.js';
 
 export interface SourceModule {
   partition: Partition;
@@ -20,6 +20,15 @@ export interface ModelIndex {
   moduleOfRelationship(relationship: Relationship): SourceModule | undefined;
   /** Organization convention mismatch: entry entity type does not match its partition */
   organizationWarnings(): OrganizationWarning[];
+}
+
+/** Resolve an address to its owning Formal unit, independently of diagnostic grouping. */
+export function formalModuleOf(index: ModelIndex, entity: DiagnosticEntity, identity: string): SourceModule | undefined {
+  if (entity === 'relationship') {
+    const [source, kind, target] = identity.split('\0');
+    return index.moduleOfRelationship({ source, kind, target });
+  }
+  return entity === 'section' ? index.moduleOf('element-declaration', identity.split('#', 1)[0]) : index.moduleOf(entity, identity);
 }
 
 export interface IndexedEntity {

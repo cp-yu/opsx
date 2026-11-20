@@ -17,8 +17,9 @@ import {
 import { runLikeC4 } from '../../src/commands/arch/runner.js';
 import { definitionExcerpt } from '../../src/core/likec4/definition.js';
 import { likec4CacheDir } from '../../src/core/likec4/paths.js';
+import { compileChange } from '../../src/core/change-compiler.js';
 import type { ChangeDiff } from '../../src/core/semantic-diff.js';
-import { minimalModel, writeChangeDelta, writeModel, writeProjectModel } from '../helpers/model-fixture.js';
+import { elementUnit, minimalModel, writeChangeDelta, writeModel, writeProjectModel } from '../helpers/model-fixture.js';
 
 vi.mock('../../src/commands/arch/runner.js', () => ({ runLikeC4: vi.fn() }));
 
@@ -863,6 +864,59 @@ describe('buildViewRuntimeSnapshot candidate-only refresh', () => {
 });
 
 describe('buildViewRuntimeSnapshot last-known-good', () => {
+  it.each([
+    ['SECTION_NO_NORMATIVE_KEYWORD', 'Latest draft without a keyword.'],
+    ['CONTRACT_ROUNDTRIP_MISMATCH', 'The system SHALL show the latest draft.\n\n```md\nExample reaches EOF.'],
+  ])('publishes the shared %s diagnostic without replacing the last good Contract', async (code, prose) => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xirang-draft-'));
+    try {
+      const sections = `${CONTRACT}\n\n### Section: Successor\nThe system SHALL keep the successor.`;
+      await writeProjectModel(root, minimalModel({ elements: [{ identity: 'analysis', sections }] }));
+      const change = 'draft';
+      const source = 'elements/analysis.md';
+      const write = (prose: string) => writeChangeDelta(root, change, { [source]: elementUnit({ identity: 'analysis',
+        sections: `## MODIFIED Sections\n\n### Section: Existing\n\n${prose}`,
+      }) });
+      const preliminary = 'The system SHALL show the preliminary text.';
+      await write(preliminary);
+      const previous = await buildViewRuntimeSnapshot(root);
+      await write(prose);
+      await writeChangeDelta(root, change, {
+        'metamodel/capability.md': '---\nentity: element-kind\noperation: MODIFIED\nidentity: capability\ncontract: optional\nparents: [project]\n---\n',
+      });
+      const compiled = await compileChange(root, change);
+      expect(compiled.valid).toBe(false);
+      expect(compiled.diagnostics).toContainEqual(expect.objectContaining({ code }));
+      const cold = (await buildViewRuntimeSnapshot(root)).changes[change];
+      const refreshed = (await buildViewRuntimeSnapshot(root, { previous, onlyChange: change })).changes[change];
+      for (const draft of [cold, refreshed]) {
+        expect(draft.valid).toBe(false);
+        expect(draft.diagnostics).toEqual(compiled.diagnostics);
+        expect(draft.diff).toMatchObject({ valid: false, diagnostics: compiled.diff.diagnostics });
+      }
+      expect(cold.contracts).toBeUndefined();
+      expect(cold.diff?.summary).toEqual(compiled.diff.summary);
+      if (code === 'SECTION_NO_NORMATIVE_KEYWORD') {
+        expect(cold.diff?.entries).toContainEqual(expect.objectContaining({
+          kind: 'section', identity: 'analysis#Existing', operation: 'MODIFIED',
+          before: expect.objectContaining({ body: expect.stringContaining('preserve existing behavior') }),
+          after: expect.objectContaining({ body: prose }),
+        }));
+      } else {
+        expect(cold.diff?.entries.some(entry => entry.identity === 'analysis#Existing')).toBe(false);
+      }
+      expect(cold.diff?.entries).toContainEqual(expect.objectContaining({
+        kind: 'element-kind', identity: 'capability', operation: 'MODIFIED',
+        before: expect.any(Object), after: expect.objectContaining({ parents: ['project'] }),
+      }));
+      expect(refreshed.contracts?.analysis).toContain(preliminary);
+      expect(refreshed.contracts).toEqual(previous.changes[change].contracts);
+      expect(refreshed.diff?.entries).toEqual(previous.changes[change].diff?.entries);
+      expect(refreshed.diffLikec4Sources).toEqual(previous.changes[change].diffLikec4Sources);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
   it.each(['change', 'candidate'] as const)('retains the successful %s projection through invalid refreshes and replaces it after recovery', async source => {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'xirang-lkg-'));
     try {
@@ -874,7 +928,7 @@ describe('buildViewRuntimeSnapshot last-known-good', () => {
       let file: string;
       if (source === 'change') {
         await writeChangeDelta(tempDir, 'valid-change', {
-          'elements/analysis.md': '---\nentity: element-declaration\nidentity: analysis\nkind: capability\nparent: root\ntitle: analysis\ndefinition: Definition of analysis.\n---\n\n## MODIFIED Sections\n\n### Section: Read\n[evidence](../../../model/elements/evidence.md)',
+          'elements/analysis.md': '---\nentity: element-declaration\nidentity: analysis\nkind: capability\nparent: root\ntitle: analysis\ndefinition: Definition of analysis.\n---\n\n## MODIFIED Sections\n\n### Section: Read\nThe system SHALL reference [evidence](../../../model/elements/evidence.md)',
         });
         file = path.join(tempDir, '.xirang', 'changes', 'valid-change', 'elements', 'analysis.md');
       } else {
@@ -909,6 +963,10 @@ describe('buildViewRuntimeSnapshot last-known-good', () => {
         expect(broken.contractFingerprint).toBe(good.contractFingerprint);
         expect(broken.sourceFingerprint).toBe(good.sourceFingerprint);
         expect(broken.architecture).toEqual(good.architecture);
+        if (source === 'candidate') {
+          expect(good.diff).toBeDefined();
+          expect(broken.diff).toEqual(good.diff);
+        }
         previous = after;
       }
       await fs.writeFile(file, original.replace('evidence.md)', 'evidence.md#recovered)'));
@@ -944,8 +1002,8 @@ describe('source-aware Contract references', () => {
     candidateFixture.elements!.find(e => e.identity === 'evidence.id')!.sections = contract('Candidate evidence.');
     await writeModel(candidate, candidateFixture);
     await writeChangeDelta(root, 'references', {
-      'elements/analysis.md': '## MODIFIED Sections\n\n### Section: Modified\nUpdated [evidence](case.md).\n\n## ADDED Sections\n\n### Section: Delta\n[evidence](case.md)\n\n#### Acceptance Case: Detail\n[formal](../../../model/elements/case.md) [analysis](analysis.md)\n',
-      'elements/case.md': '---\noperation: ADDED\nentity: element-declaration\nidentity: delta.id\nkind: capability\nparent: root\ntitle: Delta\ndefinition: Delta evidence\n---\n\n## ADDED Sections\n\n### Section: Read\nDelta evidence.\n',
+      'elements/analysis.md': '## MODIFIED Sections\n\n### Section: Modified\nReaders SHALL use updated [evidence](case.md).\n\n## ADDED Sections\n\n### Section: Delta\nReaders SHALL consult [evidence](case.md)\n\n#### Acceptance Case: Detail\n[formal](../../../model/elements/case.md) [analysis](analysis.md)\n',
+      'elements/case.md': '---\noperation: ADDED\nentity: element-declaration\nidentity: delta.id\nkind: capability\nparent: root\ntitle: Delta\ndefinition: Delta evidence\n---\n\n## ADDED Sections\n\n### Section: Read\nReaders SHALL consult Delta evidence.\n',
     });
     // A section-only Delta declares its host identity explicitly.
     const deltaPath = path.join(root, '.xirang', 'changes', 'references', 'elements', 'analysis.md');

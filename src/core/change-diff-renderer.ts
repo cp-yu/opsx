@@ -24,10 +24,6 @@ export function renderChangeDiff(diff: ChangeDiff): string {
   ];
   if (diff.entries.length === 0) lines.push('  No semantic changes.');
   else for (const entry of diff.entries) lines.push(...renderEntry(entry, '  '));
-  if (diff.diagnostics.length) {
-    lines.push('', 'Diagnostics');
-    for (const item of diff.diagnostics) lines.push(`  ${item.level} ${item.code}: ${item.message}`);
-  }
   return `${lines.join('\n')}\n`;
 }
 

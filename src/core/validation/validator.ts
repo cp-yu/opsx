@@ -3,26 +3,30 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { ValidationReport, ValidationIssue } from './types.js';
 import {
+  CONTRACT_STRUCTURE_GUIDANCE,
   MAX_SECTION_TEXT_LENGTH,
+  SECTION_PROSE_EXAMPLE,
   VALIDATION_MESSAGES
 } from './constants.js';
 import {
+  isMarkdownBlank,
   parseDeltaSpec,
-  normalizeSectionName,
-  type DeltaSectionBlock,
+  extractContractProse,
 } from '../parsers/section-blocks.js';
+import { sectionNotationIssues } from '../model/delta.js';
 import { splitFrontmatter } from '../model/frontmatter.js';
-import { normalizeProse, readEntity, readDeltaFiles } from '../model/parser.js';
+import { readEntity, readDeltaFiles } from '../model/parser.js';
+import type { ChangeDiagnostic } from '../semantic-diff.js';
 import type { ModelElement } from '../model/types.js';
-import {
-  containsShallOrMust as containsShallOrMustShared,
-  extractSectionBody,
-} from '../parsers/section-text.js';
+import { serializeContract } from '../model/serializer.js';
+import { containsShallOrMust } from '../parsers/section-text.js';
 
 export interface ChangeDeltaValidationContext {
   projectRoot?: string;
   allowAlreadyApplied?: boolean;
   files?: ReadonlyMap<string, string>;
+  hasUnreadableUnits?: boolean;
+  reportedDiagnostics?: readonly ChangeDiagnostic[];
 }
 
 export class Validator {
@@ -38,95 +42,18 @@ export class Validator {
    */
   async validateChangeDeltaSpecs(changeDir: string, context?: ChangeDeltaValidationContext): Promise<ValidationReport> {
     const issues: ValidationIssue[] = [];
-    const missingHeaderSpecs: string[] = [];
-    const emptySectionSpecs: Array<{ path: string; sections: string[] }> = [];
     const files = context?.files ?? await readDeltaFiles(changeDir);
 
-    for (const [entryPath, unit] of elementDeltaUnits(files)) {
+    for (const [entryPath, unit, bodyStartLine] of elementDeltaUnits(files)) {
       const plan = parseDeltaSpec(unit);
-      const sectionNames: string[] = [];
-      if (plan.sectionPresence.added) sectionNames.push('## ADDED Sections');
-      if (plan.sectionPresence.modified) sectionNames.push('## MODIFIED Sections');
-      if (plan.sectionPresence.removed) sectionNames.push('## REMOVED Sections');
-      const hasSections = sectionNames.length > 0;
-      const hasEntries = plan.added.length + plan.modified.length + plan.removed.length > 0;
-      for (const line of plan.malformedOperationLines) issues.push({
-        level: 'ERROR', path: entryPath, message: `Expected a named ## Section operation header at body line ${line}`,
-      });
-      for (const line of plan.malformedSectionLines) issues.push({
-        level: 'ERROR', path: entryPath,
-        message: `Malformed Section header at body line ${line}; use ### Section: <name>`,
-      });
-      for (const line of plan.unscopedContentLines) issues.push({
-        level: 'ERROR', path: entryPath,
-        message: `Content at body line ${line} is outside a Section operation`,
-      });
-      for (const line of plan.removedContentLines) issues.push({
-        level: 'ERROR', path: entryPath,
-        message: `REMOVED Sections may only name a Section (body line ${line})`,
-      });
-      for (const section of plan.unscopedSections) issues.push({
-        level: 'ERROR', path: entryPath,
-        message: `Section "${section}" is outside an ADDED, MODIFIED or REMOVED Sections block`,
-      });
-      for (const section of plan.unsupportedSections) issues.push({
-        level: 'ERROR', path: entryPath,
-        message: `${section} is unsupported. Use ADDED, MODIFIED or REMOVED Sections. For a rename, use REMOVED old Section plus ADDED new Section.`,
-      });
-      if (!hasEntries) {
-        if (hasSections) emptySectionSpecs.push({ path: entryPath, sections: sectionNames });
-        else missingHeaderSpecs.push(entryPath);
-      }
-
-      const addedNames = new Set<string>();
-      const modifiedNames = new Set<string>();
-      const removedNames = new Set<string>();
-
-      this.validateDeltaSectionBlocks(plan.added, 'ADDED', addedNames, entryPath, issues);
-      this.validateDeltaSectionBlocks(plan.modified, 'MODIFIED', modifiedNames, entryPath, issues);
-
-      // Validate REMOVED (names only)
-      for (const name of plan.removed) {
-        const key = normalizeSectionName(name);
-        if (removedNames.has(key)) {
-          issues.push({ level: 'ERROR', path: entryPath, message: `Duplicate Section in REMOVED: "${name}"` });
-        } else {
-          removedNames.add(key);
-        }
-      }
-
-      // Cross-section conflicts within the same unit
-      for (const n of modifiedNames) {
-        if (removedNames.has(n)) {
-          issues.push({ level: 'ERROR', path: entryPath, message: `Section present in both MODIFIED and REMOVED: "${n}"` });
-        }
-        if (addedNames.has(n)) {
-          issues.push({ level: 'ERROR', path: entryPath, message: `Section present in both MODIFIED and ADDED: "${n}"` });
-        }
-      }
-      for (const n of addedNames) {
-        if (removedNames.has(n)) {
-          issues.push({ level: 'ERROR', path: entryPath, message: `Section present in both ADDED and REMOVED: "${n}"` });
+      for (const { path, line, code, message } of sectionNotationIssues(plan, entryPath, bodyStartLine)) {
+        if (!context?.reportedDiagnostics?.some(issue => issue.source === 'delta' && issue.path === path && issue.line === line && issue.code === code)) {
+          issues.push({ level: 'ERROR', path, line, message });
         }
       }
     }
 
-    for (const { path: specPath, sections } of emptySectionSpecs) {
-      issues.push({
-        level: 'ERROR',
-        path: specPath,
-        message: `Delta sections ${this.formatSectionList(sections)} were found, but no Section entries parsed. Ensure each section includes at least one "### Section:" block (REMOVED may use bullet list syntax).`,
-      });
-    }
-    for (const path of missingHeaderSpecs) {
-      issues.push({
-        level: 'ERROR',
-        path,
-        message: 'No delta sections found. Add headers such as "## ADDED Sections" to the Element delta unit.',
-      });
-    }
-
-    if (!context?.allowAlreadyApplied && files.size === 0 && !await declaresExplicitNoDelta(changeDir)) {
+    if (!context?.allowAlreadyApplied && !context?.hasUnreadableUnits && files.size === 0 && !await declaresExplicitNoDelta(changeDir)) {
       issues.push({ level: 'ERROR', path: 'file', message: this.enrichTopLevelError('change', VALIDATION_MESSAGES.CHANGE_NO_DELTAS) });
     }
 
@@ -137,14 +64,19 @@ export class Validator {
   validateElementContract(element: ModelElement, unitPath: string): ValidationReport {
     const issues: ValidationIssue[] = [];
     if (element.sections.length === 0) {
-      issues.push({ level: 'ERROR', path: unitPath, message: VALIDATION_MESSAGES.CONTRACT_NO_SECTIONS });
+      issues.push({ level: 'ERROR', path: unitPath, identity: element.declaration.identity,
+        message: `${VALIDATION_MESSAGES.CONTRACT_NO_SECTIONS}. ${CONTRACT_STRUCTURE_GUIDANCE}` });
     }
-    for (const section of element.sections) {
-      if (!this.containsShallOrMust(section.body)) {
-        issues.push({ level: 'ERROR', path: unitPath, message: `Section "${section.name}" ${VALIDATION_MESSAGES.SECTION_NO_SHALL}` });
+    const prose = extractContractProse(serializeContract(element));
+    for (const [index, section] of element.sections.entries()) {
+      const identity = `${element.declaration.identity}#${section.name}`;
+      const text = prose[index] ?? '';
+      if (!containsShallOrMust(text)) {
+        const requirement = text ? VALIDATION_MESSAGES.SECTION_NO_SHALL : VALIDATION_MESSAGES.SECTION_EMPTY;
+        issues.push({ level: 'ERROR', path: unitPath, identity, message: `Section "${section.name}": ${requirement}. ${SECTION_PROSE_EXAMPLE}` });
       }
       if (section.body.length > MAX_SECTION_TEXT_LENGTH) {
-        issues.push({ level: 'INFO', path: unitPath, message: `Section "${section.name}": ${VALIDATION_MESSAGES.SECTION_TOO_LONG}` });
+        issues.push({ level: 'INFO', path: unitPath, identity, message: `Section "${section.name}": ${VALIDATION_MESSAGES.SECTION_TOO_LONG}` });
       }
     }
     return this.createReport(issues);
@@ -181,43 +113,6 @@ export class Validator {
   isValid(report: ValidationReport): boolean {
     return report.valid;
   }
-
-  private validateDeltaSectionBlocks(
-    blocks: DeltaSectionBlock[],
-    section: 'ADDED' | 'MODIFIED',
-    seenNames: Set<string>,
-    entryPath: string,
-    issues: ValidationIssue[],
-  ): void {
-    for (const block of blocks) {
-      const key = normalizeSectionName(block.name);
-
-      if (seenNames.has(key)) {
-        issues.push({ level: 'ERROR', path: entryPath, message: `Duplicate Section in ${section}: "${block.name}"` });
-      } else {
-        seenNames.add(key);
-      }
-
-      const sectionText = extractSectionBody(block.body);
-      if (!sectionText) {
-        issues.push({ level: 'ERROR', path: entryPath, message: `${section} "${block.name}" is missing Section text` });
-      } else if (!this.containsShallOrMust(sectionText)) {
-        issues.push({ level: 'ERROR', path: entryPath, message: `${section} "${block.name}" must contain SHALL or MUST` });
-      }
-    }
-  }
-
-  private containsShallOrMust(text: string): boolean {
-    return containsShallOrMustShared(text);
-  }
-
-  private formatSectionList(sections: string[]): string {
-    if (sections.length === 0) return '';
-    if (sections.length === 1) return sections[0];
-    const head = sections.slice(0, -1);
-    const last = sections[sections.length - 1];
-    return `${head.join(', ')} and ${last}`;
-  }
 }
 
 /** `.delta-noop` is the explicit declaration that a Change intentionally carries no Semantic Delta. */
@@ -226,10 +121,10 @@ async function declaresExplicitNoDelta(changeDir: string): Promise<boolean> {
 }
 
 /** Section notation applies by declared entity, independent of which partition holds the unit. */
-function elementDeltaUnits(files: ReadonlyMap<string, string>): Array<[string, string]> {
-  return [...files].flatMap(([file, content]): Array<[string, string]> => {
+function elementDeltaUnits(files: ReadonlyMap<string, string>): Array<[string, string, number]> {
+  return [...files].flatMap(([file, content]): Array<[string, string, number]> => {
     const split = splitFrontmatter(content);
     return split.ok && readEntity(split.data) === 'element-declaration'
-      && normalizeProse(split.body) !== '' ? [[file, split.body]] : [];
+      && !isMarkdownBlank(split.body) ? [[file, split.body, split.bodyStartLine]] : [];
   });
 }

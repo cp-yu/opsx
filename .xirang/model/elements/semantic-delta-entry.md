@@ -27,6 +27,7 @@ Semantic Delta Entry SHALL 使用 ADDED、MODIFIED 或 REMOVED；ADDED 与 MODIF
   - `MODIFIED element` 的 target parent 与 Formal Model 不同
   - Target SHALL 保持 stable element identity
   - validation SHALL 重新检查 containment 与 Metamodel constraints
+
 ### Section: 以实体粒度作用
 
 Entry SHALL 作用于 Element Declaration、Section、Relationship、Element Kind、Relationship Kind 或 Authored View；同一 entity type 与 identity 在一个 Delta 中 SHALL NOT 存在冲突操作。
@@ -80,3 +81,5 @@ Element Contract Entry SHALL 以 Section 为粒度，而不是整份 Contract。
 
   - Change 只改变一个 Section
   - Delta 只寻址该 Section 的 identity 与完整目标内容
+
+操作与 identity 在输入层判定；新增、修改映射到完整目标 Section 后 SHALL 按 Formal 的正文规则校验关键词，不重查未改动 Section。删除只声明 identity，无目标正文；完整目标的结构与引用校验不因此缩小。

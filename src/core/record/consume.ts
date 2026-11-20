@@ -3,7 +3,7 @@ import path from 'node:path';
 import { compileChangeDelta } from '../change-compiler.js';
 import { validateCandidate } from '../candidate/validator.js';
 import { Validator } from '../validation/validator.js';
-import { validateTaskStructure } from '../parsers/task-structure.js';
+import { readChangeTasks, validateTaskStructure } from '../parsers/task-structure.js';
 import { classifyBaselineDrift } from './baseline.js';
 import { assertCandidateDirectory, assertChangeDirectory, assertCoverageGate, assertExplicitTarget, gateFail, type RecordTarget } from './coverage.js';
 import { RECORD_SOURCE_FILE, projectRelativePosix } from './paths.js';
@@ -38,12 +38,9 @@ async function destinationState(destination: string, source: Buffer, pathError: 
 async function validateChangeTarget(projectRoot: string, changeName: string): Promise<void> {
   const changeDir = await assertChangeDirectory(projectRoot, changeName);
   const compiled = await compileChangeDelta(projectRoot, changeName);
-  const notation = await new Validator().validateChangeDeltaSpecs(changeDir);
-  const tasks = await fs.readFile(path.join(changeDir, 'tasks.md'), 'utf8').catch((error: NodeJS.ErrnoException) => {
-    if (error.code === 'ENOENT') return '';
-    throw error;
-  });
-  const taskErrors = tasks ? validateTaskStructure(tasks).issues.filter(item => item.severity === 'error') : [];
+  const notation = await new Validator().validateChangeDeltaSpecs(changeDir, { reportedDiagnostics: compiled.compiled.diagnostics });
+  const tasks = await readChangeTasks(changeDir);
+  const taskErrors = tasks !== undefined ? validateTaskStructure(tasks, compiled.taskSectionLookup()).issues.filter(item => item.severity === 'error') : [];
   const errors = [...compiled.compiled.diagnostics.filter(item => item.level === 'ERROR'), ...notation.issues.filter(item => item.level === 'ERROR'), ...taskErrors];
   if (errors.length) fail('CHANGE_VALIDATION_FAILED', errors.map(item => item.message).join('; '));
 }

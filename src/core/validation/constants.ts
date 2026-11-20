@@ -5,6 +5,12 @@
 // Maximum character/item limits
 export const MAX_SECTION_TEXT_LENGTH = 500;
 
+export const SECTION_PROSE_EXAMPLE = 'Example: put "The system SHALL retain the record." in the Section body before any Acceptance Case.';
+
+export const CONTRACT_STRUCTURE_GUIDANCE = 'Use .xirang/references/xirang-semantic-authoring.md. Minimal Contract:\n## Specification\n\n### Section: Record retention\nThe system SHALL retain the record.';
+
+export const DELTA_SECTION_GUIDANCE = 'Use .xirang/references/xirang-semantic-authoring.md. For a new Section:\n## ADDED Sections\n\n### Section: Record retention\nThe system SHALL retain the record.\nUse ## MODIFIED Sections to edit an existing Section, or ## REMOVED Sections with its name only.';
+
 // Validation messages
 export const VALIDATION_MESSAGES = {
   // Required content

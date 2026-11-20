@@ -134,14 +134,36 @@ export interface SemanticModel {
 
 export const DIAGNOSTIC_UNIT = Symbol('diagnostic-unit');
 
+export type DeltaOperation = 'ADDED' | 'MODIFIED' | 'REMOVED';
+
+export function readDeltaOperation(value: unknown): DeltaOperation | undefined {
+  return value === 'ADDED' || value === 'MODIFIED' || value === 'REMOVED' ? value : undefined;
+}
+
+interface OmittedOwner {
+  entity?: DiagnosticEntity;
+  identity?: string;
+  /** Undefined for Formal or an unreadable header; null for a decoded Delta header without a valid operation. */
+  operation?: DeltaOperation | null;
+}
+
+export function mayIntroduceIdentity(owner: OmittedOwner): boolean {
+  return owner.operation === undefined || owner.operation === 'ADDED';
+}
+
 export interface ModelDiagnostic {
   level: 'ERROR' | 'WARNING';
   code: string;
   path: string;
   message: string;
+  line?: number;
   identity?: string;
   /** Entity scope of `identity`; set where the generating context knows it, so storage lookups are entity-qualified. */
   entity?: DiagnosticEntity;
+  /** In this Delta unit the Declaration is navigation context, not an authored operation. */
+  declarationContextOnly?: true;
+  /** A source was omitted. Only independently established address fields may be present. */
+  omittedOwner?: OmittedOwner;
   /** More precise unit for storage lookup when the diagnostic is grouped under an Element. */
   [DIAGNOSTIC_UNIT]?: { entity: 'section' | 'relationship'; identity: string };
 }
