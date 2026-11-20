@@ -193,6 +193,9 @@ function parseDeltaUnit(file: string, content: string, entries: DeltaEntry[], di
   }
   const start = diagnostics.length;
   parseFrontmatterEntry(file, split, entity, entries, diagnostics, navigationBaseline);
+  if (entity === 'element-declaration' && split.data.operation === undefined) {
+    for (const issue of diagnostics.slice(start)) issue.declarationContextOnly = true;
+  }
   if (!entity || typeof identity !== 'string' || identity === '') {
     const omittedOwner = { entity, ...(typeof identity === 'string' && IDENTITY_PATTERN.test(identity) ? { identity } : {}) };
     for (const issue of diagnostics.slice(start)) issue.omittedOwner = omittedOwner;

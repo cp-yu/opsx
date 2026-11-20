@@ -135,9 +135,9 @@ function determinateOperations(delta: SemanticDelta, diagnostics: ModelDiagnosti
     omittedOwner?.entity === 'element-declaration' && omittedOwner.identity ? [omittedOwner.identity] : []));
   const blocked = new Set(diagnostics.flatMap(item => {
     const { entity, identity } = item.omittedOwner ?? item[DIAGNOSTIC_UNIT] ?? item;
-    return item.level === 'ERROR' && entity && identity ? [identityKey(entity, identity)] : [];
+    return item.level === 'ERROR' && !item.declarationContextOnly && entity && identity ? [identityKey(entity, identity)] : [];
   }));
-  if (!blocked.size && !uncertain.size) return delta;
+  if (!blocked.size && !uncertain.size && !unreadableHosts.size) return delta;
   return { entries: delta.entries.filter(entry => {
     const key = identityKey(entry.entity, entry.identity);
     if (blocked.has(key) || uncertain.has(key)) return false;
@@ -298,8 +298,10 @@ function declaredOperations(delta: SemanticDelta): Array<{ entity: string; ident
 /** Resolve task references without presenting the calculable part of a Change as its complete target. */
 function taskSectionLookup(base: ParsedModel, preview: SemanticModel, deltaIssues: readonly ModelDiagnostic[], deferred: DeltaEntry[]): TaskSectionLookup {
   const sections = new Set<string>();
+  const possibleHosts = new Set(deferred.filter(entry => entry.entity === 'element-declaration' && entry.operation === 'ADDED').map(entry => entry.identity));
   for (const model of [base.model, preview]) {
     for (const { declaration, sections: declared } of model.elements) {
+      possibleHosts.add(declaration.identity);
       for (const { name } of declared) sections.add(`${declaration.identity}#${name}`);
     }
   }
@@ -307,11 +309,13 @@ function taskSectionLookup(base: ParsedModel, preview: SemanticModel, deltaIssue
     owner && (!owner.entity || owner.entity === 'element-declaration') ? [owner.identity] : []));
   const formalHosts = omittedHosts(base.diagnostics);
   const deltaHosts = omittedHosts(deltaIssues);
+  const deltaDeclarations = omittedHosts(deltaIssues.filter(issue => !issue.declarationContextOnly));
   const disputed = new Set(deferred.filter(entry => entry.entity === 'section' && entry.operation !== 'REMOVED').map(entry => entry.identity));
   return (host, title) => {
     const id = `${host}#${title}`;
     if (sections.has(id)) return true;
-    if (disputed.has(id) || deltaHosts.has(host) || deltaHosts.has(undefined) || formalHosts.has(host)
+    const omissions = possibleHosts.has(host) ? deltaHosts : deltaDeclarations;
+    if (disputed.has(id) || omissions.has(host) || omissions.has(undefined) || formalHosts.has(host)
       || (formalHosts.has(undefined) && !base.index.moduleOf('element-declaration', host))) return undefined;
     return false;
   };

@@ -272,7 +272,7 @@ function checkViews(model: SemanticModel, diagnostics: ModelDiagnostic[], omitte
 }
 
 export function validateSemanticModel(model: SemanticModel, sourceIssues: readonly ModelDiagnostic[] = []): ModelDiagnostic[] {
-  const omissions = sourceIssues.flatMap(issue => issue.omittedOwner ? [issue.omittedOwner] : []);
+  const omissions = sourceIssues.flatMap(issue => issue.omittedOwner && !issue.declarationContextOnly ? [issue.omittedOwner] : []);
   const omitted: CouldBeOmitted = (entity, identity) => omissions.some(owner =>
     (!owner.entity || owner.entity === entity) && (!identity || !owner.identity || owner.identity === identity));
   const diagnostics: ModelDiagnostic[] = [];

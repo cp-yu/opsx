@@ -91,6 +91,26 @@ describe('compileChange', () => {
     }
   });
 
+  it.each([
+    ['definition: ""', 'MISSING_ELEMENT_DEFINITION'], ['kind: [invalid]', 'INVALID_ELEMENT_KIND'],
+  ])('does not let a Section-only header error (%s) veto another source’s Declaration operation', async (field, code) => {
+    const host = { identity: 'old.id', parent: 'project.root' };
+    const renamed = elementUnit({ ...host, title: 'Renamed', definition: 'Old summary' }).replace(/^---/, '---\noperation: MODIFIED');
+    const sections = elementUnit({ ...host, sections: '## MODIFIED Sections\n\n### Section: Old behavior\n\nThe system MUST keep the update.' })
+      .replace(new RegExp(`^${field.split(':')[0]}:.*$`, 'm'), field);
+    for (const claim of [false, true]) {
+      const result = await compileChange(root, 'split-operations', { deltaFiles: new Map([
+        ['elements/rename.md', renamed], ['elements/sections.md', claim ? sections.replace(/^---/, '---\noperation: MODIFIED') : sections],
+      ]) });
+      expect(result.valid).toBe(false);
+      expect(result.target).toBeNull();
+      expect(result.diagnostics).toContainEqual(expect.objectContaining({ code, identity: host.identity, path: 'elements/sections.md' }));
+      expect(result.diff.entries.map(({ kind, identity }) => [kind, identity])).toEqual([
+        ...(claim ? [] : [['element-declaration', host.identity]]), ['section', 'old.id#Old behavior'],
+      ]);
+    }
+  });
+
   it('does not present an incomplete baseline as a complete target even without an addition', async () => {
     await fs.writeFile(path.join(root, '.xirang/model/views/opaque.md'), '---\nentity: element-declaration\ntitle: [\n---\n');
     const result = await compileChange(root, 'partial', { deltaFiles: new Map() });

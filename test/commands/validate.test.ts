@@ -176,7 +176,8 @@ describe('top-level validate command', () => {
 
   it.each([
     ['invalid View', Buffer.from('---\noperation: ADDED\nentity: authored-view\nidentity: opaque\ninclude: 42\n---\n'), 'INVALID_VIEW_INCLUDE', ['opaque', 'ghost']],
-    ['unreadable Element body', Buffer.concat([Buffer.from(elementUnit({ identity: 'opaque' })), Buffer.from([0xff])]), 'NON_UTF8_UNIT_CONTENT', ['ghost']],
+    ['unreadable new Element', Buffer.concat([Buffer.from(elementUnit({ identity: 'opaque' }).replace(/^---/, '---\noperation: ADDED')), Buffer.from([0xff])]), 'NON_UTF8_UNIT_CONTENT', ['ghost']],
+    ['unreadable Section-only body', Buffer.concat([Buffer.from(elementUnit({ identity: 'opaque' })), Buffer.from([0xff])]), 'NON_UTF8_UNIT_CONTENT', ['opaque', 'ghost']],
     ['unreadable owner', Buffer.from([0xff]), 'NON_UTF8_UNIT_CONTENT', []],
     ['malformed header', Buffer.from('---\nentity: [broken\n---\n'), 'MALFORMED_FRONTMATTER', []],
     ['invalid relationship list', Buffer.from('relationships: 42\n'), 'MALFORMED_UNIT', ['opaque', 'ghost']],
@@ -197,14 +198,19 @@ describe('top-level validate command', () => {
     );
   });
 
-  it('validates empty Contracts without offering them for shell completion', async () => {
-    await fs.writeFile(path.join(testDir, '.xirang/model/elements/empty.md'), elementUnit({ identity: 'empty', sections: '## Specification' }));
+  it('validates empty Contracts but only completes nonempty Contracts and business-kind Elements', async () => {
+    const model = path.join(testDir, '.xirang/model');
+    await fs.writeFile(path.join(model, 'metamodel/business.md'), '---\nentity: element-kind\nidentity: business\ncontract: required\ncontractFormat: business-specification\n---\n');
+    await fs.writeFile(path.join(model, 'elements/biz.md'), elementUnit({ identity: 'biz', kind: 'business' }));
+    await fs.writeFile(path.join(model, 'elements/empty.md'), elementUnit({ identity: 'empty', sections: '## Specification' }));
     const validation = await runCLI(['validate', '--contracts', '--json'], { cwd: testDir });
     expect(validation.exitCode).toBe(1);
-    expect(JSON.parse(validation.stderr)).toMatchObject({ id: 'empty', type: 'contract' });
+    expect(validation.stderr.trim().split('\n').map(line => JSON.parse(line))).toMatchObject([
+      { id: 'biz', type: 'contract' }, { id: 'empty', type: 'contract' },
+    ]);
     const completion = await runCLI(['__complete', 'contracts'], { cwd: testDir });
     expect(completion).toMatchObject({ exitCode: 0, stderr: '' });
-    expect(completion.stdout.trim()).toBe('alpha.id\tElement Contract');
+    expect(completion.stdout.trim().split('\n')).toEqual(['alpha.id\tElement Contract', 'biz\tElement Contract']);
   });
 
   it.each(['Delta', 'Formal'])('keeps a calculable preview when one %s unit is not UTF-8', async source => {
@@ -409,21 +415,27 @@ describe('top-level validate command', () => {
     ]);
   });
 
-  it('withholds disputed Sections of an omitted Delta host and retains edits on other hosts', async () => {
+  it.each([false, true])('withholds disputed Sections without inventing a Declaration conflict (operation present: %s)', async claimsDeclaration => {
+    const second = claimsDeclaration ? ALPHA_DELTA : ALPHA_DELTA.replace('operation: MODIFIED\n', '');
     const source = await writeChangeDelta(testDir, 'c1', {
-      'elements/conflict.md': ALPHA_DELTA.replace('The validator SHALL accept deltas provided by the test harness.', 'Alpha MUST do something different.'),
+      'elements/alpha.id.md': ALPHA_DELTA.replace('title: Alpha', 'title: Renamed'),
+      'elements/conflict.md': second.replace('The validator SHALL accept deltas provided by the test harness.', 'Alpha MUST do something different.'),
       'elements/root-rule.md': elementUnit({ identity: 'root', kind: 'project', parent: null, sections: '## ADDED Sections\n\n### Section: Independent\n\nRoot MUST remain.' }),
     });
     await fs.appendFile(path.join(source, 'elements/conflict.md'), Buffer.from([0x80]));
     const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
     expect(result.exitCode).toBe(1);
     expect(JSON.parse(result.stderr).issues).toEqual([expect.objectContaining({ path: 'elements/conflict.md', message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') })]);
-    expect(JSON.parse(result.stdout).entries).toEqual([{ kind: 'section', identity: 'root#Independent', operation: 'ADDED' }]);
+    expect(JSON.parse(result.stdout).entries).toEqual([
+      ...(claimsDeclaration ? [] : [{ kind: 'element-declaration', identity: 'alpha.id', operation: 'MODIFIED' }]),
+      { kind: 'section', identity: 'root#Independent', operation: 'ADDED' },
+    ]);
   });
 
-  it('checks proven missing references independently of an omitted Delta declaration', async () => {
+  it.each([false, true])('checks references against declarations an omitted Delta can supply (operation present: %s)', async claimsDeclaration => {
+    const unit = elementUnit({ identity: 'new' });
     const source = await writeChangeDelta(testDir, 'c1', {
-      'elements/new.md': elementUnit({ identity: 'new' }).replace('---', '---\noperation: ADDED'),
+      'elements/new.md': claimsDeclaration ? unit.replace('---', '---\noperation: ADDED') : unit,
       'views/select.md': '---\nentity: authored-view\nidentity: select\noperation: ADDED\ninclude: [new, absent]\n---\n',
     });
     await fs.appendFile(path.join(source, 'elements/new.md'), Buffer.from([0x80]));
@@ -431,7 +443,9 @@ describe('top-level validate command', () => {
     expect(result.exitCode).toBe(1);
     expect(JSON.parse(result.stderr).issues).toEqual([
       expect.objectContaining({ path: 'elements/new.md', message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') }),
-      expect.objectContaining({ path: 'views/select.md', message: expect.stringContaining('undeclared Element absent') }),
+      ...(claimsDeclaration ? ['absent'] : ['new', 'absent']).map(id => expect.objectContaining({
+        path: 'views/select.md', message: expect.stringContaining(`undeclared Element ${id}`),
+      })),
     ]);
   });
 

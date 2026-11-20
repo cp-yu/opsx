@@ -143,6 +143,8 @@ export interface ModelDiagnostic {
   identity?: string;
   /** Entity scope of `identity`; set where the generating context knows it, so storage lookups are entity-qualified. */
   entity?: DiagnosticEntity;
+  /** In this Delta unit the Declaration is navigation context, not an authored operation. */
+  declarationContextOnly?: true;
   /** A source was omitted. Only independently established address fields may be present. */
   omittedOwner?: { entity?: DiagnosticEntity; identity?: string };
   /** More precise unit for storage lookup when the diagnostic is grouped under an Element. */

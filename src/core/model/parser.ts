@@ -548,7 +548,7 @@ export function isUnreadableUnit(item: ModelDiagnostic): boolean {
     'NON_UTF8_UNIT_CONTENT', 'UNREADABLE_SEMANTIC_UNIT'].includes(item.code);
 }
 
-export function decodeSemanticFiles(files: ReadonlyMap<string, Buffer>, diagnostics?: ModelDiagnostic[]): Map<string, string> {
+export function decodeSemanticFiles(files: ReadonlyMap<string, Buffer>, diagnostics?: ModelDiagnostic[], origin: 'formal' | 'delta' = 'formal'): Map<string, string> {
   const decoded = new Map<string, string>();
   for (const [file, bytes] of files) {
     if (!isUtf8(bytes)) {
@@ -561,6 +561,7 @@ export function decodeSemanticFiles(files: ReadonlyMap<string, Buffer>, diagnost
       if (split.ok && !content.slice(0, content.length - split.body.length).includes('\uFFFD')) {
         const entity = readEntity(split.data);
         const identity = split.data.identity;
+        if (origin === 'delta' && entity === 'element-declaration' && split.data.operation === undefined) issue.declarationContextOnly = true;
         issue.omittedOwner = { entity, ...(entity && typeof identity === 'string' && IDENTITY_PATTERN.test(identity) ? { identity } : {}) };
       }
       if (hasContractNotation(split, content)) issue.entity = 'element-declaration';
@@ -581,7 +582,7 @@ export function readDeltaTree(root: string): Promise<Map<string, Buffer>> {
 }
 
 export async function readDeltaFiles(root: string, diagnostics?: ModelDiagnostic[]): Promise<Map<string, string>> {
-  return decodeSemanticFiles(await readModelTree(root, true, diagnostics), diagnostics);
+  return decodeSemanticFiles(await readModelTree(root, true, diagnostics), diagnostics, 'delta');
 }
 
 /** A unit carries frontmatter; anything else in a partition is a structured list container. */
