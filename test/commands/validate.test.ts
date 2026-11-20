@@ -1,8 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { promises as fs } from 'fs';
 import path from 'path';
+import { select } from '@inquirer/prompts';
 import { runCLI } from '../helpers/run-cli.js';
 import { elementUnit, minimalModel, writeChangeDelta, writeProjectModel } from '../helpers/model-fixture.js';
+
+vi.mock('@inquirer/prompts', async importOriginal => ({
+  ...await importOriginal<typeof import('@inquirer/prompts')>(), select: vi.fn(),
+}));
 
 const ALPHA_CONTRACT = [
   '## Specification',
@@ -588,10 +593,33 @@ describe('top-level validate command', () => {
     expect(result).toMatchObject({ stdout: '', stderr: '' });
   });
 
-  it('validates Element Contracts with --contracts and respects --concurrency', async () => {
-    const result = await runCLI(['validate', '--contracts', '--json', '--concurrency', '1'], { cwd: testDir });
-    expect(result.exitCode).toBe(0);
-    expect(result).toMatchObject({ stdout: '', stderr: '' });
+  it.each([1, 2])('caps overlapping Change validation at --concurrency %s', async limit => {
+    const roots = new Set(['alpha.id', 'c1'].map(id => path.join(changesDir, id)));
+    const lstat = fs.lstat;
+    let jobs = 0;
+    let active = 0;
+    let peak = 0;
+    const inspect = vi.spyOn(fs, 'lstat').mockImplementation(async (location, options) => {
+      if (typeof location !== 'string' || !roots.has(location)) return lstat(location, options);
+      jobs++;
+      peak = Math.max(peak, ++active);
+      try {
+        await new Promise<void>(resolve => setImmediate(resolve));
+        return await lstat(location, options);
+      } finally {
+        active--;
+      }
+    });
+    try {
+      const result = await runCLI(['validate', '--changes', '--json', '--concurrency', String(limit)], {
+        cwd: testDir, env: { XIRANG_CONCURRENCY: '2' },
+      });
+      expect(result).toMatchObject({ exitCode: 0, stdout: '', stderr: '' });
+      expect(jobs).toBe(2);
+      expect(peak).toBe(limit);
+    } finally {
+      inspect.mockRestore();
+    }
   });
 
   it('keeps invalid active Changes and Formal Contracts in their selected bulk scopes, never the archive', async () => {
@@ -755,12 +783,24 @@ describe('top-level validate command', () => {
     expect(result.exitCode).toBe(0);
   });
 
-  it('respects --no-interactive flag passed via CLI', async () => {
-    const result = await runCLI(['validate', '--contracts', '--no-interactive'], {
-      cwd: testDir,
-      env: { ...process.env, XIRANG_INTERACTIVE: undefined },
-    });
-    expect(result.exitCode).toBe(0);
-    expect(result.stderr).not.toContain('What would you like to validate?');
+  it('uses the selector in a TTY unless --no-interactive is passed', async () => {
+    const stdin = process.stdin;
+    const original = Object.getOwnPropertyDescriptor(stdin, 'isTTY');
+    Object.defineProperty(stdin, 'isTTY', { configurable: true, value: true });
+    const prompt = vi.mocked(select).mockResolvedValue('changes');
+    const options = { cwd: testDir, env: { CI: undefined, XIRANG_INTERACTIVE: undefined } };
+    try {
+      expect(await runCLI(['validate', '--json'], options)).toMatchObject({ exitCode: 0, stdout: '', stderr: '' });
+      expect(prompt).toHaveBeenCalledWith(expect.objectContaining({ message: 'What would you like to validate?' }));
+      prompt.mockClear();
+      expect(await runCLI(['validate', '--no-interactive'], options)).toMatchObject({
+        exitCode: 1, stdout: '', stderr: expect.stringContaining('Nothing to validate'),
+      });
+      expect(prompt).not.toHaveBeenCalled();
+    } finally {
+      prompt.mockReset();
+      if (original) Object.defineProperty(stdin, 'isTTY', original);
+      else Reflect.deleteProperty(stdin, 'isTTY');
+    }
   });
 });

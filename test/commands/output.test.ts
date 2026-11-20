@@ -715,14 +715,17 @@ it('excludes ambiguous Formal hosts without discarding diffs of uniquely address
   ] });
 });
 
-it('does not preview removal of a list item that contains a continuation paragraph', async () => {
+it.each([
+  '- ### Section: A\n\n  Not allowed in the removal item.\n\n- ### Section: B',
+  '### Section: A\n\nNot allowed after the removal heading.\n\n### Section: B',
+])('does not preview a Section removal with forbidden content (%j)', async selectors => {
   const declaration = { identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.' };
   await writeProjectModel(root, minimalModel({ elements: [{ ...declaration, sections:
     '## Specification\n\n### Section: A\n\nRoot SHALL keep A.\n\n### Section: B\n\nRoot SHALL keep B.' }] }));
   await writeChangeDelta(root, 'bad-removal-item', {
     'proposal.md': '# Bad removal item\n',
     'elements/root.md': elementUnit({ ...declaration, sections:
-      '## REMOVED Sections\n\n- ### Section: A\n\n  Not allowed in the removal item.\n\n- ### Section: B' }),
+      '## REMOVED Sections\n\n' + selectors }),
   });
   const result = await runCLI(['validate', '--change', 'bad-removal-item', '--preview', '--json'], { cwd: root });
   expect(result.exitCode).toBe(1);

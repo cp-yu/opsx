@@ -206,9 +206,12 @@ function splitTopLevelSections(content: string): {
   const { headings, removalItems } = markdown;
   let block: OperationBlock | undefined;
   let section: { start: number; name: string } | undefined;
+  let removalHeading: string | undefined;
   const finishSection = (end: number) => {
     if (section && block) block.blocks.push(makeSectionBlock(lines, markdown, section.start, end, section.name));
+    if (removalHeading !== undefined) removed.push(removalHeading);
     section = undefined;
+    removalHeading = undefined;
   };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -219,6 +222,7 @@ function splitTopLevelSections(content: string): {
       continue;
     }
     if (heading && heading.end > i) {
+      removalHeading = undefined;
       finishSection(i);
       malformedOperationLines.push(i + 1);
       block = undefined;
@@ -240,12 +244,15 @@ function splitTopLevelSections(content: string): {
       finishSection(i);
       if (!name) malformedSectionLines.push(i + 1);
       else if (!block) unscopedSections.push({ name, line: i + 1 });
-      else if (operation === 'removed sections') removed.push(name);
+      else if (operation === 'removed sections') removalHeading = name;
       else if (operation === 'added sections' || operation === 'modified sections') section = { start: i, name };
     } else if (operation === 'removed sections') {
       const prefix = line.match(REMOVED_BULLET_PREFIX)?.[0];
-      if (!prefix || !removalItems.has(i)) removedContentLines.push(i + 1);
-      else {
+      if (!prefix || !removalItems.has(i)) {
+        removalHeading = undefined;
+        removedContentLines.push(i + 1);
+      } else {
+        finishSection(i);
         const name = removedBulletName(line, prefix);
         if (name) removed.push(name);
         else malformedSectionLines.push(i + 1);
