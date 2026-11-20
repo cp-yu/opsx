@@ -91,6 +91,13 @@ describe('compileChange', () => {
     }
   });
 
+  it('does not present an incomplete baseline as a complete target even without an addition', async () => {
+    await fs.writeFile(path.join(root, '.xirang/model/views/opaque.md'), '---\nentity: element-declaration\ntitle: [\n---\n');
+    const result = await compileChange(root, 'partial', { deltaFiles: new Map() });
+    expect(result.valid).toBe(false);
+    expect(result.target).toBeNull();
+  });
+
   it('reports identity precondition failures against the Formal model', async () => {
     await writeChangeDelta(root, 'broken', {
       'elements/00-navigation.md': '---\nentity: element-declaration\nidentity: old.id\nkind: capability\nparent: project.root\ntitle: Old\ndefinition: Old summary\n---\n',

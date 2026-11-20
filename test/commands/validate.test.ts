@@ -329,6 +329,31 @@ describe('top-level validate command', () => {
     ]);
   });
 
+  it('preserves direct and inferred selection of an identifiable Contract with damaged content', async () => {
+    const file = 'views/noncanonical.md';
+    const unit = elementUnit({ identity: 'damaged', sections: ALPHA_CONTRACT });
+    await fs.writeFile(path.join(testDir, '.xirang/model', file), Buffer.concat([Buffer.from(unit), Buffer.from([0x80])]));
+    for (const selection of [['damaged', '--type', 'contract'], ['damaged']]) {
+      const result = await runCLI(['validate', ...selection, '--json'], { cwd: testDir });
+      expect(result.exitCode).toBe(1);
+      expect(JSON.parse(result.stderr)).toMatchObject({ id: 'damaged', type: 'contract', issues: [
+        { path: file, identity: 'damaged', message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') },
+      ] });
+    }
+  });
+
+  it('does not turn an unparseable Formal header into proof of absence', async () => {
+    const file = 'views/noncanonical.md';
+    await fs.writeFile(path.join(testDir, '.xirang/model', file), elementUnit({ identity: 'damaged', sections: ALPHA_CONTRACT }).replace('title: "damaged"', 'title: ['));
+    await writeChangeDelta(testDir, 'c1', { 'elements/added.md': elementUnit({ identity: 'damaged' }).replace('---', '---\noperation: ADDED') });
+    const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({ source: 'formal', path: file, message: expect.stringContaining('MALFORMED_FRONTMATTER') }));
+    expect(JSON.parse(result.stdout).entries.map((entry: { identity: string }) => entry.identity)).toEqual(['alpha.id#Validator SHALL support alpha change deltas']);
+    const direct = await runCLI(['validate', 'damaged', '--type', 'contract', '--json'], { cwd: testDir });
+    expect(JSON.parse(direct.stderr).issues).toContainEqual(expect.objectContaining({ path: file, message: expect.stringContaining('MALFORMED_FRONTMATTER') }));
+  });
+
   it('uses intact frontmatter rather than the partition to exclude an unreadable non-Contract from Contract discovery', async () => {
     const file = path.join(testDir, '.xirang/model/elements/damaged.md');
     await fs.writeFile(file, Buffer.concat([Buffer.from('---\nentity: authored-view\nidentity: overview\ninclude: "*"\n---\n'), Buffer.from([0x80])]));

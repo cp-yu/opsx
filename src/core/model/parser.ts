@@ -430,8 +430,10 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
       const outcome = split.ok ? parseUnit(relativePath, split.data, split.body, split.bodyStartLine)
         : [error(split.code, relativePath, split.message)];
       if (Array.isArray(outcome)) {
-        diagnostics.push(...(hasContractNotation(split, content)
-          ? outcome.map(item => ({ ...item, entity: 'element-declaration' as const })) : outcome));
+        const entity = split.ok ? readEntity(split.data) : undefined;
+        const contract = hasContractNotation(split, content);
+        diagnostics.push(...outcome.map(item => ({ ...item, omittedOwner: { entity },
+          ...(contract ? { entity: 'element-declaration' as const } : {}) })));
         continue;
       }
       diagnostics.push(...outcome.diagnostics.map(item => ({ entity: outcome.entity, ...item })));
@@ -452,14 +454,18 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
     const container = parseRelationshipContainer(relativePath, content);
     if (!container.recognized && extractSpecificationSection(content).headerLine) {
       diagnostics.push({ ...error('MALFORMED_FRONTMATTER', relativePath, 'Contract requires YAML frontmatter starting and ending with --- on its own line.'),
-        entity: 'element-declaration' });
+        entity: 'element-declaration', omittedOwner: {} });
       continue;
     }
-    diagnostics.push(...container.diagnostics);
+    diagnostics.push(...container.diagnostics.map(item => item.code === 'MALFORMED_UNIT'
+      ? { ...item, omittedOwner: { entity: container.recognized ? 'relationship' as const : undefined } } : item));
     for (const entry of container.entries) {
       const relationship = readRelationship(relativePath, entry);
       if ('level' in relationship) {
-        diagnostics.push(relationship);
+        const { source, kind, target } = entry;
+        const identity = typeof source === 'string' && typeof kind === 'string' && typeof target === 'string'
+          ? relationshipIdentity({ source, kind, target }) : undefined;
+        diagnostics.push({ ...relationship, omittedOwner: { entity: 'relationship', identity } });
         continue;
       }
       const { source, kind, target } = relationship;
@@ -548,13 +554,14 @@ export function decodeSemanticFiles(files: ReadonlyMap<string, Buffer>, diagnost
     if (!isUtf8(bytes)) {
       const issue = error('NON_UTF8_UNIT_CONTENT', file, 'Semantic unit is not valid UTF-8; save it as UTF-8 before retrying.');
       if (!diagnostics) throw new Error(`${file}: ${issue.code}: ${issue.message}`);
+      issue.omittedOwner = {};
       const content = normalizeLineEndings(bytes.toString('utf8'));
       const split = splitFrontmatter(content);
       // A decode error in the body does not invalidate an intact header. Never use replacement text as identity.
       if (split.ok && !content.slice(0, content.length - split.body.length).includes('\uFFFD')) {
         const entity = readEntity(split.data);
         const identity = split.data.identity;
-        if (entity && typeof identity === 'string' && IDENTITY_PATTERN.test(identity)) issue.unreadableOwner = { entity, identity };
+        issue.omittedOwner = { entity, ...(entity && typeof identity === 'string' && IDENTITY_PATTERN.test(identity) ? { identity } : {}) };
       }
       if (hasContractNotation(split, content)) issue.entity = 'element-declaration';
       diagnostics.push(issue);
@@ -586,5 +593,6 @@ export async function parseSemanticModel(root: string, isolateUnreadableUnits = 
   if (!isolateUnreadableUnits) return parseSemanticModelFiles(await readModelFiles(root));
   const diagnostics: ModelDiagnostic[] = [];
   const parsed = parseSemanticModelFiles(decodeSemanticFiles(await readModelTree(root, false, diagnostics), diagnostics));
+  for (const issue of diagnostics) issue.omittedOwner ??= {};
   return { ...parsed, diagnostics: [...diagnostics, ...parsed.diagnostics] };
 }

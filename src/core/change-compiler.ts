@@ -4,7 +4,7 @@ import path from 'node:path';
 import { applySemanticDelta, parseSemanticDeltaFiles, type DeltaEntry, type ParsedDelta, type SemanticDelta } from './model/delta.js';
 import type { ModelIndex } from './model/index-map.js';
 import { changeRoot, modelRoot } from './model/paths.js';
-import { isUnreadableUnit, parseContract, parseSemanticModel, readDeltaFiles, type ParsedModel } from './model/parser.js';
+import { parseContract, parseSemanticModel, readDeltaFiles, type ParsedModel } from './model/parser.js';
 import {
   DIAGNOSTIC_UNIT,
   relationshipIdentity,
@@ -101,20 +101,21 @@ function identityKey(entity: string, identity: string): string {
 /** An omitted Formal unit is not evidence that a Delta identity is new. */
 function uncertainFormalIdentities(base: ParsedModel, delta: SemanticDelta): Set<string> {
   const uncertain = new Set<string>();
-  let unknownOwner = false;
+  const incompleteTypes = new Set<ModelDiagnostic['entity']>();
   for (const issue of base.diagnostics) {
     if (issue.code === 'DUPLICATE_FORMAL_IDENTITY' && issue.entity && issue.identity) {
       uncertain.add(identityKey(issue.entity, issue.identity));
-    } else if (isUnreadableUnit(issue)) {
-      const owner = issue.unreadableOwner;
-      if (owner) uncertain.add(identityKey(owner.entity, owner.identity));
-      else unknownOwner = true;
+    } else if (issue.omittedOwner) {
+      const { entity, identity } = issue.omittedOwner;
+      if (entity && identity) uncertain.add(identityKey(entity, identity));
+      else incompleteTypes.add(entity);
     }
   }
-  if (unknownOwner) {
+  if (incompleteTypes.size) {
     // A readable Element establishes its own Section inventory; do not infer absent hosts or standalone entities.
     for (const entry of delta.entries) {
       const entity = entry.entity === 'section' ? 'element-declaration' : entry.entity;
+      if (!incompleteTypes.has(undefined) && !incompleteTypes.has(entity)) continue;
       const identity = entry.entity === 'section' ? entry.identity.split('#', 1)[0] : entry.identity;
       const known = entity === 'relationship' ? base.index.moduleOfRelationship(relationshipIdParts(identity))
         : base.index.moduleOf(entity, identity);
@@ -376,7 +377,7 @@ export async function compileChangeDelta(
       title: await readChangeTitle(projectRoot, changeName),
       formalFingerprint,
       changeFingerprint,
-      target: unwritableIssues.length > 0 || uncertain.size > 0 || base.diagnostics.some(isUnreadableUnit) || inputIssues.some(item => item.level === 'ERROR') ? null : applied.expected,
+      target: unwritableIssues.length > 0 || uncertain.size > 0 || base.diagnostics.some(item => item.omittedOwner) || inputIssues.some(item => item.level === 'ERROR') ? null : applied.expected,
       diff,
       diagnostics,
       valid,

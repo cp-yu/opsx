@@ -133,7 +133,8 @@ export class ValidateCommand {
     const [changes, base] = await Promise.all([getActiveChangeIds(), readFormalSemanticModel(process.cwd(), true)]);
     const contracts = contractElementIdsOf(base);
     const isChange = changes.includes(itemName);
-    const isContract = contracts.includes(itemName);
+    const isContract = contracts.includes(itemName) || base.diagnostics.some(item =>
+      item.omittedOwner?.entity === 'element-declaration' && item.omittedOwner.identity === itemName);
 
     const type = isChange ? 'change' : isContract ? 'contract' : undefined;
 
@@ -227,9 +228,8 @@ export class ValidateCommand {
         info: 0,
       },
     };
-    const formalReadable = !formal.diagnostics.some(isUnreadableUnit);
     return { report: mergeValidationReports(notationReport, compilerReport,
-      await this.validateTasksStructure(changeDir, formal.model, formalReadable ? compiled.target : null)), compiled };
+      await this.validateTasksStructure(changeDir, formal.model, compiled.target)), compiled };
   }
 
   private async validateTasksStructure(changeDir: string, formal: SemanticModel, expected: SemanticModel | null): Promise<ValidationReport> {
@@ -362,7 +362,7 @@ export class ValidateCommand {
 }
 
 function preventsContractDiscovery(item: ModelDiagnostic): boolean {
-  const entity = item.unreadableOwner?.entity;
+  const entity = item.omittedOwner?.entity;
   return isUnreadableUnit(item) && (!entity || entity === 'element-declaration' || entity === 'element-kind');
 }
 
@@ -380,15 +380,21 @@ function modelIssue(item: ModelDiagnostic, unitPath = ''): ValidationIssue {
 function validateElementContract(validator: Validator, identity: string, parsed: ParsedModel, modelDiagnostics?: ModelDiagnostic[]): ValidationReport {
   const element = parsed.model.elements.find(item => item.declaration.identity === identity);
   if (!element) {
+    const blockers = parsed.diagnostics.filter(({ omittedOwner: owner }) => owner
+      && (!owner.entity || owner.entity === 'element-declaration') && (!owner.identity || owner.identity === identity));
+    if (blockers.length) return { valid: false, issues: blockers.map(item => modelIssue({ ...item, identity: item.omittedOwner?.identity })),
+      summary: { errors: blockers.length, warnings: 0, info: 0 } };
     const suggestions = nearestMatches(identity, contractElementIdsOf(parsed));
     const message = `Element not found: ${identity}${suggestions.length ? `. Did you mean: ${suggestions.join(', ')}?` : ''}`;
     return { valid: false, issues: [{ level: 'ERROR', path: 'file', message }], summary: { errors: 1, warnings: 0, info: 0 } };
   }
   const unitPath = parsed.index.moduleOf('element-declaration', identity)?.path ?? `elements/${identity}.md`;
   const report = validator.validateElementContract(element, unitPath);
-  const diagnostics = (modelDiagnostics ?? [...parsed.diagnostics, ...validateSemanticModel(parsed.model)]).filter(item =>
-    item.entity === 'element-declaration' && item.identity === identity
-    || item.entity === 'element-kind' && item.identity === element.declaration.kind);
+  const diagnostics = (modelDiagnostics ?? [...parsed.diagnostics, ...validateSemanticModel(parsed.model)]).filter(item => {
+    const owner = item.omittedOwner ?? item;
+    return owner.entity === 'element-declaration' && owner.identity === identity
+      || owner.entity === 'element-kind' && owner.identity === element.declaration.kind;
+  });
   const errors = diagnostics.filter(item => item.level === 'ERROR').length;
   const warnings = diagnostics.filter(item => item.level === 'WARNING').length;
   return mergeValidationReports(report, {

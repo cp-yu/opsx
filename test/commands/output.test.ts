@@ -625,6 +625,29 @@ it.each(['# Not an operation', '   #'])('rejects a level-one heading (%j) that e
     definition: 'Project root definition.', sections }), 'UNSCOPED_SECTION_CONTENT');
 });
 
+it.each(['header', 'body'])('refuses delivery of a partial preview when the Formal %s is unreadable', async damaged => {
+  await writeProjectModel(root, minimalModel());
+  const model = path.join(root, '.xirang/model');
+  const file = 'views/not-the-identity.md';
+  const unit = elementUnit({ identity: 'existing', sections: '## Specification\n\n### Section: Rule\n\nItem SHALL retain the rule.' });
+  await fs.writeFile(path.join(model, file), damaged === 'body' ? Buffer.concat([Buffer.from(unit), Buffer.from([0x80])]) : unit.replace('title: "existing"', 'title: ['));
+  const source = await writeChangeDelta(root, 'partial', {
+    'proposal.md': '# Partial\n', 'elements/claim.md': elementUnit({ identity: 'existing' }).replace('---', '---\noperation: ADDED'),
+    'elements/independent.md': elementUnit({ identity: 'root', kind: 'project', parent: null, sections: '## ADDED Sections\n\n### Section: Safe\n\nRoot SHALL retain the rule.' }),
+  });
+  await createCompleteQualityFixture(root, source);
+  const before = await readModelTree(model);
+  const preview = await runCLI(['validate', '--change', 'partial', '--json', '--preview'], { cwd: root });
+  expect(preview.exitCode).toBe(1);
+  expect(JSON.parse(preview.stdout).entries).toEqual([{ kind: 'section', identity: 'root#Safe', operation: 'ADDED' }]);
+  for (const flags of [[], ['--quick']]) {
+    const result = await runCLI(['archive', 'partial', '--yes', '--json', ...flags], { cwd: root });
+    expect(result).toMatchObject({ exitCode: 1, stdout: '', stderr: expect.stringContaining(file) });
+    expect(await readModelTree(model)).toEqual(before);
+    await expect(fs.readFile(path.join(source, 'proposal.md'), 'utf8')).resolves.toBe('# Partial\n');
+  }
+});
+
 it.each(['Delta', 'Formal'] as const)('rejects invalid UTF-8 in a %s semantic unit', async target => {
   const section = '### Section: Rule\n\nRoot SHALL follow';
   const unit = elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.',
