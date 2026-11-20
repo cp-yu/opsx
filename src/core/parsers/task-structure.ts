@@ -45,7 +45,7 @@ function taskListLayout(content: string) {
   const fieldParents = new Map<number, number>();
   const paragraphEnds = new Map<number, number>();
   for (const block of markdown.parse(content).children) {
-    if (block.type === 'heading' && block.depth === 2 && block.position) headings.add(block.position.start.line - 1);
+    if (block.type === 'heading' && block.depth <= 2 && block.position) headings.add(block.position.start.line - 1);
     if (block.type !== 'list') continue;
     for (const item of block.children) {
       const first = item.children[0];
@@ -121,17 +121,24 @@ export function validateTaskStructure(content: string, hasSection?: (element: st
     }
   };
 
-  let inCorrections = false;
+  let section: 'goals' | 'corrections' | 'unsupported' = 'goals';
   for (let i = sectionStart + 1; i < lines.length; i++) {
     const line = lines[i];
     if (!line.trim()) continue;
-    if (inCorrections) {
-      if (items.has(i) && CORRECTION_ITEM.test(paragraphText(i))) i = paragraphEnds.get(i) ?? i;
-      else issues.push(error('unsupported-task-format', 'Expected a Required Corrections checkbox.', i + 1));
+    if (headings.has(i)) {
+      finishGoal();
+      current = undefined;
+      if (section === 'goals' && CORRECTIONS_SECTION.test(line)) section = 'corrections';
+      else {
+        section = 'unsupported';
+        issues.push(error('unsupported-task-format', 'Only ## Required Corrections may follow the Goals section.', i + 1));
+      }
       continue;
     }
-    if (headings.has(i) && CORRECTIONS_SECTION.test(line)) {
-      inCorrections = true;
+    if (section === 'unsupported') continue;
+    if (section === 'corrections') {
+      if (items.has(i) && CORRECTION_ITEM.test(paragraphText(i))) i = paragraphEnds.get(i) ?? i;
+      else issues.push(error('unsupported-task-format', 'Expected a Required Corrections checkbox.', i + 1));
       continue;
     }
     if (items.has(i) && /^\s*-\s+\[[ xX]\]/.test(line)) {

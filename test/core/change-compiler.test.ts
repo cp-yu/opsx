@@ -62,6 +62,35 @@ describe('compileChange', () => {
     ]));
   });
 
+  it.each([
+    ['kind: "bad kind"', 'INVALID_ELEMENT_KIND'],
+    ['parent: invalid/parent', 'INVALID_ELEMENT_PARENT'],
+    ['typo: true', 'UNSUPPORTED_DELTA_FIELD'],
+    ['title: 100', 'INVALID_ELEMENT_TITLE'],
+  ])('isolates invalid Declaration %s independently of Section storage', async (field, code) => {
+    const host = { identity: 'old.id', parent: 'project.root' };
+    const declaration = elementUnit(host).replace(/^---/, '---\noperation: MODIFIED')
+      .replace(new RegExp(`^${field.split(':')[0]}:.*$`, 'm'), '');
+    const invalid = declaration.replace('operation: MODIFIED', `operation: MODIFIED\n${field}`);
+    for (const normative of [true, false]) {
+      const body = `## ADDED Sections\n\n### Section: New rule\n\nThe system ${normative ? 'MUST' : 'may'} keep the rule.\n`;
+      for (const together of [false, true]) {
+        const file = 'elements/declaration.md';
+        const sectionFile = together ? file : 'elements/rule.md';
+        const files = new Map([[file, invalid + (together ? body : '')]]);
+        if (!together) files.set(sectionFile, elementUnit({ ...host, sections: body }));
+        const result = await compileChange(root, 'mixed', { deltaFiles: files });
+        expect.soft(result.valid).toBe(false);
+        expect.soft(result.diff.entries.map(({ kind, identity, operation }) => [kind, identity, operation]))
+          .toEqual([['section', 'old.id#New rule', 'ADDED']]);
+        expect.soft(result.diagnostics.map(({ code, source, path, identity }) => [code, source, path, identity])).toEqual([
+          [code, 'delta', file, host.identity],
+          ...(normative ? [] : [['SECTION_NO_NORMATIVE_KEYWORD', 'delta', sectionFile, 'old.id#New rule']]),
+        ]);
+      }
+    }
+  });
+
   it('reports identity precondition failures against the Formal model', async () => {
     await writeChangeDelta(root, 'broken', {
       'elements/00-navigation.md': '---\nentity: element-declaration\nidentity: old.id\nkind: capability\nparent: project.root\ntitle: Old\ndefinition: Old summary\n---\n',

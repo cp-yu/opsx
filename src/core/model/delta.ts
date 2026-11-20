@@ -89,7 +89,7 @@ function checkRemovedContent(file: string, entity: EntityType, identity: string,
   }
 }
 
-function parseElementUnit(file: string, { data, body, bodyStartLine }: Extract<ReturnType<typeof splitFrontmatter>, { ok: true }>, entries: DeltaEntry[], diagnostics: ModelDiagnostic[], navigationBaseline?: NavigationBaseline): void {
+function parseElementDeclaration(file: string, { data, body }: Extract<ReturnType<typeof splitFrontmatter>, { ok: true }>, entries: DeltaEntry[], diagnostics: ModelDiagnostic[], navigationBaseline?: NavigationBaseline): void {
   const outcome = parseUnit(file, data, '');
   if (Array.isArray(outcome)) {
     diagnostics.push(...outcome);
@@ -114,13 +114,14 @@ function parseElementUnit(file: string, { data, body, bodyStartLine }: Extract<R
     });
   }
 
-  if (normalizeProse(body) === '') {
-    if (data.operation === undefined && navigationBaseline
-      && !isDeepStrictEqual(outcome.element?.declaration, navigationBaseline.get(identity))) {
-      diagnostics.push(error('MISSING_OPERATION', file, 'An Element Delta without Section operations must declare an operation unless its declaration matches Formal', identity));
-    }
-    return;
+  if (data.operation === undefined && navigationBaseline && normalizeProse(body) === ''
+    && !isDeepStrictEqual(outcome.element?.declaration, navigationBaseline.get(identity))) {
+    diagnostics.push(error('MISSING_OPERATION', file, 'An Element Delta without Section operations must declare an operation unless its declaration matches Formal', identity));
   }
+}
+
+function parseElementSections(file: string, identity: string, body: string, bodyStartLine: number, entries: DeltaEntry[], diagnostics: ModelDiagnostic[]): void {
+  if (normalizeProse(body) === '') return;
   const plan = parseDeltaSpec(body);
   const fileLine = (line: number) => bodyStartLine + line - 1;
   for (const bodyLine of plan.malformedOperationLines) {
@@ -181,6 +182,15 @@ function parseDeltaUnit(file: string, content: string, entries: DeltaEntry[], di
     diagnostics.push(error('RESERVED_VIEW_IDENTITY', file, 'Authored View identity full-model is reserved for the default Full Model', identity, entity));
     return;
   }
+  parseFrontmatterEntry(file, split, entity, entries, diagnostics, navigationBaseline);
+  // Section ownership depends on the unit type and identity, not on a valid Declaration edit.
+  if (entity === 'element-declaration' && typeof identity === 'string' && identity !== '') {
+    parseElementSections(file, identity, split.body, split.bodyStartLine, entries, diagnostics);
+  }
+}
+
+function parseFrontmatterEntry(file: string, split: Extract<ReturnType<typeof splitFrontmatter>, { ok: true }>, entity: EntityType | undefined, entries: DeltaEntry[], diagnostics: ModelDiagnostic[], navigationBaseline?: NavigationBaseline): void {
+  const identity = split.data.identity;
   if (entity && split.data.operation !== 'REMOVED') {
     const fields = frontmatterKeys(entity);
     const unknown = Object.keys(split.data).filter(key => key !== 'entity' && key !== 'operation' && !fields.includes(key));
@@ -204,7 +214,7 @@ function parseDeltaUnit(file: string, content: string, entries: DeltaEntry[], di
         typeof identity === 'string' ? identity : undefined, entity));
       return;
     }
-    parseElementUnit(file, split, entries, diagnostics, navigationBaseline);
+    parseElementDeclaration(file, split, entries, diagnostics, navigationBaseline);
     return;
   }
 

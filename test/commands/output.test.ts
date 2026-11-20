@@ -1189,6 +1189,19 @@ it.each(['default', '--quick'])('requires archive confirmation for a pending goa
   await expect(fs.readdir(path.dirname(source))).resolves.toEqual([path.basename(source)]);
 }, 15_000);
 
+it('reports only Goals progress on abandonment even when task layout is invalid', async () => {
+  await writeProjectModel(root, minimalModel());
+  await writeChangeDelta(root, 'abandon-progress', {
+    'proposal.md': '# Abandon with invalid tasks\n', '.delta-noop': '',
+    'tasks.md': '## Goals\n\n- [x] G1:\n  Actual goal.\n  - Contract: `root` / Section "Rule"\n  - Verify: Check the rule.\n\n## Notes\n\n- [ ] G2: Not a goal.\n',
+  });
+  const status = await runCLI(['status', '--change', 'abandon-progress', '--json'], { cwd: root });
+  expect(JSON.parse(status.stdout)).toMatchObject({ state: 'blocked', goals: { total: 1, completed: 1, remaining: 0 } });
+  const abandon = await runCLI(['archive', 'abandon-progress', '--abandon', '--yes', '--json'], { cwd: root });
+  expect(abandon.exitCode).toBe(0);
+  expect(JSON.parse(abandon.stderr)).toMatchObject({ code: 'ARCHIVE_PROGRESS', message: expect.stringContaining('1/1 goals checked') });
+});
+
 it('rejects invalid final archive validation without moving the active Change', async () => {
   const active = path.join(root, '.xirang', 'changes', 'invalid');
   await fs.mkdir(active, { recursive: true });
