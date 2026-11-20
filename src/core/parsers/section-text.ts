@@ -26,20 +26,21 @@ export function readSectionMarkdown(lines: string[]) {
     if (!node.position) return;
     const { start, end } = node.position;
     const first = start.line - 1;
-    const last = end.line - 1;
-    if (inline && node.type !== 'text') literal.fill(true, first + 1, last + 1);
+    // An exclusive end at column 1 owns no characters on that line.
+    const lineLimit = end.column === 1 ? end.line - 1 : end.line;
+    if (inline && node.type !== 'text') literal.fill(true, first + 1, lineLimit);
     if (node.type === 'list' || node.type === 'blockquote' || node.type === 'table' || node.type === 'footnoteDefinition') {
-      literal.fill(true, first, last + 1);
+      literal.fill(true, first, lineLimit);
     }
     if (node.type === 'code' || (node.type === 'html' && !inline)) {
-      // An exclusive end at column 1 does not include that empty line or the EOF sentinel.
-      ownedWhitespace.fill(true, first, end.column === 1 ? last : last + 1);
+      ownedWhitespace.fill(true, first, lineLimit);
     }
     if (node.type === 'definition' || node.type === 'code' || (node.type === 'html' && !inline)) {
-      literal.fill(true, first, last + 1);
+      literal.fill(true, first, lineLimit);
     } else if (node.type === 'heading') {
+      const last = lineLimit - 1;
       // Setext headings remain visible for operation validation, but never contain Section or case markers.
-      if (!topLevel || first !== last) literal.fill(true, first, last + 1);
+      if (!topLevel || first !== last) literal.fill(true, first, lineLimit);
       if (topLevel) {
         headings.set(first, { depth: node.depth, end: last });
         if (node.depth === 4 && first === last) {

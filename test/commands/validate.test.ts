@@ -1004,6 +1004,26 @@ describe('top-level validate command', () => {
     }
   });
 
+  describe.each(['Delta', 'Formal'])('%s validation', source => {
+    it.each(['  ', '\\'])('does not hide a malformed Section header after a Markdown hard break (%j)', async hardBreak => {
+      const file = 'elements/alpha.id.md';
+      const formal = source === 'Formal';
+      const selection = formal ? ['alpha.id', '--type', 'contract'] : ['--change', 'c1'];
+      const location = path.join(formal ? path.join(testDir, '.xirang/model') : path.join(changesDir, 'c1'), file);
+      const sections = `${formal ? '## Specification' : '## ADDED Sections'}\n\n### Section: A\n\nDetails:${hardBreak}\n###Section: B\nB MUST apply.`;
+      const unit = elementUnit({ identity: 'alpha.id', title: 'Alpha', definition: 'Alpha summary', sections });
+      await fs.writeFile(location, unit);
+      const result = await runCLI(['validate', ...selection, '--json'], { cwd: testDir });
+      expect(result.exitCode).toBe(1);
+      expect(JSON.parse(result.stderr).issues).toEqual(expect.arrayContaining([
+        expect.objectContaining({ path: file, line: unit.split('\n').indexOf('###Section: B') + 1, message: expect.stringContaining('MALFORMED_SECTION_HEADER') }),
+        expect.objectContaining({ identity: 'alpha.id#A', message: expect.stringContaining('must contain SHALL or MUST') }),
+      ]));
+      await fs.writeFile(location, unit.replace('###Section: B\n', ''));
+      expect(await runCLI(['validate', ...selection, '--json'], { cwd: testDir })).toMatchObject({ exitCode: 0, stderr: '' });
+    });
+  });
+
   it('discovers an ordinary Formal Contract even when every Section marker is malformed', async () => {
     const file = 'elements/alpha.id.md';
     await fs.writeFile(path.join(testDir, '.xirang/model', file), elementUnit({ identity: 'alpha.id',
