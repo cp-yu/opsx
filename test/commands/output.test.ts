@@ -999,11 +999,18 @@ async function expectInvalidDelivery(file: string, delta: string | Buffer, code:
   await fs.writeFile(location, delta);
   const before = await readModelTree(model);
   await createCompleteQualityFixture(root, source);
-  for (const command of [['validate', '--change', 'invalid-delta', '--preview'], ['archive', 'invalid-delta', '--yes'], ['archive', 'invalid-delta', '--yes', '--quick']]) {
-    const result = await runCLI([...command, '--json'], { cwd: root });
+  const preview = await runCLI(['validate', '--change', 'invalid-delta', '--preview', '--json'], { cwd: root });
+  expect(preview.exitCode).toBe(1);
+  const issue = JSON.parse(preview.stderr).issues.find((item: { message: string }) => item.message.includes(code));
+  expect(issue).toMatchObject({ source: target.toLowerCase(), path: file });
+  if (code === 'UNSUPPORTED_OPERATION') expect(issue).toMatchObject({ line: 20, identity: 'root' });
+  for (const flags of [[], ['--quick']]) {
+    const result = await runCLI(['archive', 'invalid-delta', '--yes', ...flags, '--json'], { cwd: root });
     expect.soft(result.exitCode, result.stderr).toBe(1);
-    expect.soft(result.stderr).toContain(code);
-    expect.soft(result.stderr).toContain(file);
+    const message = JSON.parse(result.stderr.trim().split('\n').at(-1)!).message;
+    const line = issue.line === undefined ? '' : `:${issue.line}`;
+    const identity = issue.identity ? ` [${issue.identity}]` : '';
+    expect.soft(message).toContain(`${issue.source}:${file}${line}${identity}: ${issue.message}`);
   }
   await expect(readModelTree(model)).resolves.toEqual(before);
   await expect(fs.readFile(location)).resolves.toEqual(Buffer.from(delta));
@@ -1152,7 +1159,7 @@ it('writes a complete large archive error to piped JSON stderr in the built CLI'
   expect(result.stderr.endsWith('\n')).toBe(true);
   const report = JSON.parse(result.stderr);
   expect(report.code).toBe('COMMAND_ERROR');
-  expect(report.message).toContain(`${file}: UNSUPPORTED_DELTA_FIELD:`);
+  expect(report.message).toContain(`delta:${file} [invalid]: UNSUPPORTED_DELTA_FIELD:`);
   expect(report.message.match(/unknown-x/g)).toHaveLength(fields.length);
   expect(report.message.endsWith(JSON.stringify(fields.at(-1)))).toBe(true);
   await expect(readModelTree(model)).resolves.toEqual(before);

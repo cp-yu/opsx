@@ -213,6 +213,25 @@ describe('top-level validate command', () => {
     );
   });
 
+  it.each([true, false])('reports the damaged Kind that blocks Contract validation or discovery (authored: %s)', async authored => {
+    const model = path.join(testDir, '.xirang/model');
+    const file = 'metamodel/capability.md';
+    await fs.writeFile(path.join(model, file), '---\nentity: element-kind\ncontract: required\ncontractFormat: business-specification\n---\n');
+    if (!authored) await fs.writeFile(path.join(model, 'elements/alpha.id.md'), elementUnit({ identity: 'alpha.id' }));
+    await fs.writeFile(path.join(model, 'elements/known.md'), elementUnit({ identity: 'known', kind: 'domain', sections: ALPHA_CONTRACT }));
+    for (const selection of [['alpha.id', '--type', 'contract'], ['--contracts']]) {
+      const result = await runCLI(['validate', ...selection, '--json'], { cwd: testDir });
+      expect.soft(result.exitCode).toBe(1);
+      const reports = result.stderr.trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
+      expect.soft(reports).toEqual([expect.objectContaining({ issues: expect.arrayContaining([expect.objectContaining({
+        path: file, message: expect.stringContaining('MISSING_IDENTITY'),
+      })]) })]);
+    }
+    expect(await runCLI(['validate', 'known', '--type', 'contract', '--json'], { cwd: testDir })).toMatchObject({ exitCode: 0, stderr: '' });
+    await fs.writeFile(path.join(model, 'metamodel/resolved.md'), '---\nentity: element-kind\nidentity: capability\ncontract: optional\n---\n');
+    expect(await runCLI(['validate', '--contracts', '--json'], { cwd: testDir })).toMatchObject({ exitCode: 0, stderr: '' });
+  });
+
   it('validates empty Contracts but only completes nonempty Contracts and business-kind Elements', async () => {
     const model = path.join(testDir, '.xirang/model');
     await fs.writeFile(path.join(model, 'metamodel/business.md'), '---\nentity: element-kind\nidentity: business\ncontract: required\ncontractFormat: business-specification\n---\n');

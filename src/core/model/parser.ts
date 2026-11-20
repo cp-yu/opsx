@@ -445,9 +445,9 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
       const outcome = split.ok ? parseUnit(relativePath, split.data, split.body, split.bodyStartLine)
         : [error(split.code, relativePath, split.message)];
       if (Array.isArray(outcome)) {
-        const entity = split.ok ? readEntity(split.data) : undefined;
+        const omittedOwner = split.ok ? omittedUnitOwner(split.data, 'formal') : {};
         const contract = hasContractNotation(split, content);
-        diagnostics.push(...outcome.map(item => ({ ...item, omittedOwner: { entity },
+        diagnostics.push(...outcome.map(item => ({ ...item, omittedOwner,
           ...(contract ? { entity: 'element-declaration' as const } : {}) })));
         continue;
       }

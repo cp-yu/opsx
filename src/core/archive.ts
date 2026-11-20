@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { hostname } from 'node:os';
 import path from 'path';
 import { getTaskProgressForChange } from '../utils/task-progress.js';
-import { applyPreparedChangeSync, assertPreparedDelta, prepareChangeSync } from './change-sync.js';
+import { applyPreparedChangeSync, assertPreparedDelta, formatSyncDiagnostic, prepareChangeSync } from './change-sync.js';
 import { hasArchiveHistoryDirectory, pendingArchivePath, readArchiveHistory, resolveArchiveHistory, statIfPresent } from './archive-paths.js';
 import { QualityEngineError, readQualitySeal } from './quality/engine.js';
 import { formatQualityGateFailure } from './quality/state.js';
@@ -353,7 +353,7 @@ export class ArchiveCommand {
         await requireSeal(changeDir, projectRoot, changeName);
       }
       const prepared = await prepareChangeSync(projectRoot, changeName);
-      for (const warning of prepared.warnings) diagnostic(`${warning.path}: ${warning.code}: ${warning.message}`, warning.code, options.json);
+      for (const warning of prepared.warnings) diagnostic(formatSyncDiagnostic(warning), warning.code, options.json);
       const { total, completed } = await getTaskProgressForChange(changesDir, changeName);
       const incomplete = total - completed;
       if (incomplete > 0) {

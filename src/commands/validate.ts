@@ -285,10 +285,12 @@ export class ValidateCommand {
     const base = await readFormalSemanticModel(process.cwd(), true);
     const contractIds = scope.contracts ? validationContractElementIds(base) : [];
     const contractDiagnostics = contractIds.length ? [...base.diagnostics, ...validateSemanticModel(base.model, base.diagnostics)] : [];
+    const unknownKinds = new Set(scope.contracts ? base.model.elements.flatMap(({ declaration }) =>
+      !base.contractElementIds.has(declaration.identity) && !base.index.moduleOf('element-kind', declaration.kind) ? [declaration.kind] : []) : []);
     // Report damaged Contract notation and blocked discovery separately from known Element identities.
     const unowned = scope.contracts && !changeIds.length
       ? base.diagnostics.filter(item => item.level === 'ERROR' && !item.identity && (
-        item.entity === 'element-declaration' || preventsContractDiscovery(item)))
+        item.entity === 'element-declaration' || preventsContractDiscovery(item, unknownKinds)))
       : [];
     for (const item of unowned) {
       this.printReport('contract', item.path, { valid: false, issues: [modelIssue(item)] }, 0, opts.json);
@@ -368,9 +370,16 @@ export class ValidateCommand {
 
 }
 
-function preventsContractDiscovery(item: ModelDiagnostic): boolean {
-  const entity = item.omittedOwner?.entity;
-  return isUnreadableUnit(item) && (!entity || entity === 'element-declaration' || entity === 'element-kind');
+function couldSupplyKind(item: ModelDiagnostic, kind: string): boolean {
+  const owner = item.omittedOwner;
+  return owner !== undefined && (!owner.entity || owner.entity === 'element-kind') && (!owner.identity || owner.identity === kind);
+}
+
+function preventsContractDiscovery(item: ModelDiagnostic, unknownKinds: ReadonlySet<string>): boolean {
+  const owner = item.omittedOwner;
+  if (isUnreadableUnit(item) && (!owner?.entity || owner.entity === 'element-declaration')) return true;
+  return owner !== undefined && (!owner.entity || owner.entity === 'element-kind')
+    && (owner.identity ? unknownKinds.has(owner.identity) : unknownKinds.size > 0);
 }
 
 function modelIssue(item: ModelDiagnostic, index?: ModelIndex): ValidationIssue {
@@ -402,10 +411,13 @@ function validateElementContract(validator: Validator, identity: string, parsed:
   }
   const unitPath = parsed.index.moduleOf('element-declaration', identity)?.path ?? `elements/${identity}.md`;
   const report = validator.validateElementContract(element, unitPath);
+  const kind = element.declaration.kind;
+  const unresolvedKind = !parsed.index.moduleOf('element-kind', kind);
   const diagnostics = (modelDiagnostics ?? [...parsed.diagnostics, ...validateSemanticModel(parsed.model, parsed.diagnostics)]).filter(item => {
     const owner = item.omittedOwner ?? item;
     return owner.entity === 'element-declaration' && owner.identity === identity
-      || owner.entity === 'element-kind' && owner.identity === element.declaration.kind;
+      || owner.entity === 'element-kind' && owner.identity === kind
+      || unresolvedKind && couldSupplyKind(item, kind);
   });
   const errors = diagnostics.filter(item => item.level === 'ERROR').length;
   const warnings = diagnostics.filter(item => item.level === 'WARNING').length;
