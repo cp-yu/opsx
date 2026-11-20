@@ -1,0 +1,6 @@
+{
+  "method": "branch",
+  "branchName": "align-apply-review-correction-quality",
+  "originalBranch": "main",
+  "baseCommit": "2970c80eab3ad25298a2c75a918bd523e90f61c5"
+}

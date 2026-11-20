@@ -1,0 +1,974 @@
+{
+  "schemaVersion": 1,
+  "filename": "apply-review-correction-quality.md",
+  "sourceVersion": "750a02a4fbed63bf98ba26b27f848c93190533cd76157c3ef2ee39474c469c98",
+  "targetFingerprint": "20fe326536ef2db48d411400d4213bf17be9827b1adbae3563b2a1c5c8c65bb0",
+  "recordedAt": "2026-11-20T17:50:45.780Z",
+  "entries": [
+    {
+      "identity": "shared-behavior-standard",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "从首次实现、首次修正和首次审查起",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "从首次实现、首次修正和首次审查起"
+        },
+        {
+          "detail": "按完整用户承诺而非已有实现或测试确定预期",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "按完整用户承诺而非已有实现或测试确定预期"
+        },
+        {
+          "detail": "从用户起点追到可观察结果",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "从用户起点追到可观察结果"
+        },
+        {
+          "detail": "分别核对区分条件及其结果",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "分别核对区分条件及其结果"
+        },
+        {
+          "detail": "组件各自成功不能代替连续行为成立",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "组件各自成功不能代替连续行为成立"
+        },
+        {
+          "detail": "新项目生成的默认配置须能被项目自己的配置检查使用",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "新项目生成的默认配置须能被项目自己的配置检查使用"
+        },
+        {
+          "detail": "首次实现可有偏差，由真实 FAIL 进入修正而非保证首轮通过",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "有效 FAIL：主 Agent 把 findings 当作证据而非处方"
+        },
+        {
+          "detail": "首次出现偏差不放宽判定",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "仅当全部通过才记 PASS，否则记 FAIL"
+        }
+      ]
+    },
+    {
+      "identity": "effective-causal-repair",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "高效实现，不以改动量最小为目标",
+          "location": {
+            "element": "apply",
+            "section": "实现取舍与维护质量"
+          },
+          "quote": "高效实现，不以改动量最小为目标"
+        },
+        {
+          "detail": "定位并消除原因",
+          "location": {
+            "element": "apply",
+            "section": "实现取舍与维护质量"
+          },
+          "quote": "定位并消除原因"
+        },
+        {
+          "detail": "重跑暴露故障的检查",
+          "location": {
+            "element": "apply",
+            "section": "实现取舍与维护质量"
+          },
+          "quote": "重跑暴露故障的检查"
+        },
+        {
+          "detail": "原反例转绿本身不能证明修正完整",
+          "location": {
+            "element": "apply",
+            "section": "实现取舍与维护质量"
+          },
+          "quote": "原反例转绿本身不能证明修正完整"
+        },
+        {
+          "detail": "把 findings 作为证据而非指定修法",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "把 findings 当作证据而非处方"
+        },
+        {
+          "detail": "核实的原因追查未点名的受影响路径",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "核实原因并查找报告未点名的受影响路径"
+        },
+        {
+          "detail": "分别验证各入口应有的结果",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "分别验证各自结果"
+        },
+        {
+          "detail": "可以不同意 Reviewer 的归因",
+          "location": {
+            "element": "apply-role",
+            "section": "接收 Verify 返回事项"
+          },
+          "quote": "可以不同意 Reviewer 的归因"
+        },
+        {
+          "detail": "须以证据说明其原因能解释已报告故障",
+          "location": {
+            "element": "apply-role",
+            "section": "接收 Verify 返回事项"
+          },
+          "quote": "须以证据解释原故障"
+        },
+        {
+          "detail": "说明契约要求、实际行为及证据支持的根因",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "严重性阈值与证据标准"
+          },
+          "quote": "说明契约要求、实际行为及证据支持的根因"
+        },
+        {
+          "detail": "原因不明时区分已知与未知",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "严重性阈值与证据标准"
+          },
+          "quote": "原因不明时区分已知与未知"
+        }
+      ]
+    },
+    {
+      "identity": "independent-recurrence-judgments",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "解释先前的实现和验证为何未保护该承诺",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "解释先前的实现和验证为何未保护该承诺"
+        },
+        {
+          "detail": "重新评估实现方法后才继续修改",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "重新评估实现方法后才继续修改"
+        },
+        {
+          "detail": "目标明确时自行修正，即使需要换方案",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "目标明确时自行修正，即使需要换方案"
+        },
+        {
+          "detail": "仅当继续处理需要裁决意图或范围时才询问用户",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "仅当继续处理需要裁决意图或范围时才询问用户"
+        },
+        {
+          "detail": "不因失败次数打断",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "不因失败次数打断"
+        },
+        {
+          "detail": "独立解释原因",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "独立解释原因"
+        },
+        {
+          "detail": "修正不完整",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "修正不完整"
+        },
+        {
+          "detail": "此前可见的遗漏",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "此前可见的遗漏"
+        },
+        {
+          "detail": "后来引入的回归",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "后来引入的回归"
+        },
+        {
+          "detail": "目标变化等",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "目标变化等"
+        }
+      ]
+    },
+    {
+      "identity": "independent-review-before-history",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "先依据当前契约、受审提交及行为证据独立检查",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "先依据当前契约、受审提交及行为证据独立检查"
+        },
+        {
+          "detail": "形成当前判断后再核对相关历史意见及对应提交",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "形成当前判断后再核对相关历史意见及对应提交"
+        },
+        {
+          "detail": "不以历史意见充当检查清单或当前证据",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "不以历史意见充当检查清单或当前证据"
+        },
+        {
+          "detail": "此前可见的遗漏",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "此前可见的遗漏"
+        },
+        {
+          "detail": "后来引入的回归",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "后来引入的回归"
+        }
+      ]
+    },
+    {
+      "identity": "agent-behavior-comparison",
+      "result": "not-applicable",
+      "reason": "仅对本次 Change 的实现验收生效，不是 Expected Semantic Model 中 Apply 或 Reviewer 的日常行为。完整模型、受试角色、比较条件、三类样本及判据落在 design.md / One-time Verification 与 tasks.md G4，是实施时必做的一次性验证；未声称实验通过。"
+    },
+    {
+      "identity": "prompt-only-scope",
+      "result": "not-applicable",
+      "reason": "本条限制本次 Change 的实施和验收范围，不是目标模型的常设义务；见 proposal.md 的 What Changes、design.md 的 Goals / Non-Goals、One-time Verification 与 Risks / Trade-offs。共享及角色行为另由对应条目逐项覆盖。"
+    },
+    {
+      "identity": "apply-implementation-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "每个目标或 Required Correction 均 SHALL 先对照适用 Contract 检查当前行为和已有测试",
+          "location": {
+            "element": "apply-workflow",
+            "section": "Apply Phase 0 SHALL 执行 pending Checks"
+          },
+          "quote": "每个目标或 Required Correction 均 SHALL 先对照适用 Contract 检查当前行为和已有测试"
+        },
+        {
+          "detail": "适用时在修改前取得行为未满足的可信证据",
+          "location": {
+            "element": "apply-workflow",
+            "section": "Apply Phase 0 SHALL 执行 pending Checks"
+          },
+          "quote": "适用时在修改前取得行为未满足的可信证据"
+        },
+        {
+          "detail": "实施以高效兑现目标为准",
+          "location": {
+            "element": "apply",
+            "section": "实现取舍与维护质量"
+          },
+          "quote": "选择能完整兑现目标的高效实现"
+        },
+        {
+          "detail": "修正缺陷时定位并消除原因",
+          "location": {
+            "element": "apply",
+            "section": "实现取舍与维护质量"
+          },
+          "quote": "缺陷修复须定位并消除原因"
+        },
+        {
+          "detail": "按契约验证受影响行为",
+          "location": {
+            "element": "apply-workflow",
+            "section": "Apply Phase 0 SHALL 执行 pending Checks"
+          },
+          "quote": "按契约验证受影响行为"
+        },
+        {
+          "detail": "除重跑触发检查，还须按契约验证受影响行为。只通过原检查不能作为完成依据",
+          "location": {
+            "element": "apply-workflow",
+            "section": "Apply Phase 0 SHALL 执行 pending Checks"
+          },
+          "quote": "除重跑触发检查，还须按契约验证受影响行为。只通过原检查不能作为完成依据"
+        },
+        {
+          "detail": "验证公共行为",
+          "location": {
+            "element": "tdd-checkpoints",
+            "section": "测试质量标准验证"
+          },
+          "quote": "通过公共接口锁行为"
+        },
+        {
+          "detail": "仅 mock 注入的系统边界",
+          "location": {
+            "element": "tdd-checkpoints",
+            "section": "Mock 边界约束强制"
+          },
+          "quote": "Mock 仅限系统边界（外部 API、数据库、时间源、文件系统）；禁止 mock 内部类、模块或项目控制的协作者；使用依赖注入模式将可 mock 的系统边界作为参数传入"
+        },
+        {
+          "detail": "按独立失败原因拆分测试",
+          "location": {
+            "element": "tdd-checkpoints",
+            "section": "测试质量标准验证"
+          },
+          "quote": "一条失败对准一个行为原因"
+        },
+        {
+          "detail": "不制造假 RED",
+          "location": {
+            "element": "apply-workflow",
+            "section": "Apply Phase 0 SHALL 执行 pending Checks"
+          },
+          "quote": "不制造假 RED"
+        }
+      ]
+    },
+    {
+      "identity": "apply-on-fail-action",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "必需意见缺失或无效：不计为 PASS 或 FAIL",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "必需意见缺失或无效：不计为 PASS 或 FAIL"
+        },
+        {
+          "detail": "checkout 错误时用正确的 projectRoot 补审；HEAD 在审查中变化时，对已提交的目标版本重新取得所需意见",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "checkout 错误时用正确的 `projectRoot` 补审；HEAD 在审查中变化时，对已提交的目标版本重新取得所需意见"
+        },
+        {
+          "detail": "不合并不同提交的结果",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "不合并不同提交的结果"
+        },
+        {
+          "detail": "同一提交的必需维度均已取得有效意见：主 Agent 按 Quality CLI 提供的 schema 合并 findings 和简明摘要，通过 xirang quality review 只记录一条",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "同一提交的必需维度均已取得有效意见：主 Agent 按 Quality CLI 提供的 schema 合并 findings 和简明摘要，通过 `xirang quality review` 只记录一条"
+        },
+        {
+          "detail": "仅当全部通过才记 PASS，否则记 FAIL",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "仅当全部通过才记 PASS，否则记 FAIL"
+        },
+        {
+          "detail": "按 Quality CLI 提供的 schema",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "按 Quality CLI 提供的 schema"
+        },
+        {
+          "detail": "把 findings 当作证据而非处方",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "把 findings 当作证据而非处方"
+        },
+        {
+          "detail": "核实原因并查找报告未点名的受影响路径",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "核实原因并查找报告未点名的受影响路径"
+        },
+        {
+          "detail": "分别验证各自结果",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "分别验证各自结果"
+        },
+        {
+          "detail": "不同归因须能解释原故障",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "不同归因须能解释原故障"
+        },
+        {
+          "detail": "完成并验证全部必要修正后提交",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "完成并验证全部必要修正后提交"
+        },
+        {
+          "detail": "再请求对该提交的一次独立完整审查",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "再请求对该提交的一次独立完整审查"
+        }
+      ]
+    },
+    {
+      "identity": "reviewer-defect-finding-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "说明契约要求、实际行为及证据支持的根因",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "严重性阈值与证据标准"
+          },
+          "quote": "说明契约要求、实际行为及证据支持的根因"
+        },
+        {
+          "detail": "原因不明时区分已知与未知",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "严重性阈值与证据标准"
+          },
+          "quote": "原因不明时区分已知与未知"
+        },
+        {
+          "detail": "故障成立不要求根因已证实",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "严重性阈值与证据标准"
+          },
+          "quote": "故障成立不要求根因已证实"
+        },
+        {
+          "detail": "在当轮用契约与已确认的原因追查触发证据未点名的受影响路径",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "严重性阈值与证据标准"
+          },
+          "quote": "在当轮用契约与已确认的原因追查触发证据未点名的受影响路径"
+        },
+        {
+          "detail": "按各自应有结果分别验证",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "严重性阈值与证据标准"
+          },
+          "quote": "按各自应有结果分别验证"
+        },
+        {
+          "detail": "原因未确定时可从观察到的行为核查合理的共享路径，不把假设当作事实",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "严重性阈值与证据标准"
+          },
+          "quote": "原因未确定时可从观察到的行为核查合理的共享路径，不把假设当作事实"
+        }
+      ]
+    },
+    {
+      "identity": "reviewer-history-order-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "先依据当前契约、受审提交及行为证据独立检查",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "先依据当前契约、受审提交及行为证据独立检查"
+        },
+        {
+          "detail": "形成当前判断后再核对相关历史意见及对应提交",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "形成当前判断后再核对相关历史意见及对应提交"
+        },
+        {
+          "detail": "同一承诺再次失守时独立解释原因",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "同一承诺再次失守时独立解释原因"
+        },
+        {
+          "detail": "区分修正不完整、此前可见的遗漏、后来引入的回归、目标变化等",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "区分修正不完整、此前可见的遗漏、后来引入的回归、目标变化等"
+        },
+        {
+          "detail": "不以历史意见充当检查清单或当前证据",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "不以历史意见充当检查清单或当前证据"
+        }
+      ]
+    },
+    {
+      "identity": "apply-recurrence-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "解释先前的实现和验证为何未保护该承诺",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "解释先前的实现和验证为何未保护该承诺"
+        },
+        {
+          "detail": "重新评估实现方法后才继续修改",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "重新评估实现方法后才继续修改"
+        },
+        {
+          "detail": "目标明确时自行修正，即使需要换方案；仅当继续处理需要裁决意图或范围时才询问用户",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "目标明确时自行修正，即使需要换方案；仅当继续处理需要裁决意图或范围时才询问用户"
+        }
+      ]
+    },
+    {
+      "identity": "shared-prevention-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "按完整用户承诺而非已有实现或测试确定预期",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "按完整用户承诺而非已有实现或测试确定预期"
+        },
+        {
+          "detail": "从用户起点追到可观察结果",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "从用户起点追到可观察结果"
+        },
+        {
+          "detail": "对契约要求不同结果的入口，分别核对区分条件及其结果",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "对契约要求不同结果的入口，分别核对区分条件及其结果"
+        }
+      ]
+    },
+    {
+      "identity": "testability-diagnosis-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "难测时先识别原因",
+          "location": {
+            "element": "tdd-checkpoints",
+            "section": "接口设计可测试性检查"
+          },
+          "quote": "难测时先识别原因"
+        },
+        {
+          "detail": "仅当接口设计确实造成该问题时才调整接口",
+          "location": {
+            "element": "tdd-checkpoints",
+            "section": "接口设计可测试性检查"
+          },
+          "quote": "仅当接口设计确实造成该问题时才调整接口"
+        }
+      ]
+    },
+    {
+      "identity": "prompt-integration-and-projection",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "同一提示词片段",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "同一提示词片段"
+        },
+        {
+          "detail": "仅供 Apply 和 Reviewer 使用",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "仅供 Apply 和 Reviewer 使用"
+        },
+        {
+          "detail": "Apply 在 Implementation Discipline 前取得它",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "Apply 在 Implementation Discipline 前取得它"
+        },
+        {
+          "detail": "Reviewer 在输入与 HEAD 检查后、独立审查前取得它",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "Reviewer 在输入与 HEAD 检查后、独立审查前取得它"
+        },
+        {
+          "detail": "共享行为指导仅投影到两个角色，不扩展其他消费者",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "同一提示词片段 SHALL 仅供 Apply 和 Reviewer 使用。"
+        },
+        {
+          "detail": "在判断测试证据前取得项目的测试品质指导",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "在判断测试证据前取得项目的测试品质指导"
+        },
+        {
+          "detail": "在本角色上下文已加载且仍现行时复用",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "在本角色上下文已加载且仍现行时复用"
+        }
+      ]
+    },
+    {
+      "identity": "unexpected-failure-diagnostic-scope",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "先检查完整错误与相关输出",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "诊断优先于修复"
+          },
+          "quote": "先检查完整错误与相关输出"
+        },
+        {
+          "detail": "在编辑前选择能区分可能原因的验证",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "诊断优先于修复"
+          },
+          "quote": "在编辑前选择能区分可能原因的验证"
+        },
+        {
+          "detail": "不要求留存诊断输出",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "诊断优先于修复"
+          },
+          "quote": "不要求留存诊断输出"
+        },
+        {
+          "detail": "或规定是否写文件及存放位置",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "诊断优先于修复"
+          },
+          "quote": "或规定是否写文件及存放位置"
+        },
+        {
+          "detail": "重新评估实现方法后才继续修改",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "重新评估实现方法后才继续修改"
+        }
+      ]
+    },
+    {
+      "identity": "wording-placement",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "契约只以行为、条件、结果判定，不要求提示词逐字相同；实现选文留在 design.md",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "两个工作面按预期行为、区分条件和可观察结果判断是否满足契约，不以提示词是否逐字相同判定。"
+        }
+      ]
+    },
+    {
+      "identity": "quality-integration-business-contract",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "主 Agent SHALL 对提交、适用测试、质量维度分配、结果收齐、修正、优化授权和最终验证范围负责",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Scope and Non-goals"
+          },
+          "quote": "主 Agent SHALL 对提交、适用测试、质量维度分配、结果收齐、修正、优化授权和最终验证范围负责"
+        },
+        {
+          "detail": "同一提交的必需维度均已取得有效意见",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "同一提交的必需维度均已取得有效意见"
+        },
+        {
+          "detail": "基线 full-change Review 通过后，主 Agent 默认先委托干净上下文的 Optimizer 只读 inspection",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "基线 full-change Review 通过后，主 Agent 默认先委托干净上下文的 Optimizer 只读 inspection"
+        },
+        {
+          "detail": "Seal 前所有尚未独立审查的累计保留改动须通过 full-change 或 incremental Review",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "Seal 前所有尚未独立审查的累计保留改动须通过 full-change 或 incremental Review"
+        },
+        {
+          "detail": "恢复以 Git 中可复现的代码、提交和测试/检查结果为据",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "恢复以 Git 中可复现的代码、提交和测试/检查结果为据"
+        },
+        {
+          "detail": "Quality JSON 仅存 Review/Opt 意见、Opt 处置和 Seal",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "Quality JSON 仅存 Review/Opt 意见、Opt 处置和 Seal"
+        },
+        {
+          "detail": "必需意见缺失或无效：不计为 PASS 或 FAIL",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "必需意见缺失或无效：不计为 PASS 或 FAIL"
+        },
+        {
+          "detail": "在 Windows 或 POSIX 上，若委派的 `projectRoot` 不指向本次实际 checkout，Reviewer 返回输入错误而非 opinion。",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "选错 checkout 后在实际路径补审"
+          },
+          "quote": "在 Windows 或 POSIX 上，若委派的 `projectRoot` 不指向本次实际 checkout，Reviewer 返回输入错误而非 opinion。"
+        },
+        {
+          "detail": "维度二审查期间 HEAD 从 A 变成 B。维度二不产生有效意见，不计作 FAIL",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "不能将 A 的通过与 B 的意见合并"
+          },
+          "quote": "维度二审查期间 HEAD 从 A 变成 B。维度二不产生有效意见，不计作 FAIL"
+        },
+        {
+          "detail": "若交付 B，须取得针对 B 的两个有效维度结果，再合并一次。不能把 A 的 PASS 挪给 B。",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "不能将 A 的通过与 B 的意见合并"
+          },
+          "quote": "若交付 B，须取得针对 B 的两个有效维度结果，再合并一次。不能把 A 的 PASS 挪给 B。"
+        }
+      ]
+    },
+    {
+      "identity": "contract-responsibility-refinement",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "完成修正、验证受影响的承诺并形成新提交后，才交付完整独立 Review",
+          "location": {
+            "element": "apply",
+            "section": "处理 Required Corrections"
+          },
+          "quote": "完成修正、验证受影响的承诺并形成新提交后，才交付完整独立 Review"
+        },
+        {
+          "detail": "主 Agent SHALL 对归因、修法、验证范围和提交负责",
+          "location": {
+            "element": "apply-role",
+            "section": "接收 Verify 返回事项"
+          },
+          "quote": "主 Agent SHALL 对归因、修法、验证范围和提交负责"
+        },
+        {
+          "detail": "解释先前的实现和验证为何未保护该承诺，重新评估实现方法后才继续修改",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "解释先前的实现和验证为何未保护该承诺，重新评估实现方法后才继续修改"
+        },
+        {
+          "detail": "保持该目标未完成，补齐证据后按恢复协议处理",
+          "location": {
+            "element": "task-decomposition",
+            "section": "任务执行失败处理"
+          },
+          "quote": "保持该目标未完成，补齐证据后按恢复协议处理"
+        },
+        {
+          "detail": "适用验证通过后才更新目标或 Required Correction 的 checkbox",
+          "location": {
+            "element": "apply-workflow",
+            "section": "Apply Phase 0 SHALL 执行 pending Checks"
+          },
+          "quote": "适用验证通过后才更新目标或 Required Correction 的 checkbox"
+        },
+        {
+          "detail": "通过公共接口锁行为、不锁结构",
+          "location": {
+            "element": "tdd-checkpoints",
+            "section": "测试质量标准验证"
+          },
+          "quote": "通过公共接口锁行为、不锁结构"
+        },
+        {
+          "detail": "Review SHALL 独立判断当前受审状态",
+          "location": {
+            "element": "review",
+            "section": "在 Clean Context 中独立评估"
+          },
+          "quote": "Review SHALL 独立判断当前受审状态"
+        },
+        {
+          "detail": "对结论所依据的受审状态负责",
+          "location": {
+            "element": "reviewer",
+            "section": "独立取得 Review 证据"
+          },
+          "quote": "对结论所依据的受审状态负责"
+        },
+        {
+          "detail": "形成当前判断后再核对相关历史意见及对应提交",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "形成当前判断后再核对相关历史意见及对应提交"
+        }
+      ]
+    }
+  ]
+}
