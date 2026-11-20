@@ -18,7 +18,7 @@ export interface SpecificationSectionParts {
 }
 
 const SPECIFICATION_HEADER = /^ {0,3}##[ \t]+Specification[ \t]*$/i;
-const SECTION_HEADER = /^ {0,3}###[ \t]+Section:(.*)$/;
+const SECTION_HEADER = /^ {0,3}###[ \t]+Section:(.*)$/s;
 const SECTION_LIKE = /^ {0,3}###\s*Section:/;
 const REMOVED_BULLET_PREFIX = /^ {0,3}-[ \t]+`?###[ \t]+Section:/;
 const SETEXT_OPERATION = /^\s*(?:ADDED|MODIFIED|REMOVED|RENAMED)[ \t]+Sections\s*$/i;

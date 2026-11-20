@@ -10,7 +10,7 @@ export const BUSINESS_SPECIFICATION_SECTIONS = [
 const STRUCTURE_GUIDANCE = `Use the minimal Contract structure in .xirang/references/xirang-business-specification-standard.md:\n## Specification\n\n${BUSINESS_SPECIFICATION_SECTIONS
   .map(name => `### Section: ${name}\nThe system SHALL describe the applicable behavior.`).join('\n\n')}\n\n#### Acceptance Case: Observable result\nThe documented result is observed.`;
 
-export function validateBusinessSpecification(element: ModelElement): ModelDiagnostic[] {
+export function validateBusinessSpecification(element: ModelElement, mayOmitSection: (title: string) => boolean = () => false): ModelDiagnostic[] {
   const diagnostics: ModelDiagnostic[] = [];
   const add = (code: string, message: string, section: string): void => {
     diagnostics.push({
@@ -23,6 +23,7 @@ export function validateBusinessSpecification(element: ModelElement): ModelDiagn
   for (const name of BUSINESS_SPECIFICATION_SECTIONS) {
     const section = sections.get(name);
     if (!section) {
+      if (mayOmitSection(name)) continue;
       add('MISSING_BUSINESS_SECTION', `Business Contract ${element.declaration.identity} requires Section "${name}". ${STRUCTURE_GUIDANCE}`, name);
     } else if (!section.body.trim()) {
       add('EMPTY_BUSINESS_SECTION', `Business Section "${name}" must have a non-empty body`, name);

@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Validator } from '../../src/core/validation/validator.js';
 import { compileChange } from '../../src/core/change-compiler.js';
 import { elementUnit, minimalModel, writeChangeDelta, writeProjectModel } from '../helpers/model-fixture.js';
 
@@ -289,6 +290,20 @@ describe('compileChange', () => {
       'elements/old.id.md': elementUnit({ identity: 'old.id', parent: 'project.root', title: 'Old', definition: 'Old summary', sections }),
     });
     expect((await compileChange(root, 'markdown-prose')).valid).toBe(valid);
+  });
+
+  it.each(['\u2028', '\u2029'])('preserves Unicode separators inside Markdown titles without counting case prose (%j)', async separator => {
+    const name = `Policy${separator}details`;
+    const caseName = `Observable${separator}result`;
+    const file = 'elements/rule.md';
+    const sections = `## ADDED Sections\n\n### Section: ${name}\n\nNo keyword.\n\n#### Acceptance Case: ${caseName}\n\nThe result MUST be observable.`;
+    const result = await compileChange(root, 'unicode', { deltaFiles: new Map([[file,
+      elementUnit({ identity: 'old.id', parent: 'project.root', sections }),
+    ]]) });
+    expect(result.diagnostics).toEqual([expect.objectContaining({ code: 'SECTION_NO_NORMATIVE_KEYWORD', identity: `old.id#${name}` })]);
+    const element = result.target!.elements.find(item => item.declaration.identity === 'old.id')!;
+    expect(element.sections.find(section => section.name === name)?.acceptanceCases.map(c => c.name)).toEqual([caseName]);
+    expect(new Validator().validateElementContract(element, file).issues).toEqual([expect.objectContaining({ identity: `old.id#${name}`, level: 'ERROR' })]);
   });
 
   it('resolves reference links in the complete mapped Contract without checking the unchanged Section', async () => {

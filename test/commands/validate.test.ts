@@ -154,6 +154,21 @@ describe('top-level validate command', () => {
     ]));
   });
 
+  it('keeps the host and Section title distinct in task references containing #', async () => {
+    const title = 'Policy#Retention';
+    const tasks = (host: string, section: string) => `## Goals\n\n- [ ] G1: Verify retention\n  - Contract: \`${host}\` / Section "${section}"\n  - Verify: The rule holds.\n`;
+    const source = await writeChangeDelta(testDir, 'c1', {
+      'elements/alpha.id.md': ALPHA_DELTA.replace('Validator SHALL support alpha change deltas', title),
+      'tasks.md': tasks('alpha.id', title),
+    });
+    const validate = () => runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(await validate()).toMatchObject({ exitCode: 0, stderr: '' });
+    await fs.writeFile(path.join(source, 'tasks.md'), tasks('alpha.id#Policy', 'Retention'));
+    const invalid = await validate();
+    expect(invalid.exitCode).toBe(1);
+    expect(JSON.parse(invalid.stderr).issues).toEqual([expect.objectContaining({ path: 'tasks.md', line: 4, message: expect.stringContaining('alpha.id#Policy') })]);
+  });
+
   it('does not assume a missing task target when a separate Delta unit cannot be parsed', async () => {
     const title = 'Validator SHALL support alpha change deltas';
     const source = await writeChangeDelta(testDir, 'c1', { 'views/broken.md': '---\nentity: authored-view\nidentity: [broken\n---\n' });
@@ -430,6 +445,23 @@ describe('top-level validate command', () => {
       ...(claimsDeclaration ? [] : [{ kind: 'element-declaration', identity: 'alpha.id', operation: 'MODIFIED' }]),
       { kind: 'section', identity: 'root#Independent', operation: 'ADDED' },
     ]);
+  });
+
+  it.each(['ordinary', 'business'])('defers missing %s Contract diagnostics only for the unreadable Section host', async format => {
+    await fs.writeFile(path.join(testDir, '.xirang/model/metamodel/required.md'), `---\nentity: element-kind\nidentity: required\ncontract: required\n${format === 'business' ? 'contractFormat: business-specification\n' : ''}---\n`);
+    const declaration = (identity: string) => elementUnit({ identity, kind: 'required' }).replace(/^---/, '---\noperation: ADDED');
+    const file = 'elements/sections.md';
+    const dir = await writeChangeDelta(testDir, 'c1', {
+      'elements/covered.md': declaration('covered'), 'elements/empty.md': declaration('empty'),
+      [file]: elementUnit({ identity: 'covered', sections: '## ADDED Sections\n\n### Section: Rule\n\nCovered MUST act.' }),
+    });
+    await fs.appendFile(path.join(dir, file), Buffer.from([0xff]));
+    const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    const issues = JSON.parse(result.stderr).issues;
+    expect(issues).toContainEqual(expect.objectContaining({ path: file, message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') }));
+    expect(issues).toContainEqual(expect.objectContaining({ identity: 'empty', message: expect.stringContaining('MISSING_REQUIRED_CONTRACT') }));
+    expect(issues.filter((issue: { identity?: string }) => issue.identity?.split('#')[0] === 'covered')).toEqual([]);
   });
 
   it.each([false, true])('checks references against declarations an omitted Delta can supply (operation present: %s)', async claimsDeclaration => {
@@ -1049,6 +1081,10 @@ describe('top-level validate command', () => {
     try {
       expect(await runCLI(['validate', '--json'], options)).toMatchObject({ exitCode: 0, stdout: '', stderr: '' });
       expect(prompt).toHaveBeenCalledWith(expect.objectContaining({ message: 'What would you like to validate?' }));
+      const direct = await runCLI(['validate', 'c1', '--json', '--preview'], options);
+      expect(JSON.parse(direct.stdout).entries).toHaveLength(1);
+      prompt.mockResolvedValueOnce('one').mockResolvedValueOnce({ type: 'change', id: 'c1' });
+      expect(await runCLI(['validate', '--json', '--preview'], options)).toMatchObject({ exitCode: 0, stdout: direct.stdout, stderr: '' });
       prompt.mockClear();
       expect(await runCLI(['validate', '--no-interactive'], options)).toMatchObject({
         exitCode: 1, stdout: '', stderr: expect.stringContaining('Nothing to validate'),

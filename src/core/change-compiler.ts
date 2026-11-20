@@ -295,29 +295,25 @@ function declaredOperations(delta: SemanticDelta): Array<{ entity: string; ident
   return delta.entries.map(entry => ({ entity: entry.entity, identity: entry.identity, operation: entry.operation }));
 }
 
-/** Resolve task references without presenting the calculable part of a Change as its complete target. */
-function taskSectionLookup(base: ParsedModel, preview: SemanticModel, deltaIssues: readonly ModelDiagnostic[], deferred: DeltaEntry[]): TaskSectionLookup {
-  const sections = new Set<string>();
+/** Whether an absent Section (or any Section on the host) could belong to omitted input. */
+function sectionUncertainty(base: ParsedModel, preview: SemanticModel, deltaIssues: readonly ModelDiagnostic[], deferred: DeltaEntry[]) {
+  if (!deferred.length && !base.diagnostics.some(issue => issue.omittedOwner) && !deltaIssues.some(issue => issue.omittedOwner)) return () => false;
   const possibleHosts = new Set(deferred.filter(entry => entry.entity === 'element-declaration' && entry.operation === 'ADDED').map(entry => entry.identity));
   for (const model of [base.model, preview]) {
-    for (const { declaration, sections: declared } of model.elements) {
-      possibleHosts.add(declaration.identity);
-      for (const { name } of declared) sections.add(`${declaration.identity}#${name}`);
-    }
+    for (const { declaration } of model.elements) possibleHosts.add(declaration.identity);
   }
   const omittedHosts = (issues: readonly ModelDiagnostic[]) => new Set(issues.flatMap(({ omittedOwner: owner }) =>
     owner && (!owner.entity || owner.entity === 'element-declaration') ? [owner.identity] : []));
   const formalHosts = omittedHosts(base.diagnostics);
   const deltaHosts = omittedHosts(deltaIssues);
   const deltaDeclarations = omittedHosts(deltaIssues.filter(issue => !issue.declarationContextOnly));
-  const disputed = new Set(deferred.filter(entry => entry.entity === 'section' && entry.operation !== 'REMOVED').map(entry => entry.identity));
-  return (host, title) => {
-    const id = `${host}#${title}`;
-    if (sections.has(id)) return true;
+  const disputed = new Set(deferred.filter(entry => entry.entity === 'section' && entry.operation === 'ADDED').map(entry => entry.identity));
+  const disputedHosts = new Set([...disputed].map(id => id.split('#', 1)[0]));
+  return (host: string, title?: string) => {
     const omissions = possibleHosts.has(host) ? deltaHosts : deltaDeclarations;
-    if (disputed.has(id) || omissions.has(host) || omissions.has(undefined) || formalHosts.has(host)
-      || (formalHosts.has(undefined) && !base.index.moduleOf('element-declaration', host))) return undefined;
-    return false;
+    return (title === undefined ? disputedHosts.has(host) : disputed.has(`${host}#${title}`))
+      || omissions.has(host) || omissions.has(undefined) || formalHosts.has(host)
+      || (formalHosts.has(undefined) && !base.index.moduleOf('element-declaration', host));
   };
 }
 
@@ -347,8 +343,6 @@ export async function compileChangeDelta(
   const applicationIssues = options.allowAlreadyApplied
     ? suppressApplied(base.model, determinateDelta, applied.diagnostics)
     : applied.diagnostics;
-  const targetIssues = targetIssueSources(base.model, applied.expected, determinateDelta,
-    validateSemanticModel(applied.expected, [...base.diagnostics, ...inputIssues]));
   let previewDelta = determinateDelta;
   let previewModel = applied.expected;
   let contractIssues = validateChangedContracts(base.model, previewModel, previewDelta, options.allowAlreadyApplied);
@@ -359,6 +353,10 @@ export async function compileChangeDelta(
     previewModel = applySemanticDelta(base.model, previewDelta).expected;
     contractIssues = validateChangedContracts(base.model, previewModel, previewDelta, options.allowAlreadyApplied);
   }
+  const retained = new Set(previewDelta.entries);
+  const mayOmitSection = sectionUncertainty(base, previewModel, inputIssues, parsed.delta.entries.filter(entry => !retained.has(entry)));
+  const targetIssues = targetIssueSources(base.model, applied.expected, determinateDelta,
+    validateSemanticModel(applied.expected, [...base.diagnostics, ...inputIssues], mayOmitSection));
   const sourceOf = (item: ModelDiagnostic) => {
     if (item.code === 'MISSING_REQUIRED_CONTRACT' && item.identity) {
       const removal = determinateDelta.entries.find(entry => entry.entity === 'section' && entry.operation === 'REMOVED'
@@ -406,8 +404,15 @@ export async function compileChangeDelta(
     delta: parsed.delta,
     sources: parsed.sources,
     taskSectionLookup() {
-      const retained = new Set(previewDelta.entries);
-      return taskSectionLookup(base, previewModel, inputIssues, parsed.delta.entries.filter(entry => !retained.has(entry)));
+      const sections = new Map<string, Set<string>>();
+      for (const model of [base.model, previewModel]) {
+        for (const { declaration, sections: declared } of model.elements) {
+          let titles = sections.get(declaration.identity);
+          if (!titles) sections.set(declaration.identity, titles = new Set());
+          for (const { name } of declared) titles.add(name);
+        }
+      }
+      return (host, title) => sections.get(host)?.has(title) || (mayOmitSection(host, title) ? undefined : false);
     },
     compiled: {
       title: await readChangeTitle(projectRoot, changeName),

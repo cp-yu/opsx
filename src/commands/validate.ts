@@ -42,9 +42,10 @@ interface BulkItemResult {
 export class ValidateCommand {
   async execute(itemName: string | undefined, options: ExecuteOptions = {}): Promise<void> {
     const interactive = isInteractive(options);
+    const opts = { strict: !!options.strict, json: !!options.json, preview: !!options.preview };
 
     if (options.change) {
-      await this.validateExplicitChange(options.change, { strict: !!options.strict, json: !!options.json, preview: !!options.preview });
+      await this.validateExplicitChange(options.change, opts);
       return;
     }
 
@@ -60,7 +61,7 @@ export class ValidateCommand {
     // No item and no flags
     if (!itemName) {
       if (interactive) {
-        await this.runInteractiveSelector({ strict: !!options.strict, json: !!options.json, concurrency: options.concurrency });
+        await this.runInteractiveSelector({ ...opts, concurrency: options.concurrency });
         return;
       }
       this.printNonInteractiveHint();
@@ -75,7 +76,6 @@ export class ValidateCommand {
       process.exitCode = 1;
       return;
     }
-    const opts = { strict: !!options.strict, json: !!options.json, preview: !!options.preview };
     if (typeOverride === 'change') await this.validateExplicitChange(itemName, opts);
     else await this.validateDirectItem(itemName, { ...opts, typeOverride });
   }
@@ -87,7 +87,7 @@ export class ValidateCommand {
     return undefined;
   }
 
-  private async runInteractiveSelector(opts: { strict: boolean; json: boolean; concurrency?: string }): Promise<void> {
+  private async runInteractiveSelector(opts: { strict: boolean; json: boolean; preview: boolean; concurrency?: string }): Promise<void> {
     const { select } = await import('@inquirer/prompts');
     const choice = await select({
       message: 'What would you like to validate?',

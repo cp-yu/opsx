@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
+import { IDENTITY_PATTERN } from '../model/types.js';
 
 export interface TaskStructureIssue {
   code: 'missing-goals-section' | 'unsupported-task-format' | 'missing-goals' | 'malformed-goal' | 'missing-goal-contract' | 'unknown-goal-contract' | 'missing-goal-verification';
@@ -155,7 +156,9 @@ export function validateTaskStructure(content: string, hasSection?: TaskSectionL
     if (contract) {
       current.hasContract = true;
       const [, element, section] = contract;
-      if (hasSection?.(element, section) === false) {
+      if (!IDENTITY_PATTERN.test(element)) {
+        issues.push({ ...error('unknown-goal-contract', `Goal ${current.id}: "${element}" is not a valid Element identity. Use the host identity before / Section.`, i + 1), identity: element });
+      } else if (hasSection?.(element, section) === false) {
         issues.push({
           ...error('unknown-goal-contract', `Goal ${current.id} must reference a Section in the Expected or Formal Contract; "${element}#${section}" does not exist.`, i + 1),
           identity: `${element}#${section}`,

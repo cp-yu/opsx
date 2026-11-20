@@ -271,7 +271,11 @@ function checkViews(model: SemanticModel, diagnostics: ModelDiagnostic[], omitte
   }
 }
 
-export function validateSemanticModel(model: SemanticModel, sourceIssues: readonly ModelDiagnostic[] = []): ModelDiagnostic[] {
+export function validateSemanticModel(
+  model: SemanticModel,
+  sourceIssues: readonly ModelDiagnostic[] = [],
+  mayOmitSection: (host: string, title?: string) => boolean = () => false,
+): ModelDiagnostic[] {
   const omissions = sourceIssues.flatMap(issue => issue.omittedOwner && !issue.declarationContextOnly ? [issue.omittedOwner] : []);
   const omitted: CouldBeOmitted = (entity, identity) => omissions.some(owner =>
     (!owner.entity || owner.entity === entity) && (!identity || !owner.identity || owner.identity === identity));
@@ -297,9 +301,9 @@ export function validateSemanticModel(model: SemanticModel, sourceIssues: readon
   }
   for (const element of model.elements) {
     if (kinds.get(element.declaration.kind)?.contractFormat === 'business-specification') {
-      diagnostics.push(...validateBusinessSpecification(element));
+      diagnostics.push(...validateBusinessSpecification(element, name => mayOmitSection(element.declaration.identity, name)));
     }
-    if (kinds.get(element.declaration.kind)?.contract === 'required' && element.sections.length === 0) {
+    if (kinds.get(element.declaration.kind)?.contract === 'required' && element.sections.length === 0 && !mayOmitSection(element.declaration.identity)) {
       diagnostics.push(error(
         'MISSING_REQUIRED_CONTRACT',
         `Element ${element.declaration.identity} (${element.declaration.kind}) requires at least one Section. ${CONTRACT_STRUCTURE_GUIDANCE}`,
