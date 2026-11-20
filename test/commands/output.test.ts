@@ -692,6 +692,27 @@ it('locates a round-trip mismatch at the Section that opened the fence, not an e
   ] });
 });
 
+it('validates a surviving Section after omitting another that does not round-trip', async () => {
+  const declaration = { identity: 'item' };
+  await writeProjectModel(root, minimalModel({ elements: [{ ...declaration, sections:
+    '## Specification\n\n### Section: A\n\nItem SHALL keep A.\n\n### Section: B\n\nItem SHALL keep B.' }] }));
+  await writeChangeDelta(root, 'partial-prose', {
+    'proposal.md': '# Partial Contract\n',
+    'elements/a.md': elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n### Section: A\n\nItem SHALL update A.\n\n```md\nExample reaches EOF.' }),
+    'elements/b.md': elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n### Section: B\n\nItem may update B.' }),
+  });
+
+  const result = await runCLI(['validate', '--change', 'partial-prose', '--preview', '--json'], { cwd: root });
+  expect(result.exitCode).toBe(1);
+  expect(JSON.parse(result.stderr).issues).toEqual([
+    expect.objectContaining({ source: 'delta', path: 'elements/a.md', identity: 'item#A', message: expect.stringContaining('CONTRACT_ROUNDTRIP_MISMATCH') }),
+    expect.objectContaining({ source: 'delta', path: 'elements/b.md', identity: 'item#B', message: expect.stringContaining('SECTION_NO_NORMATIVE_KEYWORD') }),
+  ]);
+  expect(JSON.parse(result.stdout)).toMatchObject({ summary: { total: 1, MODIFIED: 1 }, entries: [
+    { kind: 'section', identity: 'item#B', operation: 'MODIFIED' },
+  ] });
+});
+
 it('preserves an independent modification when an unchanged EOF fence would swallow an addition', async () => {
   const declaration = { identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.' };
   await writeProjectModel(root, minimalModel({ elements: [{ ...declaration, sections:
@@ -775,6 +796,27 @@ it('excludes entity removals with forbidden payload while keeping an independent
   ] });
 });
 
+it('previews a Section edit on a Formal host when its Declaration edit is invalid', async () => {
+  const declaration = { identity: 'item' };
+  await writeProjectModel(root, minimalModel({ elements: [{ ...declaration, sections:
+    '## Specification\n\n### Section: Rule\n\nItem SHALL keep the rule.' }] }));
+  const file = 'elements/redefine.md';
+  await writeChangeDelta(root, 'partial-declaration', {
+    'proposal.md': '# Invalid Declaration and valid Section\n',
+    [file]: '---\noperation: MODIFIED\n' + elementUnit(declaration).slice(4).replace('title: "item"', 'title: 100'),
+    'elements/rule.md': elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n### Section: Rule\n\nItem SHALL update the rule.' }),
+  });
+
+  const result = await runCLI(['validate', '--change', 'partial-declaration', '--preview', '--json'], { cwd: root });
+  expect(result.exitCode).toBe(1);
+  expect(JSON.parse(result.stderr).issues).toEqual([
+    expect.objectContaining({ source: 'delta', path: file, identity: 'item', message: expect.stringContaining('INVALID_ELEMENT_TITLE') }),
+  ]);
+  expect(JSON.parse(result.stdout)).toMatchObject({ summary: { total: 1, MODIFIED: 1 }, entries: [
+    { kind: 'section', identity: 'item#Rule', operation: 'MODIFIED' },
+  ] });
+});
+
 it('locates the second Project Root at the Delta unit that added it', async () => {
   await writeProjectModel(root, minimalModel());
   const file = 'elements/noncanonical.md';
@@ -801,6 +843,21 @@ it('locates the missing Project Root at the Delta unit that removed it', async (
   expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({
     source: 'delta', path: file, identity: 'root', message: expect.stringContaining('MISSING_PROJECT_ROOT'),
   }));
+});
+
+it('locates lost Project Root eligibility at the Metamodel Delta that changed it', async () => {
+  await writeProjectModel(root, minimalModel());
+  const file = 'metamodel/no-longer-root.md';
+  await writeChangeDelta(root, 'disable-root-kind', {
+    'proposal.md': '# Disable root Kind\n',
+    [file]: '---\nentity: element-kind\nidentity: project\noperation: MODIFIED\ncontract: optional\nroot: false\n---\n',
+  });
+  const result = await runCLI(['validate', '--change', 'disable-root-kind', '--preview', '--json'], { cwd: root });
+  expect(result.exitCode).toBe(1);
+  expect(JSON.parse(result.stderr).issues).toEqual([
+    expect.objectContaining({ source: 'delta', path: file, identity: 'root', message: expect.stringContaining('MISSING_PARENT') }),
+    expect.objectContaining({ source: 'delta', path: file, identity: 'project', message: expect.stringContaining('MISSING_PROJECT_ROOT') }),
+  ]);
 });
 
 it.each(['\n', '\r\n', '\r'])('delivers the same Sections previewed, retaining Markdown with %j line endings', async ending => {

@@ -121,14 +121,11 @@ function determinateOperations(parsed: ParsedDelta, ambiguous: ReadonlySet<strin
     return item.level === 'ERROR' && entity && identity ? [identityKey(entity, identity)] : [];
   }));
   if (!blocked.size && !ambiguous.size) return parsed.delta;
-  const blockedHosts = new Set(parsed.delta.entries.filter(entry => entry.entity === 'element-declaration'
-    && blocked.has(identityKey(entry.entity, entry.identity))).map(entry => entry.identity));
   return { entries: parsed.delta.entries.filter(entry => {
     const key = identityKey(entry.entity, entry.identity);
     if (blocked.has(key) || ambiguous.has(key)) return false;
-    if (entry.entity !== 'section') return true;
-    const host = entry.identity.split('#', 1)[0];
-    return !blockedHosts.has(host) && !ambiguous.has(identityKey('element-declaration', host));
+    // A rejected declaration does not prevent Section operations against an unambiguous Formal host.
+    return entry.entity !== 'section' || !ambiguous.has(identityKey('element-declaration', entry.identity.split('#', 1)[0]));
   }) };
 }
 
@@ -232,22 +229,39 @@ function omitUnwritableEntries(delta: SemanticDelta, issues: ModelDiagnostic[]):
     || (issue.entity === 'element-declaration' && entry.entity === 'section' && entry.identity.split('#', 1)[0] === issue.identity))) };
 }
 
-function projectRootIdentities(model: SemanticModel): string[] {
-  const rootKinds = new Set(model.elementKinds.filter(kind => kind.root).map(kind => kind.identity));
-  return model.elements.flatMap(({ declaration }) =>
-    declaration.parent === null && rootKinds.has(declaration.kind) ? [declaration.identity] : []);
-}
-
-function locateRootIssues(base: SemanticModel, target: SemanticModel, delta: SemanticDelta, issues: ModelDiagnostic[]): ModelDiagnostic[] {
+function rootIssueSources(base: SemanticModel, target: SemanticModel, delta: SemanticDelta, issues: ModelDiagnostic[]): Array<{ issue: ModelDiagnostic; cause?: DeltaEntry }> {
+  const before = new Map(base.elements.map(({ declaration }) => [declaration.identity, declaration]));
+  const after = new Map(target.elements.map(({ declaration }) => [declaration.identity, declaration]));
+  const oldRootKinds = new Set(base.elementKinds.filter(kind => kind.root === true).map(kind => kind.identity));
+  const newRootKinds = new Set(target.elementKinds.filter(kind => kind.root === true).map(kind => kind.identity));
+  const entries = new Map(delta.entries.map(entry => [identityKey(entry.entity, entry.identity), entry]));
+  const kindCause = (identity: string) => {
+    const original = before.get(identity);
+    const current = after.get(identity);
+    if (current && original?.kind === current.kind && original.parent === current.parent
+      && oldRootKinds.has(current.kind) !== newRootKinds.has(current.kind)) {
+      return entries.get(identityKey('element-kind', current.kind));
+    }
+  };
   return issues.flatMap(issue => {
-    if (issue.code !== 'MISSING_PROJECT_ROOT' && issue.code !== 'MULTIPLE_PROJECT_ROOTS') return [issue];
-    const originalRoots = new Set(projectRootIdentities(base));
+    if (issue.code === 'MISSING_PARENT' || issue.code === 'INVALID_PROJECT_ROOT') {
+      const current = issue.identity && after.get(issue.identity);
+      const concernsRootEligibility = current && (current.parent === null) === (issue.code === 'MISSING_PARENT');
+      return [{ issue, cause: concernsRootEligibility ? kindCause(current.identity) : undefined }];
+    }
+    if (issue.code !== 'MISSING_PROJECT_ROOT' && issue.code !== 'MULTIPLE_PROJECT_ROOTS') return [{ issue }];
     const missing = issue.code === 'MISSING_PROJECT_ROOT';
-    if (missing && originalRoots.size !== 1) return [issue];
-    const affected = missing ? originalRoots : new Set(projectRootIdentities(target).filter(identity => !originalRoots.has(identity)));
-    const sources = delta.entries.filter(entry => entry.entity === 'element-declaration' && affected.has(entry.identity)
-      && (entry.operation === 'REMOVED') === missing);
-    return sources.length ? sources.map(({ identity, entity }) => ({ ...issue, identity, entity })) : [issue];
+    const roots = missing ? before : after;
+    const rootKinds = missing ? oldRootKinds : newRootKinds;
+    const causes = new Set<DeltaEntry>();
+    for (const declaration of roots.values()) {
+      if (declaration.parent !== null || !rootKinds.has(declaration.kind)) continue;
+      const other = (missing ? after : before).get(declaration.identity);
+      if (other?.parent === null && (missing ? newRootKinds : oldRootKinds).has(other.kind)) continue;
+      const cause = kindCause(declaration.identity) ?? entries.get(identityKey('element-declaration', declaration.identity));
+      if (cause) causes.add(cause);
+    }
+    return causes.size ? [...causes].map(cause => ({ issue: { ...issue, identity: cause.identity }, cause })) : [{ issue }];
   });
 }
 
@@ -280,17 +294,16 @@ export async function compileChangeDelta(
     ? suppressApplied(base.model, determinateDelta, applied.diagnostics)
     : applied.diagnostics;
   const inputIssues = [...(options.deltaReadDiagnostics ?? []), ...parsed.diagnostics];
-  const targetIssues = locateRootIssues(base.model, applied.expected, determinateDelta, validateSemanticModel(applied.expected));
-  const contractIssues = validateChangedContracts(base.model, applied.expected, determinateDelta, options.allowAlreadyApplied);
+  const targetIssues = rootIssueSources(base.model, applied.expected, determinateDelta, validateSemanticModel(applied.expected));
   let previewDelta = determinateDelta;
   let previewModel = applied.expected;
-  let unwritable = roundTripFailures(contractIssues);
-  const completeRoundTrip = unwritable.length === 0;
-  while (unwritable.length) {
+  let contractIssues = validateChangedContracts(base.model, previewModel, previewDelta, options.allowAlreadyApplied);
+  const unwritableIssues: ModelDiagnostic[] = [];
+  for (let unwritable = roundTripFailures(contractIssues); unwritable.length; unwritable = roundTripFailures(contractIssues)) {
+    unwritableIssues.push(...unwritable);
     previewDelta = omitUnwritableEntries(previewDelta, unwritable);
     previewModel = applySemanticDelta(base.model, previewDelta).expected;
-    unwritable = roundTripFailures(validateChangedContracts(base.model, previewModel, previewDelta, options.allowAlreadyApplied));
-    contractIssues.push(...unwritable);
+    contractIssues = validateChangedContracts(base.model, previewModel, previewDelta, options.allowAlreadyApplied);
   }
   const sourceOf = (item: ModelDiagnostic) => {
     if (item.code === 'MISSING_REQUIRED_CONTRACT' && item.identity) {
@@ -318,7 +331,9 @@ export async function compileChangeDelta(
   const diagnostics = [
     ...base.diagnostics.map(item => toChangeDiagnostic(item, { path: item.path, source: 'formal' })),
     ...inputIssues.map(item => toChangeDiagnostic(item, { path: item.path, source: 'delta' })),
-    ...[...applicationIssues, ...targetIssues, ...contractIssues].map(item => toChangeDiagnostic(item, sourceOf(item))),
+    ...applicationIssues.map(item => toChangeDiagnostic(item, sourceOf(item))),
+    ...targetIssues.map(({ issue, cause }) => toChangeDiagnostic(issue, cause ? locate(base.index, parsed.sources, issue, cause) : sourceOf(issue))),
+    ...[...unwritableIssues, ...contractIssues].map(item => toChangeDiagnostic(item, sourceOf(item))),
   ];
   const valid = diagnostics.every(item => item.level !== 'ERROR');
   const formalFingerprint = semanticModelFingerprint(base.model);
@@ -340,7 +355,7 @@ export async function compileChangeDelta(
       title: await readChangeTitle(projectRoot, changeName),
       formalFingerprint,
       changeFingerprint,
-      target: !completeRoundTrip || ambiguous.size > 0 || inputIssues.some(item => item.level === 'ERROR') ? null : applied.expected,
+      target: unwritableIssues.length > 0 || ambiguous.size > 0 || inputIssues.some(item => item.level === 'ERROR') ? null : applied.expected,
       diff,
       diagnostics,
       valid,
