@@ -648,6 +648,12 @@ it.each(['header', 'body'])('refuses delivery of a partial preview when the Form
   }
 });
 
+it.each(['Delta', 'Formal'] as const)('rejects a nonbreaking-space paragraph before the first %s Section', async target => {
+  const sections = `${target === 'Delta' ? '## ADDED Sections' : '## Specification'}\n\n\u00a0\n\n### Section: R\n\nRoot MUST act.`;
+  await expectInvalidDelivery('elements/root.md', elementUnit({ identity: 'root', kind: 'project', parent: null, sections }),
+    target === 'Delta' ? 'UNSCOPED_SECTION_CONTENT' : 'UNSUPPORTED_CONTRACT_CONTENT', target);
+});
+
 it.each(['Delta', 'Formal'] as const)('rejects invalid UTF-8 in a %s semantic unit', async target => {
   const section = '### Section: Rule\n\nRoot SHALL follow';
   const unit = elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.',
@@ -737,23 +743,35 @@ it('validates a surviving Section after omitting another that does not round-tri
   ] });
 });
 
-it('preserves an independent modification when an unchanged EOF fence would swallow an addition', async () => {
+it.each([
+  ['A', true, 'C'], ['B', true, 'C'], ['B', false, 'B'],
+] as const)('attributes a hidden addition with an edit to %s (fence already present: %s)', async (modified, existingFence, rejected) => {
   const declaration = { identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.' };
+  const fence = '\n\n```md\nExample reaches EOF.';
   await writeProjectModel(root, minimalModel({ elements: [{ ...declaration, sections:
-    '## Specification\n\n### Section: A\n\nRoot SHALL keep A.\n\n### Section: B\n\nRoot SHALL keep B.\n\n```md\nExample reaches EOF.' }] }));
-  await writeChangeDelta(root, 'old-fence', {
-    'proposal.md': '# Old fence\n',
-    'elements/a.md': elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n### Section: A\n\nRoot SHALL update A.' }),
-    'elements/c.md': elementUnit({ ...declaration, sections: '## ADDED Sections\n\n### Section: C\n\nRoot SHALL keep C.' }),
+    `## Specification\n\n### Section: A\n\nRoot SHALL keep A.\n\n### Section: B\n\nRoot SHALL keep B.${existingFence ? fence : ''}` }] }));
+  const source = await writeChangeDelta(root, 'split-edits', {
+    'proposal.md': '# Split edits\n',
+    'elements/modified.md': elementUnit({ ...declaration, sections: `## MODIFIED Sections\n\n### Section: ${modified}\n\nRoot SHALL update ${modified}.${modified === 'B' ? fence : ''}` }),
+    'elements/added.md': elementUnit({ ...declaration, sections: '## ADDED Sections\n\n### Section: C\n\nRoot SHALL keep C.' }),
   });
-  const result = await runCLI(['validate', '--change', 'old-fence', '--preview', '--json'], { cwd: root });
+  const result = await runCLI(['validate', '--change', 'split-edits', '--preview', '--json'], { cwd: root });
+  const pathToFix = rejected === 'C' ? 'elements/added.md' : 'elements/modified.md';
   expect(result.exitCode).toBe(1);
-  expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({
-    source: 'delta', path: 'elements/c.md', identity: 'root#C', message: expect.stringContaining('CONTRACT_ROUNDTRIP_MISMATCH'),
-  }));
-  expect(JSON.parse(result.stdout)).toMatchObject({ summary: { total: 1, MODIFIED: 1 }, entries: [
-    { kind: 'section', identity: 'root#A', operation: 'MODIFIED' },
-  ] });
+  expect(JSON.parse(result.stderr).issues).toEqual([expect.objectContaining({
+    source: 'delta', path: pathToFix, identity: `root#${rejected}`, message: expect.stringContaining('CONTRACT_ROUNDTRIP_MISMATCH'),
+  })]);
+  expect(JSON.parse(result.stdout).entries).toEqual([rejected === 'C'
+    ? { kind: 'section', identity: `root#${modified}`, operation: 'MODIFIED' }
+    : { kind: 'section', identity: 'root#C', operation: 'ADDED' }]);
+  await createCompleteQualityFixture(root, source);
+  const model = path.join(root, '.xirang/model');
+  const before = await readModelTree(model);
+  for (const flags of [[], ['--quick']]) {
+    const delivery = await runCLI(['archive', 'split-edits', '--yes', '--json', ...flags], { cwd: root });
+    expect(delivery).toMatchObject({ exitCode: 1, stderr: expect.stringContaining(pathToFix) });
+    expect(await readModelTree(model)).toEqual(before);
+  }
 });
 
 it('excludes ambiguous Formal hosts without discarding diffs of uniquely addressed hosts', async () => {

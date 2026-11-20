@@ -963,6 +963,10 @@ describe('buildViewRuntimeSnapshot last-known-good', () => {
         expect(broken.contractFingerprint).toBe(good.contractFingerprint);
         expect(broken.sourceFingerprint).toBe(good.sourceFingerprint);
         expect(broken.architecture).toEqual(good.architecture);
+        if (source === 'candidate') {
+          expect(good.diff).toBeDefined();
+          expect(broken.diff).toEqual(good.diff);
+        }
         previous = after;
       }
       await fs.writeFile(file, original.replace('evidence.md)', 'evidence.md#recovered)'));

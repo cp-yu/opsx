@@ -203,12 +203,22 @@ function validateChangedContracts(base: SemanticModel, target: SemanticModel, de
     const rendered = `${serializeContract(element)}\n`;
     if (!equalSemanticEntity('element-declaration', before.get(host), element)) {
       const readBack = parseContract(rendered);
-      if (readBack.leftover || !equalSemanticEntity('element-declaration', element, { ...element, sections: readBack.sections })) {
+      if (readBack.hasUnscopedContent || !equalSemanticEntity('element-declaration', element, { ...element, sections: readBack.sections })) {
         const divergent = element.sections.find((section, index) => !equalSemanticEntity('section', section, readBack.sections[index]));
         const identity = divergent && `${host}#${divergent.name}`;
         const readBackIds = new Set(readBack.sections.map(section => `${host}#${section.name}`));
-        const source = entries.find(entry => entry.entity === 'section' && entry.operation !== 'REMOVED' && entry.identity === identity)
-          ?? entries.find(entry => entry.entity === 'section' && entry.operation === 'ADDED' && !readBackIds.has(entry.identity));
+        const edit = entries.find(entry => entry.entity === 'section' && entry.operation !== 'REMOVED' && entry.identity === identity);
+        const hidden = entries.find(entry => entry.entity === 'section' && entry.operation === 'ADDED' && !readBackIds.has(entry.identity));
+        let source = edit ?? hidden;
+        if (edit?.operation === 'MODIFIED' && hidden && divergent) {
+          // If the Formal text already hides the addition, reverting this edit does not repair the boundary.
+          const original = before.get(host)?.sections.find(section => section.name === divergent.name);
+          if (original) {
+            const sections = element.sections.map(section => section === divergent ? original : section);
+            const restored = parseContract(`${serializeContract({ ...element, sections })}\n`);
+            if (!restored.sections.some(section => `${host}#${section.name}` === hidden.identity)) source = hidden;
+          }
+        }
         diagnostics.push({
           level: 'ERROR', code: 'CONTRACT_ROUNDTRIP_MISMATCH',
           entity: source ? 'section' : 'element-declaration', identity: source?.identity ?? host, path: '',

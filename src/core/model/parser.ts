@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { compareUtf8Bytes } from '../candidate/canonical.js';
-import { extractSpecificationSection, trimMarkdownEdges, type SectionBlock } from '../parsers/section-blocks.js';
+import { extractSpecificationSection, isMarkdownBlank, trimMarkdownEdges, type SectionBlock } from '../parsers/section-blocks.js';
 import { normalizeLineEndings, splitFrontmatter } from './frontmatter.js';
 import { createModelIndex, type IndexedEntity, type IndexedRelationship, type ModelIndex, type SourceModule } from './index-map.js';
 import { isIgnoredDeltaFile } from './paths.js';
@@ -155,8 +155,8 @@ function assembleSection(name: string, lines: string[], ownedWhitespace: boolean
 export interface ParsedContract {
   hasSpecification: boolean;
   sections: Section[];
-  /** Contract content outside the `## Specification` section; the IR cannot represent it. */
-  leftover: string;
+  /** True if nonblank Markdown lies outside the representable Sections. */
+  hasUnscopedContent: boolean;
 }
 
 export function parseContract(body: string, source?: ContractSource): ParsedContract {
@@ -169,7 +169,7 @@ export function parseContract(body: string, source?: ContractSource): ParsedCont
   return {
     hasSpecification: section.headerLine !== '',
     sections: section.bodyBlocks.map(block => parseSectionBlock(block, source)),
-    leftover: normalizeProse(`${section.before}\n${section.preamble}\n${section.after}`),
+    hasUnscopedContent: [section.before, section.preamble, section.after].some(part => !isMarkdownBlank(part)),
   };
 }
 
@@ -228,9 +228,9 @@ export function parseUnit(file: string, data: Record<string, unknown>, body: str
         identity,
       ));
     }
-    if (contract.leftover !== '') {
+    if (contract.hasUnscopedContent) {
       diagnostics.push(error('UNSUPPORTED_CONTRACT_CONTENT', file,
-        'Element contract content outside the Specification section cannot be represented', identity));
+        'Place Contract content inside a ### Section: block under ## Specification.', identity));
     }
     return {
       entity,
