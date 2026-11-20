@@ -215,8 +215,7 @@ export class ValidateCommand {
     const { compiled, taskSectionLookup } = await compileChangeDelta(process.cwd(), id, { base: formal, deltaFiles: files, deltaReadDiagnostics });
     const notation = await validator.validateChangeDeltaSpecs(changeDir, {
       files, hasUnreadableUnits: deltaReadDiagnostics.length > 0,
-      reportedNotation: (path, line, code) => compiled.diagnostics.some(issue => issue.source === 'delta'
-        && issue.path === path && issue.line === line && issue.code === code),
+      reportedDiagnostics: compiled.diagnostics,
     });
     const notationReport = { ...notation, issues: notation.issues.map(item => ({ ...item, source: 'delta' as const })) };
     const compilerIssues = compiled.diagnostics.map(item => ({

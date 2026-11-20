@@ -17,10 +17,6 @@ export interface SpecificationSectionParts {
   malformedSectionLines: number[];
 }
 
-export function normalizeSectionName(name: string): string {
-  return name.trim();
-}
-
 const SPECIFICATION_HEADER = /^ {0,3}##[ \t]+Specification[ \t]*$/i;
 const SECTION_HEADER = /^ {0,3}###[ \t]+Section:(.*)$/;
 const SECTION_LIKE = /^ {0,3}###\s*Section:/;
@@ -137,11 +133,7 @@ export interface DeltaPlan {
   malformedSectionLines: number[];
   unscopedContentLines: number[];
   removedContentLines: number[];
-  sectionPresence: {
-    added: boolean;
-    modified: boolean;
-    removed: boolean;
-  };
+  operationLines: Partial<Record<'added' | 'modified' | 'removed', number>>;
 }
 
 /**
@@ -150,17 +142,18 @@ export interface DeltaPlan {
 export function parseDeltaSpec(content: string): DeltaPlan {
   const normalized = normalizeLineEndings(content);
   const { sections, removed, unscopedSections, malformedOperationLines, malformedSectionLines, unscopedContentLines, removedContentLines } = splitTopLevelSections(normalized);
-  const seen = new Set<string>();
+  const operationLines: DeltaPlan['operationLines'] = {};
   const duplicateSections: NamedMarker[] = [];
   const unsupportedSections: NamedMarker[] = [];
   for (const { name, line } of sections) {
     const key = name.toLowerCase();
-    if (!/^(added|modified|removed) sections$/.test(key)) {
+    const operation = (['added', 'modified', 'removed'] as const).find(op => key === `${op} sections`);
+    if (!operation) {
       unsupportedSections.push({ name, line });
       continue;
     }
-    if (seen.has(key)) duplicateSections.push({ name, line });
-    seen.add(key);
+    if (operationLines[operation]) duplicateSections.push({ name, line });
+    else operationLines[operation] = line;
   }
   return {
     added: sections.flatMap(({ name, blocks }) => name.toLowerCase() === 'added sections' ? blocks : []),
@@ -173,11 +166,7 @@ export function parseDeltaSpec(content: string): DeltaPlan {
     malformedSectionLines,
     unscopedContentLines,
     removedContentLines,
-    sectionPresence: {
-      added: seen.has('added sections'),
-      modified: seen.has('modified sections'),
-      removed: seen.has('removed sections'),
-    },
+    operationLines,
   };
 }
 

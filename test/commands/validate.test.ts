@@ -776,6 +776,30 @@ describe('top-level validate command', () => {
     }
   });
 
+  it.each(['ADDED/ADDED/ADDED', 'MODIFIED/MODIFIED', 'REMOVED/REMOVED', 'ADDED/REMOVED'])('reports one located conflict for %s on the same Section', async sequence => {
+    const file = 'elements/alpha.id.md';
+    const sections = sequence.split('/').flatMap((op, i, ops) => [
+      ...(op === ops[i - 1] ? [] : [`## ${op} Sections`]), `### Section: A${op === 'REMOVED' ? '' : '\n\nAlpha MUST act.'}`,
+    ]).join('\n\n');
+    await writeChangeDelta(testDir, 'c1', { [file]: elementUnit({ identity: 'alpha.id', sections }) });
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toEqual([expect.objectContaining({
+      level: 'ERROR', source: 'delta', path: file, identity: 'alpha.id#A', message: expect.stringContaining('CONFLICTING_OPERATIONS'),
+    })]);
+  });
+
+  it('reports an empty operation once at its heading', async () => {
+    const file = 'elements/alpha.id.md';
+    const source = elementUnit({ identity: 'alpha.id', sections: '## REMOVED Sections' });
+    await writeChangeDelta(testDir, 'c1', { [file]: source });
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toEqual([expect.objectContaining({
+      path: file, line: source.split('\n').indexOf('## REMOVED Sections') + 1, message: expect.stringContaining('EMPTY_OPERATION_BLOCK'),
+    })]);
+  });
+
   it('reports one actionable diagnostic on a retired operation heading', async () => {
     const file = 'elements/alpha.id.md';
     await writeChangeDelta(testDir, 'c1', { [file]: ALPHA_DELTA.replace('## ADDED Sections', '## RENAMED Sections') });

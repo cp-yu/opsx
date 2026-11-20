@@ -675,6 +675,7 @@ it.each(['<div>\n```\n</div>', '<!--\n```\n-->'])('rejects a retired operation a
 });
 
 it.each([
+  ['Use the literal `MUST` here.', 'must contain SHALL or MUST'],
   ['Read [the guide](/guide "MUST")', 'must contain SHALL or MUST'],
   ['Read <https://example.invalid/MUST>.', 'must contain SHALL or MUST'],
   ['Read https://example.invalid/MUST.', 'must contain SHALL or MUST'],

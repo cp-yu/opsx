@@ -38,7 +38,7 @@ async function destinationState(destination: string, source: Buffer, pathError: 
 async function validateChangeTarget(projectRoot: string, changeName: string): Promise<void> {
   const changeDir = await assertChangeDirectory(projectRoot, changeName);
   const compiled = await compileChangeDelta(projectRoot, changeName);
-  const notation = await new Validator().validateChangeDeltaSpecs(changeDir);
+  const notation = await new Validator().validateChangeDeltaSpecs(changeDir, { reportedDiagnostics: compiled.compiled.diagnostics });
   const tasks = await readChangeTasks(changeDir);
   const taskErrors = tasks !== undefined ? validateTaskStructure(tasks, compiled.taskSectionLookup()).issues.filter(item => item.severity === 'error') : [];
   const errors = [...compiled.compiled.diagnostics.filter(item => item.level === 'ERROR'), ...notation.issues.filter(item => item.level === 'ERROR'), ...taskErrors];

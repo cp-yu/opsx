@@ -4,7 +4,6 @@ import path from 'path';
 import { ValidationReport, ValidationIssue } from './types.js';
 import {
   CONTRACT_STRUCTURE_GUIDANCE,
-  DELTA_SECTION_GUIDANCE,
   MAX_SECTION_TEXT_LENGTH,
   SECTION_PROSE_EXAMPLE,
   VALIDATION_MESSAGES
@@ -12,12 +11,11 @@ import {
 import {
   parseDeltaSpec,
   extractContractProse,
-  normalizeSectionName,
-  type SectionBlock,
 } from '../parsers/section-blocks.js';
 import { sectionNotationIssues } from '../model/delta.js';
 import { splitFrontmatter } from '../model/frontmatter.js';
 import { normalizeProse, readEntity, readDeltaFiles } from '../model/parser.js';
+import type { ChangeDiagnostic } from '../semantic-diff.js';
 import type { ModelElement } from '../model/types.js';
 import { serializeContract } from '../model/serializer.js';
 import { containsShallOrMust } from '../parsers/section-text.js';
@@ -27,7 +25,7 @@ export interface ChangeDeltaValidationContext {
   allowAlreadyApplied?: boolean;
   files?: ReadonlyMap<string, string>;
   hasUnreadableUnits?: boolean;
-  reportedNotation?: (path: string, line: number | undefined, code: string) => boolean;
+  reportedDiagnostics?: readonly ChangeDiagnostic[];
 }
 
 export class Validator {
@@ -43,72 +41,15 @@ export class Validator {
    */
   async validateChangeDeltaSpecs(changeDir: string, context?: ChangeDeltaValidationContext): Promise<ValidationReport> {
     const issues: ValidationIssue[] = [];
-    const missingHeaderSpecs: string[] = [];
-    const emptySectionSpecs: Array<{ path: string; sections: string[] }> = [];
     const files = context?.files ?? await readDeltaFiles(changeDir);
 
     for (const [entryPath, unit, bodyStartLine] of elementDeltaUnits(files)) {
       const plan = parseDeltaSpec(unit);
-      const sectionNames: string[] = [];
-      if (plan.sectionPresence.added) sectionNames.push('## ADDED Sections');
-      if (plan.sectionPresence.modified) sectionNames.push('## MODIFIED Sections');
-      if (plan.sectionPresence.removed) sectionNames.push('## REMOVED Sections');
-      const hasSections = sectionNames.length > 0;
-      const hasEntries = plan.added.length + plan.modified.length + plan.removed.length > 0;
       for (const { path, line, code, message } of sectionNotationIssues(plan, entryPath, bodyStartLine)) {
-        if (!context?.reportedNotation?.(path, line, code)) issues.push({ level: 'ERROR', path, line, message });
-      }
-      if (!hasEntries) {
-        if (hasSections) emptySectionSpecs.push({ path: entryPath, sections: sectionNames });
-        else missingHeaderSpecs.push(entryPath);
-      }
-
-      const addedNames = new Set<string>();
-      const modifiedNames = new Set<string>();
-      const removedNames = new Set<string>();
-
-      this.collectSectionNames(plan.added, 'ADDED', addedNames, entryPath, issues);
-      this.collectSectionNames(plan.modified, 'MODIFIED', modifiedNames, entryPath, issues);
-
-      // Validate REMOVED (names only)
-      for (const name of plan.removed) {
-        const key = normalizeSectionName(name);
-        if (removedNames.has(key)) {
-          issues.push({ level: 'ERROR', path: entryPath, message: `Duplicate Section in REMOVED: "${name}"` });
-        } else {
-          removedNames.add(key);
+        if (!context?.reportedDiagnostics?.some(issue => issue.source === 'delta' && issue.path === path && issue.line === line && issue.code === code)) {
+          issues.push({ level: 'ERROR', path, line, message });
         }
       }
-
-      // Cross-section conflicts within the same unit
-      for (const n of modifiedNames) {
-        if (removedNames.has(n)) {
-          issues.push({ level: 'ERROR', path: entryPath, message: `Section present in both MODIFIED and REMOVED: "${n}"` });
-        }
-        if (addedNames.has(n)) {
-          issues.push({ level: 'ERROR', path: entryPath, message: `Section present in both MODIFIED and ADDED: "${n}"` });
-        }
-      }
-      for (const n of addedNames) {
-        if (removedNames.has(n)) {
-          issues.push({ level: 'ERROR', path: entryPath, message: `Section present in both ADDED and REMOVED: "${n}"` });
-        }
-      }
-    }
-
-    for (const { path: specPath, sections } of emptySectionSpecs) {
-      issues.push({
-        level: 'ERROR',
-        path: specPath,
-        message: `Delta sections ${this.formatSectionList(sections)} were found, but no Section entries parsed. Ensure each section includes at least one "### Section:" block (REMOVED may use bullet list syntax).`,
-      });
-    }
-    for (const path of missingHeaderSpecs) {
-      issues.push({
-        level: 'ERROR',
-        path,
-        message: `No delta sections found. ${DELTA_SECTION_GUIDANCE}`,
-      });
     }
 
     if (!context?.allowAlreadyApplied && !context?.hasUnreadableUnits && files.size === 0 && !await declaresExplicitNoDelta(changeDir)) {
@@ -170,32 +111,6 @@ export class Validator {
 
   isValid(report: ValidationReport): boolean {
     return report.valid;
-  }
-
-  private collectSectionNames(
-    blocks: SectionBlock[],
-    section: 'ADDED' | 'MODIFIED',
-    seenNames: Set<string>,
-    entryPath: string,
-    issues: ValidationIssue[],
-  ): void {
-    for (const block of blocks) {
-      const key = normalizeSectionName(block.name);
-
-      if (seenNames.has(key)) {
-        issues.push({ level: 'ERROR', path: entryPath, message: `Duplicate Section in ${section}: "${block.name}"` });
-      } else {
-        seenNames.add(key);
-      }
-    }
-  }
-
-  private formatSectionList(sections: string[]): string {
-    if (sections.length === 0) return '';
-    if (sections.length === 1) return sections[0];
-    const head = sections.slice(0, -1);
-    const last = sections[sections.length - 1];
-    return `${head.join(', ')} and ${last}`;
   }
 }
 

@@ -150,6 +150,17 @@ export function sectionNotationIssues(plan: ReturnType<typeof parseDeltaSpec>, f
     diagnostics.push({ ...error('UNSUPPORTED_OPERATION', file,
       `## ${name} is unsupported. Use ADDED, MODIFIED or REMOVED Sections. For a rename, use REMOVED old Section plus ADDED new Section.`, identity), line: fileLine(line) });
   }
+  for (const operation of ['added', 'modified', 'removed'] as const) {
+    const line = plan.operationLines[operation];
+    if (line && plan[operation].length === 0) {
+      diagnostics.push({ ...error('EMPTY_OPERATION_BLOCK', file,
+        `## ${operation.toUpperCase()} Sections contains no Section entries. ${DELTA_SECTION_GUIDANCE}`, identity), line: fileLine(line) });
+    }
+  }
+  if (!Object.keys(plan.operationLines).length && !plan.unscopedSections.length && !plan.unsupportedSections.length) {
+    diagnostics.push({ ...error('MISSING_OPERATION', file,
+      `Section entries must appear under ## ADDED/MODIFIED/REMOVED Sections. ${DELTA_SECTION_GUIDANCE}`, identity), line: bodyStartLine });
+  }
   return diagnostics;
 }
 
@@ -157,16 +168,6 @@ function parseElementSections(file: string, identity: string, body: string, body
   if (normalizeProse(body) === '') return;
   const plan = parseDeltaSpec(body);
   diagnostics.push(...sectionNotationIssues(plan, file, bodyStartLine, identity));
-  for (const operation of ['added', 'modified', 'removed'] as const) {
-    if (plan.sectionPresence[operation] && plan[operation].length === 0) {
-      diagnostics.push(error('EMPTY_OPERATION_BLOCK', file, `## ${operation.toUpperCase()} Sections contains no Section entries`, identity));
-    }
-  }
-  if (!Object.values(plan.sectionPresence).some(Boolean)) {
-    diagnostics.push(error('MISSING_OPERATION', file,
-      `Section entries must appear under ## ADDED/MODIFIED/REMOVED Sections. ${DELTA_SECTION_GUIDANCE}`, identity));
-    return;
-  }
   const source = { file, identity, bodyStartLine, diagnostics };
   for (const block of plan.added) entries.push(sectionEntry('ADDED', identity, parseSectionBlock(block, source)));
   for (const block of plan.modified) entries.push(sectionEntry('MODIFIED', identity, parseSectionBlock(block, source)));
@@ -309,13 +310,16 @@ interface DeltaUnit {
 function detectConflicts(units: DeltaUnit[], diagnostics: ModelDiagnostic[]): void {
   const seen = new Map<string, { operation: Operation; path: string }>();
   for (const { path, entries } of units) {
+    const reported = new Set<string>();
     for (const entry of entries) {
       const key = `${entry.entity}\u0000${entry.identity}`;
       const previous = seen.get(key);
       if (previous) {
+        if (reported.has(key)) continue;
+        reported.add(key);
         const firstSource = previous.path === path ? '' : `; first declared in ${JSON.stringify(previous.path)}`;
         diagnostics.push(error('CONFLICTING_OPERATIONS', path,
-          `Conflicting ${previous.operation}/${entry.operation} operations on ${entry.entity} ${entry.identity}${firstSource}`, entry.identity, entry.entity));
+          `Conflicting ${previous.operation}/${entry.operation} operations on ${entry.entity} ${entry.identity}${firstSource}. Keep only one operation for this identity in the Change.`, entry.identity, entry.entity));
       } else {
         seen.set(key, { operation: entry.operation, path });
       }
