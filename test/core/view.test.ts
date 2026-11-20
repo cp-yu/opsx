@@ -881,6 +881,9 @@ describe('buildViewRuntimeSnapshot last-known-good', () => {
       await write(preliminary);
       const previous = await buildViewRuntimeSnapshot(root);
       await write(prose);
+      await writeChangeDelta(root, change, {
+        'metamodel/capability.md': '---\nentity: element-kind\noperation: MODIFIED\nidentity: capability\ncontract: optional\nparents: [project]\n---\n',
+      });
       const compiled = await compileChange(root, change);
       expect(compiled.valid).toBe(false);
       expect(compiled.diagnostics).toContainEqual(expect.objectContaining({ code }));
@@ -889,10 +892,15 @@ describe('buildViewRuntimeSnapshot last-known-good', () => {
       for (const draft of [cold, refreshed]) {
         expect(draft.valid).toBe(false);
         expect(draft.diagnostics).toEqual(compiled.diagnostics);
-        expect(draft.diff).toMatchObject({ valid: false, diagnostics: compiled.diff.diagnostics, summary: compiled.diff.summary });
+        expect(draft.diff).toMatchObject({ valid: false, diagnostics: compiled.diff.diagnostics });
       }
       expect(cold.contracts).toBeUndefined();
-      expect(cold.diff?.entries).toEqual([{ kind: 'section', identity: 'analysis#Existing', operation: 'MODIFIED' }]);
+      expect(cold.diff?.summary).toEqual(compiled.diff.summary);
+      expect(cold.diff?.entries).toContainEqual({ kind: 'section', identity: 'analysis#Existing', operation: 'MODIFIED' });
+      expect(cold.diff?.entries).toContainEqual(expect.objectContaining({
+        kind: 'element-kind', identity: 'capability', operation: 'MODIFIED',
+        before: expect.any(Object), after: expect.objectContaining({ parents: ['project'] }),
+      }));
       expect(refreshed.contracts?.analysis).toContain(preliminary);
       expect(refreshed.contracts).toEqual(previous.changes[change].contracts);
       expect(refreshed.diff?.entries).toEqual(previous.changes[change].diff?.entries);

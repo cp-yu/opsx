@@ -431,7 +431,9 @@ it.each([
   const file = 'elements/item.md';
   const section = operation === 'ADDED' ? 'New rule' : 'Existing rule';
   const delta = elementUnit({ identity: 'item', sections:
-    `## ${operation} Sections\n\n### Section: ${section}\n\n${prose}${header}\n\nItem SHALL pass the case.` });
+    `## ${operation} Sections\n\n### Section: ${section}\n\n${prose}${header}\n\nItem SHALL pass the case.`
+      + '\n\n## ' + (operation === 'ADDED' ? 'MODIFIED' : 'ADDED') + ' Sections\n\n### Section: '
+      + (operation === 'ADDED' ? 'Existing rule' : 'Independent rule') + '\n\nItem SHALL also keep an independent rule.' });
   const source = await writeChangeDelta(root, 'untitled-case', { 'proposal.md': '# Untitled case\n', [file]: delta });
   await createCompleteQualityFixture(root, source);
   for (const command of [['validate', '--change', 'untitled-case', '--preview'], ['archive', 'untitled-case', '--yes'], ['archive', 'untitled-case', '--yes', '--quick']]) {
@@ -439,6 +441,12 @@ it.each([
     expect.soft(result.exitCode, result.stderr).toBe(1);
     expect.soft(result.stderr).toContain('MALFORMED_ACCEPTANCE_CASE_HEADER');
     expect.soft(result.stderr).toContain(file);
+    if (command[0] === 'validate') {
+      const independent = operation === 'ADDED' ? 'Existing rule' : 'Independent rule';
+      expect(JSON.parse(result.stdout)).toMatchObject({ summary: { total: 1 }, entries: [
+        { kind: 'section', identity: `item#${independent}`, operation: operation === 'ADDED' ? 'MODIFIED' : 'ADDED' },
+      ] });
+    }
   }
   await expect(readModelTree(model)).resolves.toEqual(before);
   await expect(fs.readFile(path.join(source, file), 'utf8')).resolves.toBe(delta);
@@ -606,7 +614,7 @@ it.each(['Delta', 'Formal'] as const)('rejects invalid UTF-8 in a %s semantic un
   await expectInvalidDelivery('elements/root.md', bytes, 'NON_UTF8_UNIT_CONTENT', target);
 });
 
-it.each(['RENAMED Sections\n-----------', 'RENAMED Sections\n===========', 'Unscoped first line\nRENAMED Sections\n-----------'])('rejects a Setext heading (%j) that could hide a Section operation', async heading => {
+it.each(['RENAMED Sections\n-----------', 'RENAMED Sections\n==========='])('rejects a Setext heading (%j) that could hide a Section operation', async heading => {
   const sections = `## ADDED Sections\n\n### Section: Valid rule\n\nRoot SHALL follow the rule.\n\n${heading}\n\n### Section: Old rule\nRoot SHALL NOT treat this as ADDED.`;
   await expectInvalidDelivery('elements/root.md', elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root',
     definition: 'Project root definition.', sections }), 'MALFORMED_SECTION_OPERATION_HEADER');
@@ -707,6 +715,8 @@ it.each([
   '    ## RENAMED Sections\n    ### Section: Literal',
   '\t## RENAMED Sections\n\t### Section: Literal',
   'Code | Value\n--- | ---\n###Section: Example | value',
+  'Examples for\nADDED Sections\n----------------',
+  'Examples for\nRENAMED Sections\n----------------',
 ])('preserves Markdown nodes containing Section-like text (%j)', async example => {
   const declaration = { identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.' };
   const section = `### Section: Rule\n\nRoot SHALL keep the rule.\n\n${example}\n\n#### Acceptance Case: Observable\n\nThe example stays literal.`;
@@ -719,6 +729,14 @@ it.each([
   const preview = await runCLI(['validate', '--change', 'literal-markers', '--preview', '--json'], { cwd: root });
   expect(preview).toMatchObject({ exitCode: 0, stderr: '' });
   expect(JSON.parse(preview.stdout).entries).toEqual([]);
+
+  const updated = section.replace('Root SHALL keep the rule.', 'Root SHALL preserve the updated rule.');
+  await writeChangeDelta(root, 'literal-markers', {
+    'elements/root.md': elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n' + updated }),
+  });
+  expect(await runCLI(['archive', 'literal-markers', '--yes', '--quick', '--json'], { cwd: root })).toMatchObject({ exitCode: 0 });
+  const installed = await fs.readFile(path.join(root, '.xirang/model/elements/root.md'), 'utf8');
+  expect(installed.slice(installed.indexOf('## Specification'))).toBe(`## Specification\n\n${updated}\n`);
 });
 
 it.each([

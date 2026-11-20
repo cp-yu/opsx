@@ -217,7 +217,7 @@ function splitTopLevelSections(content: string): {
     const line = lines[i];
     if (!line.trim()) continue;
     const heading = headings.get(i);
-    if (heading && heading.end > i && section && !lines.slice(i, heading.end).some(text => SETEXT_OPERATION.test(text))) {
+    if (heading && heading.end > i && section && !SETEXT_OPERATION.test(lines.slice(i, heading.end).join(' '))) {
       i = heading.end;
       continue;
     }

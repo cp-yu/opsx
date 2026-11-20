@@ -11,6 +11,7 @@ import { validateNodePresentation } from './node-presentation.js';
 import { validateRelationshipPresentation } from './relationship-presentation.js';
 import {
   DEFAULT_PARTITION,
+  DIAGNOSTIC_UNIT,
   ENTITY_TYPES,
   PARTITIONS,
   emptySemanticModel,
@@ -125,8 +126,11 @@ export function parseSectionBlock({ name, line: headerLine, body: { lines, owned
     for (const [index, title] of acceptanceCases) {
       if (title === '') {
         const line = source.bodyStartLine + headerLine + index;
-        source.diagnostics.push({ ...error('MALFORMED_ACCEPTANCE_CASE_HEADER', source.file,
-          `Section "${name}" has an untitled Acceptance Case at line ${line}; use #### Acceptance Case: <name>`, source.identity), line });
+        source.diagnostics.push({
+          ...error('MALFORMED_ACCEPTANCE_CASE_HEADER', source.file,
+            `Section "${name}" has an untitled Acceptance Case at line ${line}; use #### Acceptance Case: <name>`, source.identity),
+          line, [DIAGNOSTIC_UNIT]: { entity: 'section', identity: `${source.identity}#${name}` },
+        });
       }
     }
   }

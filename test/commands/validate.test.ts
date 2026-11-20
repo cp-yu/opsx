@@ -544,12 +544,18 @@ describe('top-level validate command', () => {
     await writeChangeDelta(testDir, 'c1', {
       'elements/alpha.id.md': elementUnit({ ...declaration, sections: `## ADDED Sections\n\n${section}` }).replaceAll('\n', '\r\n'),
     });
-    const delta = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    const delta = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
     expect(delta.exitCode).toBe(1);
-    expect(JSON.parse(delta.stderr).issues).toEqual(expect.arrayContaining([
+    expect(JSON.parse(delta.stderr).issues).toContainEqual(
       expect.objectContaining({ path: 'elements/alpha.id.md', line: 16, message: expect.stringContaining(code) }),
-      expect.objectContaining({ identity: 'alpha.id#Earlier', message: expect.stringContaining('SECTION_NO_NORMATIVE_KEYWORD') }),
-    ]));
+    );
+    if (code === 'MALFORMED_ACCEPTANCE_CASE_HEADER') {
+      expect(JSON.parse(delta.stdout).entries).toEqual([]);
+    } else {
+      expect(JSON.parse(delta.stderr).issues).toContainEqual(expect.objectContaining({
+        identity: 'alpha.id#Earlier', message: expect.stringContaining('SECTION_NO_NORMATIVE_KEYWORD'),
+      }));
+    }
   });
 
   it('reports an operation header at its absolute file line in both notation and compiler issues', async () => {

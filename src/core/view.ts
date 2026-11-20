@@ -206,15 +206,24 @@ function parsedContracts(parsed: ParsedModel, root: string) {
 }
 
 export function projectBrowserDiff(diff: ChangeDiff): ChangeDiff {
-  const projectEntry = (entry: ChangeDiff['entries'][number]): ChangeDiff['entries'][number] => ({
-    ...entry,
-    ...(entry.kind === 'element-declaration' && entry.before
-      ? { before: projectBrowserDeclaration(entry.before as SemanticModel['elements'][number]['declaration']) }
-      : {}),
-    ...(entry.kind === 'element-declaration' && entry.after
-      ? { after: projectBrowserDeclaration(entry.after as SemanticModel['elements'][number]['declaration']) }
-      : {}),
-  });
+  const invalidContractUnits = diff.diagnostics.filter(item => item.code === 'SECTION_NO_PROSE'
+    || item.code === 'SECTION_NO_NORMATIVE_KEYWORD' || item.code === 'CONTRACT_ROUNDTRIP_MISMATCH');
+  const projectEntry = (entry: ChangeDiff['entries'][number]): ChangeDiff['entries'][number] => {
+    if (entry.kind === 'section' && invalidContractUnits.some(item => item.identity === entry.identity
+      || (item.code === 'CONTRACT_ROUNDTRIP_MISMATCH' && entry.identity.startsWith(item.identity + '#')))) {
+      const { kind, identity, operation } = entry;
+      return { kind, identity, operation };
+    }
+    return {
+      ...entry,
+      ...(entry.kind === 'element-declaration' && entry.before
+        ? { before: projectBrowserDeclaration(entry.before as SemanticModel['elements'][number]['declaration']) }
+        : {}),
+      ...(entry.kind === 'element-declaration' && entry.after
+        ? { after: projectBrowserDeclaration(entry.after as SemanticModel['elements'][number]['declaration']) }
+        : {}),
+    };
+  };
   return { ...diff, entries: diff.entries.map(projectEntry) };
 }
 
@@ -362,10 +371,7 @@ async function buildChangeDerivedView(projectRoot: string, change: string, forma
       sourceFingerprint: hashString(compiled.formalFingerprint + compiled.changeFingerprint),
       ...(runtime.diffSourceFingerprint ? { diffSourceFingerprint: runtime.diffSourceFingerprint } : {}),
       ...(runtime.partitionFingerprints ? { partitionFingerprints: runtime.partitionFingerprints } : {}),
-      diff: compiled.valid ? projectBrowserDiff(compiled.diff) : {
-        ...compiled.diff,
-        entries: compiled.diff.entries.map(({ kind, identity, operation }) => ({ kind, identity, operation })),
-      },
+      diff: projectBrowserDiff(compiled.diff),
       ...(runtime.architecture ? { architecture: runtime.architecture } : {}),
       ...(runtime.diffArchitecture ? { diffArchitecture: runtime.diffArchitecture } : {}),
       ...(runtime.likec4Sources && runtime.likec4ElementPaths

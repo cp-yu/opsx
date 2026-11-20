@@ -60,19 +60,21 @@ export async function readFormalSemanticModel(projectRoot: string, isolateUnread
 
 /** Locate actual source units without attributing operations to navigation placeholders. */
 function locate(
-  index: ModelIndex, sources: ParsedDelta['sources'], diagnostic: ModelDiagnostic, cause?: DeltaEntry,
+  index: ModelIndex, sources: ParsedDelta['sources'], diagnostic: ModelDiagnostic, cause?: Pick<DeltaEntry, 'entity' | 'identity'>,
 ): Pick<ChangeDiagnostic, 'path' | 'source'> {
   const { identity, entity } = cause ?? diagnostic[DIAGNOSTIC_UNIT] ?? diagnostic;
   if (!identity || !entity) return { path: '' };
   const ownerOf = (kind: NonNullable<ModelDiagnostic['entity']>, id: string) => sources.find(unit => !unit.navigationOnly
     && unit.entities.some(entry => entry.entity === kind && entry.identity === id))?.path;
   const host = entity === 'section' ? identity.split('#', 1)[0] : identity;
-  const delta = ownerOf(entity, identity) ?? (entity === 'section' ? ownerOf('element-declaration', host) : undefined);
+  const delta = ownerOf(entity, identity);
   if (delta) return { path: delta, source: 'delta' };
   const formal = entity === 'relationship'
     ? index.moduleOfRelationship(relationshipIdParts(identity))
     : index.moduleOf(entity === 'section' ? 'element-declaration' : entity, host);
-  return formal ? { path: formal.path, source: 'formal' } : { path: '' };
+  if (formal) return { path: formal.path, source: 'formal' };
+  const declaration = entity === 'section' ? ownerOf('element-declaration', host) : undefined;
+  return declaration ? { path: declaration, source: 'delta' } : { path: '' };
 }
 
 function relationshipIdParts(identity: string) {
@@ -94,8 +96,10 @@ function toChangeDiagnostic(diagnostic: ModelDiagnostic, location: Pick<ChangeDi
 
 function determinateOperations(parsed: ParsedDelta): SemanticDelta {
   const key = (entity: string, identity: string) => `${entity}\u0000${identity}`;
-  const blocked = new Set(parsed.diagnostics.flatMap(item =>
-    item.level === 'ERROR' && item.entity && item.identity ? [key(item.entity, item.identity)] : []));
+  const blocked = new Set(parsed.diagnostics.flatMap(item => {
+    const { entity, identity } = item[DIAGNOSTIC_UNIT] ?? item;
+    return item.level === 'ERROR' && entity && identity ? [key(entity, identity)] : [];
+  }));
   if (!blocked.size) return parsed.delta;
   const blockedHosts = new Set(parsed.delta.entries.filter(entry => entry.entity === 'element-declaration'
     && blocked.has(key(entry.entity, entry.identity))).map(entry => entry.identity));
@@ -222,11 +226,27 @@ export async function compileChangeDelta(
   const targetIssues = validateSemanticModel(applied.expected);
   const contractIssues = validateChangedContracts(base.model, applied.expected, determinateDelta, options.allowAlreadyApplied);
   const sourceOf = (item: ModelDiagnostic) => {
-    const cause = item.code === 'MISSING_REQUIRED_CONTRACT' && item.identity
-      ? determinateDelta.entries.find(entry => entry.entity === 'section' && entry.operation === 'REMOVED'
-        && entry.identity.startsWith(item.identity + '#') && currentValue(base.model, entry) !== undefined)
-      : undefined;
-    return locate(base.index, parsed.sources, item, cause);
+    if (item.code === 'MISSING_REQUIRED_CONTRACT' && item.identity) {
+      const removal = determinateDelta.entries.find(entry => entry.entity === 'section' && entry.operation === 'REMOVED'
+        && entry.identity.startsWith(item.identity + '#') && currentValue(base.model, entry) !== undefined);
+      if (removal) return locate(base.index, parsed.sources, item, removal);
+    }
+    const unit = item[DIAGNOSTIC_UNIT];
+    if (unit?.entity === 'section' && item.identity) {
+      const origin = locate(base.index, parsed.sources, item);
+      if (origin.source !== 'formal') return origin;
+      const beforeKind = base.model.elements.find(element => element.declaration.identity === item.identity)?.declaration.kind;
+      const afterKind = applied.expected.elements.find(element => element.declaration.identity === item.identity)?.declaration.kind;
+      const oldFormat = base.model.elementKinds.find(kind => kind.identity === beforeKind)?.contractFormat;
+      const newFormat = applied.expected.elementKinds.find(kind => kind.identity === afterKind)?.contractFormat;
+      if (oldFormat !== newFormat && newFormat === 'business-specification' && afterKind) {
+        return locate(base.index, parsed.sources, item, beforeKind === afterKind
+          ? { entity: 'element-kind', identity: afterKind }
+          : { entity: 'element-declaration', identity: item.identity });
+      }
+      return origin;
+    }
+    return locate(base.index, parsed.sources, item);
   };
   const diagnostics = [
     ...base.diagnostics.map(item => toChangeDiagnostic(item, { path: item.path, source: 'formal' })),
