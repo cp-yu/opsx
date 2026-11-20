@@ -195,6 +195,16 @@ function validateChangedContracts(base: SemanticModel, target: SemanticModel, de
   return diagnostics;
 }
 
+function roundTripFailures(issues: ModelDiagnostic[]): ModelDiagnostic[] {
+  return issues.filter(item => item.code === 'CONTRACT_ROUNDTRIP_MISMATCH');
+}
+
+function omitUnwritableEntries(delta: SemanticDelta, issues: ModelDiagnostic[]): SemanticDelta {
+  return { entries: delta.entries.filter(entry => !issues.some(issue =>
+    (entry.entity === issue.entity && entry.identity === issue.identity)
+    || (issue.entity === 'element-declaration' && entry.entity === 'section' && entry.identity.split('#', 1)[0] === issue.identity))) };
+}
+
 function declaredOperations(delta: SemanticDelta): Array<{ entity: string; identity: string; operation: DiffOperation }> {
   return delta.entries.map(entry => ({ entity: entry.entity, identity: entry.identity, operation: entry.operation }));
 }
@@ -224,7 +234,29 @@ export async function compileChangeDelta(
     : applied.diagnostics;
   const inputIssues = [...(options.deltaReadDiagnostics ?? []), ...parsed.diagnostics];
   const targetIssues = validateSemanticModel(applied.expected);
+  const missingRoot = targetIssues.find(item => item.code === 'MISSING_PROJECT_ROOT');
+  if (missingRoot) {
+    const rootKinds = new Set(base.model.elementKinds.filter(kind => kind.root).map(kind => kind.identity));
+    const originalRoots = base.model.elements.filter(({ declaration }) => declaration.parent === null && rootKinds.has(declaration.kind));
+    if (originalRoots.length === 1) {
+      const identity = originalRoots[0].declaration.identity;
+      if (determinateDelta.entries.some(entry => entry.entity === 'element-declaration' && entry.identity === identity && entry.operation === 'REMOVED')) {
+        missingRoot.identity = identity;
+        missingRoot.entity = 'element-declaration';
+      }
+    }
+  }
   const contractIssues = validateChangedContracts(base.model, applied.expected, determinateDelta, options.allowAlreadyApplied);
+  let previewDelta = determinateDelta;
+  let previewModel = applied.expected;
+  let unwritable = roundTripFailures(contractIssues);
+  const completeRoundTrip = unwritable.length === 0;
+  while (unwritable.length) {
+    previewDelta = omitUnwritableEntries(previewDelta, unwritable);
+    previewModel = applySemanticDelta(base.model, previewDelta).expected;
+    unwritable = roundTripFailures(validateChangedContracts(base.model, previewModel, previewDelta, options.allowAlreadyApplied));
+    contractIssues.push(...unwritable);
+  }
   const sourceOf = (item: ModelDiagnostic) => {
     if (item.code === 'MISSING_REQUIRED_CONTRACT' && item.identity) {
       const removal = determinateDelta.entries.find(entry => entry.entity === 'section' && entry.operation === 'REMOVED'
@@ -256,13 +288,13 @@ export async function compileChangeDelta(
   const valid = diagnostics.every(item => item.level !== 'ERROR');
   const formalFingerprint = semanticModelFingerprint(base.model);
   const changeFingerprint = fingerprint(parsed.delta.entries);
-  const diff = createSemanticDiff(base.model, applied.expected, {
+  const diff = createSemanticDiff(base.model, previewModel, {
     change: changeName,
     valid,
     formalFingerprint,
     changeFingerprint,
     diagnostics,
-    declaredOperations: declaredOperations(determinateDelta),
+    declaredOperations: declaredOperations(previewDelta),
   });
 
   return {
@@ -273,7 +305,7 @@ export async function compileChangeDelta(
       title: await readChangeTitle(projectRoot, changeName),
       formalFingerprint,
       changeFingerprint,
-      target: inputIssues.some(item => item.level === 'ERROR') ? null : applied.expected,
+      target: !completeRoundTrip || inputIssues.some(item => item.level === 'ERROR') ? null : applied.expected,
       diff,
       diagnostics,
       valid,

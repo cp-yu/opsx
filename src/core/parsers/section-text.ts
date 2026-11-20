@@ -63,7 +63,7 @@ export function readSectionMarkdown(lines: string[]) {
     }
   };
   children.forEach(node => visit(node, true, false));
-  return { literal, ownedWhitespace, headings, acceptanceCases, removalItems, proseByLine: () => markdownProseByLine(children, source) };
+  return { literal, ownedWhitespace, headings, acceptanceCases, removalItems, projectProse: () => markdownProse(children, source) };
 }
 
 /** Whole-word SHALL/MUST detection shared by Contract and Delta validation. */
@@ -72,8 +72,22 @@ export function containsShallOrMust(text: string): boolean {
 }
 
 /** Only prose contributes, not headings, code, definitions or raw HTML. */
-function markdownProseByLine(nodes: MarkdownNode[], source: string): Map<number, string> {
-  const prose = new Map<number, string>();
+function markdownProse(nodes: MarkdownNode[], source: string): (from: number, to: number) => string {
+  const paragraphs = new Map<number, MarkdownNode[]>();
+  const footnotes = new Map<string, Extract<MarkdownNode, { type: 'footnoteDefinition' }>>();
+  const collect = (node: MarkdownNode): void => {
+    if (node.type === 'footnoteDefinition') {
+      if (!footnotes.has(node.identifier)) footnotes.set(node.identifier, node);
+    } else if ((node.type === 'paragraph' || node.type === 'tableCell') && node.position) {
+      const line = node.position.start.line - 1;
+      const blocks = paragraphs.get(line);
+      if (blocks) blocks.push(node);
+      else paragraphs.set(line, [node]);
+    } else if (node.type !== 'heading' && 'children' in node) {
+      node.children.forEach(collect);
+    }
+  };
+  nodes.forEach(collect);
   const inlineText = (node: MarkdownNode): string => {
     if (node.type === 'text') return node.value;
     const start = node.position?.start.offset;
@@ -82,14 +96,26 @@ function markdownProseByLine(nodes: MarkdownNode[], source: string): Map<number,
     if ('children' in node) return node.children.map(inlineText).join('');
     return node.type === 'html' ? '' : ' ';
   };
-  const visit = (node: MarkdownNode): void => {
-    if ((node.type === 'paragraph' || node.type === 'tableCell') && node.position) {
-      const line = node.position.start.line - 1;
-      prose.set(line, [prose.get(line), inlineText(node)].filter(Boolean).join(' '));
-    } else if (node.type !== 'heading' && node.type !== 'footnoteDefinition' && 'children' in node) {
-      node.children.forEach(visit);
+  return (from, to) => {
+    const prose: string[] = [];
+    const visited = new Set<string>();
+    const contains = (node: MarkdownNode) => node.position && node.position.start.line - 1 >= from
+      && node.position.end.line - 1 < to;
+    const visit = (node: MarkdownNode): void => {
+      if (node.type === 'footnoteReference') {
+        const definition = footnotes.get(node.identifier);
+        if (definition && contains(definition) && !visited.has(node.identifier)) {
+          visited.add(node.identifier);
+          definition.children.forEach(visit);
+        }
+      } else if (node.type !== 'heading' && node.type !== 'footnoteDefinition') {
+        if (node.type === 'paragraph' || node.type === 'tableCell') prose.push(inlineText(node));
+        if ('children' in node) node.children.forEach(visit);
+      }
+    };
+    for (let line = from; line < to; line++) {
+      for (const paragraph of paragraphs.get(line) ?? []) if (contains(paragraph)) visit(paragraph);
     }
+    return prose.join('\n').trim();
   };
-  nodes.forEach(visit);
-  return prose;
 }

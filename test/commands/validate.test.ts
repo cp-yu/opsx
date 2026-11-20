@@ -373,8 +373,11 @@ describe('top-level validate command', () => {
     }));
   });
 
-  it('counts an authored link label in a GFM table as Section prose', async () => {
-    const sections = '## Specification\n\n### Section: Reading\n\n| Example | Rule |\n| --- | --- |\n| https://example.invalid/guide | [Alpha MUST keep the record](/guide) |';
+  it.each([
+    ['an authored link label in a table', '| Example | Rule |\n| --- | --- |\n| https://example.invalid/guide | [Alpha MUST keep the record](/guide) |'],
+    ['a reference to a local footnote', 'See the condition.[^condition]\n\n[^condition]: Alpha MUST keep the record.'],
+  ])('counts %s as Section prose', async (_description, body) => {
+    const sections = `## Specification\n\n### Section: Reading\n\n${body}`;
     await fs.writeFile(path.join(testDir, '.xirang/model/elements/alpha.id.md'), elementUnit({ identity: 'alpha.id', sections }));
     expect(await runCLI(['validate', 'alpha.id', '--type', 'contract'], { cwd: testDir })).toMatchObject({
       exitCode: 0, stdout: '', stderr: '',

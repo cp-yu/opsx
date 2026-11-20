@@ -668,6 +668,23 @@ it('locates a round-trip mismatch at the Section that opened the fence, not an e
   expect(JSON.parse(result.stderr).issues).toEqual([
     expect.objectContaining({ path: 'elements/b.md', identity: 'root#B', message: expect.stringContaining('CONTRACT_ROUNDTRIP_MISMATCH') }),
   ]);
+  expect(JSON.parse(result.stdout)).toMatchObject({ summary: { total: 1, MODIFIED: 1 }, entries: [
+    { kind: 'section', identity: 'root#A', operation: 'MODIFIED' },
+  ] });
+});
+
+it('locates the missing Project Root at the Delta unit that removed it', async () => {
+  await writeProjectModel(root, minimalModel());
+  const file = 'elements/remove-root.md';
+  await writeChangeDelta(root, 'remove-root', {
+    'proposal.md': '# Remove root\n',
+    [file]: '---\nentity: element-declaration\nidentity: root\noperation: REMOVED\n---\n',
+  });
+  const result = await runCLI(['validate', '--change', 'remove-root', '--preview', '--json'], { cwd: root });
+  expect(result.exitCode).toBe(1);
+  expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({
+    source: 'delta', path: file, identity: 'root', message: expect.stringContaining('MISSING_PROJECT_ROOT'),
+  }));
 });
 
 it.each(['\n', '\r\n', '\r'])('delivers the same Sections previewed, retaining Markdown with %j line endings', async ending => {

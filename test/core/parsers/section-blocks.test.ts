@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { extractSpecificationSection, parseDeltaSpec } from '../../../src/core/parsers/section-blocks.js';
+import { extractContractProse, extractSpecificationSection, parseDeltaSpec } from '../../../src/core/parsers/section-blocks.js';
 
 describe('Specification section extraction', () => {
+  it('only credits referenced footnote prose within the same Section before its first case', () => {
+    const contract = [
+      '## Specification',
+      '### Section: Local\n\nSee the condition.[^local]\n\n[^local]: The system MUST keep the record.',
+      '### Section: No reference\n\nSee the condition.\n\n[^unused]: The system SHALL keep the record.',
+      '### Section: Cross reference\n\nSee the condition.[^local]',
+      '### Section: Case definition\n\nSee the condition.[^case-definition]\n\n#### Acceptance Case: Condition\n\n[^case-definition]: This MUST not count.',
+      '### Section: Case reference\n\n[^case-reference]: This SHALL not count.\n\n#### Acceptance Case: Condition\n\nSee the condition.[^case-reference]',
+    ].join('\n\n');
+    const prose = extractContractProse(contract);
+    expect(prose.get('Local')).toContain('MUST');
+    for (const name of ['No reference', 'Cross reference', 'Case definition', 'Case reference']) {
+      expect(prose.get(name)).not.toMatch(/SHALL|MUST/);
+    }
+  });
   it('does not treat continuation lines in a Markdown link title as structure', () => {
     const example = '[guide](/path "Title\n    ## RENAMED Sections\n###Section: example\nEnd")';
     const block = `### Section: Actual\n\nRoot SHALL retain ${example}.`;

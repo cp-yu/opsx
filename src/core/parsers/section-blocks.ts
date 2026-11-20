@@ -113,14 +113,11 @@ export function extractSpecificationSection(content: string): SpecificationSecti
 /** Resolve Markdown reference links with the whole Contract, then project each Section's own prose. */
 export function extractContractProse(content: string): Map<string, string> {
   const { markdown, sections } = specificationLayout(content);
-  const paragraphs = markdown.proseByLine();
+  const projectProse = markdown.projectProse();
   return new Map(sections.map(({ name, start, end }) => {
-    const prose: string[] = [];
-    for (let line = start + 1; line < end && !markdown.acceptanceCases.has(line); line++) {
-      const paragraph = paragraphs.get(line);
-      if (paragraph !== undefined) prose.push(paragraph);
-    }
-    return [name, prose.join('\n').trim()];
+    let proseEnd = start + 1;
+    while (proseEnd < end && !markdown.acceptanceCases.has(proseEnd)) proseEnd++;
+    return [name, projectProse(start + 1, proseEnd)];
   }));
 }
 

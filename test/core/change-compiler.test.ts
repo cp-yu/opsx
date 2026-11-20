@@ -225,6 +225,7 @@ describe('compileChange', () => {
     ['<!-- note --> <script>\nconst example = "MUST";\n</script>', true],
     ['<span title="<!--">Root MUST keep the record.</span>', true],
     ['[The rule SHALL be kept](/guide "title")', true],
+    ['See the condition.[^condition]\n\n[^condition]: The system MUST keep the record.', true],
     ['See [the guide][MUST].\n\n[MUST]: /guide', false],
   ])('uses Markdown rather than HTML tag state to project prose (%j)', async (body, valid) => {
     const sections = `## ADDED Sections\n\n### Section: Markdown\n\n${body}`;

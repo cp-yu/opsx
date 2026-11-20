@@ -896,7 +896,15 @@ describe('buildViewRuntimeSnapshot last-known-good', () => {
       }
       expect(cold.contracts).toBeUndefined();
       expect(cold.diff?.summary).toEqual(compiled.diff.summary);
-      expect(cold.diff?.entries).toContainEqual({ kind: 'section', identity: 'analysis#Existing', operation: 'MODIFIED' });
+      if (code === 'SECTION_NO_NORMATIVE_KEYWORD') {
+        expect(cold.diff?.entries).toContainEqual(expect.objectContaining({
+          kind: 'section', identity: 'analysis#Existing', operation: 'MODIFIED',
+          before: expect.objectContaining({ body: expect.stringContaining('preserve existing behavior') }),
+          after: expect.objectContaining({ body: prose }),
+        }));
+      } else {
+        expect(cold.diff?.entries.some(entry => entry.identity === 'analysis#Existing')).toBe(false);
+      }
       expect(cold.diff?.entries).toContainEqual(expect.objectContaining({
         kind: 'element-kind', identity: 'capability', operation: 'MODIFIED',
         before: expect.any(Object), after: expect.objectContaining({ parents: ['project'] }),
