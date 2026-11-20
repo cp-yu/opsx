@@ -15,6 +15,7 @@ import {
   normalizeSectionName,
   type SectionBlock,
 } from '../parsers/section-blocks.js';
+import { sectionNotationIssues } from '../model/delta.js';
 import { splitFrontmatter } from '../model/frontmatter.js';
 import { normalizeProse, readEntity, readDeltaFiles } from '../model/parser.js';
 import type { ModelElement } from '../model/types.js';
@@ -26,6 +27,7 @@ export interface ChangeDeltaValidationContext {
   allowAlreadyApplied?: boolean;
   files?: ReadonlyMap<string, string>;
   hasUnreadableUnits?: boolean;
+  reportedNotation?: (path: string, line: number | undefined, code: string) => boolean;
 }
 
 export class Validator {
@@ -47,37 +49,15 @@ export class Validator {
 
     for (const [entryPath, unit, bodyStartLine] of elementDeltaUnits(files)) {
       const plan = parseDeltaSpec(unit);
-      const fileLine = (line: number) => bodyStartLine + line - 1;
       const sectionNames: string[] = [];
       if (plan.sectionPresence.added) sectionNames.push('## ADDED Sections');
       if (plan.sectionPresence.modified) sectionNames.push('## MODIFIED Sections');
       if (plan.sectionPresence.removed) sectionNames.push('## REMOVED Sections');
       const hasSections = sectionNames.length > 0;
       const hasEntries = plan.added.length + plan.modified.length + plan.removed.length > 0;
-      for (const bodyLine of plan.malformedOperationLines) {
-        const line = fileLine(bodyLine);
-        issues.push({ level: 'ERROR', path: entryPath, line, message: `Expected a named ## Section operation header at line ${line}` });
+      for (const { path, line, code, message } of sectionNotationIssues(plan, entryPath, bodyStartLine)) {
+        if (!context?.reportedNotation?.(path, line, code)) issues.push({ level: 'ERROR', path, line, message });
       }
-      for (const bodyLine of plan.malformedSectionLines) {
-        const line = fileLine(bodyLine);
-        issues.push({ level: 'ERROR', path: entryPath, line, message: `Malformed Section header at line ${line}; use ### Section: <name>` });
-      }
-      for (const bodyLine of plan.unscopedContentLines) {
-        const line = fileLine(bodyLine);
-        issues.push({ level: 'ERROR', path: entryPath, line, message: `Content at line ${line} is outside a Section operation` });
-      }
-      for (const bodyLine of plan.removedContentLines) {
-        const line = fileLine(bodyLine);
-        issues.push({ level: 'ERROR', path: entryPath, line, message: `REMOVED Sections may only name a Section (line ${line})` });
-      }
-      for (const { name, line } of plan.unscopedSections) issues.push({
-        level: 'ERROR', path: entryPath, line: fileLine(line),
-        message: `Section "${name}" is outside an ADDED, MODIFIED or REMOVED Sections block`,
-      });
-      for (const { name, line } of plan.unsupportedSections) issues.push({
-        level: 'ERROR', path: entryPath, line: fileLine(line),
-        message: `${name} is unsupported. Use ADDED, MODIFIED or REMOVED Sections. For a rename, use REMOVED old Section plus ADDED new Section.`,
-      });
       if (!hasEntries) {
         if (hasSections) emptySectionSpecs.push({ path: entryPath, sections: sectionNames });
         else missingHeaderSpecs.push(entryPath);

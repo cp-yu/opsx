@@ -386,6 +386,47 @@ describe('top-level validate command', () => {
     }
   });
 
+  it('checks proven missing references but not references to a known omitted owner', async () => {
+    const model = path.join(testDir, '.xirang/model');
+    await fs.writeFile(path.join(model, 'views/parent.md'), Buffer.concat([Buffer.from(elementUnit({ identity: 'parent', sections: ALPHA_CONTRACT })), Buffer.from([0x80])]));
+    await fs.writeFile(path.join(model, 'elements/alpha.id.md'), elementUnit({ identity: 'alpha.id', parent: 'parent', sections: ALPHA_CONTRACT }));
+    await writeChangeDelta(testDir, 'c1', { 'elements/alpha.id.md': ALPHA_DELTA.replace('parent: root', 'parent: parent') });
+    await fs.writeFile(path.join(model, 'elements/orphan.md'), elementUnit({ identity: 'orphan', parent: 'absent', sections: ALPHA_CONTRACT }));
+    await fs.writeFile(path.join(model, 'views/known-bad.md'), '---\nentity: authored-view\nidentity: mixed\ninclude: [parent, absent]\n---\n');
+    for (const selection of [['--change', 'c1'], ['--contracts']]) {
+      const result = await runCLI(['validate', ...selection, '--json'], { cwd: testDir });
+      expect(result.exitCode).toBe(1);
+      const issues = result.stderr.trim().split('\n').flatMap(report => JSON.parse(report).issues);
+      expect(issues).toContainEqual(expect.objectContaining({ path: 'views/parent.md', message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') }));
+      expect(issues).toContainEqual(expect.objectContaining({ path: 'elements/orphan.md', message: expect.stringContaining('MISSING_PARENT') }));
+      expect(issues).not.toContainEqual(expect.objectContaining({ message: expect.stringContaining('missing parent parent') }));
+      if (selection[0] === '--change') {
+        expect(issues).toContainEqual(expect.objectContaining({ message: expect.stringContaining('undeclared Element absent') }));
+        expect(issues).not.toContainEqual(expect.objectContaining({ message: expect.stringContaining('undeclared Element parent') }));
+      }
+    }
+  });
+
+  it('reports an ambiguous Contract once without assigning its Sections to an arbitrary file', async () => {
+    const model = path.join(testDir, '.xirang/model');
+    await fs.writeFile(path.join(model, 'elements/alpha.id.md'), elementUnit({ identity: 'alpha.id', sections: '## Specification\n\n### Section: Only here\n\nNo keyword.' }));
+    await fs.writeFile(path.join(model, 'elements/z.md'), elementUnit({ identity: 'alpha.id' }));
+    for (const selection of [['alpha.id', '--type', 'contract'], ['--contracts']]) {
+      const result = await runCLI(['validate', ...selection, '--json'], { cwd: testDir });
+      expect(result.exitCode).toBe(1);
+      expect(JSON.parse(result.stderr)).toMatchObject({ id: 'alpha.id', issues: [
+        { path: 'elements/z.md', message: expect.stringContaining('DUPLICATE_FORMAL_IDENTITY') },
+      ] });
+    }
+  });
+
+  it('prints the task source line in default text output', async () => {
+    await writeChangeDelta(testDir, 'c1', { 'tasks.md': '## Goals\n\n- [ ] G1: Test.\n  - Other: Unknown field.\n' });
+    const result = await runCLI(['validate', '--change', 'c1'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('tasks.md:4: unsupported-task-format');
+  });
+
   it('resolves the complete quoted Section identity from a goal in Formal and Expected', async () => {
     const title = 'Policy "A"';
     const tasks = (name: string) => `## Goals\n\n- [ ] G1: Keep the policy.\n  - Contract: \`alpha.id\` / Section "${name}"\n  - Verify: Policy applies.\n`;
@@ -676,17 +717,26 @@ describe('top-level validate command', () => {
     }
   });
 
-  it('reports an operation header at its absolute file line in both notation and compiler issues', async () => {
+  it('reports one actionable diagnostic on a retired operation heading', async () => {
+    const file = 'elements/alpha.id.md';
+    await writeChangeDelta(testDir, 'c1', { [file]: ALPHA_DELTA.replace('## ADDED Sections', '## RENAMED Sections') });
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues.filter((item: { line?: number }) => item.line === 11)).toEqual([
+      expect.objectContaining({ path: file, message: expect.stringMatching(/UNSUPPORTED_OPERATION:.*REMOVED old Section plus ADDED/) }),
+    ]);
+  });
+
+  it('reports an operation header once at its absolute file line', async () => {
     const file = 'elements/alpha.id.md';
     await writeChangeDelta(testDir, 'c1', { [file]: elementUnit({ identity: 'alpha.id',
       sections: 'ADDED Sections\n--------------\n\n### Section: New\n\nRoot SHALL keep the record.',
     }) });
     const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
     expect(result.exitCode).toBe(1);
-    expect(JSON.parse(result.stderr).issues).toEqual(expect.arrayContaining([
-      expect.objectContaining({ path: file, line: 10, message: expect.stringMatching(/^Expected a named/) }),
-      expect.objectContaining({ path: file, line: 10, message: expect.stringMatching(/^MALFORMED_SECTION_OPERATION_HEADER:/) }),
-    ]));
+    expect(JSON.parse(result.stderr).issues.filter((item: { line?: number }) => item.line === 10)).toEqual([
+      expect.objectContaining({ path: file, message: expect.stringMatching(/^MALFORMED_SECTION_OPERATION_HEADER:/) }),
+    ]);
   });
 
   it.each(['missing-change', 'retired', 'archive'])('rejects inactive explicit Change %j without a preview', async id => {

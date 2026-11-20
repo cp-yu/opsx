@@ -33,9 +33,8 @@ export async function getContractElementIds(root: string = process.cwd()): Promi
 export function contractElementIdsOf({ model, contractElementIds }: ParsedModel): string[] {
   const businessKinds = new Set(model.elementKinds
     .filter(kind => kind.contractFormat === 'business-specification').map(kind => kind.identity));
-  return model.elements
+  return [...new Set(model.elements
     .filter(element => contractElementIds.has(element.declaration.identity) || businessKinds.has(element.declaration.kind))
-    .map(element => element.declaration.identity)
-    .sort();
+    .map(element => element.declaration.identity))].sort();
 }
 

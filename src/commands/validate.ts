@@ -193,7 +193,10 @@ export class ValidateCommand {
   private printReport(type: ItemType, id: string, report: Pick<ValidationReport, 'valid' | 'issues'>, _durationMs: number, json: boolean, compiled?: CompiledChange): void {
     if (report.issues.length) {
       if (json) console.error(JSON.stringify({ id, type, issues: report.issues }));
-      else for (const issue of report.issues) diagnostic(`${issue.level} ${id} ${issue.source ? `${issue.source}:` : ''}${issue.path}: ${issue.message}`);
+      else for (const issue of report.issues) {
+        const location = issue.line !== undefined ? `:${issue.line}` : issue.identity ? ` [${issue.identity.replaceAll('\0', ' / ')}]` : '';
+        diagnostic(`${issue.level} ${id} ${issue.source ? `${issue.source}:` : ''}${issue.path}${location}: ${issue.message}`);
+      }
     }
     if (compiled) console.log(json
       ? JSON.stringify({ summary: compiled.diff.summary, entries: conciseDiffEntries(compiled.diff) })
@@ -210,7 +213,11 @@ export class ValidateCommand {
     const files = await readDeltaFiles(changeDir, deltaReadDiagnostics);
     const formal = base ?? await readFormalSemanticModel(process.cwd(), true);
     const { compiled } = await compileChangeDelta(process.cwd(), id, { base: formal, deltaFiles: files, deltaReadDiagnostics });
-    const notation = await validator.validateChangeDeltaSpecs(changeDir, { files, hasUnreadableUnits: deltaReadDiagnostics.length > 0 });
+    const notation = await validator.validateChangeDeltaSpecs(changeDir, {
+      files, hasUnreadableUnits: deltaReadDiagnostics.length > 0,
+      reportedNotation: (path, line, code) => compiled.diagnostics.some(issue => issue.source === 'delta'
+        && issue.path === path && issue.line === line && issue.code === code),
+    });
     const notationReport = { ...notation, issues: notation.issues.map(item => ({ ...item, source: 'delta' as const })) };
     const compilerIssues = compiled.diagnostics.map(item => ({
       level: item.level,
@@ -278,7 +285,7 @@ export class ValidateCommand {
     }
     const base = await readFormalSemanticModel(process.cwd(), true);
     const contractIds = scope.contracts ? contractElementIdsOf(base) : [];
-    const contractDiagnostics = contractIds.length ? [...base.diagnostics, ...validateSemanticModel(base.model)] : [];
+    const contractDiagnostics = contractIds.length ? [...base.diagnostics, ...validateSemanticModel(base.model, base.diagnostics)] : [];
     // Report damaged Contract notation and blocked discovery separately from known Element identities.
     const unowned = scope.contracts && !changeIds.length
       ? base.diagnostics.filter(item => item.level === 'ERROR' && !item.identity && (
@@ -380,6 +387,10 @@ function modelIssue(item: ModelDiagnostic, index?: ModelIndex): ValidationIssue 
 
 /** Contracts are addressed by Element identity; their storage unit comes from the model index. */
 function validateElementContract(validator: Validator, identity: string, parsed: ParsedModel, modelDiagnostics?: ModelDiagnostic[]): ValidationReport {
+  const duplicates = parsed.diagnostics.filter(item => item.code === 'DUPLICATE_FORMAL_IDENTITY'
+    && item.entity === 'element-declaration' && item.identity === identity);
+  if (duplicates.length) return { valid: false, issues: duplicates.map(item => modelIssue(item)),
+    summary: { errors: duplicates.length, warnings: 0, info: 0 } };
   const element = parsed.model.elements.find(item => item.declaration.identity === identity);
   if (!element) {
     const blockers = parsed.diagnostics.filter(({ omittedOwner: owner }) => owner
@@ -392,7 +403,7 @@ function validateElementContract(validator: Validator, identity: string, parsed:
   }
   const unitPath = parsed.index.moduleOf('element-declaration', identity)?.path ?? `elements/${identity}.md`;
   const report = validator.validateElementContract(element, unitPath);
-  const diagnostics = (modelDiagnostics ?? [...parsed.diagnostics, ...validateSemanticModel(parsed.model)]).filter(item => {
+  const diagnostics = (modelDiagnostics ?? [...parsed.diagnostics, ...validateSemanticModel(parsed.model, parsed.diagnostics)]).filter(item => {
     const owner = item.omittedOwner ?? item;
     return owner.entity === 'element-declaration' && owner.identity === identity
       || owner.entity === 'element-kind' && owner.identity === element.declaration.kind;

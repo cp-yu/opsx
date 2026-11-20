@@ -121,9 +121,9 @@ function parseElementDeclaration(file: string, { data, body }: Extract<ReturnTyp
   }
 }
 
-function parseElementSections(file: string, identity: string, body: string, bodyStartLine: number, entries: DeltaEntry[], diagnostics: ModelDiagnostic[]): void {
-  if (normalizeProse(body) === '') return;
-  const plan = parseDeltaSpec(body);
+/** Line-addressed syntax findings shared by notation validation and compilation. */
+export function sectionNotationIssues(plan: ReturnType<typeof parseDeltaSpec>, file: string, bodyStartLine: number, identity = ''): ModelDiagnostic[] {
+  const diagnostics: ModelDiagnostic[] = [];
   const fileLine = (line: number) => bodyStartLine + line - 1;
   for (const bodyLine of plan.malformedOperationLines) {
     const line = fileLine(bodyLine);
@@ -150,6 +150,13 @@ function parseElementSections(file: string, identity: string, body: string, body
     diagnostics.push({ ...error('UNSUPPORTED_OPERATION', file,
       `## ${name} is unsupported. Use ADDED, MODIFIED or REMOVED Sections. For a rename, use REMOVED old Section plus ADDED new Section.`, identity), line: fileLine(line) });
   }
+  return diagnostics;
+}
+
+function parseElementSections(file: string, identity: string, body: string, bodyStartLine: number, entries: DeltaEntry[], diagnostics: ModelDiagnostic[]): void {
+  if (normalizeProse(body) === '') return;
+  const plan = parseDeltaSpec(body);
+  diagnostics.push(...sectionNotationIssues(plan, file, bodyStartLine, identity));
   for (const operation of ['added', 'modified', 'removed'] as const) {
     if (plan.sectionPresence[operation] && plan[operation].length === 0) {
       diagnostics.push(error('EMPTY_OPERATION_BLOCK', file, `## ${operation.toUpperCase()} Sections contains no Section entries`, identity));

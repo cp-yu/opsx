@@ -93,10 +93,12 @@ function containmentCycle(parents: Map<string, string | null>): string[] | null 
   return null;
 }
 
-function checkKindReferences(model: SemanticModel, kinds: Map<string, ElementKind>, diagnostics: ModelDiagnostic[]): void {
+type CouldBeOmitted = (entity: DiagnosticEntity, identity?: string) => boolean;
+
+function checkKindReferences(model: SemanticModel, kinds: Map<string, ElementKind>, diagnostics: ModelDiagnostic[], omitted: CouldBeOmitted): void {
   for (const element of model.elements) {
     const { identity, kind } = element.declaration;
-    if (!kinds.has(kind)) {
+    if (!kinds.has(kind) && !omitted('element-kind', kind)) {
       diagnostics.push(error('UNDECLARED_ELEMENT_KIND', `Element ${identity} references undeclared Element Kind ${kind}`, identity, 'element-declaration'));
     }
   }
@@ -113,7 +115,7 @@ function checkKindReferences(model: SemanticModel, kinds: Map<string, ElementKin
   ];
   for (const [owner, entity, field, references] of constraints) {
     for (const reference of references ?? []) {
-      if (!kinds.has(reference)) {
+      if (!kinds.has(reference) && !omitted('element-kind', reference)) {
         diagnostics.push(error(
           'UNRESOLVED_KIND_REFERENCE',
           `Kind ${owner} ${field} references undeclared Element Kind ${reference}`,
@@ -125,12 +127,17 @@ function checkKindReferences(model: SemanticModel, kinds: Map<string, ElementKin
   }
 }
 
-function checkHierarchy(model: SemanticModel, kinds: Map<string, ElementKind>, diagnostics: ModelDiagnostic[]): void {
+function checkHierarchy(model: SemanticModel, kinds: Map<string, ElementKind>, diagnostics: ModelDiagnostic[], omitted: CouldBeOmitted): void {
   const declarations = model.elements.map(item => item.declaration);
   const byIdentity = new Map(declarations.map(item => [item.identity, item]));
   const roots: string[] = [];
 
+  let possibleRoot = omitted('element-declaration');
   for (const declaration of declarations) {
+    if (!kinds.has(declaration.kind) && omitted('element-kind', declaration.kind)) {
+      possibleRoot ||= declaration.parent === null;
+      continue;
+    }
     const isRootKind = kinds.get(declaration.kind)?.root === true;
     if (isRootKind && declaration.parent === null) roots.push(declaration.identity);
     if (isRootKind && declaration.parent !== null) {
@@ -141,7 +148,7 @@ function checkHierarchy(model: SemanticModel, kinds: Map<string, ElementKind>, d
     }
   }
 
-  if (roots.length === 0) diagnostics.push(error('MISSING_PROJECT_ROOT', 'Semantic Model has no Project Root'));
+  if (roots.length === 0 && !possibleRoot) diagnostics.push(error('MISSING_PROJECT_ROOT', 'Semantic Model has no Project Root'));
   else if (roots.length > 1) {
     diagnostics.push(error('MULTIPLE_PROJECT_ROOTS', `Semantic Model has multiple Project Roots: ${roots.join(', ')}`));
   }
@@ -153,6 +160,7 @@ function checkHierarchy(model: SemanticModel, kinds: Map<string, ElementKind>, d
     if (declaration.parent === null) continue;
     const parent = byIdentity.get(declaration.parent);
     if (!parent) {
+      if (omitted('element-declaration', declaration.parent)) continue;
       diagnostics.push(error('MISSING_PARENT', `Element ${declaration.identity} references missing parent ${declaration.parent}`, declaration.identity, 'element-declaration'));
       continue;
     }
@@ -170,7 +178,7 @@ function checkHierarchy(model: SemanticModel, kinds: Map<string, ElementKind>, d
   }
 }
 
-function checkRelationships(model: SemanticModel, diagnostics: ModelDiagnostic[]): void {
+function checkRelationships(model: SemanticModel, diagnostics: ModelDiagnostic[], omitted: CouldBeOmitted): void {
   const kindOf = new Map(model.elements.map(item => [item.declaration.identity, item.declaration.kind]));
   const relationshipKinds = new Map(model.relationshipKinds.map(item => [item.identity, item]));
   const seen = new Set<string>();
@@ -185,7 +193,7 @@ function checkRelationships(model: SemanticModel, diagnostics: ModelDiagnostic[]
     const source = kindOf.get(relationship.source);
     const target = kindOf.get(relationship.target);
     const definition = relationshipKinds.get(relationship.kind);
-    if (!definition) {
+    if (!definition && !omitted('relationship-kind', relationship.kind)) {
       diagnostics.push(error(
         'UNDECLARED_RELATIONSHIP_KIND',
         `Relationship ${label} references undeclared Relationship Kind ${relationship.kind}`,
@@ -195,7 +203,10 @@ function checkRelationships(model: SemanticModel, diagnostics: ModelDiagnostic[]
       ));
     }
     if (source === undefined || target === undefined) {
-      diagnostics.push(error('INVALID_RELATION_ENDPOINT', `Relation ${label} has an unresolved endpoint`, relationship.source, 'element-declaration', unit));
+      if ((source === undefined && !omitted('element-declaration', relationship.source))
+        || (target === undefined && !omitted('element-declaration', relationship.target))) {
+        diagnostics.push(error('INVALID_RELATION_ENDPOINT', `Relation ${label} has an unresolved endpoint`, relationship.source, 'element-declaration', unit));
+      }
       continue;
     }
     if (definition?.sourceKinds && !definition.sourceKinds.includes(source)
@@ -239,7 +250,7 @@ function checkContracts(model: SemanticModel, diagnostics: ModelDiagnostic[]): v
   }
 }
 
-function checkViews(model: SemanticModel, diagnostics: ModelDiagnostic[]): void {
+function checkViews(model: SemanticModel, diagnostics: ModelDiagnostic[], omitted: CouldBeOmitted): void {
   const elements = new Set(model.elements.map(element => element.declaration.identity));
   for (const view of model.views) {
     const references = [
@@ -248,7 +259,7 @@ function checkViews(model: SemanticModel, diagnostics: ModelDiagnostic[]): void 
       ...(view.exclude ?? []),
     ];
     for (const reference of references) {
-      if (!elements.has(reference)) {
+      if (!elements.has(reference) && !omitted('element-declaration', reference)) {
         diagnostics.push(error(
           'UNRESOLVED_VIEW_REFERENCE',
           `Authored View ${view.identity} references undeclared Element ${reference}`,
@@ -260,16 +271,19 @@ function checkViews(model: SemanticModel, diagnostics: ModelDiagnostic[]): void 
   }
 }
 
-export function validateSemanticModel(model: SemanticModel): ModelDiagnostic[] {
+export function validateSemanticModel(model: SemanticModel, sourceIssues: readonly ModelDiagnostic[] = []): ModelDiagnostic[] {
+  const omissions = sourceIssues.flatMap(issue => issue.omittedOwner ? [issue.omittedOwner] : []);
+  const omitted: CouldBeOmitted = (entity, identity) => omissions.some(owner =>
+    (!owner.entity || owner.entity === entity) && (!identity || !owner.identity || owner.identity === identity));
   const diagnostics: ModelDiagnostic[] = [];
   const kinds = new Map(model.elementKinds.map(item => [item.identity, item]));
 
   checkIdentities(model, diagnostics);
-  checkKindReferences(model, kinds, diagnostics);
-  checkHierarchy(model, kinds, diagnostics);
-  checkRelationships(model, diagnostics);
+  checkKindReferences(model, kinds, diagnostics, omitted);
+  checkHierarchy(model, kinds, diagnostics, omitted);
+  checkRelationships(model, diagnostics, omitted);
   checkContracts(model, diagnostics);
-  checkViews(model, diagnostics);
+  checkViews(model, diagnostics, omitted);
 
   for (const kind of model.elementKinds) {
     if (kind.contractFormat === 'business-specification' && kind.contract !== 'required') {

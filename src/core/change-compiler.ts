@@ -308,7 +308,7 @@ export async function compileChangeDelta(
   const applicationIssues = options.allowAlreadyApplied
     ? suppressApplied(base.model, determinateDelta, applied.diagnostics)
     : applied.diagnostics;
-  const targetIssues = rootIssueSources(base.model, applied.expected, determinateDelta, validateSemanticModel(applied.expected));
+  const targetIssues = rootIssueSources(base.model, applied.expected, determinateDelta, validateSemanticModel(applied.expected, base.diagnostics));
   let previewDelta = determinateDelta;
   let previewModel = applied.expected;
   let contractIssues = validateChangedContracts(base.model, previewModel, previewDelta, options.allowAlreadyApplied);
