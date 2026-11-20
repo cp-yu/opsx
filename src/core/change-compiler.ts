@@ -94,17 +94,42 @@ function toChangeDiagnostic(diagnostic: ModelDiagnostic, location: Pick<ChangeDi
   };
 }
 
-function determinateOperations(parsed: ParsedDelta): SemanticDelta {
-  const key = (entity: string, identity: string) => `${entity}\u0000${identity}`;
+function identityKey(entity: string, identity: string): string {
+  return `${entity}\u0000${identity}`;
+}
+
+function ambiguousFormalIdentities(base: ParsedModel): Set<string> {
+  return new Set(base.diagnostics.flatMap(({ code, entity, identity }) =>
+    code === 'DUPLICATE_FORMAL_IDENTITY' && entity && identity ? [identityKey(entity, identity)] : []));
+}
+
+function omitAmbiguousFormalUnits(model: SemanticModel, ambiguous: ReadonlySet<string>): SemanticModel {
+  if (!ambiguous.size) return model;
+  const unique = (entity: string, identity: string) => !ambiguous.has(identityKey(entity, identity));
+  return {
+    elements: model.elements.filter(item => unique('element-declaration', item.declaration.identity)),
+    elementKinds: model.elementKinds.filter(item => unique('element-kind', item.identity)),
+    relationshipKinds: model.relationshipKinds.filter(item => unique('relationship-kind', item.identity)),
+    views: model.views.filter(item => unique('authored-view', item.identity)),
+    relationships: model.relationships.filter(item => unique('relationship', relationshipIdentity(item))),
+  };
+}
+
+function determinateOperations(parsed: ParsedDelta, ambiguous: ReadonlySet<string>): SemanticDelta {
   const blocked = new Set(parsed.diagnostics.flatMap(item => {
     const { entity, identity } = item[DIAGNOSTIC_UNIT] ?? item;
-    return item.level === 'ERROR' && entity && identity ? [key(entity, identity)] : [];
+    return item.level === 'ERROR' && entity && identity ? [identityKey(entity, identity)] : [];
   }));
-  if (!blocked.size) return parsed.delta;
+  if (!blocked.size && !ambiguous.size) return parsed.delta;
   const blockedHosts = new Set(parsed.delta.entries.filter(entry => entry.entity === 'element-declaration'
-    && blocked.has(key(entry.entity, entry.identity))).map(entry => entry.identity));
-  return { entries: parsed.delta.entries.filter(entry => !blocked.has(key(entry.entity, entry.identity))
-    && !(entry.entity === 'section' && blockedHosts.has(entry.identity.split('#', 1)[0]))) };
+    && blocked.has(identityKey(entry.entity, entry.identity))).map(entry => entry.identity));
+  return { entries: parsed.delta.entries.filter(entry => {
+    const key = identityKey(entry.entity, entry.identity);
+    if (blocked.has(key) || ambiguous.has(key)) return false;
+    if (entry.entity !== 'section') return true;
+    const host = entry.identity.split('#', 1)[0];
+    return !blockedHosts.has(host) && !ambiguous.has(identityKey('element-declaration', host));
+  }) };
 }
 
 function currentValue(base: SemanticModel, entry: DeltaEntry): unknown {
@@ -165,7 +190,9 @@ function validateChangedContracts(base: SemanticModel, target: SemanticModel, de
       if (readBack.leftover || !equalSemanticEntity('element-declaration', element, { ...element, sections: readBack.sections })) {
         const divergent = element.sections.find((section, index) => !equalSemanticEntity('section', section, readBack.sections[index]));
         const identity = divergent && `${host}#${divergent.name}`;
-        const source = entries.find(entry => entry.entity === 'section' && entry.operation !== 'REMOVED' && entry.identity === identity);
+        const readBackIds = new Set(readBack.sections.map(section => `${host}#${section.name}`));
+        const source = entries.find(entry => entry.entity === 'section' && entry.operation !== 'REMOVED' && entry.identity === identity)
+          ?? entries.find(entry => entry.entity === 'section' && entry.operation === 'ADDED' && !readBackIds.has(entry.identity));
         diagnostics.push({
           level: 'ERROR', code: 'CONTRACT_ROUNDTRIP_MISMATCH',
           entity: source ? 'section' : 'element-declaration', identity: source?.identity ?? host, path: '',
@@ -227,7 +254,8 @@ export async function compileChangeDelta(
   const parsed = parseSemanticDeltaFiles(
     options.deltaFiles ?? await readDeltaFiles(changeRoot(projectRoot, changeName)), navigationBaseline,
   );
-  const determinateDelta = determinateOperations(parsed);
+  const ambiguous = ambiguousFormalIdentities(base);
+  const determinateDelta = determinateOperations(parsed, ambiguous);
   const applied = applySemanticDelta(base.model, determinateDelta);
   const applicationIssues = options.allowAlreadyApplied
     ? suppressApplied(base.model, determinateDelta, applied.diagnostics)
@@ -288,7 +316,7 @@ export async function compileChangeDelta(
   const valid = diagnostics.every(item => item.level !== 'ERROR');
   const formalFingerprint = semanticModelFingerprint(base.model);
   const changeFingerprint = fingerprint(parsed.delta.entries);
-  const diff = createSemanticDiff(base.model, previewModel, {
+  const diff = createSemanticDiff(omitAmbiguousFormalUnits(base.model, ambiguous), omitAmbiguousFormalUnits(previewModel, ambiguous), {
     change: changeName,
     valid,
     formalFingerprint,
@@ -305,7 +333,7 @@ export async function compileChangeDelta(
       title: await readChangeTitle(projectRoot, changeName),
       formalFingerprint,
       changeFingerprint,
-      target: !completeRoundTrip || inputIssues.some(item => item.level === 'ERROR') ? null : applied.expected,
+      target: !completeRoundTrip || ambiguous.size > 0 || inputIssues.some(item => item.level === 'ERROR') ? null : applied.expected,
       diff,
       diagnostics,
       valid,

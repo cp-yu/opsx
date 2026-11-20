@@ -50,7 +50,7 @@ export function readSectionMarkdown(lines: string[]) {
       for (const item of node.children) {
         const firstBlock = item.children[0];
         const line = item.position?.start.line;
-        if (line === undefined || firstBlock?.position?.end.line !== line) continue;
+        if (line === undefined || item.children.length !== 1 || firstBlock?.position?.end.line !== line) continue;
         if ((firstBlock.type === 'heading' && firstBlock.depth === 3)
           || (firstBlock.type === 'paragraph' && firstBlock.children.length === 1 && firstBlock.children[0].type === 'inlineCode')) {
           removalItems.add(line - 1);

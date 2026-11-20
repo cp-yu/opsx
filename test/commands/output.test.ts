@@ -673,6 +673,65 @@ it('locates a round-trip mismatch at the Section that opened the fence, not an e
   ] });
 });
 
+it('preserves an independent modification when an unchanged EOF fence would swallow an addition', async () => {
+  const declaration = { identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.' };
+  await writeProjectModel(root, minimalModel({ elements: [{ ...declaration, sections:
+    '## Specification\n\n### Section: A\n\nRoot SHALL keep A.\n\n### Section: B\n\nRoot SHALL keep B.\n\n```md\nExample reaches EOF.' }] }));
+  await writeChangeDelta(root, 'old-fence', {
+    'proposal.md': '# Old fence\n',
+    'elements/a.md': elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n### Section: A\n\nRoot SHALL update A.' }),
+    'elements/c.md': elementUnit({ ...declaration, sections: '## ADDED Sections\n\n### Section: C\n\nRoot SHALL keep C.' }),
+  });
+  const result = await runCLI(['validate', '--change', 'old-fence', '--preview', '--json'], { cwd: root });
+  expect(result.exitCode).toBe(1);
+  expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({
+    source: 'delta', path: 'elements/c.md', identity: 'root#C', message: expect.stringContaining('CONTRACT_ROUNDTRIP_MISMATCH'),
+  }));
+  expect(JSON.parse(result.stdout)).toMatchObject({ summary: { total: 1, MODIFIED: 1 }, entries: [
+    { kind: 'section', identity: 'root#A', operation: 'MODIFIED' },
+  ] });
+});
+
+it('excludes ambiguous Formal hosts without discarding diffs of uniquely addressed hosts', async () => {
+  const section = (text: string) => `### Section: A\n\n${text}`;
+  await writeProjectModel(root, minimalModel({ elements: [
+    { identity: 'duplicate', sections: '## Specification\n\n' + section('First SHALL keep A.')
+      + '\n\n### Section: Only in the first file\n\nThis MUST not become a derived removal.' },
+    { identity: 'unique', sections: '## Specification\n\n' + section('Unique SHALL keep A.') },
+  ] }));
+  const model = path.join(root, '.xirang/model/elements');
+  await fs.writeFile(path.join(model, 'second.md'), elementUnit({ identity: 'duplicate',
+    sections: '## Specification\n\n' + section('Second MUST keep A.') }));
+  await writeChangeDelta(root, 'ambiguous-host', {
+    'proposal.md': '# Ambiguous host\n',
+    'elements/duplicate.md': elementUnit({ identity: 'duplicate', sections: '## MODIFIED Sections\n\n' + section('Updated SHALL keep A.') }),
+    'elements/unique.md': elementUnit({ identity: 'unique', sections: '## MODIFIED Sections\n\n' + section('Updated SHALL keep A.') }),
+  });
+  const result = await runCLI(['validate', '--change', 'ambiguous-host', '--preview', '--json'], { cwd: root });
+  expect(result.exitCode).toBe(1);
+  expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({ message: expect.stringContaining('DUPLICATE_FORMAL_IDENTITY') }));
+  expect(JSON.parse(result.stdout)).toMatchObject({ summary: { total: 1, MODIFIED: 1 }, entries: [
+    { kind: 'section', identity: 'unique#A', operation: 'MODIFIED' },
+  ] });
+});
+
+it('does not preview removal of a list item that contains a continuation paragraph', async () => {
+  const declaration = { identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.' };
+  await writeProjectModel(root, minimalModel({ elements: [{ ...declaration, sections:
+    '## Specification\n\n### Section: A\n\nRoot SHALL keep A.\n\n### Section: B\n\nRoot SHALL keep B.' }] }));
+  await writeChangeDelta(root, 'bad-removal-item', {
+    'proposal.md': '# Bad removal item\n',
+    'elements/root.md': elementUnit({ ...declaration, sections:
+      '## REMOVED Sections\n\n- ### Section: A\n\n  Not allowed in the removal item.\n\n- ### Section: B' }),
+  });
+  const result = await runCLI(['validate', '--change', 'bad-removal-item', '--preview', '--json'], { cwd: root });
+  expect(result.exitCode).toBe(1);
+  expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({ message: expect.stringContaining('UNEXPECTED_REMOVED_CONTENT') }));
+  expect(JSON.parse(result.stdout)).toMatchObject({ summary: { total: 1, REMOVED: 1 }, entries: [
+    { kind: 'section', identity: 'root#B', operation: 'REMOVED' },
+  ] });
+});
+
 it('locates the missing Project Root at the Delta unit that removed it', async () => {
   await writeProjectModel(root, minimalModel());
   const file = 'elements/remove-root.md';
