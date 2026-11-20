@@ -10,6 +10,7 @@ import { nearestMatches } from '../utils/match.js';
 import type { ValidationIssue, ValidationReport } from '../core/validation/types.js';
 import { readFormalSemanticModel, compileChangeDelta, type CompiledChange } from '../core/change-compiler.js';
 import { isUnreadableUnit, readDeltaFiles, type ParsedModel } from '../core/model/parser.js';
+import { formalModuleOf, type ModelIndex } from '../core/model/index-map.js';
 import { DIAGNOSTIC_UNIT, type ModelDiagnostic, type SemanticModel } from '../core/model/types.js';
 import { conciseDiffEntries, renderChangeDiff } from '../core/change-diff-renderer.js';
 import { readChangeTasks, validateChangeTaskStructure } from '../core/parsers/task-structure.js';
@@ -366,10 +367,11 @@ function preventsContractDiscovery(item: ModelDiagnostic): boolean {
   return isUnreadableUnit(item) && (!entity || entity === 'element-declaration' || entity === 'element-kind');
 }
 
-function modelIssue(item: ModelDiagnostic, unitPath = ''): ValidationIssue {
-  const identity = item[DIAGNOSTIC_UNIT]?.identity ?? item.identity;
+function modelIssue(item: ModelDiagnostic, index?: ModelIndex): ValidationIssue {
+  const { entity, identity } = item[DIAGNOSTIC_UNIT] ?? item;
+  const unitPath = item.path || (index && entity && identity ? formalModuleOf(index, entity, identity)?.path : undefined);
   return {
-    level: item.level, path: item.path || unitPath,
+    level: item.level, path: unitPath ?? '',
     ...(identity ? { identity } : {}),
     ...(item.line !== undefined ? { line: item.line } : {}),
     message: `${item.code}: ${item.message}`,
@@ -399,8 +401,7 @@ function validateElementContract(validator: Validator, identity: string, parsed:
   const warnings = diagnostics.filter(item => item.level === 'WARNING').length;
   return mergeValidationReports(report, {
     valid: errors === 0,
-    issues: diagnostics.map(item => modelIssue(item, item.identity && (item.entity === 'element-declaration' || item.entity === 'element-kind')
-      ? parsed.index.moduleOf(item.entity, item.identity)?.path : undefined)),
+    issues: diagnostics.map(item => modelIssue(item, parsed.index)),
     summary: { errors, warnings, info: 0 },
   });
 }

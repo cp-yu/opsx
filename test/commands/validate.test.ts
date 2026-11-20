@@ -361,6 +361,46 @@ describe('top-level validate command', () => {
     expect(await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir })).toMatchObject({ exitCode: 1, stderr: expect.stringContaining('NON_UTF8_UNIT_CONTENT') });
   });
 
+  it('excludes disputed Delta addresses without blocking independent types or identities', async () => {
+    const view = (id: string, selector: string) => `---\nentity: authored-view\noperation: ADDED\nidentity: ${id}\ninclude: "${selector}"\n---\n`;
+    const source = await writeChangeDelta(testDir, 'c1', {
+      'views/first.md': view('overview', '*'), 'views/second.md': view('overview', 'root'), 'views/other.md': view('other', '*'),
+      'elements/independent.md': elementUnit({ identity: 'overview' }).replace('---', '---\noperation: ADDED'),
+    });
+    await fs.appendFile(path.join(source, 'views/second.md'), Buffer.from([0x80]));
+    const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({ path: 'views/second.md', source: 'delta', message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') }));
+    expect(JSON.parse(result.stdout).entries.map(({ kind, identity }: { kind: string; identity: string }) => `${kind}:${identity}`).sort()).toEqual([
+      'authored-view:other', 'element-declaration:overview', 'section:alpha.id#Validator SHALL support alpha change deltas',
+    ]);
+  });
+
+  it('locates diagnostics grouped under a Contract at the Relationship source in direct, bulk and Change validation', async () => {
+    const file = 'relationships/deps.yaml';
+    await fs.writeFile(path.join(testDir, '.xirang/model', file), 'relationships:\n  - source: alpha.id\n    kind: absent\n    target: root\n');
+    for (const selection of [['alpha.id', '--type', 'contract'], ['--contracts'], ['--change', 'c1']]) {
+      const result = await runCLI(['validate', ...selection, '--json'], { cwd: testDir });
+      expect(result.exitCode).toBe(1);
+      expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({ path: file, identity: 'alpha.id\0absent\0root', message: expect.stringContaining('UNDECLARED_RELATIONSHIP_KIND') }));
+    }
+  });
+
+  it('resolves the complete quoted Section identity from a goal in Formal and Expected', async () => {
+    const title = 'Policy "A"';
+    const tasks = (name: string) => `## Goals\n\n- [ ] G1: Keep the policy.\n  - Contract: \`alpha.id\` / Section "${name}"\n  - Verify: Policy applies.\n`;
+    const location = path.join(testDir, '.xirang/model/elements/alpha.id.md');
+    const change = path.join(changesDir, 'c1');
+    await fs.writeFile(location, elementUnit({ identity: 'alpha.id', sections: `## Specification\n\n### Section: ${title}\n\nAlpha MUST act.` }));
+    await fs.writeFile(path.join(change, 'elements/alpha.id.md'), ALPHA_DELTA.replace('Validator SHALL support alpha change deltas', title + ' updated'));
+    for (const name of [title, title + ' updated', title + ' absent']) {
+      await fs.writeFile(path.join(change, 'tasks.md'), tasks(name));
+      const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+      if (name.endsWith(' absent')) expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({ identity: `alpha.id#${name}`, message: expect.stringContaining('unknown-goal-contract') }));
+      else expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+    }
+  });
+
   it('locates a Kind error at its actual source in direct and bulk Contract validation', async () => {
     const file = 'views/noncanonical.md';
     const model = path.join(testDir, '.xirang/model');

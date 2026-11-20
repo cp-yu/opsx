@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { applySemanticDelta, parseSemanticDeltaFiles, type DeltaEntry, type ParsedDelta, type SemanticDelta } from './model/delta.js';
-import type { ModelIndex } from './model/index-map.js';
+import { formalModuleOf, type ModelIndex } from './model/index-map.js';
 import { changeRoot, modelRoot } from './model/paths.js';
 import { parseContract, parseSemanticModel, readDeltaFiles, type ParsedModel } from './model/parser.js';
 import {
@@ -69,17 +69,10 @@ function locate(
   const host = entity === 'section' ? identity.split('#', 1)[0] : identity;
   const delta = ownerOf(entity, identity);
   if (delta) return { path: delta, source: 'delta' };
-  const formal = entity === 'relationship'
-    ? index.moduleOfRelationship(relationshipIdParts(identity))
-    : index.moduleOf(entity === 'section' ? 'element-declaration' : entity, host);
+  const formal = formalModuleOf(index, entity, identity);
   if (formal) return { path: formal.path, source: 'formal' };
   const declaration = entity === 'section' ? ownerOf('element-declaration', host) : undefined;
   return declaration ? { path: declaration, source: 'delta' } : { path: '' };
-}
-
-function relationshipIdParts(identity: string) {
-  const [source, kind, target] = identity.split('\0');
-  return { source, kind, target };
 }
 
 function toChangeDiagnostic(diagnostic: ModelDiagnostic, location: Pick<ChangeDiagnostic, 'path' | 'source'>): ChangeDiagnostic {
@@ -117,8 +110,7 @@ function uncertainFormalIdentities(base: ParsedModel, delta: SemanticDelta): Set
       const entity = entry.entity === 'section' ? 'element-declaration' : entry.entity;
       if (!incompleteTypes.has(undefined) && !incompleteTypes.has(entity)) continue;
       const identity = entry.entity === 'section' ? entry.identity.split('#', 1)[0] : entry.identity;
-      const known = entity === 'relationship' ? base.index.moduleOfRelationship(relationshipIdParts(identity))
-        : base.index.moduleOf(entity, identity);
+      const known = formalModuleOf(base.index, entity, identity);
       if (!known) uncertain.add(identityKey(entity, identity));
     }
   }
@@ -137,13 +129,13 @@ function omitUncertainFormalUnits(model: SemanticModel, uncertain: ReadonlySet<s
   };
 }
 
-function determinateOperations(parsed: ParsedDelta, uncertain: ReadonlySet<string>): SemanticDelta {
-  const blocked = new Set(parsed.diagnostics.flatMap(item => {
-    const { entity, identity } = item[DIAGNOSTIC_UNIT] ?? item;
+function determinateOperations(delta: SemanticDelta, diagnostics: ModelDiagnostic[], uncertain: ReadonlySet<string>): SemanticDelta {
+  const blocked = new Set(diagnostics.flatMap(item => {
+    const { entity, identity } = item.omittedOwner ?? item[DIAGNOSTIC_UNIT] ?? item;
     return item.level === 'ERROR' && entity && identity ? [identityKey(entity, identity)] : [];
   }));
-  if (!blocked.size && !uncertain.size) return parsed.delta;
-  return { entries: parsed.delta.entries.filter(entry => {
+  if (!blocked.size && !uncertain.size) return delta;
+  return { entries: delta.entries.filter(entry => {
     const key = identityKey(entry.entity, entry.identity);
     if (blocked.has(key) || uncertain.has(key)) return false;
     // A rejected declaration does not prevent Section operations against an unambiguous Formal host.
@@ -310,12 +302,12 @@ export async function compileChangeDelta(
     options.deltaFiles ?? await readDeltaFiles(changeRoot(projectRoot, changeName)), navigationBaseline,
   );
   const uncertain = uncertainFormalIdentities(base, parsed.delta);
-  const determinateDelta = determinateOperations(parsed, uncertain);
+  const inputIssues = [...(options.deltaReadDiagnostics ?? []), ...parsed.diagnostics];
+  const determinateDelta = determinateOperations(parsed.delta, inputIssues, uncertain);
   const applied = applySemanticDelta(base.model, determinateDelta);
   const applicationIssues = options.allowAlreadyApplied
     ? suppressApplied(base.model, determinateDelta, applied.diagnostics)
     : applied.diagnostics;
-  const inputIssues = [...(options.deltaReadDiagnostics ?? []), ...parsed.diagnostics];
   const targetIssues = rootIssueSources(base.model, applied.expected, determinateDelta, validateSemanticModel(applied.expected));
   let previewDelta = determinateDelta;
   let previewModel = applied.expected;
