@@ -2,6 +2,7 @@ import { CONTRACT_STRUCTURE_GUIDANCE } from '../validation/constants.js';
 import { validateBusinessSpecification } from './business-specification.js';
 import {
   DIAGNOSTIC_UNIT,
+  mayIntroduceIdentity,
   IDENTITY_PATTERN,
   RESERVED_AUTHORED_VIEW_IDENTITY,
   relationshipIdentity,
@@ -127,12 +128,13 @@ function checkKindReferences(model: SemanticModel, kinds: Map<string, ElementKin
   }
 }
 
-function checkHierarchy(model: SemanticModel, kinds: Map<string, ElementKind>, diagnostics: ModelDiagnostic[], omitted: CouldBeOmitted): void {
+function checkHierarchy(model: SemanticModel, kinds: Map<string, ElementKind>, diagnostics: ModelDiagnostic[], omitted: CouldBeOmitted, modified: CouldBeOmitted): void {
   const declarations = model.elements.map(item => item.declaration);
   const byIdentity = new Map(declarations.map(item => [item.identity, item]));
   const roots: string[] = [];
 
-  let possibleRoot = omitted('element-declaration');
+  let possibleRoot = omitted('element-declaration') || declarations.some(d => modified('element-declaration', d.identity)
+    || (d.parent === null && modified('element-kind', d.kind)));
   for (const declaration of declarations) {
     if (!kinds.has(declaration.kind) && omitted('element-kind', declaration.kind)) {
       possibleRoot ||= declaration.parent === null;
@@ -276,15 +278,16 @@ export function validateSemanticModel(
   sourceIssues: readonly ModelDiagnostic[] = [],
   mayOmitSection: (host: string, title?: string) => boolean = () => false,
 ): ModelDiagnostic[] {
-  const omissions = sourceIssues.flatMap(issue => issue.omittedOwner && !issue.declarationContextOnly ? [issue.omittedOwner] : []);
-  const omitted: CouldBeOmitted = (entity, identity) => omissions.some(owner =>
+  const owners = sourceIssues.flatMap(issue => issue.omittedOwner ? [issue.omittedOwner] : []);
+  const matches = (subset: typeof owners): CouldBeOmitted => (entity, identity) => subset.some(owner =>
     (!owner.entity || owner.entity === entity) && (!identity || !owner.identity || owner.identity === identity));
+  const omitted = matches(owners.filter(mayIntroduceIdentity));
   const diagnostics: ModelDiagnostic[] = [];
   const kinds = new Map(model.elementKinds.map(item => [item.identity, item]));
 
   checkIdentities(model, diagnostics);
   checkKindReferences(model, kinds, diagnostics, omitted);
-  checkHierarchy(model, kinds, diagnostics, omitted);
+  checkHierarchy(model, kinds, diagnostics, omitted, matches(owners.filter(owner => owner.operation === 'MODIFIED')));
   checkRelationships(model, diagnostics, omitted);
   checkContracts(model, diagnostics);
   checkViews(model, diagnostics, omitted);

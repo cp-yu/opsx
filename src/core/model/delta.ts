@@ -5,6 +5,7 @@ import { isMarkdownBlank, parseDeltaSpec } from '../parsers/section-blocks.js';
 import { frontmatterKeys, normalizeLineEndings, splitFrontmatter } from './frontmatter.js';
 import {
   malformedSectionHeader,
+  omittedUnitOwner,
   parseRelationshipContainer,
   parseSectionBlock,
   parseUnit,
@@ -17,6 +18,8 @@ import {
   relationshipIdentity,
   type AuthoredView,
   type DiagnosticEntity,
+  type DeltaOperation,
+  readDeltaOperation,
   type ElementDeclaration,
   type ElementKind,
   type EntityType,
@@ -28,7 +31,7 @@ import {
   type SemanticModel,
 } from './types.js';
 
-export type Operation = 'ADDED' | 'MODIFIED' | 'REMOVED';
+export type Operation = DeltaOperation;
 
 export type DeltaEntityType = EntityType | 'section' | 'relationship';
 
@@ -58,8 +61,6 @@ export interface DeltaApplication {
   diagnostics: ModelDiagnostic[];
 }
 
-const OPERATIONS: readonly Operation[] = ['ADDED', 'MODIFIED', 'REMOVED'];
-
 function error(code: string, file: string, message: string, identity?: string, entity?: DiagnosticEntity): ModelDiagnostic {
   return {
     level: 'ERROR',
@@ -69,10 +70,6 @@ function error(code: string, file: string, message: string, identity?: string, e
     ...(identity ? { identity } : {}),
     ...(entity ? { entity } : {}),
   };
-}
-
-function readOperation(value: unknown): Operation | undefined {
-  return OPERATIONS.includes(value as Operation) ? (value as Operation) : undefined;
 }
 
 function sectionEntry(operation: Operation, element: string, section: Section): DeltaEntry {
@@ -96,7 +93,7 @@ function parseElementDeclaration(file: string, { data, body }: Extract<ReturnTyp
     return;
   }
   const identity = outcome.identity;
-  const operation = readOperation(data.operation);
+  const operation = readDeltaOperation(data.operation);
   diagnostics.push(...outcome.diagnostics.filter(diagnostic =>
     operation !== 'REMOVED' || diagnostic.code !== 'MISSING_ELEMENT_DEFINITION'
   ).map(diagnostic => ({ ...diagnostic, entity: outcome.entity })));
@@ -196,7 +193,7 @@ function parseDeltaUnit(file: string, content: string, entries: DeltaEntry[], di
     for (const issue of diagnostics.slice(start)) issue.declarationContextOnly = true;
   }
   if (!entity || typeof identity !== 'string' || identity === '') {
-    const omittedOwner = { entity, ...(typeof identity === 'string' && IDENTITY_PATTERN.test(identity) ? { identity } : {}) };
+    const omittedOwner = omittedUnitOwner(split.data, 'delta');
     for (const issue of diagnostics.slice(start)) issue.omittedOwner = omittedOwner;
     return;
   }
@@ -240,7 +237,7 @@ function parseFrontmatterEntry(file: string, split: Extract<ReturnType<typeof sp
     diagnostics.push(...outcome);
     return;
   }
-  const operation = readOperation(split.data.operation);
+  const operation = readDeltaOperation(split.data.operation);
   if (!operation) {
     diagnostics.push(error(
       split.data.operation === undefined ? 'MISSING_OPERATION' : 'INVALID_OPERATION',
@@ -267,8 +264,9 @@ function parseDeltaContainer(file: string, content: string, entries: DeltaEntry[
   if (!container.entries.length && !container.diagnostics.length) {
     diagnostics.push(error('EMPTY_OPERATION_BLOCK', file, 'Relationship Delta contains no relationship entries'));
   }
-  for (const entry of container.entries) {
-    const relationship = readRelationship(file, entry);
+  for (const item of container.entries) {
+    const { entry, line } = item;
+    const relationship = readRelationship(file, item);
     if ('level' in relationship) {
       diagnostics.push(relationship);
       continue;
@@ -276,22 +274,22 @@ function parseDeltaContainer(file: string, content: string, entries: DeltaEntry[
     const invalid = Object.entries(relationship).find(([, identity]) => !IDENTITY_PATTERN.test(identity));
     if (invalid) {
       const [field, identity] = invalid;
-      diagnostics.push(error('INVALID_IDENTITY', file, `Invalid relationship ${field} identity: ${JSON.stringify(identity)}`, identity, 'relationship'));
+      diagnostics.push({ ...error('INVALID_IDENTITY', file, `Invalid relationships[${item.index}].${field} identity: ${JSON.stringify(identity)}`, identity, 'relationship'), line });
       continue;
     }
     const label = `${relationship.source} -[${relationship.kind}]-> ${relationship.target}`;
     if (entry.operation === 'MODIFIED') {
-      diagnostics.push(error('RELATIONSHIP_MODIFIED_UNSUPPORTED', file,
-        `Relationship MODIFIED is not supported; its identity is its entire content: ${label}`));
+      diagnostics.push({ ...error('RELATIONSHIP_MODIFIED_UNSUPPORTED', file,
+        `Relationship MODIFIED is not supported; its identity is its entire content: ${label}`), line });
       continue;
     }
-    const operation = readOperation(entry.operation);
+    const operation = readDeltaOperation(entry.operation);
     if (!operation) {
-      diagnostics.push(error(
+      diagnostics.push({ ...error(
         entry.operation === undefined ? 'MISSING_OPERATION' : 'INVALID_OPERATION',
         file,
         `Relationship entry requires an operation: ${label}`,
-      ));
+      ), line });
       continue;
     }
     entries.push({

@@ -1,7 +1,7 @@
 import { isUtf8 } from 'node:buffer';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { parse as parseYaml } from 'yaml';
+import { isNode, isSeq, LineCounter, parseDocument } from 'yaml';
 import { compareUtf8Bytes } from '../candidate/canonical.js';
 import { extractSpecificationSection, isMarkdownBlank, trimMarkdownEdges, type SectionBlock } from '../parsers/section-blocks.js';
 import { normalizeLineEndings, splitFrontmatter } from './frontmatter.js';
@@ -11,6 +11,7 @@ import { validateNodePresentation } from './node-presentation.js';
 import { validateRelationshipPresentation } from './relationship-presentation.js';
 import {
   DEFAULT_PARTITION,
+  readDeltaOperation,
   DIAGNOSTIC_UNIT,
   ENTITY_TYPES,
   IDENTITY_PATTERN,
@@ -338,17 +339,29 @@ export function parseUnit(file: string, data: Record<string, unknown>, body: str
   };
 }
 
+interface RelationshipItem {
+  entry: Record<string, unknown>;
+  index: number;
+  line?: number;
+}
+
 export interface ParsedRelationshipContainer {
   recognized: boolean;
-  entries: Array<Record<string, unknown>>;
+  entries: RelationshipItem[];
   diagnostics: ModelDiagnostic[];
 }
 
 /** Parses a `relationships:` list container. */
 export function parseRelationshipContainer(file: string, content: string): ParsedRelationshipContainer {
+  const counter = new LineCounter();
   let document: unknown;
+  let lines: (number | undefined)[] = [];
   try {
-    document = parseYaml(normalizeLineEndings(content));
+    const yaml = parseDocument(normalizeLineEndings(content), { lineCounter: counter });
+    if (yaml.errors.length) throw yaml.errors[0];
+    document = yaml.toJS();
+    const list = yaml.get('relationships', true);
+    if (isSeq(list)) lines = list.items.map(node => isNode(node) && node.range ? counter.linePos(node.range[0]).line : undefined);
   } catch (cause) {
     return { recognized: false, entries: [], diagnostics: [error('MALFORMED_UNIT', file, (cause as Error).message)] };
   }
@@ -359,35 +372,37 @@ export function parseRelationshipContainer(file: string, content: string): Parse
   if (!Array.isArray(items)) {
     return { recognized: Object.hasOwn(document, 'relationships'), entries: [], diagnostics: [error('MALFORMED_UNIT', file, 'Container has no relationships list')] };
   }
-  const entries: Array<Record<string, unknown>> = [];
+  const entries: RelationshipItem[] = [];
   const diagnostics: ModelDiagnostic[] = [];
   for (const field of Object.keys(document)) {
     if (field !== 'relationships') diagnostics.push(error('UNSUPPORTED_RELATIONSHIP_CONTAINER_FIELD', file,
       `Relationship container does not support top-level field ${JSON.stringify(field)}`));
   }
-  for (const item of items) {
+  for (const [index, item] of items.entries()) {
+    const line = lines[index];
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
-      diagnostics.push(error('MALFORMED_UNIT', file, 'Relationship entry must be a mapping'));
+      diagnostics.push({ ...error('MALFORMED_UNIT', file, `relationships[${index}] must be a mapping`), line });
       continue;
     }
-    entries.push(item as Record<string, unknown>);
+    entries.push({ entry: item as Record<string, unknown>, index, line });
   }
   return { recognized: true, entries, diagnostics };
 }
 
 const RELATIONSHIP_FIELDS = new Set(['source', 'kind', 'target', 'operation']);
 
-export function readRelationship(file: string, entry: Record<string, unknown>): Relationship | ModelDiagnostic {
+export function readRelationship(file: string, { entry, index, line }: RelationshipItem): Relationship | ModelDiagnostic {
   const source = text(entry.source);
   const kind = text(entry.kind);
   const target = text(entry.target);
   if (!source || !kind || !target) {
-    return error('MALFORMED_UNIT', file, 'Relationship entry requires source, kind and target');
+    const missing = ['source', 'kind', 'target'].filter(field => !text(entry[field])).map(field => `relationships[${index}].${field}`);
+    return { ...error('MALFORMED_UNIT', file, `Expected a non-empty identity at ${missing.join(', ')}`), line };
   }
   const unsupported = Object.keys(entry).filter(key => !RELATIONSHIP_FIELDS.has(key));
   if (unsupported.length > 0) {
-    return error('UNSUPPORTED_RELATIONSHIP_FIELD', file,
-      `A relationship identity is its entire content; unsupported fields: ${unsupported.sort().join(', ')}`);
+    return { ...error('UNSUPPORTED_RELATIONSHIP_FIELD', file,
+      `A relationship identity is its entire content; unsupported fields in relationships[${index}]: ${unsupported.sort().join(', ')}`), line };
   }
   return { source, kind, target };
 }
@@ -459,10 +474,10 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
     }
     diagnostics.push(...container.diagnostics.map(item => item.code === 'MALFORMED_UNIT'
       ? { ...item, omittedOwner: { entity: container.recognized ? 'relationship' as const : undefined } } : item));
-    for (const entry of container.entries) {
-      const relationship = readRelationship(relativePath, entry);
+    for (const item of container.entries) {
+      const relationship = readRelationship(relativePath, item);
       if ('level' in relationship) {
-        const { source, kind, target } = entry;
+        const { source, kind, target } = item.entry;
         const identity = typeof source === 'string' && typeof kind === 'string' && typeof target === 'string'
           ? relationshipIdentity({ source, kind, target }) : undefined;
         diagnostics.push({ ...relationship, omittedOwner: { entity: 'relationship', identity } });
@@ -548,6 +563,15 @@ export function isUnreadableUnit(item: ModelDiagnostic): boolean {
     'NON_UTF8_UNIT_CONTENT', 'UNREADABLE_SEMANTIC_UNIT'].includes(item.code);
 }
 
+/** Only a Delta whose decoded header says ADDED can introduce the addressed identity. */
+export function omittedUnitOwner(data: Record<string, unknown>, origin: 'formal' | 'delta'): NonNullable<ModelDiagnostic['omittedOwner']> {
+  return {
+    entity: readEntity(data),
+    ...(typeof data.identity === 'string' && IDENTITY_PATTERN.test(data.identity) ? { identity: data.identity } : {}),
+    ...(origin === 'delta' ? { operation: readDeltaOperation(data.operation) ?? null } : {}),
+  };
+}
+
 export function decodeSemanticFiles(files: ReadonlyMap<string, Buffer>, diagnostics?: ModelDiagnostic[], origin: 'formal' | 'delta' = 'formal'): Map<string, string> {
   const decoded = new Map<string, string>();
   for (const [file, bytes] of files) {
@@ -559,10 +583,8 @@ export function decodeSemanticFiles(files: ReadonlyMap<string, Buffer>, diagnost
       const split = splitFrontmatter(content);
       // A decode error in the body does not invalidate an intact header. Never use replacement text as identity.
       if (split.ok && !content.slice(0, content.length - split.body.length).includes('\uFFFD')) {
-        const entity = readEntity(split.data);
-        const identity = split.data.identity;
-        if (origin === 'delta' && entity === 'element-declaration' && split.data.operation === undefined) issue.declarationContextOnly = true;
-        issue.omittedOwner = { entity, ...(entity && typeof identity === 'string' && IDENTITY_PATTERN.test(identity) ? { identity } : {}) };
+        issue.omittedOwner = omittedUnitOwner(split.data, origin);
+        if (origin === 'delta' && issue.omittedOwner.entity === 'element-declaration' && split.data.operation === undefined) issue.declarationContextOnly = true;
       }
       if (hasContractNotation(split, content)) issue.entity = 'element-declaration';
       diagnostics.push(issue);

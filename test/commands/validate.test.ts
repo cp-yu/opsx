@@ -464,20 +464,47 @@ describe('top-level validate command', () => {
     expect(issues.filter((issue: { identity?: string }) => issue.identity?.split('#')[0] === 'covered')).toEqual([]);
   });
 
-  it.each([false, true])('checks references against declarations an omitted Delta can supply (operation present: %s)', async claimsDeclaration => {
+  it.each(['ADDED', 'MODIFIED', 'REMOVED', 'none'])('checks View and task references against an omitted %s Declaration', async operation => {
     const unit = elementUnit({ identity: 'new' });
     const source = await writeChangeDelta(testDir, 'c1', {
-      'elements/new.md': claimsDeclaration ? unit.replace('---', '---\noperation: ADDED') : unit,
+      'elements/new.md': operation === 'none' ? unit : unit.replace('---', `---\noperation: ${operation}`),
       'views/select.md': '---\nentity: authored-view\nidentity: select\noperation: ADDED\ninclude: [new, absent]\n---\n',
+      'tasks.md': '## Goals\n\n- [ ] G1: Verify it\n  - Contract: `new` / Section "Rule"\n  - Verify: The rule holds.\n',
     });
     await fs.appendFile(path.join(source, 'elements/new.md'), Buffer.from([0x80]));
     const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
     expect(result.exitCode).toBe(1);
     expect(JSON.parse(result.stderr).issues).toEqual([
       expect.objectContaining({ path: 'elements/new.md', message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') }),
-      ...(claimsDeclaration ? ['absent'] : ['new', 'absent']).map(id => expect.objectContaining({
+      ...(operation === 'ADDED' ? ['absent'] : ['new', 'absent']).map(id => expect.objectContaining({
         path: 'views/select.md', message: expect.stringContaining(`undeclared Element ${id}`),
       })),
+      ...(operation === 'ADDED' ? [] : [expect.objectContaining({ path: 'tasks.md', identity: 'new#Rule', message: expect.stringContaining('unknown-goal-contract') })]),
+    ]);
+  });
+
+  it.each(['MODIFIED', 'REMOVED'])('distinguishes an omitted %s of an existing host from a missing Project Root', async operation => {
+    const root = elementUnit({ identity: 'root', kind: 'project', parent: 'alpha.id' });
+    await fs.writeFile(path.join(testDir, '.xirang/model/elements/root.md'), root);
+    const source = await writeChangeDelta(testDir, 'c1', { 'elements/root.md': elementUnit({ identity: 'root', kind: 'project', parent: null })
+      .replace('---', `---\noperation: ${operation}`) });
+    await fs.appendFile(path.join(source, 'elements/root.md'), Buffer.from([0x80]));
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('NON_UTF8_UNIT_CONTENT');
+    expect(result.stderr.includes('MISSING_PROJECT_ROOT')).toBe(operation === 'REMOVED');
+  });
+
+  it.each(['formal', 'delta'])('locates each malformed %s Relationship before its identity is complete', async origin => {
+    const file = 'relationships/links.yaml';
+    const dir = origin === 'formal' ? path.join(testDir, '.xirang/model') : path.join(changesDir, 'c1');
+    await fs.mkdir(path.join(dir, 'relationships'), { recursive: true });
+    await fs.writeFile(path.join(dir, file), '# Edges\nrelationships:\n  - source: root\n    kind: uses\n\n  - { kind: uses, target: root }\n');
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toEqual([
+      expect.objectContaining({ path: file, source: origin, line: 3, message: expect.stringContaining('relationships[0].target') }),
+      expect.objectContaining({ path: file, source: origin, line: 6, message: expect.stringContaining('relationships[1].source') }),
     ]);
   });
 

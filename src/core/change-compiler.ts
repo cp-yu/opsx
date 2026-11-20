@@ -7,6 +7,7 @@ import { changeRoot, modelRoot } from './model/paths.js';
 import { parseContract, parseSemanticModel, readDeltaFiles, type ParsedModel } from './model/parser.js';
 import {
   DIAGNOSTIC_UNIT,
+  mayIntroduceIdentity,
   relationshipIdentity,
   type ModelDiagnostic,
   type SemanticModel,
@@ -328,7 +329,7 @@ function sectionUncertainty(base: ParsedModel, preview: SemanticModel, deltaIssu
     owner && (!owner.entity || owner.entity === 'element-declaration') ? [owner.identity] : []));
   const formalHosts = omittedHosts(base.diagnostics);
   const deltaHosts = omittedHosts(deltaIssues);
-  const deltaDeclarations = omittedHosts(deltaIssues.filter(issue => !issue.declarationContextOnly));
+  const deltaDeclarations = omittedHosts(deltaIssues.filter(issue => issue.omittedOwner && mayIntroduceIdentity(issue.omittedOwner)));
   const disputed = new Set(deferred.filter(entry => entry.entity === 'section' && entry.operation === 'ADDED').map(entry => entry.identity));
   const disputedHosts = new Set([...disputed].map(id => id.split('#', 1)[0]));
   return (host: string, title?: string) => {
