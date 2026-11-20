@@ -70,6 +70,15 @@ describe('top-level validate command', () => {
     expect(result.stderr).toContain('Nothing to validate. Try one of:');
   });
 
+  it.each(['', '\n'])('rejects a present tasks.md with no goals (%j)', async content => {
+    await fs.writeFile(path.join(changesDir, 'c1', 'tasks.md'), content);
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({
+      path: 'tasks.md', message: expect.stringContaining('unsupported-task-format'),
+    }));
+  });
+
   it('reports task structure issues from tasks.md in change validation', async () => {
     const tasksContent = `### Task 1: Legacy
 

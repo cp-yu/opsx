@@ -126,8 +126,27 @@ describe('business specification 4+N', () => {
     const invalid = await compileChange(project, 'test');
     expect(invalid.valid).toBe(false);
     expect(invalid.diagnostics).toContainEqual(expect.objectContaining({
-      code: 'MISSING_BUSINESS_SECTION', identity: 'inventory', path: 'elements/cases/inventory.md',
+      code: 'MISSING_BUSINESS_SECTION', identity: 'inventory#Key Acceptance Cases', path: 'elements/cases/inventory.md',
     }));
+  });
+
+  it('locates each missing business Section at the declaration that introduces the requirement', async () => {
+    const project = await createProject('## Specification\n\n### Section: Old\nSHALL hold.\n');
+    const change = path.join(project, '.xirang/changes/retype');
+    const unit = 'elements/nested/retype.md';
+    await fs.mkdir(path.join(change, 'elements/nested'), { recursive: true });
+    await fs.writeFile(path.join(change, 'proposal.md'), '# Retype inventory\n');
+    await fs.writeFile(path.join(project, '.xirang/model/elements/inventory.md'), files('## Specification\n\n### Section: Old\nSHALL hold.\n')[3][1]
+      .replace('kind: business', 'kind: capability'));
+    await fs.writeFile(path.join(project, '.xirang/model/metamodel/capability.md'), kind.replace('identity: business', 'identity: capability')
+      .replace('contractFormat: business-specification\n', ''));
+    await fs.writeFile(path.join(change, unit), files('')[3][1].replace('---\nentity:', '---\noperation: MODIFIED\nentity:'));
+    const result = await runCLI(['validate', '--change', 'retype', '--json'], { cwd: project });
+    expect(result.exitCode).toBe(1);
+    const issues = JSON.parse(result.stderr).issues;
+    expect(issues).toHaveLength(4);
+    expect(issues).toEqual(expect.arrayContaining(['Scope and Non-goals', 'Business Logic', 'Edge Cases and Exception Handling', 'Key Acceptance Cases']
+      .map(name => expect.objectContaining({ path: unit, identity: `inventory#${name}`, message: expect.stringContaining('MISSING_BUSINESS_SECTION') }))));
   });
 
   it('applies a Kind format change to existing instances even without Element deltas', async () => {

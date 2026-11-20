@@ -59,6 +59,17 @@ describe('Expected Model text writeback', () => {
     expect(await fs.readFile(path.join(root, '.xirang', 'model', 'elements', 'item.md'), 'utf8')).toBe(formal);
   });
 
+  it('rejects a present empty task plan without writing the Delta', async () => {
+    await fs.writeFile(path.join(path.dirname(path.dirname(source)), 'tasks.md'), '');
+    const target = await expected();
+    target.declaration.definition = 'Adjusted definition.';
+    await expect(writebackExpectedModel(root, 'demo', relative, serializeElementUnit(target)))
+      .rejects.toMatchObject({ code: 'INVALID_TARGET', diagnostics: expect.arrayContaining([
+        expect.objectContaining({ code: 'unsupported-task-format' }),
+      ]) });
+    await expect(fs.readFile(source, 'utf8')).resolves.toBe(original);
+  });
+
   it('derives Section removal, rename, addition and partial text deletion against Formal model', async () => {
     const target = await expected();
     target.sections = [section('Renamed', 'Item SHALL have planned text.'), section('New', 'Item SHALL add behavior.')];

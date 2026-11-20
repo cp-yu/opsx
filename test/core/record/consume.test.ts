@@ -231,7 +231,11 @@ ${elementUnit({ identity: 'bad', kind: 'missing' }).slice(4)}`,
     await expect(fs.access(record.absolutePath)).resolves.toBeUndefined();
     await expect(fs.access(path.join(changeDir, 'record-source.md'))).rejects.toMatchObject({ code: 'ENOENT' });
     await cover(root, record, { change: changeName });
-    await fs.writeFile(path.join(changeDir, 'tasks.md'), '');
+    const tasksPath = path.join(changeDir, 'tasks.md');
+    await fs.writeFile(tasksPath, '');
+    await expect(consumeRecord(root, id, { change: changeName })).rejects.toMatchObject({ code: 'CHANGE_VALIDATION_FAILED' });
+    await expect(fs.access(record.absolutePath)).resolves.toBeUndefined();
+    await fs.rm(tasksPath);
     await expect(consumeRecord(root, id, { change: changeName })).resolves.toMatchObject({ recovered: false });
   });
 

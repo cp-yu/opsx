@@ -34,10 +34,9 @@ export function readSectionMarkdown(lines: string[]) {
     } else if (node.type === 'inlineCode') {
       literal.fill(true, first + 1, last + 1);
     } else if (node.type === 'html') {
-      // Inline markup does not hide other Markdown on its opening and closing lines.
-      const from = inline ? first + 1 : first;
-      const to = inline ? last : last + 1;
-      literal.fill(true, from, to);
+      // The structure checks match from the start of a line. A multiline inline
+      // node covers that prefix on its closing line, but not its opening line.
+      literal.fill(true, inline ? first + 1 : first, last + 1);
     } else if (node.type === 'heading') {
       if (!topLevel) literal.fill(true, first, last + 1);
       else {

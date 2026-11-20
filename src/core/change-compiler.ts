@@ -72,19 +72,20 @@ function locate(index: ModelIndex, sources: ParsedDelta['sources'], diagnostic: 
   }
   if (entity === 'section') {
     const host = identity.split('#', 1)[0];
-    return index.moduleOf('element-declaration', host)?.path ?? ownerOf('element-declaration', host) ?? '';
+    return ownerOf('element-declaration', host) ?? index.moduleOf('element-declaration', host)?.path ?? '';
   }
   return index.moduleOf(entity, identity)?.path ?? '';
 }
 
 function toChangeDiagnostic(index: ModelIndex, sources: ParsedDelta['sources'], diagnostic: ModelDiagnostic): ChangeDiagnostic {
+  const identity = diagnostic[DIAGNOSTIC_UNIT]?.identity ?? diagnostic.identity;
   return {
     level: diagnostic.level,
     code: diagnostic.code,
     path: locate(index, sources, diagnostic),
     message: diagnostic.message,
     ...(diagnostic.line !== undefined ? { line: diagnostic.line } : {}),
-    ...(diagnostic.identity ? { identity: diagnostic.identity } : {}),
+    ...(identity ? { identity } : {}),
   };
 }
 

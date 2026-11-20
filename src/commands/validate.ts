@@ -1,5 +1,4 @@
 import { XIRANG_DIR_NAME } from '../core/config.js';
-import { promises as fs } from 'fs';
 import ora from 'ora';
 import { diagnostic } from '../utils/output.js';
 import path from 'path';
@@ -13,7 +12,7 @@ import { readFormalSemanticModel, compileChangeDelta, type CompiledChange } from
 import { readDeltaFiles, type ParsedModel } from '../core/model/parser.js';
 import { DIAGNOSTIC_UNIT, type ModelDiagnostic, type SemanticModel } from '../core/model/types.js';
 import { conciseDiffEntries, renderChangeDiff } from '../core/change-diff-renderer.js';
-import { validateChangeTaskStructure } from '../core/parsers/task-structure.js';
+import { readChangeTasks, validateChangeTaskStructure } from '../core/parsers/task-structure.js';
 
 type ItemType = 'change' | 'contract';
 
@@ -222,9 +221,8 @@ export class ValidateCommand {
   }
 
   private async validateTasksStructure(changeDir: string, formal: SemanticModel, expected: SemanticModel | null): Promise<ValidationReport> {
-    const tasksPath = path.join(changeDir, 'tasks.md');
-    const content = await fs.readFile(tasksPath, 'utf8').catch(() => '');
-    if (content === '') {
+    const content = await readChangeTasks(changeDir);
+    if (content === undefined) {
       return { valid: true, issues: [], summary: { errors: 0, warnings: 0, info: 0 } };
     }
 

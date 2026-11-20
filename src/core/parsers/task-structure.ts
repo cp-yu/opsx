@@ -1,3 +1,5 @@
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import type { SemanticModel } from '../model/types.js';
@@ -46,6 +48,13 @@ function taskListLayout(content: string) {
     }
   }
   return { headings, items, fieldParents };
+}
+
+export async function readChangeTasks(changeDir: string): Promise<string | undefined> {
+  return fs.readFile(path.join(changeDir, 'tasks.md'), 'utf8').catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  });
 }
 
 export function validateChangeTaskStructure(content: string, formal: SemanticModel, expected: SemanticModel | null): TaskStructureValidation {
