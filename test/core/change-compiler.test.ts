@@ -283,6 +283,24 @@ describe('compileChange', () => {
     ]);
   });
 
+  it.each([['relationship-kind', 'project'], ['element-kind', 'invokes']])('attributes a cross-Kind collision to the added %s', async (entity, id) => {
+    const file = 'metamodel/nested/conflict.md';
+    const unit = `---\nentity: ${entity}\nidentity: ${id}\noperation: ADDED\n${entity === 'element-kind' ? 'contract: optional\n' : ''}---\n`;
+    const result = await compileChange(root, 'kind-collision', { deltaFiles: new Map([[file, unit]]) });
+    expect(result.diagnostics).toEqual([expect.objectContaining({ code: 'DUPLICATE_KIND_IDENTITY', identity: id, source: 'delta', path: file })]);
+  });
+
+  it.each([['Read [the guide](/guide "MUST").', false], ['Read [what MUST happen](/guide).', true]])('checks prose for an already-applied Section addition (%s)', async (body, valid) => {
+    const declaration = { identity: 'old.id', parent: 'project.root', title: 'Old', definition: 'Old summary' };
+    const section = `### Section: Read\n\n${body}`;
+    await fs.writeFile(path.join(root, '.xirang/model/elements/old.id.md'), elementUnit({ ...declaration, sections: `## Specification\n\n${section}` }));
+    const result = await compileChange(root, 'already-applied-prose', { allowAlreadyApplied: true, deltaFiles: new Map([
+      ['elements/read.md', elementUnit({ ...declaration, sections: `## ADDED Sections\n\n${section}` })],
+    ]) });
+    expect(result.valid).toBe(valid);
+    expect(result.diagnostics).toEqual(valid ? [] : [expect.objectContaining({ code: 'SECTION_NO_NORMATIVE_KEYWORD', path: 'elements/read.md', identity: 'old.id#Read' })]);
+  });
+
   it('treats an already-synced change as applied when allowAlreadyApplied is set', async () => {
     await writeChangeDelta(root, 'applied', {
       'elements/old.id.md': '---\noperation: ADDED\nentity: element-declaration\nidentity: old.id\nkind: capability\nparent: project.root\ntitle: Old\ndefinition: Old summary\n---\n',

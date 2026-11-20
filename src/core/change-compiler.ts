@@ -130,6 +130,8 @@ function omitUncertainFormalUnits(model: SemanticModel, uncertain: ReadonlySet<s
 }
 
 function determinateOperations(delta: SemanticDelta, diagnostics: ModelDiagnostic[], uncertain: ReadonlySet<string>): SemanticDelta {
+  const unreadableHosts = new Set(diagnostics.flatMap(({ omittedOwner }) =>
+    omittedOwner?.entity === 'element-declaration' && omittedOwner.identity ? [omittedOwner.identity] : []));
   const blocked = new Set(diagnostics.flatMap(item => {
     const { entity, identity } = item.omittedOwner ?? item[DIAGNOSTIC_UNIT] ?? item;
     return item.level === 'ERROR' && entity && identity ? [identityKey(entity, identity)] : [];
@@ -139,7 +141,9 @@ function determinateOperations(delta: SemanticDelta, diagnostics: ModelDiagnosti
     const key = identityKey(entry.entity, entry.identity);
     if (blocked.has(key) || uncertain.has(key)) return false;
     // A rejected declaration does not prevent Section operations against an unambiguous Formal host.
-    return entry.entity !== 'section' || !uncertain.has(identityKey('element-declaration', entry.identity.split('#', 1)[0]));
+    if (entry.entity !== 'section') return true;
+    const host = entry.identity.split('#', 1)[0];
+    return !unreadableHosts.has(host) && !uncertain.has(identityKey('element-declaration', host));
   }) };
 }
 
@@ -243,7 +247,7 @@ function omitUnwritableEntries(delta: SemanticDelta, issues: ModelDiagnostic[]):
     || (issue.entity === 'element-declaration' && entry.entity === 'section' && entry.identity.split('#', 1)[0] === issue.identity))) };
 }
 
-function rootIssueSources(base: SemanticModel, target: SemanticModel, delta: SemanticDelta, issues: ModelDiagnostic[]): Array<{ issue: ModelDiagnostic; cause?: DeltaEntry }> {
+function targetIssueSources(base: SemanticModel, target: SemanticModel, delta: SemanticDelta, issues: ModelDiagnostic[]): Array<{ issue: ModelDiagnostic; cause?: DeltaEntry }> {
   const before = new Map(base.elements.map(({ declaration }) => [declaration.identity, declaration]));
   const after = new Map(target.elements.map(({ declaration }) => [declaration.identity, declaration]));
   const oldRootKinds = new Set(base.elementKinds.filter(kind => kind.root === true).map(kind => kind.identity));
@@ -258,6 +262,13 @@ function rootIssueSources(base: SemanticModel, target: SemanticModel, delta: Sem
     }
   };
   return issues.flatMap(issue => {
+    if (issue.code === 'DUPLICATE_KIND_IDENTITY' && issue.identity) {
+      const additions = (['element-kind', 'relationship-kind'] as const).flatMap(type => {
+        const entry = entries.get(identityKey(type, issue.identity!));
+        return entry?.operation === 'ADDED' && currentValue(base, entry) === undefined ? [entry] : [];
+      });
+      if (additions.length) return additions.map(cause => ({ issue, cause }));
+    }
     if (issue.code === 'MISSING_PARENT' || issue.code === 'INVALID_PROJECT_ROOT') {
       const current = issue.identity && after.get(issue.identity);
       const concernsRootEligibility = current && (current.parent === null) === (issue.code === 'MISSING_PARENT');
@@ -308,7 +319,8 @@ export async function compileChangeDelta(
   const applicationIssues = options.allowAlreadyApplied
     ? suppressApplied(base.model, determinateDelta, applied.diagnostics)
     : applied.diagnostics;
-  const targetIssues = rootIssueSources(base.model, applied.expected, determinateDelta, validateSemanticModel(applied.expected, base.diagnostics));
+  const targetIssues = targetIssueSources(base.model, applied.expected, determinateDelta,
+    validateSemanticModel(applied.expected, [...base.diagnostics, ...inputIssues]));
   let previewDelta = determinateDelta;
   let previewModel = applied.expected;
   let contractIssues = validateChangedContracts(base.model, previewModel, previewDelta, options.allowAlreadyApplied);

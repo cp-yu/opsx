@@ -376,6 +376,32 @@ describe('top-level validate command', () => {
     ]);
   });
 
+  it('withholds disputed Sections of an omitted Delta host and retains edits on other hosts', async () => {
+    const source = await writeChangeDelta(testDir, 'c1', {
+      'elements/conflict.md': ALPHA_DELTA.replace('The validator SHALL accept deltas provided by the test harness.', 'Alpha MUST do something different.'),
+      'elements/root-rule.md': elementUnit({ identity: 'root', kind: 'project', parent: null, sections: '## ADDED Sections\n\n### Section: Independent\n\nRoot MUST remain.' }),
+    });
+    await fs.appendFile(path.join(source, 'elements/conflict.md'), Buffer.from([0x80]));
+    const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toEqual([expect.objectContaining({ path: 'elements/conflict.md', message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') })]);
+    expect(JSON.parse(result.stdout).entries).toEqual([{ kind: 'section', identity: 'root#Independent', operation: 'ADDED' }]);
+  });
+
+  it('checks proven missing references independently of an omitted Delta declaration', async () => {
+    const source = await writeChangeDelta(testDir, 'c1', {
+      'elements/new.md': elementUnit({ identity: 'new' }).replace('---', '---\noperation: ADDED'),
+      'views/select.md': '---\nentity: authored-view\nidentity: select\noperation: ADDED\ninclude: [new, absent]\n---\n',
+    });
+    await fs.appendFile(path.join(source, 'elements/new.md'), Buffer.from([0x80]));
+    const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toEqual([
+      expect.objectContaining({ path: 'elements/new.md', message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') }),
+      expect.objectContaining({ path: 'views/select.md', message: expect.stringContaining('undeclared Element absent') }),
+    ]);
+  });
+
   it('locates diagnostics grouped under a Contract at the Relationship source in direct, bulk and Change validation', async () => {
     const file = 'relationships/deps.yaml';
     await fs.writeFile(path.join(testDir, '.xirang/model', file), 'relationships:\n  - source: alpha.id\n    kind: absent\n    target: root\n');
