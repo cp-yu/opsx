@@ -26,7 +26,6 @@ const SECTION_HEADER = /^ {0,3}###[ \t]+Section:(.*)$/;
 const SECTION_LIKE = /^ {0,3}###\s*Section:/;
 const REMOVED_BULLET_PREFIX = /^ {0,3}-[ \t]+`?###[ \t]+Section:/;
 const SETEXT_OPERATION = /^\s*(?:ADDED|MODIFIED|REMOVED|RENAMED)[ \t]+Sections\s*$/i;
-const OVER_INDENTED_OPERATION = /^(?: {4}|[ \t]*\t)[ \t]*##[ \t]+\S.*[ \t]+Sections[ \t]*#*[ \t]*$/i;
 
 function sectionName(raw: string | undefined): string | undefined {
   const name = raw?.trim();
@@ -154,8 +153,6 @@ export interface DeltaPlan {
 export function parseDeltaSpec(content: string): DeltaPlan {
   const normalized = normalizeLineEndings(content);
   const { sections, removed, unscopedSections, malformedOperationLines, malformedSectionLines, unscopedContentLines, removedContentLines } = splitTopLevelSections(normalized);
-  const added = sections.find(({ name }) => name.toLowerCase() === 'added sections');
-  const modified = sections.find(({ name }) => name.toLowerCase() === 'modified sections');
   const seen = new Set<string>();
   const duplicateSections: NamedMarker[] = [];
   const unsupportedSections: NamedMarker[] = [];
@@ -169,8 +166,8 @@ export function parseDeltaSpec(content: string): DeltaPlan {
     seen.add(key);
   }
   return {
-    added: added?.blocks ?? [],
-    modified: modified?.blocks ?? [],
+    added: sections.flatMap(({ name, blocks }) => name.toLowerCase() === 'added sections' ? blocks : []),
+    modified: sections.flatMap(({ name, blocks }) => name.toLowerCase() === 'modified sections' ? blocks : []),
     removed,
     unsupportedSections,
     duplicateSections,
@@ -180,8 +177,8 @@ export function parseDeltaSpec(content: string): DeltaPlan {
     unscopedContentLines,
     removedContentLines,
     sectionPresence: {
-      added: added !== undefined,
-      modified: modified !== undefined,
+      added: seen.has('added sections'),
+      modified: seen.has('modified sections'),
       removed: seen.has('removed sections'),
     },
   };
@@ -209,7 +206,7 @@ function splitTopLevelSections(content: string): {
   const unscopedContentLines: number[] = [];
   const removedContentLines: number[] = [];
   const markdown = readSectionMarkdown(lines);
-  const { headings, literal, removalItems } = markdown;
+  const { headings, removalItems } = markdown;
   let block: OperationBlock | undefined;
   let section: { start: number; name: string } | undefined;
   const finishSection = (end: number) => {
@@ -224,11 +221,11 @@ function splitTopLevelSections(content: string): {
       i = heading.end;
       continue;
     }
-    if ((heading && heading.end > i) || (!literal[i] && OVER_INDENTED_OPERATION.test(line))) {
+    if (heading && heading.end > i) {
       finishSection(i);
       malformedOperationLines.push(i + 1);
       block = undefined;
-      i = heading?.end ?? i;
+      i = heading.end;
       continue;
     }
     if (heading && heading.depth <= 2) {

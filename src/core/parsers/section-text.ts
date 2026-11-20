@@ -3,7 +3,6 @@ import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 
 const ACCEPTANCE_CASE_HEADER = /^ {0,3}####[ \t]+Acceptance Case:(.*)$/;
-const FENCE_START = /^(?:`{3,}|~{3,})/;
 const markdown = unified().use(remarkParse).use(remarkGfm);
 type MarkdownNode = ReturnType<typeof markdown.parse>['children'][number];
 
@@ -29,16 +28,14 @@ export function readSectionMarkdown(lines: string[]) {
     const first = start.line - 1;
     const last = end.line - 1;
     if (inline && node.type !== 'text') literal.fill(true, first + 1, last + 1);
-    if (node.type === 'list' || node.type === 'blockquote') literal.fill(true, first, last + 1);
+    if (node.type === 'list' || node.type === 'blockquote' || node.type === 'table' || node.type === 'footnoteDefinition') {
+      literal.fill(true, first, last + 1);
+    }
     if (node.type === 'code' || (node.type === 'html' && !inline)) {
       // An exclusive end at column 1 does not include that empty line or the EOF sentinel.
       ownedWhitespace.fill(true, first, end.column === 1 ? last : last + 1);
     }
-    if (node.type === 'definition' || node.type === 'code') {
-      if (node.type === 'definition' || !topLevel || FENCE_START.test(lines[first].slice(start.column - 1))) {
-        literal.fill(true, first, last + 1);
-      }
-    } else if (node.type === 'html' && !inline) {
+    if (node.type === 'definition' || node.type === 'code' || (node.type === 'html' && !inline)) {
       literal.fill(true, first, last + 1);
     } else if (node.type === 'heading') {
       if (!topLevel) literal.fill(true, first, last + 1);

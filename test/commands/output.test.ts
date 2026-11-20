@@ -703,10 +703,22 @@ it.each(['', '\n', '    ', '    \n\n'])('retains EOF fence content through previ
   expect(fenceValue(formal)).toBe(`Example content.\n${tail}`);
 });
 
-it.each(['    ', '\t'])('rejects an unfenced retired Section operation indented by %j', async indent => {
-  const sections = `## ADDED Sections\n\n### Section: Valid rule\n\nRoot SHALL follow the rule.\n\n${indent}## RENAMED Sections\n\n${indent}### Section: Old rule\n${indent}Root SHALL NOT treat this as ADDED.`;
-  await expectInvalidDelivery('elements/root.md', elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root',
-    definition: 'Project root definition.', sections }), 'MALFORMED_SECTION_OPERATION_HEADER');
+it.each([
+  '    ## RENAMED Sections\n    ### Section: Literal',
+  '\t## RENAMED Sections\n\t### Section: Literal',
+  'Code | Value\n--- | ---\n###Section: Example | value',
+])('preserves Markdown nodes containing Section-like text (%j)', async example => {
+  const declaration = { identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.' };
+  const section = `### Section: Rule\n\nRoot SHALL keep the rule.\n\n${example}\n\n#### Acceptance Case: Observable\n\nThe example stays literal.`;
+  await writeProjectModel(root, minimalModel({ elements: [{ ...declaration, sections: '## Specification\n\n' + section }] }));
+  expect(await runCLI(['validate', '--contracts', '--json'], { cwd: root })).toMatchObject({ exitCode: 0, stderr: '' });
+  await writeChangeDelta(root, 'literal-markers', {
+    'proposal.md': '# Literal markers\n',
+    'elements/root.md': elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n' + section }),
+  });
+  const preview = await runCLI(['validate', '--change', 'literal-markers', '--preview', '--json'], { cwd: root });
+  expect(preview).toMatchObject({ exitCode: 0, stderr: '' });
+  expect(JSON.parse(preview.stdout).entries).toEqual([]);
 });
 
 it.each([
@@ -821,6 +833,27 @@ it('previews only independent Sections when two Delta units conflict on one iden
   expect(JSON.parse(result.stderr).issues).toEqual([expect.objectContaining({
     identity: 'root#A', message: expect.stringContaining('CONFLICTING_OPERATIONS'),
   })]);
+  expect(JSON.parse(result.stdout)).toMatchObject({ summary: { total: 1, ADDED: 1, MODIFIED: 0 }, entries: [
+    { kind: 'section', identity: 'root#C', operation: 'ADDED' },
+  ] });
+});
+
+it('excludes a malformed target and conflicting repeated blocks while retaining an independent entry', async () => {
+  const declaration = { identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.' };
+  await writeProjectModel(root, minimalModel({ elements: [{ ...declaration,
+    sections: '## Specification\n\n### Section: A\n\nRoot SHALL keep A.' }] }));
+  await writeChangeDelta(root, 'bad-targets', {
+    'proposal.md': '# Bad targets\n',
+    'elements/root.md': elementUnit({ ...declaration, sections: '## MODIFIED Sections\n\n### Section: A\n\nRoot SHALL do one thing.\n\n'
+      + '## MODIFIED Sections\n\n### Section: A\n\nRoot SHALL do another thing.\n\n## ADDED Sections\n\n### Section: C\n\nRoot SHALL keep C.' }),
+    'views/bad.md': '---\nentity: authored-view\noperation: ADDED\nidentity: bad\ninclude: 42\n---\n',
+  });
+  const result = await runCLI(['validate', '--change', 'bad-targets', '--preview', '--json'], { cwd: root });
+  expect(result.exitCode).toBe(1);
+  expect(JSON.parse(result.stderr).issues).toEqual(expect.arrayContaining([
+    expect.objectContaining({ path: 'elements/root.md', message: expect.stringContaining('DUPLICATE_OPERATION_BLOCK') }),
+    expect.objectContaining({ path: 'views/bad.md', message: expect.stringContaining('INVALID_VIEW_INCLUDE') }),
+  ]));
   expect(JSON.parse(result.stdout)).toMatchObject({ summary: { total: 1, ADDED: 1, MODIFIED: 0 }, entries: [
     { kind: 'section', identity: 'root#C', operation: 'ADDED' },
   ] });

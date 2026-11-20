@@ -236,6 +236,18 @@ describe('top-level validate command', () => {
     })]);
   });
 
+  it('reports an authored Contract without its Specification wrapper in bulk validation', async () => {
+    const elements = path.join(testDir, '.xirang/model/elements');
+    await fs.writeFile(path.join(elements, 'plain.md'), elementUnit({ identity: 'plain' }));
+    await fs.writeFile(path.join(elements, 'misplaced.md'), elementUnit({ identity: 'misplaced',
+      sections: '### Section: Misplaced\n\nThe system SHALL keep the rule.' }));
+    const result = await runCLI(['validate', '--contracts', '--json'], { cwd: testDir });
+    expect(result).toMatchObject({ exitCode: 1, stdout: '' });
+    expect(JSON.parse(result.stderr)).toEqual({ id: 'misplaced', type: 'contract', issues: expect.arrayContaining([expect.objectContaining({
+      path: 'elements/misplaced.md', identity: 'misplaced', message: expect.stringContaining('UNSUPPORTED_CONTRACT_CONTENT'),
+    })]) });
+  });
+
   it('does not silently omit a Contract with a broken frontmatter delimiter', async () => {
     const file = 'views/damaged.md';
     const unit = elementUnit({ identity: 'damaged', sections: '## Specification\n\n### Section: Rule\n\nDamaged MUST keep the rule.' });

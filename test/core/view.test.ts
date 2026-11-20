@@ -865,9 +865,9 @@ describe('buildViewRuntimeSnapshot candidate-only refresh', () => {
 
 describe('buildViewRuntimeSnapshot last-known-good', () => {
   it.each([
-    ['SECTION_NO_NORMATIVE_KEYWORD', 'Latest draft without a keyword.', true],
-    ['CONTRACT_ROUNDTRIP_MISMATCH', 'The system SHALL show the latest draft.\n\n```md\nExample reaches EOF.', false],
-  ])('publishes the shared %s diagnostic without exposing a broken Contract', async (code, prose, canRender) => {
+    ['SECTION_NO_NORMATIVE_KEYWORD', 'Latest draft without a keyword.'],
+    ['CONTRACT_ROUNDTRIP_MISMATCH', 'The system SHALL show the latest draft.\n\n```md\nExample reaches EOF.'],
+  ])('publishes the shared %s diagnostic without replacing the last good Contract', async (code, prose) => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xirang-draft-'));
     try {
       const sections = `${CONTRACT}\n\n### Section: Successor\nThe system SHALL keep the successor.`;
@@ -891,16 +891,12 @@ describe('buildViewRuntimeSnapshot last-known-good', () => {
         expect(draft.diagnostics).toEqual(compiled.diagnostics);
         expect(draft.diff).toMatchObject({ valid: false, diagnostics: compiled.diff.diagnostics, summary: compiled.diff.summary });
       }
-      if (canRender) {
-        for (const draft of [cold, refreshed]) {
-          expect(draft.contracts?.analysis).toContain(prose);
-          expect(draft.diffLikec4Sources).toBeDefined();
-        }
-      } else {
-        expect(cold.contracts).toBeUndefined();
-        expect(refreshed.contracts?.analysis).toContain(preliminary);
-        expect(refreshed.contracts).toEqual(previous.changes[change].contracts);
-      }
+      expect(cold.contracts).toBeUndefined();
+      expect(cold.diff?.entries).toEqual([{ kind: 'section', identity: 'analysis#Existing', operation: 'MODIFIED' }]);
+      expect(refreshed.contracts?.analysis).toContain(preliminary);
+      expect(refreshed.contracts).toEqual(previous.changes[change].contracts);
+      expect(refreshed.diff?.entries).toEqual(previous.changes[change].diff?.entries);
+      expect(refreshed.diffLikec4Sources).toEqual(previous.changes[change].diffLikec4Sources);
     } finally {
       await fs.rm(root, { recursive: true, force: true });
     }

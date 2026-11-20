@@ -99,7 +99,7 @@ function parseElementUnit(file: string, { data, body, bodyStartLine }: Extract<R
   const operation = readOperation(data.operation);
   diagnostics.push(...outcome.diagnostics.filter(diagnostic =>
     operation !== 'REMOVED' || diagnostic.code !== 'MISSING_ELEMENT_DEFINITION'
-  ));
+  ).map(diagnostic => ({ ...diagnostic, entity: outcome.entity })));
   if (data.operation !== undefined && operation === undefined) {
     diagnostics.push(error('INVALID_OPERATION', file, `Unknown operation: ${String(data.operation)}`, identity));
   }
@@ -224,7 +224,7 @@ function parseDeltaUnit(file: string, content: string, entries: DeltaEntry[], di
     return;
   }
   if (operation === 'REMOVED') checkRemovedContent(file, outcome.identity, split.data, split.body, diagnostics);
-  else diagnostics.push(...outcome.diagnostics);
+  else diagnostics.push(...outcome.diagnostics.map(diagnostic => ({ ...diagnostic, entity: outcome.entity })));
   const target = outcome.elementKind ?? outcome.relationshipKind ?? outcome.view;
   entries.push({
     operation,

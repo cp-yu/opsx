@@ -340,7 +340,7 @@ async function buildChangeDerivedView(projectRoot: string, change: string, forma
     }
     const projection = contractRuntime(compiled.target ?? compiledDelta.base.model,
       (identity, section) => sectionPaths.get(`${identity}#${section}`) ?? basePaths.get(identity), units);
-    const runtime = runtimeProjectionFor(compiledDelta.base.model, compiled.target, compiledDelta.canRenderTarget, projection);
+    const runtime = runtimeProjectionFor(compiledDelta.base.model, compiled.target, compiled.valid, projection);
     const changeRoot = path.join(projectRoot, XIRANG_DIR_NAME, 'changes', change);
     const planFiles = ['design.md', 'proposal.md', 'tasks.md'] as const;
     const planResults = await Promise.allSettled(
@@ -362,7 +362,10 @@ async function buildChangeDerivedView(projectRoot: string, change: string, forma
       sourceFingerprint: hashString(compiled.formalFingerprint + compiled.changeFingerprint),
       ...(runtime.diffSourceFingerprint ? { diffSourceFingerprint: runtime.diffSourceFingerprint } : {}),
       ...(runtime.partitionFingerprints ? { partitionFingerprints: runtime.partitionFingerprints } : {}),
-      diff: projectBrowserDiff(compiled.diff),
+      diff: compiled.valid ? projectBrowserDiff(compiled.diff) : {
+        ...compiled.diff,
+        entries: compiled.diff.entries.map(({ kind, identity, operation }) => ({ kind, identity, operation })),
+      },
       ...(runtime.architecture ? { architecture: runtime.architecture } : {}),
       ...(runtime.diffArchitecture ? { diffArchitecture: runtime.diffArchitecture } : {}),
       ...(runtime.likec4Sources && runtime.likec4ElementPaths
@@ -460,12 +463,12 @@ async function buildCandidateSources(
 }
 
 function retainLastKnownGood<T extends ViewRuntimeChangeDerivedView | ViewRuntimeCandidateSource>(next: T, previous?: T): T {
-  if (next.valid || next.contracts || !previous?.contracts) return next;
+  if (next.valid || !previous?.contracts) return next;
   return {
     ...previous,
     valid: false,
     diagnostics: next.diagnostics,
-    ...('change' in next && next.diff ? { diff: next.diff } : {}),
+    ...(previous.diff ? { diff: { ...previous.diff, valid: false, diagnostics: next.diagnostics } } : {}),
     ...('changePlan' in next ? { changePlan: next.changePlan } : {}),
   };
 }

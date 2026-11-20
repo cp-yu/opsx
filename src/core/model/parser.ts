@@ -433,7 +433,9 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
       entities.push({ identity: outcome.identity, declared: outcome.entity, module });
       if (outcome.element) {
         model.elements.push(outcome.element);
-        if (outcome.hasSpecification) contractElementIds.add(outcome.identity);
+        if (outcome.hasSpecification || outcome.diagnostics.some(item => item.code === 'UNSUPPORTED_CONTRACT_CONTENT')) {
+          contractElementIds.add(outcome.identity);
+        }
       }
       if (outcome.elementKind) model.elementKinds.push(outcome.elementKind);
       if (outcome.relationshipKind) model.relationshipKinds.push(outcome.relationshipKind);

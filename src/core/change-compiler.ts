@@ -92,13 +92,15 @@ function toChangeDiagnostic(diagnostic: ModelDiagnostic, location: Pick<ChangeDi
   };
 }
 
-function withoutConflictingOperations(parsed: ParsedDelta): SemanticDelta {
-  const key = (entity: string | undefined, identity: string | undefined) => `${entity}\u0000${identity}`;
-  const conflicts = new Set(parsed.diagnostics.filter(item => item.code === 'CONFLICTING_OPERATIONS')
-    .map(item => key(item.entity, item.identity)));
-  if (!conflicts.size) return parsed.delta;
-  return { entries: parsed.delta.entries.filter(entry => !conflicts.has(key(entry.entity, entry.identity))
-    && !(entry.entity === 'section' && conflicts.has(key('element-declaration', entry.identity.split('#', 1)[0])))) };
+function determinateOperations(parsed: ParsedDelta): SemanticDelta {
+  const key = (entity: string, identity: string) => `${entity}\u0000${identity}`;
+  const blocked = new Set(parsed.diagnostics.flatMap(item =>
+    item.level === 'ERROR' && item.entity && item.identity ? [key(item.entity, item.identity)] : []));
+  if (!blocked.size) return parsed.delta;
+  const blockedHosts = new Set(parsed.delta.entries.filter(entry => entry.entity === 'element-declaration'
+    && blocked.has(key(entry.entity, entry.identity))).map(entry => entry.identity));
+  return { entries: parsed.delta.entries.filter(entry => !blocked.has(key(entry.entity, entry.identity))
+    && !(entry.entity === 'section' && blockedHosts.has(entry.identity.split('#', 1)[0]))) };
 }
 
 function currentValue(base: SemanticModel, entry: DeltaEntry): unknown {
@@ -198,8 +200,6 @@ export interface CompiledDelta {
   delta: SemanticDelta;
   sources: ParsedDelta['sources'];
   compiled: CompiledChange;
-  /** Prose errors do not block presentation; malformed Contract boundaries do. */
-  canRenderTarget: boolean;
 }
 
 /** Compiles the four-partition Semantic Delta of one change into its Expected Semantic Model. */
@@ -213,7 +213,7 @@ export async function compileChangeDelta(
   const parsed = parseSemanticDeltaFiles(
     options.deltaFiles ?? await readDeltaFiles(changeRoot(projectRoot, changeName)), navigationBaseline,
   );
-  const determinateDelta = withoutConflictingOperations(parsed);
+  const determinateDelta = determinateOperations(parsed);
   const applied = applySemanticDelta(base.model, determinateDelta);
   const applicationIssues = options.allowAlreadyApplied
     ? suppressApplied(base.model, determinateDelta, applied.diagnostics)
@@ -249,8 +249,6 @@ export async function compileChangeDelta(
     base,
     delta: parsed.delta,
     sources: parsed.sources,
-    canRenderTarget: [...base.diagnostics, ...inputIssues, ...applicationIssues, ...targetIssues].every(item => item.level !== 'ERROR')
-      && !contractIssues.some(item => item.code === 'CONTRACT_ROUNDTRIP_MISMATCH'),
     compiled: {
       title: await readChangeTitle(projectRoot, changeName),
       formalFingerprint,
