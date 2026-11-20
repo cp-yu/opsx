@@ -338,6 +338,7 @@ export function parseUnit(file: string, data: Record<string, unknown>, body: str
 }
 
 export interface ParsedRelationshipContainer {
+  recognized: boolean;
   entries: Array<Record<string, unknown>>;
   diagnostics: ModelDiagnostic[];
 }
@@ -348,14 +349,14 @@ export function parseRelationshipContainer(file: string, content: string): Parse
   try {
     document = parseYaml(normalizeLineEndings(content));
   } catch (cause) {
-    return { entries: [], diagnostics: [error('MALFORMED_UNIT', file, (cause as Error).message)] };
+    return { recognized: false, entries: [], diagnostics: [error('MALFORMED_UNIT', file, (cause as Error).message)] };
   }
   if (document === null || typeof document !== 'object' || Array.isArray(document)) {
-    return { entries: [], diagnostics: [error('MALFORMED_UNIT', file, 'Relationship container must be a mapping')] };
+    return { recognized: false, entries: [], diagnostics: [error('MALFORMED_UNIT', file, 'Relationship container must be a mapping')] };
   }
   const items = (document as Record<string, unknown>).relationships;
   if (!Array.isArray(items)) {
-    return { entries: [], diagnostics: [error('MALFORMED_UNIT', file, 'Container has no relationships list')] };
+    return { recognized: Object.hasOwn(document, 'relationships'), entries: [], diagnostics: [error('MALFORMED_UNIT', file, 'Container has no relationships list')] };
   }
   const entries: Array<Record<string, unknown>> = [];
   const diagnostics: ModelDiagnostic[] = [];
@@ -370,7 +371,7 @@ export function parseRelationshipContainer(file: string, content: string): Parse
     }
     entries.push(item as Record<string, unknown>);
   }
-  return { entries, diagnostics };
+  return { recognized: true, entries, diagnostics };
 }
 
 const RELATIONSHIP_FIELDS = new Set(['source', 'kind', 'target', 'operation']);
@@ -448,7 +449,7 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
     }
 
     const container = parseRelationshipContainer(relativePath, content);
-    if (container.diagnostics.length && extractSpecificationSection(content).headerLine) {
+    if (!container.recognized && extractSpecificationSection(content).headerLine) {
       diagnostics.push({ ...error('MALFORMED_FRONTMATTER', relativePath, 'Contract requires YAML frontmatter starting and ending with --- on its own line.'),
         entity: 'element-declaration' });
       continue;

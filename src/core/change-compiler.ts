@@ -232,6 +232,25 @@ function omitUnwritableEntries(delta: SemanticDelta, issues: ModelDiagnostic[]):
     || (issue.entity === 'element-declaration' && entry.entity === 'section' && entry.identity.split('#', 1)[0] === issue.identity))) };
 }
 
+function projectRootIdentities(model: SemanticModel): string[] {
+  const rootKinds = new Set(model.elementKinds.filter(kind => kind.root).map(kind => kind.identity));
+  return model.elements.flatMap(({ declaration }) =>
+    declaration.parent === null && rootKinds.has(declaration.kind) ? [declaration.identity] : []);
+}
+
+function locateRootIssues(base: SemanticModel, target: SemanticModel, delta: SemanticDelta, issues: ModelDiagnostic[]): ModelDiagnostic[] {
+  return issues.flatMap(issue => {
+    if (issue.code !== 'MISSING_PROJECT_ROOT' && issue.code !== 'MULTIPLE_PROJECT_ROOTS') return [issue];
+    const originalRoots = new Set(projectRootIdentities(base));
+    const missing = issue.code === 'MISSING_PROJECT_ROOT';
+    if (missing && originalRoots.size !== 1) return [issue];
+    const affected = missing ? originalRoots : new Set(projectRootIdentities(target).filter(identity => !originalRoots.has(identity)));
+    const sources = delta.entries.filter(entry => entry.entity === 'element-declaration' && affected.has(entry.identity)
+      && (entry.operation === 'REMOVED') === missing);
+    return sources.length ? sources.map(({ identity, entity }) => ({ ...issue, identity, entity })) : [issue];
+  });
+}
+
 function declaredOperations(delta: SemanticDelta): Array<{ entity: string; identity: string; operation: DiffOperation }> {
   return delta.entries.map(entry => ({ entity: entry.entity, identity: entry.identity, operation: entry.operation }));
 }
@@ -261,19 +280,7 @@ export async function compileChangeDelta(
     ? suppressApplied(base.model, determinateDelta, applied.diagnostics)
     : applied.diagnostics;
   const inputIssues = [...(options.deltaReadDiagnostics ?? []), ...parsed.diagnostics];
-  const targetIssues = validateSemanticModel(applied.expected);
-  const missingRoot = targetIssues.find(item => item.code === 'MISSING_PROJECT_ROOT');
-  if (missingRoot) {
-    const rootKinds = new Set(base.model.elementKinds.filter(kind => kind.root).map(kind => kind.identity));
-    const originalRoots = base.model.elements.filter(({ declaration }) => declaration.parent === null && rootKinds.has(declaration.kind));
-    if (originalRoots.length === 1) {
-      const identity = originalRoots[0].declaration.identity;
-      if (determinateDelta.entries.some(entry => entry.entity === 'element-declaration' && entry.identity === identity && entry.operation === 'REMOVED')) {
-        missingRoot.identity = identity;
-        missingRoot.entity = 'element-declaration';
-      }
-    }
-  }
+  const targetIssues = locateRootIssues(base.model, applied.expected, determinateDelta, validateSemanticModel(applied.expected));
   const contractIssues = validateChangedContracts(base.model, applied.expected, determinateDelta, options.allowAlreadyApplied);
   let previewDelta = determinateDelta;
   let previewModel = applied.expected;

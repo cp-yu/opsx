@@ -453,6 +453,25 @@ it.each([
   await expect(fs.access(path.join(path.dirname(source), 'archive'))).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
+it('keeps a readable Formal Relationship when its YAML comment resembles a Contract heading', async () => {
+  await writeProjectModel(root, minimalModel({ elements: [{ identity: 'item' }], relationshipKinds: [{ identity: 'links' }] }));
+  const file = 'relationships/links.yaml';
+  const edge = '    source: root\n    kind: links\n    target: item\n';
+  await fs.writeFile(path.join(root, '.xirang/model', file), 'unexpected: true\nrelationships:\n  - ' + edge.trimStart() + '\n## Specification\n');
+  await writeChangeDelta(root, 'existing-edge', {
+    'proposal.md': '# Existing edge\n',
+    [file]: 'relationships:\n  - operation: ADDED\n' + edge,
+  });
+  const result = await runCLI(['validate', '--change', 'existing-edge', '--preview', '--json'], { cwd: root });
+  expect(result.exitCode).toBe(1);
+  expect(JSON.parse(result.stderr).issues).toEqual([
+    expect.objectContaining({ path: file, source: 'formal', message: expect.stringContaining('UNSUPPORTED_RELATIONSHIP_CONTAINER_FIELD') }),
+    expect.objectContaining({ path: file, source: 'delta', message: expect.stringContaining('ADDED_IDENTITY_EXISTS') }),
+  ]);
+  expect(JSON.parse(result.stdout).entries).toEqual([]);
+  expect(await runCLI(['validate', '--contracts', '--json'], { cwd: root })).toMatchObject({ exitCode: 0, stdout: '', stderr: '' });
+});
+
 it('rejects unsupported Relationship container fields even with valid entries', async () => {
   await writeProjectModel(root, minimalModel({ elements: [{ identity: 'item' }], relationshipKinds: [{ identity: 'links' }] }));
   const model = path.join(root, '.xirang', 'model');
@@ -733,6 +752,41 @@ it.each([
   expect(JSON.parse(result.stdout)).toMatchObject({ summary: { total: 1, REMOVED: 1 }, entries: [
     { kind: 'section', identity: 'root#B', operation: 'REMOVED' },
   ] });
+});
+
+it('excludes entity removals with forbidden payload while keeping an independent addition', async () => {
+  await writeProjectModel(root, minimalModel({
+    elements: [{ identity: 'item', sections: '## Specification\n\n### Section: Rule\n\nItem SHALL keep the rule.' }],
+    views: [{ identity: 'overview' }],
+  }));
+  await writeChangeDelta(root, 'bad-entity-removals', {
+    'proposal.md': '# Bad removals\n',
+    'elements/item.md': '---\nentity: element-declaration\noperation: REMOVED\nidentity: item\ntitle: Forbidden\n---\n',
+    'views/overview.md': '---\nentity: authored-view\noperation: REMOVED\nidentity: overview\ninclude: "*"\n---\n',
+    'elements/independent.md': '---\noperation: ADDED\n' + elementUnit({ identity: 'independent' }).slice(4),
+  });
+  const result = await runCLI(['validate', '--change', 'bad-entity-removals', '--preview', '--json'], { cwd: root });
+  expect(result.exitCode).toBe(1);
+  expect(JSON.parse(result.stderr).issues).toEqual(['elements/item.md', 'views/overview.md'].map(file => expect.objectContaining({
+    source: 'delta', path: file, message: expect.stringContaining('UNEXPECTED_REMOVED_CONTENT'),
+  })));
+  expect(JSON.parse(result.stdout)).toMatchObject({ summary: { total: 1, REMOVED: 0 }, entries: [
+    { kind: 'element-declaration', identity: 'independent', operation: 'ADDED' },
+  ] });
+});
+
+it('locates the second Project Root at the Delta unit that added it', async () => {
+  await writeProjectModel(root, minimalModel());
+  const file = 'elements/noncanonical.md';
+  await writeChangeDelta(root, 'add-root', {
+    'proposal.md': '# Add root\n',
+    [file]: '---\noperation: ADDED\n' + elementUnit({ identity: 'second-root', kind: 'project', parent: null }).slice(4),
+  });
+  const result = await runCLI(['validate', '--change', 'add-root', '--preview', '--json'], { cwd: root });
+  expect(result.exitCode).toBe(1);
+  expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({
+    source: 'delta', path: file, identity: 'second-root', message: expect.stringContaining('MULTIPLE_PROJECT_ROOTS'),
+  }));
 });
 
 it('locates the missing Project Root at the Delta unit that removed it', async () => {
