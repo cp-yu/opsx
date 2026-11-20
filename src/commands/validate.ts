@@ -198,9 +198,11 @@ export class ValidateCommand {
     changeDir: string,
     base?: ParsedModel,
   ): Promise<{ report: ValidationReport; compiled: CompiledChange }> {
-    const files = await readDeltaFiles(changeDir);
-    const { compiled, base: formal } = await compileChangeDelta(process.cwd(), id, { base, deltaFiles: files });
-    const notationReport = await validator.validateChangeDeltaSpecs(changeDir, { files });
+    const deltaReadDiagnostics: ModelDiagnostic[] = [];
+    const files = await readDeltaFiles(changeDir, deltaReadDiagnostics);
+    const formal = base ?? await readFormalSemanticModel(process.cwd(), true);
+    const { compiled } = await compileChangeDelta(process.cwd(), id, { base: formal, deltaFiles: files, deltaReadDiagnostics });
+    const notationReport = await validator.validateChangeDeltaSpecs(changeDir, { files, hasUnreadableUnits: deltaReadDiagnostics.length > 0 });
     const compilerIssues = compiled.diagnostics.map(item => ({
       level: item.level,
       path: item.path,
@@ -217,7 +219,9 @@ export class ValidateCommand {
         info: 0,
       },
     };
-    return { report: mergeValidationReports(notationReport, compilerReport, await this.validateTasksStructure(changeDir, formal.model, compiled.target)), compiled };
+    const formalReadable = !formal.diagnostics.some(item => item.code === 'NON_UTF8_UNIT_CONTENT' || item.code === 'UNREADABLE_SEMANTIC_UNIT');
+    return { report: mergeValidationReports(notationReport, compilerReport,
+      await this.validateTasksStructure(changeDir, formal.model, formalReadable ? compiled.target : null)), compiled };
   }
 
   private async validateTasksStructure(changeDir: string, formal: SemanticModel, expected: SemanticModel | null): Promise<ValidationReport> {
@@ -257,7 +261,7 @@ export class ValidateCommand {
     const concurrency = normalizeConcurrency(opts.concurrency) ?? normalizeConcurrency(process.env.XIRANG_CONCURRENCY) ?? DEFAULT_CONCURRENCY;
     const validator = new Validator(opts.strict);
     // One formal-model parse per bulk run; applySemanticDelta clones before mutating, so the snapshot stays read-only.
-    const sharedBase = changeIds.length + contractIds.length > 0 ? readFormalSemanticModel(process.cwd()) : undefined;
+    const sharedBase = changeIds.length + contractIds.length > 0 ? readFormalSemanticModel(process.cwd(), true) : undefined;
     const contractDiagnostics = contractIds.length > 0
       ? sharedBase!.then(base => [...base.diagnostics, ...validateSemanticModel(base.model)])
       : undefined;
@@ -339,7 +343,9 @@ async function validateElementContract(validator: Validator, identity: string, b
   const parsed = base ?? await readFormalSemanticModel(process.cwd());
   const element = parsed.model.elements.find(item => item.declaration.identity === identity);
   if (!element) {
-    return { valid: false, issues: [{ level: 'ERROR', path: 'file', message: `Element not found: ${identity}` }], summary: { errors: 1, warnings: 0, info: 0 } };
+    const suggestions = nearestMatches(identity, await getContractElementIds());
+    const message = `Element not found: ${identity}${suggestions.length ? `. Did you mean: ${suggestions.join(', ')}?` : ''}`;
+    return { valid: false, issues: [{ level: 'ERROR', path: 'file', message }], summary: { errors: 1, warnings: 0, info: 0 } };
   }
   const unitPath = parsed.index.moduleOf('element-declaration', identity)?.path ?? `elements/${identity}.md`;
   const report = validator.validateElementContract(element, unitPath);

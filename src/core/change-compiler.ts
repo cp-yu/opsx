@@ -31,6 +31,8 @@ export interface CompileChangeOptions {
   base?: ParsedModel;
   allowAlreadyApplied?: boolean;
   deltaFiles?: ReadonlyMap<string, string>;
+  deltaReadDiagnostics?: readonly ModelDiagnostic[];
+  validateSectionProse?: boolean;
 }
 
 export interface CompiledChange {
@@ -53,8 +55,8 @@ async function readChangeTitle(projectRoot: string, changeName: string): Promise
   return heading?.[1].trim() || changeName;
 }
 
-export async function readFormalSemanticModel(projectRoot: string): Promise<ParsedModel> {
-  return parseSemanticModel(modelRoot(projectRoot));
+export async function readFormalSemanticModel(projectRoot: string, isolateUnreadableUnits = false): Promise<ParsedModel> {
+  return parseSemanticModel(modelRoot(projectRoot), isolateUnreadableUnits);
 }
 
 /** Locate actual source units without attributing operations to navigation placeholders. */
@@ -126,7 +128,7 @@ function suppressApplied(base: SemanticModel, delta: SemanticDelta, diagnostics:
   });
 }
 
-function validateChangedContracts(base: SemanticModel, target: SemanticModel, delta: SemanticDelta, allowAlreadyApplied: boolean): ModelDiagnostic[] {
+function validateChangedContracts(base: SemanticModel, target: SemanticModel, delta: SemanticDelta, options: CompileChangeOptions): ModelDiagnostic[] {
   const diagnostics: ModelDiagnostic[] = [];
   const before = new Map(base.elements.map(element => [element.declaration.identity, element]));
   const after = new Map(target.elements.map(element => [element.declaration.identity, element]));
@@ -156,6 +158,7 @@ function validateChangedContracts(base: SemanticModel, target: SemanticModel, de
         continue;
       }
     }
+    if (options.validateSectionProse === false) continue;
     let prose: Map<string, string> | undefined;
     const sections = new Map(element.sections.map(section => [section.name, section]));
     for (const entry of entries) {
@@ -163,7 +166,7 @@ function validateChangedContracts(base: SemanticModel, target: SemanticModel, de
       const name = entry.identity.slice(host.length + 1);
       const section = sections.get(name);
       if (section === undefined || (section !== entry.target
-        && !(allowAlreadyApplied && equalSemanticEntity('section', section, entry.target)))) continue;
+        && !(options.allowAlreadyApplied && equalSemanticEntity('section', section, entry.target)))) continue;
       prose ??= extractContractProse(rendered);
       const text = prose.get(name) ?? '';
       if (containsShallOrMust(text)) continue;
@@ -203,12 +206,13 @@ export async function compileChangeDelta(
   const applicationIssues = options.allowAlreadyApplied
     ? suppressApplied(base.model, parsed.delta, applied.diagnostics)
     : applied.diagnostics;
+  const inputIssues = [...(options.deltaReadDiagnostics ?? []), ...parsed.diagnostics];
   const raw = [
     ...base.diagnostics,
-    ...parsed.diagnostics,
+    ...inputIssues,
     ...applicationIssues,
     ...validateSemanticModel(applied.expected),
-    ...validateChangedContracts(base.model, applied.expected, parsed.delta, options.allowAlreadyApplied === true),
+    ...validateChangedContracts(base.model, applied.expected, parsed.delta, options),
   ];
   const diagnostics = raw.map(item => toChangeDiagnostic(base.index, parsed.sources, item));
   const valid = diagnostics.every(item => item.level !== 'ERROR');
@@ -231,7 +235,7 @@ export async function compileChangeDelta(
       title: await readChangeTitle(projectRoot, changeName),
       formalFingerprint,
       changeFingerprint,
-      target: parsed.diagnostics.some(item => item.level === 'ERROR') ? null : applied.expected,
+      target: inputIssues.some(item => item.level === 'ERROR') ? null : applied.expected,
       diff,
       diagnostics,
       valid,

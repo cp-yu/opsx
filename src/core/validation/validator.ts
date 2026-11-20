@@ -3,6 +3,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { ValidationReport, ValidationIssue } from './types.js';
 import {
+  CONTRACT_STRUCTURE_GUIDANCE,
   MAX_SECTION_TEXT_LENGTH,
   SECTION_PROSE_EXAMPLE,
   VALIDATION_MESSAGES
@@ -23,6 +24,7 @@ export interface ChangeDeltaValidationContext {
   projectRoot?: string;
   allowAlreadyApplied?: boolean;
   files?: ReadonlyMap<string, string>;
+  hasUnreadableUnits?: boolean;
 }
 
 export class Validator {
@@ -128,7 +130,7 @@ export class Validator {
       });
     }
 
-    if (!context?.allowAlreadyApplied && files.size === 0 && !await declaresExplicitNoDelta(changeDir)) {
+    if (!context?.allowAlreadyApplied && !context?.hasUnreadableUnits && files.size === 0 && !await declaresExplicitNoDelta(changeDir)) {
       issues.push({ level: 'ERROR', path: 'file', message: this.enrichTopLevelError('change', VALIDATION_MESSAGES.CHANGE_NO_DELTAS) });
     }
 
@@ -139,7 +141,8 @@ export class Validator {
   validateElementContract(element: ModelElement, unitPath: string): ValidationReport {
     const issues: ValidationIssue[] = [];
     if (element.sections.length === 0) {
-      issues.push({ level: 'ERROR', path: unitPath, message: VALIDATION_MESSAGES.CONTRACT_NO_SECTIONS });
+      issues.push({ level: 'ERROR', path: unitPath, identity: element.declaration.identity,
+        message: `${VALIDATION_MESSAGES.CONTRACT_NO_SECTIONS}. ${CONTRACT_STRUCTURE_GUIDANCE}` });
     }
     const prose = extractContractProse(serializeContract(element));
     for (const section of element.sections) {

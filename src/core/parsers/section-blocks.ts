@@ -25,7 +25,7 @@ const SPECIFICATION_HEADER = /^ {0,3}##[ \t]+Specification[ \t]*$/i;
 const SECTION_HEADER = /^ {0,3}###[ \t]+Section:(.*)$/;
 const SECTION_LIKE = /^ {0,3}###\s*Section:/;
 const REMOVED_BULLET_PREFIX = /^ {0,3}-[ \t]+`?###[ \t]+Section:/;
-const SETEXT_OPERATION = /^\s*\S+\s+Sections\s*$/i;
+const SETEXT_OPERATION = /^\s*(?:ADDED|MODIFIED|REMOVED|RENAMED)[ \t]+Sections\s*$/i;
 const OVER_INDENTED_OPERATION = /^(?: {4}|[ \t]*\t)[ \t]*##[ \t]+\S.*[ \t]+Sections[ \t]*#*[ \t]*$/i;
 
 function sectionName(raw: string | undefined): string | undefined {

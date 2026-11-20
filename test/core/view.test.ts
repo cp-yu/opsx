@@ -17,8 +17,9 @@ import {
 import { runLikeC4 } from '../../src/commands/arch/runner.js';
 import { definitionExcerpt } from '../../src/core/likec4/definition.js';
 import { likec4CacheDir } from '../../src/core/likec4/paths.js';
+import { compileChange } from '../../src/core/change-compiler.js';
 import type { ChangeDiff } from '../../src/core/semantic-diff.js';
-import { minimalModel, writeChangeDelta, writeModel, writeProjectModel } from '../helpers/model-fixture.js';
+import { elementUnit, minimalModel, writeChangeDelta, writeModel, writeProjectModel } from '../helpers/model-fixture.js';
 
 vi.mock('../../src/commands/arch/runner.js', () => ({ runLikeC4: vi.fn() }));
 
@@ -863,6 +864,31 @@ describe('buildViewRuntimeSnapshot candidate-only refresh', () => {
 });
 
 describe('buildViewRuntimeSnapshot last-known-good', () => {
+  it('renders the latest structurally valid draft even when delivery requires a normative keyword', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'xirang-draft-'));
+    try {
+      await writeProjectModel(root, minimalModel({ elements: [{ identity: 'analysis', sections: CONTRACT }] }));
+      const change = 'draft';
+      const source = 'elements/analysis.md';
+      const write = (prose: string) => writeChangeDelta(root, change, { [source]: elementUnit({ identity: 'analysis',
+        sections: `## MODIFIED Sections\n\n### Section: Existing\n\n${prose}`,
+      }) });
+      await write('The system SHALL show the preliminary text.');
+      const previous = await buildViewRuntimeSnapshot(root);
+      await write('Latest draft without a keyword.');
+      const compiled = await compileChange(root, change);
+      expect(compiled.valid).toBe(false);
+      expect(compiled.diagnostics).toContainEqual(expect.objectContaining({ code: 'SECTION_NO_NORMATIVE_KEYWORD' }));
+      for (const options of [{}, { previous, onlyChange: change }]) {
+        const draft = (await buildViewRuntimeSnapshot(root, options)).changes[change];
+        expect(draft.valid).toBe(true);
+        expect(draft.contracts?.analysis).toContain('Latest draft without a keyword.');
+        expect(draft.diffLikec4Sources).toBeDefined();
+      }
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
   it.each(['change', 'candidate'] as const)('retains the successful %s projection through invalid refreshes and replaces it after recovery', async source => {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'xirang-lkg-'));
     try {

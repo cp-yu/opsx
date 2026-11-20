@@ -322,7 +322,7 @@ function runtimeProjectionFor(
 
 async function buildChangeDerivedView(projectRoot: string, change: string, formal: ParsedModel): Promise<ViewRuntimeChangeDerivedView> {
   try {
-    const compiledDelta = await compileChangeDelta(projectRoot, change, { base: formal });
+    const compiledDelta = await compileChangeDelta(projectRoot, change, { base: formal, validateSectionProse: false });
     const compiled = compiledDelta.compiled;
     const formalUnits = sourceUnits(formal, path.join(projectRoot, XIRANG_DIR_NAME, 'model'));
     const basePaths = new Map([...formalUnits].map(([file, identity]) => [identity, file]));

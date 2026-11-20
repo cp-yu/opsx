@@ -157,6 +157,21 @@ describe('top-level validate command', () => {
     }));
   });
 
+  it.each(['Delta', 'Formal'])('keeps a calculable preview when one %s unit is not UTF-8', async source => {
+    const file = 'views/broken.md';
+    const directory = source === 'Delta' ? path.join(changesDir, 'c1') : path.join(testDir, '.xirang/model');
+    await fs.mkdir(path.join(directory, 'views'), { recursive: true });
+    await fs.writeFile(path.join(directory, file), Buffer.from([0x80]));
+    const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toEqual([
+      expect.objectContaining({ path: file, message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') }),
+    ]);
+    expect(JSON.parse(result.stdout).entries).toContainEqual({
+      kind: 'section', operation: 'ADDED', identity: 'alpha.id#Validator SHALL support alpha change deltas',
+    });
+  });
+
   it.each([
     ['Read [the guide](/guide "MUST").'],
     ['Read the guide.\n\n#### Acceptance Case: Example outcome\n\nAlpha MUST keep the record.'],
@@ -418,10 +433,34 @@ describe('top-level validate command', () => {
     expect(result.exitCode).not.toBe(0);
   });
 
+  it('suggests the closest Contract when an explicit Contract identity is unknown', async () => {
+    const result = await runCLI(['validate', 'alpha.i', '--type', 'contract', '--json'], { cwd: testDir });
+    expect(result).toMatchObject({ exitCode: 1, stdout: '' });
+    expect(JSON.parse(result.stderr)).toMatchObject({ id: 'alpha.i', type: 'contract', issues: [
+      expect.objectContaining({ message: expect.stringContaining('Did you mean: alpha.id?') }),
+    ] });
+  });
+
+  it('offers a minimal Contract and the shared writing reference when an ordinary Kind requires one', async () => {
+    const kind = path.join(testDir, '.xirang/model/metamodel/capability.md');
+    await fs.writeFile(kind, (await fs.readFile(kind, 'utf8')).replace('contract: optional', 'contract: required'));
+    await fs.writeFile(path.join(testDir, '.xirang/model/elements/alpha.id.md'), elementUnit({ identity: 'alpha.id' }));
+    const result = await runCLI(['validate', 'alpha.id', '--type', 'contract', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    for (const issue of JSON.parse(result.stderr).issues) {
+      expect(issue).toMatchObject({ identity: 'alpha.id', path: 'elements/alpha.id.md' });
+      expect(issue.message).toContain('.xirang/references/xirang-semantic-authoring.md');
+      expect(issue.message).toContain('## Specification\n\n### Section: ');
+      expect(issue.message).toContain('SHALL');
+    }
+    expect(JSON.parse(result.stderr).issues.some((issue: { message: string }) => issue.message.includes('MISSING_REQUIRED_CONTRACT'))).toBe(true);
+  });
+
   it('errors on ambiguous item names and suggests type override', async () => {
     const result = await runCLI(['validate', 'alpha.id'], { cwd: testDir });
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain('Ambiguous item');
+    expect(result.stderr).toContain('Pass --type change|contract.');
   });
 
   it('does not register the removed acceptanceCase-labels command', async () => {

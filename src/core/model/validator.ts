@@ -1,3 +1,4 @@
+import { CONTRACT_STRUCTURE_GUIDANCE } from '../validation/constants.js';
 import { validateBusinessSpecification } from './business-specification.js';
 import {
   DIAGNOSTIC_UNIT,
@@ -287,7 +288,7 @@ export function validateSemanticModel(model: SemanticModel): ModelDiagnostic[] {
     if (kinds.get(element.declaration.kind)?.contract === 'required' && element.sections.length === 0) {
       diagnostics.push(error(
         'MISSING_REQUIRED_CONTRACT',
-        `Element ${element.declaration.identity} (${element.declaration.kind}) requires at least one Section`,
+        `Element ${element.declaration.identity} (${element.declaration.kind}) requires at least one Section. ${CONTRACT_STRUCTURE_GUIDANCE}`,
         element.declaration.identity,
         'element-declaration',
       ));

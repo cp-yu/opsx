@@ -477,7 +477,7 @@ async function hasSemanticDirectory(directory: string): Promise<boolean> {
 }
 
 /** Reads the four partitions below `root` into a path → bytes map. */
-export async function readModelTree(root: string, includeHiddenDeltaUnits = false): Promise<Map<string, Buffer>> {
+export async function readModelTree(root: string, includeHiddenDeltaUnits = false, diagnostics?: ModelDiagnostic[]): Promise<Map<string, Buffer>> {
   const files = new Map<string, Buffer>();
   const visit = async (directory: string, relative: string): Promise<void> => {
     let entries;
@@ -499,7 +499,14 @@ export async function readModelTree(root: string, includeHiddenDeltaUnits = fals
       const child = `${relative}/${name}`;
       const location = path.join(directory, name);
       if (entry.isDirectory()) await visit(location, child);
-      else files.set(child, await fs.readFile(location));
+      else {
+        try {
+          files.set(child, await fs.readFile(location));
+        } catch (cause) {
+          if (!diagnostics) throw cause;
+          diagnostics.push(error('UNREADABLE_SEMANTIC_UNIT', child, `Could not read semantic unit: ${(cause as Error).message}`));
+        }
+      }
     }
   };
   if (!await hasSemanticDirectory(root)) return files;
@@ -510,11 +517,14 @@ export async function readModelTree(root: string, includeHiddenDeltaUnits = fals
   return files;
 }
 
-export function decodeSemanticFiles(files: ReadonlyMap<string, Buffer>): Map<string, string> {
+export function decodeSemanticFiles(files: ReadonlyMap<string, Buffer>, diagnostics?: ModelDiagnostic[]): Map<string, string> {
   const decoded = new Map<string, string>();
   for (const [file, bytes] of files) {
     if (!isUtf8(bytes)) {
-      throw new Error(`${file}: NON_UTF8_UNIT_CONTENT: semantic unit is not valid UTF-8; save it as UTF-8 before retrying.`);
+      const issue = error('NON_UTF8_UNIT_CONTENT', file, 'Semantic unit is not valid UTF-8; save it as UTF-8 before retrying.');
+      if (!diagnostics) throw new Error(`${file}: ${issue.code}: ${issue.message}`);
+      diagnostics.push(issue);
+      continue;
     }
     decoded.set(file, bytes.toString('utf8'));
   }
@@ -529,8 +539,8 @@ export function readDeltaTree(root: string): Promise<Map<string, Buffer>> {
   return readModelTree(root, true);
 }
 
-export async function readDeltaFiles(root: string): Promise<Map<string, string>> {
-  return decodeSemanticFiles(await readDeltaTree(root));
+export async function readDeltaFiles(root: string, diagnostics?: ModelDiagnostic[]): Promise<Map<string, string>> {
+  return decodeSemanticFiles(await readModelTree(root, true, diagnostics), diagnostics);
 }
 
 /** A unit carries frontmatter; anything else in a partition is a structured list container. */
@@ -538,6 +548,9 @@ export function isMarkdownUnit(content: string): boolean {
   return normalizeLineEndings(content).startsWith('---\n');
 }
 
-export async function parseSemanticModel(root: string): Promise<ParsedModel> {
-  return parseSemanticModelFiles(await readModelFiles(root));
+export async function parseSemanticModel(root: string, isolateUnreadableUnits = false): Promise<ParsedModel> {
+  if (!isolateUnreadableUnits) return parseSemanticModelFiles(await readModelFiles(root));
+  const diagnostics: ModelDiagnostic[] = [];
+  const parsed = parseSemanticModelFiles(decodeSemanticFiles(await readModelTree(root, false, diagnostics), diagnostics));
+  return { ...parsed, diagnostics: [...diagnostics, ...parsed.diagnostics] };
 }
