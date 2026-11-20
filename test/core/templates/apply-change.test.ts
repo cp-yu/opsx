@@ -2,12 +2,14 @@ import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/co
 import { describe, expect, it } from 'vitest';
 
 import {
+  CONTRACT_BEHAVIOR_GUIDANCE,
   QUALITY_CLI_JSON_SCHEMA_REFERENCE,
   QUALITY_ERROR_RECOVERY_GUIDE,
 } from '../../../src/core/templates/fragments/xirang-fragments.js';
 import {
   getApplyChangeSkillTemplate,
 } from '../../../src/core/templates/workflows/apply-change.js';
+import { getReviewerSubagentTemplate } from '../../../src/core/templates/workflows/reviewer.js';
 import { runTransforms } from '../../../src/core/templates/transforms/index.js';
 
 const applyReference = (path: string) => {
@@ -91,7 +93,8 @@ describe('apply change workflow template', () => {
     expect(review).toContain('non-conflicting quality dimensions');
     expect(review).toContain('Do not pass reviewId, scope, changeDir or a target commit');
     expect(review).toContain('Pi Reviewers run in the background');
-    expect(review).toContain('Consolidate all required dimension results into one opinion');
+    expect(review).toContain('Do not combine opinions from different commits.');
+    expect(review).toContain('Record PASS only if all dimensions passed; otherwise record FAIL.');
     expect(review).toContain('reviewKind: full-change');
     expect(review).toContain('incremental');
     expect(review).toContain('supplemental');
@@ -129,12 +132,16 @@ describe('apply change workflow template', () => {
     expect(preparation).toContain('Do not read the selected reference during Preparation');
   });
 
-  it('applies shared test quality before writing or splitting tests', () => {
+  it('projects the shared contract behavior guidance into Apply and Reviewer, not common', () => {
+    expect(getApplyChangeSkillTemplate().instructions).toContain(CONTRACT_BEHAVIOR_GUIDANCE);
+    expect(getReviewerSubagentTemplate().prompt).toContain(CONTRACT_BEHAVIOR_GUIDANCE);
+    expect(getCommonSkillTemplate().instructions).not.toContain(CONTRACT_BEHAVIOR_GUIDANCE);
+  });
+
+  it('routes Apply to the shared test quality reference', () => {
     const instructions = getApplyChangeSkillTemplate().instructions;
 
     expect(instructions).toContain('xirang-test-quality.md');
-    expect(instructions).toContain('inspect existing tests');
-    expect(instructions).toContain('credible evidence of unmet behavior');
     expect(instructions).not.toContain('公共方法数量少于 5');
     expect(instructions).not.toContain('每个方法参数少于 4');
   });
@@ -194,15 +201,11 @@ describe('apply change workflow template', () => {
     expect(instructions).toContain('Implementation loop — process all pending goals and Required Corrections');
     expect(discipline).toContain('unfinished `## Required Corrections` `[code_fix]` and `[artifact_fix]` items before pending goals');
     expect(discipline).toContain('A goal is complete only after implementation and credible evidence for its verification direction');
-    expect(discipline).toContain('Assess interface testability before changing behavior');
-    expect(discipline).toContain('For each pending goal, inspect existing tests and current behavior');
     expect(discipline).toContain('Do not manufacture RED');
-    expect(discipline).toContain('verify the same observable behavior afterward');
     expect(discipline).toContain('Non-runtime artifact changes require final-state evidence');
     expect(discipline).toContain('Update goal and Required Corrections checkboxes');
-    expect(discipline).toContain('two consecutive identical normalized errors');
-    expect(discipline).toContain('three failed fixes in one goal');
-    expect(discipline).toContain('deletion, standard library, native platform support, installed dependencies, direct expressions');
+    expect(discipline).not.toContain('two consecutive identical normalized errors');
+    expect(discipline).not.toContain('three failed fixes in one goal');
     expect(instructions).not.toContain('Ponytail');
     expect(instructions).not.toContain('Superpowers');
     expect(instructions).not.toContain('Pocock');

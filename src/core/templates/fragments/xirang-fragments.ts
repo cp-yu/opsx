@@ -5,6 +5,10 @@ import {
   renderQualityErrorRecovery,
 } from '../../quality/protocol.js';
 
+// Shared only by Apply and Reviewer.
+export const CONTRACT_BEHAVIOR_GUIDANCE =
+  "Start from the behavior promised by the Contract, not from the existing implementation or tests. Trace it from the user’s starting condition to the observable result. Where the Contract requires different outcomes, identify what distinguishes them and verify that distinction.";
+
 /**
  * Fragment: Xirang philosophy
  * Used in: common (stage skills and internal agents load it on demand)
