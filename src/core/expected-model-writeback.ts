@@ -7,7 +7,7 @@ import { renderFrontmatter, splitFrontmatter } from './model/frontmatter.js';
 import { parseUnit, readDeltaFiles } from './model/parser.js';
 import { serializeContract, serializeSemanticModel } from './model/serializer.js';
 import type { ModelElement, Section } from './model/types.js';
-import { readChangeTasks, validateChangeTaskStructure } from './parsers/task-structure.js';
+import { readChangeTasks, validateTaskStructure } from './parsers/task-structure.js';
 import { canonicalJson } from './semantic-diff.js';
 import { Validator } from './validation/validator.js';
 import { validateChangeName } from '../utils/change-utils.js';
@@ -140,7 +140,7 @@ export async function writebackExpectedModel(
   const candidate = await compileChangeDelta(root, change, { base: current.base, deltaFiles: files });
   const notation = await new Validator().validateChangeDeltaSpecs(directory, { files });
   const tasks = await readChangeTasks(directory);
-  const taskErrors = tasks !== undefined ? validateChangeTaskStructure(tasks, candidate.base.model, candidate.compiled.target).issues.filter(issue => issue.severity === 'error') : [];
+  const taskErrors = tasks !== undefined ? validateTaskStructure(tasks, candidate.taskSectionLookup()).issues.filter(issue => issue.severity === 'error') : [];
   if (!candidate.compiled.valid || !notation.valid || taskErrors.length) {
     fail('INVALID_TARGET', '微调后的完整 Change 校验失败。', [...candidate.compiled.diagnostics, ...notation.issues, ...taskErrors]);
   }

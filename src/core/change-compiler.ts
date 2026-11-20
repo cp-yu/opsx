@@ -14,6 +14,7 @@ import {
 import { validateSemanticModel } from './model/validator.js';
 import { serializeContract } from './model/serializer.js';
 import { extractContractProse } from './parsers/section-blocks.js';
+import type { TaskSectionLookup } from './parsers/task-structure.js';
 import { containsShallOrMust } from './parsers/section-text.js';
 import { SECTION_PROSE_EXAMPLE } from './validation/constants.js';
 import {
@@ -294,10 +295,33 @@ function declaredOperations(delta: SemanticDelta): Array<{ entity: string; ident
   return delta.entries.map(entry => ({ entity: entry.entity, identity: entry.identity, operation: entry.operation }));
 }
 
+/** Resolve task references without presenting the calculable part of a Change as its complete target. */
+function taskSectionLookup(base: ParsedModel, preview: SemanticModel, deltaIssues: readonly ModelDiagnostic[], deferred: DeltaEntry[]): TaskSectionLookup {
+  const sections = new Set<string>();
+  for (const model of [base.model, preview]) {
+    for (const { declaration, sections: declared } of model.elements) {
+      for (const { name } of declared) sections.add(`${declaration.identity}#${name}`);
+    }
+  }
+  const omittedHosts = (issues: readonly ModelDiagnostic[]) => new Set(issues.flatMap(({ omittedOwner: owner }) =>
+    owner && (!owner.entity || owner.entity === 'element-declaration') ? [owner.identity] : []));
+  const formalHosts = omittedHosts(base.diagnostics);
+  const deltaHosts = omittedHosts(deltaIssues);
+  const disputed = new Set(deferred.filter(entry => entry.entity === 'section' && entry.operation !== 'REMOVED').map(entry => entry.identity));
+  return (host, title) => {
+    const id = `${host}#${title}`;
+    if (sections.has(id)) return true;
+    if (disputed.has(id) || deltaHosts.has(host) || deltaHosts.has(undefined) || formalHosts.has(host)
+      || (formalHosts.has(undefined) && !base.index.moduleOf('element-declaration', host))) return undefined;
+    return false;
+  };
+}
+
 export interface CompiledDelta {
   base: ParsedModel;
   delta: SemanticDelta;
   sources: ParsedDelta['sources'];
+  taskSectionLookup(): TaskSectionLookup;
   compiled: CompiledChange;
 }
 
@@ -377,6 +401,10 @@ export async function compileChangeDelta(
     base,
     delta: parsed.delta,
     sources: parsed.sources,
+    taskSectionLookup() {
+      const retained = new Set(previewDelta.entries);
+      return taskSectionLookup(base, previewModel, inputIssues, parsed.delta.entries.filter(entry => !retained.has(entry)));
+    },
     compiled: {
       title: await readChangeTitle(projectRoot, changeName),
       formalFingerprint,

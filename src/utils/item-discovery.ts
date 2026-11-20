@@ -27,10 +27,11 @@ export async function getActiveChangeIds(root: string = process.cwd()): Promise<
 
 /** A Contract is not an independent object: its identity is the Element that carries it. */
 export async function getContractElementIds(root: string = process.cwd()): Promise<string[]> {
-  return contractElementIdsOf(await parseSemanticModel(modelRoot(root)));
+  const { model } = await parseSemanticModel(modelRoot(root));
+  return [...new Set(model.elements.filter(element => element.sections.length > 0).map(element => element.declaration.identity))].sort();
 }
 
-export function contractElementIdsOf({ model, contractElementIds }: ParsedModel): string[] {
+export function validationContractElementIds({ model, contractElementIds }: ParsedModel): string[] {
   const businessKinds = new Set(model.elementKinds
     .filter(kind => kind.contractFormat === 'business-specification').map(kind => kind.identity));
   return [...new Set(model.elements

@@ -490,8 +490,8 @@ export async function readModelTree(root: string, includeHiddenDeltaUnits = fals
   const reportDirectoryReadFailure = (relative: string, cause: unknown) => {
     if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return;
     if (!diagnostics) throw cause;
-    diagnostics.push(error('UNREADABLE_SEMANTIC_DIRECTORY', relative,
-      `Could not inspect or list semantic directory; restore read access. ${(cause as Error).message}`));
+    diagnostics.push({ ...error('UNREADABLE_SEMANTIC_DIRECTORY', relative,
+      `Could not inspect or list semantic directory; restore read access. ${(cause as Error).message}`), omittedOwner: {} });
   };
   const hasSemanticDirectory = async (directory: string, relative: string): Promise<boolean> => {
     const stat = await fs.lstat(directory).catch(cause => { reportDirectoryReadFailure(relative, cause); });
@@ -499,7 +499,7 @@ export async function readModelTree(root: string, includeHiddenDeltaUnits = fals
     if (stat.isDirectory()) return true;
     const message = `${directory} must be a directory, not a file or symbolic link.`;
     if (!diagnostics) throw new Error(`INVALID_SEMANTIC_DIRECTORY: ${message}`);
-    diagnostics.push(error('INVALID_SEMANTIC_DIRECTORY', relative, message));
+    diagnostics.push({ ...error('INVALID_SEMANTIC_DIRECTORY', relative, message), omittedOwner: {} });
     return false;
   };
   const visit = async (directory: string, relative: string): Promise<void> => {
@@ -519,7 +519,7 @@ export async function readModelTree(root: string, includeHiddenDeltaUnits = fals
       if (Buffer.isBuffer(entry.name) && !entry.name.equals(Buffer.from(name))) {
         const message = `Invalid UTF-8 name (bytes: ${entry.name.toString('hex')}); rename the entry before retrying.`;
         if (!diagnostics) throw new Error(`NON_UTF8_UNIT_PATH: ${directory}: ${message}`);
-        diagnostics.push(error('NON_UTF8_UNIT_PATH', relative, message));
+        diagnostics.push({ ...error('NON_UTF8_UNIT_PATH', relative, message), omittedOwner: {} });
         continue;
       }
       const child = `${relative}/${name}`;
@@ -530,7 +530,7 @@ export async function readModelTree(root: string, includeHiddenDeltaUnits = fals
           files.set(child, await fs.readFile(location));
         } catch (cause) {
           if (!diagnostics) throw cause;
-          diagnostics.push(error('UNREADABLE_SEMANTIC_UNIT', child, `Could not read semantic unit: ${(cause as Error).message}`));
+          diagnostics.push({ ...error('UNREADABLE_SEMANTIC_UNIT', child, `Could not read semantic unit: ${(cause as Error).message}`), omittedOwner: {} });
         }
       }
     }
@@ -593,6 +593,5 @@ export async function parseSemanticModel(root: string, isolateUnreadableUnits = 
   if (!isolateUnreadableUnits) return parseSemanticModelFiles(await readModelFiles(root));
   const diagnostics: ModelDiagnostic[] = [];
   const parsed = parseSemanticModelFiles(decodeSemanticFiles(await readModelTree(root, false, diagnostics), diagnostics));
-  for (const issue of diagnostics) issue.omittedOwner ??= {};
   return { ...parsed, diagnostics: [...diagnostics, ...parsed.diagnostics] };
 }

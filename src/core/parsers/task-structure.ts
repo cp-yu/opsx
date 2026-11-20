@@ -2,7 +2,6 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
-import type { SemanticModel } from '../model/types.js';
 
 export interface TaskStructureIssue {
   code: 'missing-goals-section' | 'unsupported-task-format' | 'missing-goals' | 'malformed-goal' | 'missing-goal-contract' | 'unknown-goal-contract' | 'missing-goal-verification';
@@ -76,21 +75,10 @@ export async function readChangeTasks(changeDir: string): Promise<string | undef
   });
 }
 
-export function validateChangeTaskStructure(content: string, formal: SemanticModel, expected: SemanticModel | null): TaskStructureValidation {
-  // An unparseable Delta makes absence undecidable, but task layout can still be checked.
-  if (!expected) return validateTaskStructure(content);
-  const sections = new Map<string, Set<string>>();
-  for (const model of [formal, expected]) {
-    for (const { declaration, sections: declared } of model.elements) {
-      let names = sections.get(declaration.identity);
-      if (!names) sections.set(declaration.identity, names = new Set());
-      for (const { name } of declared) names.add(name);
-    }
-  }
-  return validateTaskStructure(content, (element, section) => sections.get(element)?.has(section) === true);
-}
+/** Undefined means an omitted source may own this Section. */
+export type TaskSectionLookup = (element: string, section: string) => boolean | undefined;
 
-export function validateTaskStructure(content: string, hasSection?: (element: string, section: string) => boolean): TaskStructureValidation {
+export function validateTaskStructure(content: string, hasSection?: TaskSectionLookup): TaskStructureValidation {
   const normalized = content.replace(/\r\n?/g, '\n');
   const lines = normalized.split('\n');
   const { headings, items, fieldParents, paragraphEnds } = taskListLayout(normalized);
@@ -167,7 +155,7 @@ export function validateTaskStructure(content: string, hasSection?: (element: st
     if (contract) {
       current.hasContract = true;
       const [, element, section] = contract;
-      if (hasSection && !hasSection(element, section)) {
+      if (hasSection?.(element, section) === false) {
         issues.push({
           ...error('unknown-goal-contract', `Goal ${current.id} must reference a Section in the Expected or Formal Contract; "${element}#${section}" does not exist.`, i + 1),
           identity: `${element}#${section}`,

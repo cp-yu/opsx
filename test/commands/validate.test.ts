@@ -174,6 +174,39 @@ describe('top-level validate command', () => {
     }));
   });
 
+  it.each([
+    ['invalid View', Buffer.from('---\noperation: ADDED\nentity: authored-view\nidentity: opaque\ninclude: 42\n---\n'), 'INVALID_VIEW_INCLUDE', ['opaque', 'ghost']],
+    ['unreadable Element body', Buffer.concat([Buffer.from(elementUnit({ identity: 'opaque' })), Buffer.from([0xff])]), 'NON_UTF8_UNIT_CONTENT', ['ghost']],
+    ['unreadable owner', Buffer.from([0xff]), 'NON_UTF8_UNIT_CONTENT', []],
+    ['malformed header', Buffer.from('---\nentity: [broken\n---\n'), 'MALFORMED_FRONTMATTER', []],
+    ['invalid relationship list', Buffer.from('relationships: 42\n'), 'MALFORMED_UNIT', ['opaque', 'ghost']],
+  ] as const)('checks decidable task references alongside an %s', async (_kind, bytes, sourceCode, absent) => {
+    const references = [
+      ['alpha.id', 'Alpha module SHALL produce deterministic output'], ['alpha.id', 'Validator SHALL support alpha change deltas'],
+      ['opaque', 'Never exists'], ['ghost', 'Never exists'],
+    ];
+    const dir = await writeChangeDelta(testDir, 'c1', { 'tasks.md': '## Goals\n\n' + references.map(([host, title], i) =>
+      `- [ ] G${i + 1}: Verify behavior\n  - Contract: \`${host}\` / Section "${title}"\n  - Verify: The result is observable.\n`).join('\n') });
+    await fs.writeFile(path.join(dir, 'elements/damaged.md'), bytes);
+    const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    const issues = JSON.parse(result.stderr).issues;
+    expect(issues).toContainEqual(expect.objectContaining({ path: 'elements/damaged.md', message: expect.stringContaining(sourceCode) }));
+    expect(issues.filter((issue: { path: string }) => issue.path === 'tasks.md')).toEqual(
+      absent.map(host => expect.objectContaining({ identity: `${host}#Never exists`, message: expect.stringContaining('unknown-goal-contract') })),
+    );
+  });
+
+  it('validates empty Contracts without offering them for shell completion', async () => {
+    await fs.writeFile(path.join(testDir, '.xirang/model/elements/empty.md'), elementUnit({ identity: 'empty', sections: '## Specification' }));
+    const validation = await runCLI(['validate', '--contracts', '--json'], { cwd: testDir });
+    expect(validation.exitCode).toBe(1);
+    expect(JSON.parse(validation.stderr)).toMatchObject({ id: 'empty', type: 'contract' });
+    const completion = await runCLI(['__complete', 'contracts'], { cwd: testDir });
+    expect(completion).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(completion.stdout.trim()).toBe('alpha.id\tElement Contract');
+  });
+
   it.each(['Delta', 'Formal'])('keeps a calculable preview when one %s unit is not UTF-8', async source => {
     const file = 'views/broken.md';
     const directory = source === 'Delta' ? path.join(changesDir, 'c1') : path.join(testDir, '.xirang/model');

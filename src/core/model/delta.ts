@@ -176,7 +176,7 @@ function parseElementSections(file: string, identity: string, body: string, body
 function parseDeltaUnit(file: string, content: string, entries: DeltaEntry[], diagnostics: ModelDiagnostic[], navigationBaseline?: NavigationBaseline): void {
   const split = splitFrontmatter(content);
   if (!split.ok) {
-    diagnostics.push(error(split.code, file, split.message));
+    diagnostics.push({ ...error(split.code, file, split.message), omittedOwner: {} });
     return;
   }
   const entity = readEntity(split.data);
@@ -190,9 +190,15 @@ function parseDeltaUnit(file: string, content: string, entries: DeltaEntry[], di
     diagnostics.push(error('RESERVED_VIEW_IDENTITY', file, 'Authored View identity full-model is reserved for the default Full Model', identity, entity));
     return;
   }
+  const start = diagnostics.length;
   parseFrontmatterEntry(file, split, entity, entries, diagnostics, navigationBaseline);
+  if (!entity || typeof identity !== 'string' || identity === '') {
+    const omittedOwner = { entity, ...(typeof identity === 'string' && IDENTITY_PATTERN.test(identity) ? { identity } : {}) };
+    for (const issue of diagnostics.slice(start)) issue.omittedOwner = omittedOwner;
+    return;
+  }
   // Section ownership depends on the unit type and identity, not on a valid Declaration edit.
-  if (entity === 'element-declaration' && typeof identity === 'string' && identity !== '') {
+  if (entity === 'element-declaration') {
     parseElementSections(file, identity, split.body, split.bodyStartLine, entries, diagnostics);
   }
 }
@@ -254,7 +260,7 @@ function parseFrontmatterEntry(file: string, split: Extract<ReturnType<typeof sp
 
 function parseDeltaContainer(file: string, content: string, entries: DeltaEntry[], diagnostics: ModelDiagnostic[]): void {
   const container = parseRelationshipContainer(file, content);
-  diagnostics.push(...container.diagnostics);
+  diagnostics.push(...container.diagnostics.map(issue => container.recognized ? issue : { ...issue, omittedOwner: {} }));
   if (!container.entries.length && !container.diagnostics.length) {
     diagnostics.push(error('EMPTY_OPERATION_BLOCK', file, 'Relationship Delta contains no relationship entries'));
   }

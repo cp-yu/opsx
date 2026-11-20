@@ -5,15 +5,15 @@ import path from 'path';
 import { Validator } from '../core/validation/validator.js';
 import { validateSemanticModel } from '../core/model/validator.js';
 import { isInteractive } from '../utils/interactive.js';
-import { contractElementIdsOf, getActiveChangeIds } from '../utils/item-discovery.js';
+import { validationContractElementIds, getActiveChangeIds } from '../utils/item-discovery.js';
 import { nearestMatches } from '../utils/match.js';
 import type { ValidationIssue, ValidationReport } from '../core/validation/types.js';
 import { readFormalSemanticModel, compileChangeDelta, type CompiledChange } from '../core/change-compiler.js';
 import { isUnreadableUnit, readDeltaFiles, type ParsedModel } from '../core/model/parser.js';
 import { formalModuleOf, type ModelIndex } from '../core/model/index-map.js';
-import { DIAGNOSTIC_UNIT, type ModelDiagnostic, type SemanticModel } from '../core/model/types.js';
+import { DIAGNOSTIC_UNIT, type ModelDiagnostic } from '../core/model/types.js';
 import { conciseDiffEntries, renderChangeDiff } from '../core/change-diff-renderer.js';
-import { readChangeTasks, validateChangeTaskStructure } from '../core/parsers/task-structure.js';
+import { readChangeTasks, validateTaskStructure, type TaskSectionLookup } from '../core/parsers/task-structure.js';
 
 type ItemType = 'change' | 'contract';
 
@@ -104,7 +104,7 @@ export class ValidateCommand {
     if (choice === 'contracts') return this.runBulkValidation({ changes: false, contracts: true }, opts);
 
     const [changes, base] = await Promise.all([getActiveChangeIds(), readFormalSemanticModel(process.cwd(), true)]);
-    const contracts = contractElementIdsOf(base);
+    const contracts = validationContractElementIds(base);
     const items: { name: string; value: { type: ItemType; id: string } }[] = [];
     items.push(...changes.map(id => ({ name: `change/${id}`, value: { type: 'change' as const, id } })));
     items.push(...contracts.map(id => ({ name: `contract/${id}`, value: { type: 'contract' as const, id } })));
@@ -132,7 +132,7 @@ export class ValidateCommand {
       return;
     }
     const [changes, base] = await Promise.all([getActiveChangeIds(), readFormalSemanticModel(process.cwd(), true)]);
-    const contracts = contractElementIdsOf(base);
+    const contracts = validationContractElementIds(base);
     const isChange = changes.includes(itemName);
     const isContract = contracts.includes(itemName) || base.diagnostics.some(item =>
       item.omittedOwner?.entity === 'element-declaration' && item.omittedOwner.identity === itemName);
@@ -212,7 +212,7 @@ export class ValidateCommand {
     const deltaReadDiagnostics: ModelDiagnostic[] = [];
     const files = await readDeltaFiles(changeDir, deltaReadDiagnostics);
     const formal = base ?? await readFormalSemanticModel(process.cwd(), true);
-    const { compiled } = await compileChangeDelta(process.cwd(), id, { base: formal, deltaFiles: files, deltaReadDiagnostics });
+    const { compiled, taskSectionLookup } = await compileChangeDelta(process.cwd(), id, { base: formal, deltaFiles: files, deltaReadDiagnostics });
     const notation = await validator.validateChangeDeltaSpecs(changeDir, {
       files, hasUnreadableUnits: deltaReadDiagnostics.length > 0,
       reportedNotation: (path, line, code) => compiled.diagnostics.some(issue => issue.source === 'delta'
@@ -237,10 +237,10 @@ export class ValidateCommand {
       },
     };
     return { report: mergeValidationReports(notationReport, compilerReport,
-      await this.validateTasksStructure(changeDir, formal.model, compiled.target)), compiled };
+      await this.validateTasksStructure(changeDir, taskSectionLookup)), compiled };
   }
 
-  private async validateTasksStructure(changeDir: string, formal: SemanticModel, expected: SemanticModel | null): Promise<ValidationReport> {
+  private async validateTasksStructure(changeDir: string, lookup: () => TaskSectionLookup): Promise<ValidationReport> {
     let content: string | undefined;
     try {
       content = await readChangeTasks(changeDir);
@@ -255,7 +255,7 @@ export class ValidateCommand {
       return { valid: true, issues: [], summary: { errors: 0, warnings: 0, info: 0 } };
     }
 
-    const result = validateChangeTaskStructure(content, formal, expected);
+    const result = validateTaskStructure(content, lookup());
     const issues = result.issues.map((issue) => ({
       level: issue.severity === 'error' ? 'ERROR' as const : 'WARNING' as const,
       path: 'tasks.md',
@@ -284,7 +284,7 @@ export class ValidateCommand {
       return;
     }
     const base = await readFormalSemanticModel(process.cwd(), true);
-    const contractIds = scope.contracts ? contractElementIdsOf(base) : [];
+    const contractIds = scope.contracts ? validationContractElementIds(base) : [];
     const contractDiagnostics = contractIds.length ? [...base.diagnostics, ...validateSemanticModel(base.model, base.diagnostics)] : [];
     // Report damaged Contract notation and blocked discovery separately from known Element identities.
     const unowned = scope.contracts && !changeIds.length
@@ -397,7 +397,7 @@ function validateElementContract(validator: Validator, identity: string, parsed:
       && (!owner.entity || owner.entity === 'element-declaration') && (!owner.identity || owner.identity === identity));
     if (blockers.length) return { valid: false, issues: blockers.map(item => modelIssue({ ...item, identity: item.omittedOwner?.identity })),
       summary: { errors: blockers.length, warnings: 0, info: 0 } };
-    const suggestions = nearestMatches(identity, contractElementIdsOf(parsed));
+    const suggestions = nearestMatches(identity, validationContractElementIds(parsed));
     const message = `Element not found: ${identity}${suggestions.length ? `. Did you mean: ${suggestions.join(', ')}?` : ''}`;
     return { valid: false, issues: [{ level: 'ERROR', path: 'file', message }], summary: { errors: 1, warnings: 0, info: 0 } };
   }
