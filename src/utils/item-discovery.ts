@@ -2,7 +2,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { XIRANG_DIR_NAME } from '../core/config.js';
 import { modelRoot } from '../core/model/paths.js';
-import { parseSemanticModel } from '../core/model/parser.js';
+import { parseSemanticModel, type ParsedModel } from '../core/model/parser.js';
 
 export async function getActiveChangeIds(root: string = process.cwd()): Promise<string[]> {
   const changesPath = path.join(root, XIRANG_DIR_NAME, 'changes');
@@ -27,7 +27,10 @@ export async function getActiveChangeIds(root: string = process.cwd()): Promise<
 
 /** A Contract is not an independent object: its identity is the Element that carries it. */
 export async function getContractElementIds(root: string = process.cwd()): Promise<string[]> {
-  const { model, contractElementIds } = await parseSemanticModel(modelRoot(root));
+  return contractElementIdsOf(await parseSemanticModel(modelRoot(root)));
+}
+
+export function contractElementIdsOf({ model, contractElementIds }: ParsedModel): string[] {
   const businessKinds = new Set(model.elementKinds
     .filter(kind => kind.contractFormat === 'business-specification').map(kind => kind.identity));
   return model.elements

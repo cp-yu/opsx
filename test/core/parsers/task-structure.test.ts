@@ -42,6 +42,13 @@ describe('validateTaskStructure', () => {
     expect(result.issues).toContainEqual(expect.objectContaining({ code: 'unsupported-task-format', line: 5 }));
   });
 
+  it('accepts wrapped correction text without treating another block as part of the correction', () => {
+    const tasks = targetTasks.replace('Fix a discovered defect', 'Fix a discovered\n  defect in the draft.');
+    expect(validateTaskStructure(tasks)).toMatchObject({ valid: true, actions: ['G1', 'G2'], issues: [] });
+    const extra = tasks + '\n  Extra paragraph outside the checkbox description.\n';
+    expect(validateTaskStructure(extra).issues).toContainEqual(expect.objectContaining({ code: 'unsupported-task-format' }));
+  });
+
   it('rejects unrelated content after Required Corrections', () => {
     const result = validateTaskStructure(targetTasks + '\n## Additional work\n\n- [ ] Untracked task\n');
     expect(result.valid).toBe(false);

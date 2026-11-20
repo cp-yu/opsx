@@ -124,7 +124,8 @@ export function validateTaskStructure(content: string, hasSection?: (element: st
     const line = lines[i];
     if (!line.trim()) continue;
     if (inCorrections) {
-      if (!items.has(i) || !CORRECTION_ITEM.test(line)) issues.push(error('unsupported-task-format', 'Expected a Required Corrections checkbox.', i + 1));
+      if (items.has(i) && CORRECTION_ITEM.test(paragraphText(i))) i = paragraphEnds.get(i) ?? i;
+      else issues.push(error('unsupported-task-format', 'Expected a Required Corrections checkbox.', i + 1));
       continue;
     }
     if (headings.has(i) && CORRECTIONS_SECTION.test(line)) {

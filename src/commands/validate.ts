@@ -5,7 +5,7 @@ import path from 'path';
 import { Validator } from '../core/validation/validator.js';
 import { validateSemanticModel } from '../core/model/validator.js';
 import { isInteractive } from '../utils/interactive.js';
-import { getActiveChangeIds, getContractElementIds } from '../utils/item-discovery.js';
+import { contractElementIdsOf, getActiveChangeIds } from '../utils/item-discovery.js';
 import { nearestMatches } from '../utils/match.js';
 import type { ValidationIssue, ValidationReport } from '../core/validation/types.js';
 import { readFormalSemanticModel, compileChangeDelta, type CompiledChange } from '../core/change-compiler.js';
@@ -102,7 +102,8 @@ export class ValidateCommand {
     if (choice === 'changes') return this.runBulkValidation({ changes: true, contracts: false }, opts);
     if (choice === 'contracts') return this.runBulkValidation({ changes: false, contracts: true }, opts);
 
-    const [changes, contracts] = await Promise.all([getActiveChangeIds(), getContractElementIds()]);
+    const [changes, base] = await Promise.all([getActiveChangeIds(), readFormalSemanticModel(process.cwd(), true)]);
+    const contracts = contractElementIdsOf(base);
     const items: { name: string; value: { type: ItemType; id: string } }[] = [];
     items.push(...changes.map(id => ({ name: `change/${id}`, value: { type: 'change' as const, id } })));
     items.push(...contracts.map(id => ({ name: `contract/${id}`, value: { type: 'contract' as const, id } })));
@@ -112,7 +113,7 @@ export class ValidateCommand {
       return;
     }
     const picked = await select<{ type: ItemType; id: string }>({ message: 'Pick an item', choices: items });
-    await this.validateByType(picked.type, picked.id, opts);
+    await this.validateByType(picked.type, picked.id, opts, base);
   }
 
   private printNonInteractiveHint(): void {
@@ -125,11 +126,16 @@ export class ValidateCommand {
   }
 
   private async validateDirectItem(itemName: string, opts: { typeOverride?: ItemType; strict: boolean; json: boolean; preview?: boolean }): Promise<void> {
-    const [changes, contracts] = await Promise.all([getActiveChangeIds(), getContractElementIds()]);
+    if (opts.typeOverride === 'contract') {
+      await this.validateByType('contract', itemName, opts);
+      return;
+    }
+    const [changes, base] = await Promise.all([getActiveChangeIds(), readFormalSemanticModel(process.cwd(), true)]);
+    const contracts = contractElementIdsOf(base);
     const isChange = changes.includes(itemName);
     const isContract = contracts.includes(itemName);
 
-    const type = opts.typeOverride ?? (isChange ? 'change' : isContract ? 'contract' : undefined);
+    const type = isChange ? 'change' : isContract ? 'contract' : undefined;
 
     if (!type) {
       diagnostic(`Unknown item '${itemName}'`);
@@ -139,14 +145,14 @@ export class ValidateCommand {
       return;
     }
 
-    if (!opts.typeOverride && isChange && isContract) {
+    if (isChange && isContract) {
       diagnostic(`Ambiguous item '${itemName}' matches both a change and an Element Contract.`);
       diagnostic('Pass --type change|contract.');
       process.exitCode = 1;
       return;
     }
 
-    await this.validateByType(type, itemName, opts);
+    await this.validateByType(type, itemName, opts, base);
   }
 
   private async validateExplicitChange(id: string, opts: { strict: boolean; json: boolean; preview?: boolean }): Promise<void> {
@@ -162,12 +168,12 @@ export class ValidateCommand {
     await this.validateByType('change', id, opts);
   }
 
-  private async validateByType(type: ItemType, id: string, opts: { strict: boolean; json: boolean; preview?: boolean }): Promise<void> {
+  private async validateByType(type: ItemType, id: string, opts: { strict: boolean; json: boolean; preview?: boolean }, base?: ParsedModel): Promise<void> {
     const validator = new Validator(opts.strict);
     if (type === 'change') {
       const changeDir = path.join(process.cwd(), XIRANG_DIR_NAME, 'changes', id);
       const start = Date.now();
-      const result = await this.validateChangeWithPreview(validator, id, changeDir);
+      const result = await this.validateChangeWithPreview(validator, id, changeDir, base);
       const durationMs = Date.now() - start;
       if (opts.strict && result.report.summary.warnings) result.report.valid = false;
       this.printReport('change', id, result.report, durationMs, opts.json, opts.preview ? result.compiled : undefined);
@@ -175,7 +181,7 @@ export class ValidateCommand {
       return;
     }
     const start = Date.now();
-    const report = await validateElementContract(validator, id);
+    const report = validateElementContract(validator, id, base ?? await readFormalSemanticModel(process.cwd(), true));
     const durationMs = Date.now() - start;
     if (opts.strict && report.summary.warnings) report.valid = false;
     this.printReport('contract', id, report, durationMs, opts.json);
@@ -219,7 +225,7 @@ export class ValidateCommand {
         info: 0,
       },
     };
-    const formalReadable = !formal.diagnostics.some(item => item.code === 'NON_UTF8_UNIT_CONTENT' || item.code === 'UNREADABLE_SEMANTIC_UNIT');
+    const formalReadable = !formal.diagnostics.some(isUnreadableUnit);
     return { report: mergeValidationReports(notationReport, compilerReport,
       await this.validateTasksStructure(changeDir, formal.model, formalReadable ? compiled.target : null)), compiled };
   }
@@ -252,26 +258,31 @@ export class ValidateCommand {
 
   private async runBulkValidation(scope: { changes: boolean; contracts: boolean }, opts: { strict: boolean; json: boolean; concurrency?: string; noInteractive?: boolean }): Promise<void> {
     const spinner = !opts.json && !opts.noInteractive ? ora('Validating...').start() : undefined;
-    const [changeIds, contractIds] = await Promise.all([
-      scope.changes ? getActiveChangeIds() : Promise.resolve<string[]>([]),
-      scope.contracts ? getContractElementIds() : Promise.resolve<string[]>([]),
-    ]);
+    const changeIds = scope.changes ? await getActiveChangeIds() : [];
+    if (!scope.contracts && !changeIds.length) {
+      spinner?.stop();
+      process.exitCode = 0;
+      return;
+    }
+    const base = await readFormalSemanticModel(process.cwd(), true);
+    const contractIds = scope.contracts ? contractElementIdsOf(base) : [];
+    const contractDiagnostics = contractIds.length ? [...base.diagnostics, ...validateSemanticModel(base.model)] : [];
+    // With no Change report to carry the shared input errors, report them by file, without guessing an identity.
+    const unreadable = scope.contracts && !changeIds.length ? base.diagnostics.filter(isUnreadableUnit) : [];
+    for (const item of unreadable) {
+      this.printReport('contract', item.path, { valid: false, issues: [modelIssue(item)] }, 0, opts.json);
+    }
 
     const DEFAULT_CONCURRENCY = 6;
     const concurrency = normalizeConcurrency(opts.concurrency) ?? normalizeConcurrency(process.env.XIRANG_CONCURRENCY) ?? DEFAULT_CONCURRENCY;
     const validator = new Validator(opts.strict);
-    // One formal-model parse per bulk run; applySemanticDelta clones before mutating, so the snapshot stays read-only.
-    const sharedBase = changeIds.length + contractIds.length > 0 ? readFormalSemanticModel(process.cwd(), true) : undefined;
-    const contractDiagnostics = contractIds.length > 0
-      ? sharedBase!.then(base => [...base.diagnostics, ...validateSemanticModel(base.model)])
-      : undefined;
     const queue: Array<() => Promise<BulkItemResult>> = [];
 
     for (const id of changeIds) {
       queue.push(async () => {
         const start = Date.now();
         const changeDir = path.join(process.cwd(), XIRANG_DIR_NAME, 'changes', id);
-        const { report } = await this.validateChangeWithPreview(validator, id, changeDir, await sharedBase);
+        const { report } = await this.validateChangeWithPreview(validator, id, changeDir, base);
         const durationMs = Date.now() - start;
         return { id, type: 'change' as const, valid: report.valid && (!opts.strict || report.summary.warnings === 0), issues: report.issues, durationMs };
       });
@@ -279,7 +290,7 @@ export class ValidateCommand {
     for (const id of contractIds) {
       queue.push(async () => {
         const start = Date.now();
-        const report = await validateElementContract(validator, id, await sharedBase, await contractDiagnostics);
+        const report = validateElementContract(validator, id, base, contractDiagnostics);
         const durationMs = Date.now() - start;
         return { id, type: 'contract' as const, valid: report.valid && (!opts.strict || report.summary.warnings === 0), issues: report.issues, durationMs };
       });
@@ -287,9 +298,7 @@ export class ValidateCommand {
 
     if (queue.length === 0) {
       spinner?.stop();
-
-
-      process.exitCode = 0;
+      process.exitCode = unreadable.length ? 1 : 0;
       return;
     }
 
@@ -333,17 +342,30 @@ export class ValidateCommand {
 
     for (const result of results) this.printReport(result.type, result.id, result, result.durationMs, opts.json);
 
-    process.exitCode = failed > 0 ? 1 : 0;
+    process.exitCode = failed > 0 || unreadable.length ? 1 : 0;
   }
 
 }
 
+function isUnreadableUnit(item: ModelDiagnostic): boolean {
+  return item.code === 'NON_UTF8_UNIT_CONTENT' || item.code === 'UNREADABLE_SEMANTIC_UNIT';
+}
+
+function modelIssue(item: ModelDiagnostic, unitPath = ''): ValidationIssue {
+  const identity = item[DIAGNOSTIC_UNIT]?.identity ?? item.identity;
+  return {
+    level: item.level, path: item.path || unitPath,
+    ...(identity ? { identity } : {}),
+    ...(item.line !== undefined ? { line: item.line } : {}),
+    message: `${item.code}: ${item.message}`,
+  };
+}
+
 /** Contracts are addressed by Element identity; their storage unit comes from the model index. */
-async function validateElementContract(validator: Validator, identity: string, base?: ParsedModel, modelDiagnostics?: ModelDiagnostic[]): Promise<ValidationReport> {
-  const parsed = base ?? await readFormalSemanticModel(process.cwd());
+function validateElementContract(validator: Validator, identity: string, parsed: ParsedModel, modelDiagnostics?: ModelDiagnostic[]): ValidationReport {
   const element = parsed.model.elements.find(item => item.declaration.identity === identity);
   if (!element) {
-    const suggestions = nearestMatches(identity, await getContractElementIds());
+    const suggestions = nearestMatches(identity, contractElementIdsOf(parsed));
     const message = `Element not found: ${identity}${suggestions.length ? `. Did you mean: ${suggestions.join(', ')}?` : ''}`;
     return { valid: false, issues: [{ level: 'ERROR', path: 'file', message }], summary: { errors: 1, warnings: 0, info: 0 } };
   }
@@ -356,11 +378,7 @@ async function validateElementContract(validator: Validator, identity: string, b
   const warnings = diagnostics.filter(item => item.level === 'WARNING').length;
   return mergeValidationReports(report, {
     valid: errors === 0,
-    issues: diagnostics.map(item => ({
-      level: item.level, path: item.path || unitPath, identity: item[DIAGNOSTIC_UNIT]?.identity ?? item.identity,
-      ...(item.line !== undefined ? { line: item.line } : {}),
-      message: `${item.code}: ${item.message}`,
-    })),
+    issues: diagnostics.map(item => modelIssue(item, unitPath)),
     summary: { errors, warnings, info: 0 },
   });
 }

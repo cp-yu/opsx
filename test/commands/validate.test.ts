@@ -162,14 +162,41 @@ describe('top-level validate command', () => {
     const directory = source === 'Delta' ? path.join(changesDir, 'c1') : path.join(testDir, '.xirang/model');
     await fs.mkdir(path.join(directory, 'views'), { recursive: true });
     await fs.writeFile(path.join(directory, file), Buffer.from([0x80]));
-    const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
-    expect(result.exitCode).toBe(1);
-    expect(JSON.parse(result.stderr).issues).toEqual([
-      expect.objectContaining({ path: file, message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') }),
-    ]);
-    expect(JSON.parse(result.stdout).entries).toContainEqual({
-      kind: 'section', operation: 'ADDED', identity: 'alpha.id#Validator SHALL support alpha change deltas',
-    });
+    const selections = source === 'Formal' ? [['--change', 'c1'], ['c1'], ['c1', '--type', 'change']] : [['--change', 'c1']];
+    for (const selection of selections) {
+      const result = await runCLI(['validate', ...selection, '--preview', '--json'], { cwd: testDir });
+      expect(result.exitCode).toBe(1);
+      expect(JSON.parse(result.stderr).issues).toEqual([
+        expect.objectContaining({ path: file, message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') }),
+      ]);
+      expect(JSON.parse(result.stdout).entries).toContainEqual({
+        kind: 'section', operation: 'ADDED', identity: 'alpha.id#Validator SHALL support alpha change deltas',
+      });
+    }
+  });
+
+  it('keeps Contract reports and Change validation available despite an unrelated unreadable Formal unit', async () => {
+    const file = 'views/broken.md';
+    await fs.writeFile(path.join(testDir, '.xirang/model', file), Buffer.from([0x80]));
+    const contract = path.join(testDir, '.xirang/model/elements/alpha.id.md');
+    await fs.writeFile(contract, (await fs.readFile(contract, 'utf8')).replace(
+      'The alpha module SHALL produce a deterministic response for validation.', 'The alpha module may answer.'));
+    const issues = {
+      contract: expect.objectContaining({ id: 'alpha.id', type: 'contract', issues: expect.arrayContaining([
+        expect.objectContaining({ path: 'elements/alpha.id.md', identity: 'alpha.id#Alpha module SHALL produce deterministic output' }),
+      ]) }),
+      unreadable: expect.objectContaining({ issues: expect.arrayContaining([
+        expect.objectContaining({ path: file, message: expect.stringContaining('NON_UTF8_UNIT_CONTENT') }),
+      ]) }),
+    };
+    for (const args of [['alpha.id', '--type', 'contract'], ['--contracts'], ['--all']]) {
+      const result = await runCLI(['validate', ...args, '--json'], { cwd: testDir });
+      expect(result).toMatchObject({ exitCode: 1, stdout: '' });
+      const reports = result.stderr.trim().split('\n').map(line => JSON.parse(line));
+      expect(reports).toContainEqual(issues.contract);
+      if (args[0] !== 'alpha.id') expect(reports).toContainEqual(issues.unreadable);
+      if (args[0] === '--all') expect(reports).toContainEqual(expect.objectContaining({ type: 'change', id: 'c1' }));
+    }
   });
 
   it.each([
@@ -319,6 +346,13 @@ describe('top-level validate command', () => {
     expect(result.stdout).toBe('');
     expect(result.stderr).toContain('elements/alpha.id.md');
     expect(result.stderr).not.toContain('xirang diff');
+
+    const preview = await runCLI(['validate', '--change', 'c1', '--preview'], { cwd: testDir });
+    expect(preview.exitCode).toBe(1);
+    expect(preview.stdout).toContain('Status: Failed');
+    expect(preview.stdout).toContain('+ section alpha.id#Validator SHALL support alpha change deltas');
+    expect(preview.stdout).not.toContain('SECTION_NO_NORMATIVE_KEYWORD');
+    expect(preview.stderr).toContain('SECTION_NO_NORMATIVE_KEYWORD');
   });
 
   it.each([
