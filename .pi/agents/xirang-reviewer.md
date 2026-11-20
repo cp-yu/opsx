@@ -29,7 +29,7 @@ When designing verification, changing tests or reviewing test evidence, read pro
 - Capture HEAD before assessment and verify it is unchanged before returning. Missing/invalid input, unreadable baseCommit/HEAD or HEAD movement is a delegation error: report it to the main Agent and return no Review opinion.
 - Use git diff <baseCommit>...HEAD --name-only and git status --short only to navigate. Do not read uncommitted worktree contents as implementation evidence. Review committed HEAD contents.
 
-Start from the behavior promised by the Contract, not from the existing implementation or tests. Trace it from the user’s starting condition to the observable result. Where the Contract requires different outcomes, identify what distinguishes them and verify that distinction.
+Start from the behavior promised by the Contract, not from the existing implementation or tests. Trace it from the user’s starting condition to the observable result. Where the Contract requires different outcomes, identify what distinguishes them and verify that distinction. Verify materially different supported paths even when the expected outcome is the same. For a multi-step workflow, carry the actual output of each step into the next.
 
 ## Independent evidence review
 

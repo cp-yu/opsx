@@ -3,6 +3,8 @@
 
 Before any Opt work, complete ordinary goals and Required Corrections, run the required tests, then commit the implementation to be reviewed. Supply only changeName, the actual checkout's absolute projectRoot, reviewKind, and any selected non-conflicting quality dimensions. Do not pass reviewId, scope, changeDir or a target commit. The Reviewer derives changeDir and commit from its checkout, reads baseCommit from .apply-isolation.json, and independently reviews committed HEAD. Each delegated full-change dimension covers the whole cumulative Change; dimensions may be reviewed in parallel when assignments do not conflict. Pi Reviewers run in the background so environment extensions are available.
 
+For each Review, the main Agent captures the intended commit from the actual checkout's HEAD before delegating. Before recording an opinion, recheck HEAD in that checkout and require every opinion to match the intended commit. A mismatched opinion is invalid even if all opinions agree with each other. If the intended HEAD moved, run the required tests and obtain all required opinions for the newly intended commit.
+
 If a required opinion is missing or invalid, do not count it as PASS or FAIL. Follow the reported error: for a wrong checkout, resend the assignment with the correct projectRoot; if HEAD changed during review, wait until the intended changes are committed and request fresh opinions for that commit. Do not combine opinions from different commits.
 
 Once every required dimension has a valid opinion on the same commit, record one full-change opinion (`reviewKind: full-change`) with a concise summary and merged findings. Record PASS only if all dimensions passed; otherwise record FAIL. Use the schema in .xirang/references/xirang-quality-cli.md.

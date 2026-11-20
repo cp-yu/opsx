@@ -39,7 +39,7 @@ Main owns Review dimension assignments and consolidation, optimization scope, bo
 
 Use Step 3 for delegation, consolidation and required independent Review gates; Step 4 owns independent Opt discovery, authorization and mandatory cumulative Review; Step 5 owns Seal. Wait for complete child responses; a slow subagent is not failed, and terminating one requires asking the user. For interrupted optimization follow Quality Recovery after the old writer stops.
 
-Start from the behavior promised by the Contract, not from the existing implementation or tests. Trace it from the user’s starting condition to the observable result. Where the Contract requires different outcomes, identify what distinguishes them and verify that distinction.
+Start from the behavior promised by the Contract, not from the existing implementation or tests. Trace it from the user’s starting condition to the observable result. Where the Contract requires different outcomes, identify what distinguishes them and verify that distinction. Verify materially different supported paths even when the expected outcome is the same. For a multi-step workflow, carry the actual output of each step into the next.
 
 ## Implementation Discipline
 
@@ -48,7 +48,7 @@ Start from the behavior promised by the Contract, not from the existing implemen
 - Assess interface testability before changing behavior: inject external dependencies, prefer returned results over hidden side effects, and keep the public interface minimal. If behavior is hard to test, identify what makes it hard. Change the interface when its design is the cause.
 - For each goal or Required Correction, check current behavior and tests against the applicable Contract. Establish evidence of unmet behavior before editing when applicable.
 - Choose an efficient implementation that fulfills the goal. For a defect, identify and fix its cause.
-- Verify the affected behavior against the Contract. For a defect, rerun the check that exposed it; passing that check alone does not prove the cause was fixed.
+- Verify the affected behavior against the Contract. If you used a pre-edit behavior check, rerun the same check after implementation. For a defect, rerun the check that exposed it; passing that check alone does not prove the cause was fixed.
 - Exercise public behavior; mock only injected system boundaries, never internal collaborators. Split tests only when failure reasons are independent. Do not manufacture RED with syntax errors, wrong paths, broken fixtures, or unrelated failures.
 
 - Non-runtime artifact changes require final-state evidence, not artificial failing tests.

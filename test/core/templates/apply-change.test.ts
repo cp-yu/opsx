@@ -93,6 +93,7 @@ describe('apply change workflow template', () => {
     expect(review).toContain('non-conflicting quality dimensions');
     expect(review).toContain('Do not pass reviewId, scope, changeDir or a target commit');
     expect(review).toContain('Pi Reviewers run in the background');
+    expect(review).toContain('A mismatched opinion is invalid even if all opinions agree with each other.');
     expect(review).toContain('Do not combine opinions from different commits.');
     expect(review).toContain('Record PASS only if all dimensions passed; otherwise record FAIL.');
     expect(review).toContain('reviewKind: full-change');
@@ -201,6 +202,7 @@ describe('apply change workflow template', () => {
     expect(instructions).toContain('Implementation loop — process all pending goals and Required Corrections');
     expect(discipline).toContain('unfinished `## Required Corrections` `[code_fix]` and `[artifact_fix]` items before pending goals');
     expect(discipline).toContain('A goal is complete only after implementation and credible evidence for its verification direction');
+    expect(discipline).toContain('rerun the same check after implementation');
     expect(discipline).toContain('Do not manufacture RED');
     expect(discipline).toContain('Non-runtime artifact changes require final-state evidence');
     expect(discipline).toContain('Update goal and Required Corrections checkboxes');
