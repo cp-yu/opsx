@@ -11,11 +11,10 @@ describe('Specification section extraction', () => {
       '### Section: Case definition\n\nSee the condition.[^case-definition]\n\n#### Acceptance Case: Condition\n\n[^case-definition]: This MUST not count.',
       '### Section: Case reference\n\n[^case-reference]: This SHALL not count.\n\n#### Acceptance Case: Condition\n\nSee the condition.[^case-reference]',
     ].join('\n\n');
-    const prose = extractContractProse(contract);
-    expect(prose.get('Local')).toContain('MUST');
-    for (const name of ['No reference', 'Cross reference', 'Case definition', 'Case reference']) {
-      expect(prose.get(name)).not.toMatch(/SHALL|MUST/);
-    }
+    const [local, ...others] = extractContractProse(contract);
+    expect(local).toContain('MUST');
+    expect(others).toHaveLength(4);
+    for (const text of others) expect(text).not.toMatch(/SHALL|MUST/);
   });
   it('does not treat continuation lines in a Markdown link title as structure', () => {
     const example = '[guide](/path "Title\n    ## RENAMED Sections\n###Section: example\nEnd")';

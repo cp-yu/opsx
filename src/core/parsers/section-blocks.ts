@@ -38,8 +38,13 @@ function normalizeLineEndings(content: string): string {
   return content.replace(/\r\n?/g, '\n');
 }
 
+/** Markdown blank lines contain only spaces or tabs; other Unicode whitespace can be a paragraph. */
+export function isMarkdownBlank(content: string): boolean {
+  return !/[^ \t\r\n]/.test(content);
+}
+
 export function trimMarkdownEdges(lines: string[], ownedWhitespace: boolean[], start: number, end: number): string {
-  const isSeparator = (line: number) => !ownedWhitespace[line] && /^[ \t]*$/.test(lines[line]);
+  const isSeparator = (line: number) => !ownedWhitespace[line] && isMarkdownBlank(lines[line]);
   while (start < end && isSeparator(start)) start++;
   while (end > start && isSeparator(end - 1)) end--;
   return lines.slice(start, end).join('\n');
@@ -107,14 +112,14 @@ export function extractSpecificationSection(content: string): SpecificationSecti
 }
 
 /** Resolve Markdown reference links with the whole Contract, then project each Section's own prose. */
-export function extractContractProse(content: string): Map<string, string> {
+export function extractContractProse(content: string): string[] {
   const { markdown, sections } = specificationLayout(content);
   const projectProse = markdown.projectProse();
-  return new Map(sections.map(({ name, start, end }) => {
+  return sections.map(({ start, end }) => {
     let proseEnd = start + 1;
     while (proseEnd < end && !markdown.acceptanceCases.has(proseEnd)) proseEnd++;
-    return [name, projectProse(start + 1, proseEnd)];
-  }));
+    return projectProse(start + 1, proseEnd);
+  });
 }
 
 interface NamedMarker {
@@ -204,7 +209,7 @@ function splitTopLevelSections(content: string): {
   };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (!line.trim()) continue;
+    if (isMarkdownBlank(line)) continue;
     const heading = headings.get(i);
     if (heading && heading.end > i && section && !SETEXT_OPERATION.test(lines.slice(i, heading.end).join(' '))) {
       i = heading.end;

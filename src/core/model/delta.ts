@@ -1,11 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import { compareUtf8Bytes } from '../candidate/canonical.js';
 import { DELTA_SECTION_GUIDANCE } from '../validation/constants.js';
-import { parseDeltaSpec } from '../parsers/section-blocks.js';
+import { isMarkdownBlank, parseDeltaSpec } from '../parsers/section-blocks.js';
 import { frontmatterKeys, normalizeLineEndings, splitFrontmatter } from './frontmatter.js';
 import {
   malformedSectionHeader,
-  normalizeProse,
   parseRelationshipContainer,
   parseSectionBlock,
   parseUnit,
@@ -85,7 +84,7 @@ type NavigationBaseline = ReadonlyMap<string, ElementDeclaration>;
 const REMOVED_FIELDS = new Set(['operation', 'entity', 'identity']);
 
 function checkRemovedContent(file: string, entity: EntityType, identity: string, data: Record<string, unknown>, body: string, diagnostics: ModelDiagnostic[]): void {
-  if (Object.keys(data).some(key => !REMOVED_FIELDS.has(key)) || normalizeProse(body) !== '') {
+  if (Object.keys(data).some(key => !REMOVED_FIELDS.has(key)) || !isMarkdownBlank(body)) {
     diagnostics.push(error('UNEXPECTED_REMOVED_CONTENT', file, 'A REMOVED entry may only declare its identity', identity, entity));
   }
 }
@@ -115,7 +114,7 @@ function parseElementDeclaration(file: string, { data, body }: Extract<ReturnTyp
     });
   }
 
-  if (data.operation === undefined && navigationBaseline && normalizeProse(body) === ''
+  if (data.operation === undefined && navigationBaseline && isMarkdownBlank(body)
     && !isDeepStrictEqual(outcome.element?.declaration, navigationBaseline.get(identity))) {
     diagnostics.push(error('MISSING_OPERATION', file, 'An Element Delta without Section operations must declare an operation unless its declaration matches Formal', identity));
   }
@@ -165,7 +164,7 @@ export function sectionNotationIssues(plan: ReturnType<typeof parseDeltaSpec>, f
 }
 
 function parseElementSections(file: string, identity: string, body: string, bodyStartLine: number, entries: DeltaEntry[], diagnostics: ModelDiagnostic[]): void {
-  if (normalizeProse(body) === '') return;
+  if (isMarkdownBlank(body)) return;
   const plan = parseDeltaSpec(body);
   diagnostics.push(...sectionNotationIssues(plan, file, bodyStartLine, identity));
   const source = { file, identity, bodyStartLine, diagnostics };

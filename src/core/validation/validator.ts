@@ -9,12 +9,13 @@ import {
   VALIDATION_MESSAGES
 } from './constants.js';
 import {
+  isMarkdownBlank,
   parseDeltaSpec,
   extractContractProse,
 } from '../parsers/section-blocks.js';
 import { sectionNotationIssues } from '../model/delta.js';
 import { splitFrontmatter } from '../model/frontmatter.js';
-import { normalizeProse, readEntity, readDeltaFiles } from '../model/parser.js';
+import { readEntity, readDeltaFiles } from '../model/parser.js';
 import type { ChangeDiagnostic } from '../semantic-diff.js';
 import type { ModelElement } from '../model/types.js';
 import { serializeContract } from '../model/serializer.js';
@@ -67,9 +68,9 @@ export class Validator {
         message: `${VALIDATION_MESSAGES.CONTRACT_NO_SECTIONS}. ${CONTRACT_STRUCTURE_GUIDANCE}` });
     }
     const prose = extractContractProse(serializeContract(element));
-    for (const section of element.sections) {
+    for (const [index, section] of element.sections.entries()) {
       const identity = `${element.declaration.identity}#${section.name}`;
-      const text = prose.get(section.name) ?? '';
+      const text = prose[index] ?? '';
       if (!containsShallOrMust(text)) {
         const requirement = text ? VALIDATION_MESSAGES.SECTION_NO_SHALL : VALIDATION_MESSAGES.SECTION_EMPTY;
         issues.push({ level: 'ERROR', path: unitPath, identity, message: `Section "${section.name}": ${requirement}. ${SECTION_PROSE_EXAMPLE}` });
@@ -124,6 +125,6 @@ function elementDeltaUnits(files: ReadonlyMap<string, string>): Array<[string, s
   return [...files].flatMap(([file, content]): Array<[string, string, number]> => {
     const split = splitFrontmatter(content);
     return split.ok && readEntity(split.data) === 'element-declaration'
-      && normalizeProse(split.body) !== '' ? [[file, split.body, split.bodyStartLine]] : [];
+      && !isMarkdownBlank(split.body) ? [[file, split.body, split.bodyStartLine]] : [];
   });
 }

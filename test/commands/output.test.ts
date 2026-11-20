@@ -782,6 +782,7 @@ it('excludes ambiguous Formal hosts without discarding diffs of uniquely address
 it.each([
   '- ### Section: A\n\n  Not allowed in the removal item.\n\n- ### Section: B',
   '### Section: A\n\nNot allowed after the removal heading.\n\n### Section: B',
+  '### Section: A\n\n\u00a0\n\n### Section: B',
 ])('does not preview a Section removal with forbidden content (%j)', async selectors => {
   const declaration = { identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.' };
   await writeProjectModel(root, minimalModel({ elements: [{ ...declaration, sections:
@@ -956,6 +957,7 @@ it.each([
 });
 
 it.each([
+  ['### Section: Existing\n\n\u00a0', 'UNEXPECTED_REMOVED_CONTENT'],
   ['###\u00a0Section: Existing', 'MALFORMED_SECTION_HEADER'],
   ['###\u000bSection: Existing', 'MALFORMED_SECTION_HEADER'],
   ['- ###\u00a0Section: Existing', 'UNEXPECTED_REMOVED_CONTENT'],

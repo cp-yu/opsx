@@ -512,6 +512,33 @@ describe('top-level validate command', () => {
     }
   });
 
+  it.each([true, false])('checks each duplicate Section’s own body (normative first: %s)', async normativeFirst => {
+    const bodies = ['One MUST act.', 'No keyword.'];
+    if (!normativeFirst) bodies.reverse();
+    const file = 'elements/alpha.id.md';
+    await fs.writeFile(path.join(testDir, '.xirang/model', file), elementUnit({ identity: 'alpha.id',
+      sections: ['## Specification', ...bodies.map(body => `### Section: Rule\n\n${body}`)].join('\n\n'),
+    }));
+    const result = await runCLI(['validate', 'alpha.id', '--type', 'contract', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toEqual([
+      expect.objectContaining({ path: file, identity: 'alpha.id#Rule', message: expect.stringContaining('SHALL or MUST') }),
+      expect.objectContaining({ path: file, identity: 'alpha.id#Rule', message: expect.stringContaining('DUPLICATE_SECTION_NAME') }),
+    ]);
+  });
+
+  it('locates inherited multiple roots at their Formal units, not at a Delta that only edits a title', async () => {
+    await fs.writeFile(path.join(testDir, '.xirang/model/elements/other.md'), elementUnit({ identity: 'second', kind: 'project', parent: null }));
+    await writeChangeDelta(testDir, 'c1', { 'elements/title.md': elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Retitled' })
+      .replace('entity: element-declaration', 'operation: MODIFIED\nentity: element-declaration') });
+    const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    const issues = JSON.parse(result.stderr).issues;
+    expect(issues).toHaveLength(2);
+    expect(issues).toEqual(expect.arrayContaining([['root', 'elements/root.md'], ['second', 'elements/other.md']].map(([identity, file]) =>
+      expect.objectContaining({ source: 'formal', path: file, identity, message: expect.stringContaining('MULTIPLE_PROJECT_ROOTS') }))));
+  });
+
   it('reports an ambiguous Contract once without assigning its Sections to an arbitrary file', async () => {
     const model = path.join(testDir, '.xirang/model');
     await fs.writeFile(path.join(model, 'elements/alpha.id.md'), elementUnit({ identity: 'alpha.id', sections: '## Specification\n\n### Section: Only here\n\nNo keyword.' }));
