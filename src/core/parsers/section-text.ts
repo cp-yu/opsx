@@ -38,8 +38,9 @@ export function readSectionMarkdown(lines: string[]) {
     if (node.type === 'definition' || node.type === 'code' || (node.type === 'html' && !inline)) {
       literal.fill(true, first, last + 1);
     } else if (node.type === 'heading') {
-      if (!topLevel) literal.fill(true, first, last + 1);
-      else {
+      // Setext headings remain visible for operation validation, but never contain Section or case markers.
+      if (!topLevel || first !== last) literal.fill(true, first, last + 1);
+      if (topLevel) {
         headings.set(first, { depth: node.depth, end: last });
         if (node.depth === 4 && first === last) {
           const title = readAcceptanceCaseHeader(lines[first]);

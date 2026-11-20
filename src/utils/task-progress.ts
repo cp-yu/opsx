@@ -1,5 +1,6 @@
 import { promises as fs } from 'fs';
 import path from 'path';
+import { validateTaskStructure } from '../core/parsers/task-structure.js';
 
 export interface TaskProgress {
   total: number;
@@ -7,19 +8,7 @@ export interface TaskProgress {
 }
 
 export function countTasksFromContent(content: string): TaskProgress {
-  const lines = content.replace(/\r\n?/g, '\n').split('\n');
-  const goalsHeading = lines.findIndex((line) => /^##\s+Goals\s*$/.test(line));
-  if (goalsHeading < 0) return { total: 0, completed: 0 };
-
-  let total = 0;
-  let completed = 0;
-  for (let i = goalsHeading + 1; i < lines.length && !/^##\s+/.test(lines[i]); i++) {
-    const match = lines[i].match(/^\s*-\s+\[([ xX])\]\s+G\d+:\s+\S/);
-    if (!match) continue;
-    total++;
-    if (match[1].toLowerCase() === 'x') completed++;
-  }
-  return { total, completed };
+  return validateTaskStructure(content).progress;
 }
 
 export async function getTaskProgressForChange(changesDir: string, changeName: string): Promise<TaskProgress> {

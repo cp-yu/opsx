@@ -18,6 +18,7 @@ export interface TaskStructureValidation {
   actions: string[];
   checks: string[];
   format: 'goal-level';
+  progress: { total: number; completed: number };
 }
 
 const GOAL_SECTION = /^##\s+Goals\s*$/;
@@ -98,10 +99,11 @@ export function validateTaskStructure(content: string, hasSection?: (element: st
   const issues: TaskStructureIssue[] = [];
   const sectionStart = lines.findIndex((line, index) => headings.has(index) && GOAL_SECTION.test(line));
   const goalIds: string[] = [];
+  let completed = 0;
 
   if (sectionStart < 0) {
     issues.push(error('unsupported-task-format', 'Expected the goal-level ## Goals section.'));
-    return result(issues, goalIds);
+    return result(issues, goalIds, completed);
   }
   const firstContent = lines.findIndex(line => line.trim() !== '');
   if (firstContent !== sectionStart) {
@@ -144,6 +146,7 @@ export function validateTaskStructure(content: string, hasSection?: (element: st
           issues.push(error('malformed-goal', `Duplicate goal identity ${current.id}.`, i + 1));
         }
         goalIds.push(current.id);
+        if (match[1].toLowerCase() === 'x') completed++;
         i = paragraphEnds.get(i) ?? i;
       }
       continue;
@@ -174,19 +177,20 @@ export function validateTaskStructure(content: string, hasSection?: (element: st
     issues.push(error('missing-goals', 'The ## Goals section must contain at least one goal.'));
   }
 
-  return result(issues, goalIds);
+  return result(issues, goalIds, completed);
 }
 
 function error(code: TaskStructureIssue['code'], message: string, line?: number): TaskStructureIssue {
   return { severity: 'error', code, message, line };
 }
 
-function result(issues: TaskStructureIssue[], goalIds: string[]): TaskStructureValidation {
+function result(issues: TaskStructureIssue[], goalIds: string[], completed: number): TaskStructureValidation {
   return {
     valid: issues.every((issue) => issue.severity !== 'error'),
     issues,
     actions: goalIds,
     checks: [],
     format: 'goal-level',
+    progress: { total: goalIds.length, completed },
   };
 }

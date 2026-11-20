@@ -905,6 +905,8 @@ it.each([
   '    ## RENAMED Sections\n    ### Section: Literal',
   '\t## RENAMED Sections\n\t### Section: Literal',
   'Code | Value\n--- | ---\n###Section: Example | value',
+  '###Section: An example\n--------------',
+  'Example heading\n###Section: Another line\n==============',
   'Examples for\nADDED Sections\n----------------',
   'Examples for\nRENAMED Sections\n----------------',
 ])('preserves Markdown nodes containing Section-like text (%j)', async example => {
@@ -1160,6 +1162,32 @@ it('reports missing non-interactive archive inputs as JSON without prompting or 
   await expect(fs.readFile(path.join(source, 'tasks.md'), 'utf8')).resolves.toBe(tasks);
   await expect(fs.readdir(path.dirname(source))).resolves.toEqual([path.basename(source)]);
 }, 20_000);
+
+it.each(['default', '--quick'])('requires archive confirmation for a pending goal whose text starts on the next line (%s)', async mode => {
+  const tasks = '## Goals\n\n- [ ] G1:\n  Keep the rule.\n  - Contract: `root` / Section "Rule"\n  - Verify: The Formal Contract includes the rule.\n';
+  const declaration = { identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.' };
+  await writeProjectModel(root, minimalModel());
+  const source = await writeChangeDelta(root, 'wrapped-pending-goal', {
+    'proposal.md': '# Wrapped pending goal\n',
+    'elements/root.md': elementUnit({ ...declaration, sections: '## ADDED Sections\n\n### Section: Rule\n\nRoot SHALL keep the rule.' }),
+    'tasks.md': tasks,
+  });
+  await createCompleteQualityFixture(root, source);
+  expect(await runCLI(['validate', '--change', 'wrapped-pending-goal', '--json'], { cwd: root })).toMatchObject({ exitCode: 0, stderr: '' });
+
+  const model = path.join(root, '.xirang', 'model');
+  const before = await readModelTree(model);
+  const cli = fileURLToPath(new URL('../../bin/xirang.js', import.meta.url));
+  const args = mode === 'default' ? [] : [mode];
+  const result = spawnSync(process.execPath, [cli, 'archive', 'wrapped-pending-goal', ...args, '--json'], {
+    cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 10_000,
+  });
+  expect(result.error).toBeUndefined();
+  expect(result).toMatchObject({ status: 1, stdout: '', stderr: expect.stringMatching(/1 incomplete goal.*--yes/i) });
+  await expect(readModelTree(model)).resolves.toEqual(before);
+  await expect(fs.readFile(path.join(source, 'tasks.md'), 'utf8')).resolves.toBe(tasks);
+  await expect(fs.readdir(path.dirname(source))).resolves.toEqual([path.basename(source)]);
+}, 15_000);
 
 it('rejects invalid final archive validation without moving the active Change', async () => {
   const active = path.join(root, '.xirang', 'changes', 'invalid');
