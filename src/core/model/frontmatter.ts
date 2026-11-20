@@ -2,7 +2,7 @@ import { parse as parseYaml } from 'yaml';
 import type { EntityType } from './types.js';
 
 export type FrontmatterResult =
-  | { ok: true; data: Record<string, unknown>; body: string }
+  | { ok: true; data: Record<string, unknown>; body: string; bodyStartLine: number }
   | { ok: false; code: 'MALFORMED_FRONTMATTER'; message: string };
 
 /** Key order per entity type; `operation` and `entity` are always emitted first. */
@@ -50,7 +50,8 @@ export function splitFrontmatter(content: string): FrontmatterResult {
   if (typeof data !== 'object' || Array.isArray(data)) return malformed('Frontmatter must be a YAML mapping');
 
   const body = closingLineEnd === -1 ? '' : normalized.slice(closingLineEnd + 1);
-  return { ok: true, data: data as Record<string, unknown>, body };
+  const bodyStartLine = normalized.slice(0, end + 1).split('\n').length + 1;
+  return { ok: true, data: data as Record<string, unknown>, body, bodyStartLine };
 }
 
 function isPlainSafe(value: string): boolean {

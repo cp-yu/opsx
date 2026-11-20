@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { compareUtf8Bytes } from '../candidate/canonical.js';
-import { extractSpecificationSection, type SectionBlock } from '../parsers/section-blocks.js';
+import { extractSpecificationSection, trimMarkdownEdges, type SectionBlock } from '../parsers/section-blocks.js';
 import { normalizeLineEndings, splitFrontmatter } from './frontmatter.js';
 import { createModelIndex, type IndexedEntity, type IndexedRelationship, type ModelIndex, type SourceModule } from './index-map.js';
 import { isIgnoredDeltaFile } from './paths.js';
@@ -113,21 +113,23 @@ function kindConstraint(value: unknown, field: string, file: string, identity: s
 }
 
 export function malformedSectionHeader(file: string, identity: string, line: number): ModelDiagnostic {
-  return error('MALFORMED_SECTION_HEADER', file, `Malformed Section header at body line ${line}; use ### Section: <name>`, identity);
+  return { ...error('MALFORMED_SECTION_HEADER', file, `Malformed Section header at line ${line}; use ### Section: <name>`, identity), line };
 }
 
 interface ContractSource {
   file: string;
   identity: string;
+  bodyStartLine: number;
   diagnostics: ModelDiagnostic[];
 }
 
-export function parseSectionBlock({ name, body: { lines, acceptanceCases } }: SectionBlock, source?: ContractSource): Section {
+export function parseSectionBlock({ name, line: headerLine, body: { lines, acceptanceCases } }: SectionBlock, source?: ContractSource): Section {
   if (source) {
     for (const [index, title] of acceptanceCases) {
       if (title === '') {
-        source.diagnostics.push(error('MALFORMED_ACCEPTANCE_CASE_HEADER', source.file,
-          `Section "${name}" has an untitled Acceptance Case at Section line ${index + 2}; use #### Acceptance Case: <name>`, source.identity));
+        const line = source.bodyStartLine + headerLine + index;
+        source.diagnostics.push({ ...error('MALFORMED_ACCEPTANCE_CASE_HEADER', source.file,
+          `Section "${name}" has an untitled Acceptance Case at line ${line}; use #### Acceptance Case: <name>`, source.identity), line });
       }
     }
   }
@@ -142,14 +144,14 @@ function assembleSection(name: string, lines: string[], acceptanceCaseAt: (index
   for (let index = 0; index < lines.length; index += 1) {
     const title = acceptanceCaseAt(index);
     if (title !== undefined) {
-      if (current) acceptanceCases.push({ name: current.name, body: normalizeProse(current.lines.join('\n')) });
+      if (current) acceptanceCases.push({ name: current.name, body: trimMarkdownEdges(current.lines) });
       current = { name: title, lines: [] };
       continue;
     }
     (current ? current.lines : bodyLines).push(lines[index]);
   }
-  if (current) acceptanceCases.push({ name: current.name, body: normalizeProse(current.lines.join('\n')) });
-  return { name, body: normalizeProse(bodyLines.join('\n')), acceptanceCases };
+  if (current) acceptanceCases.push({ name: current.name, body: trimMarkdownEdges(current.lines) });
+  return { name, body: trimMarkdownEdges(bodyLines), acceptanceCases };
 }
 
 export interface ParsedContract {
@@ -162,7 +164,7 @@ export function parseContract(body: string, source?: ContractSource): ParsedCont
   const section = extractSpecificationSection(body);
   if (source) {
     for (const line of section.malformedSectionLines) {
-      source.diagnostics.push(malformedSectionHeader(source.file, source.identity, line));
+      source.diagnostics.push(malformedSectionHeader(source.file, source.identity, source.bodyStartLine + line - 1));
     }
   }
   return {
@@ -187,7 +189,7 @@ export interface UnitParseOutcome {
 }
 
 /** Converts one markdown unit into IR. Notation-level checks only; no semantic judgement. */
-export function parseUnit(file: string, data: Record<string, unknown>, body: string): UnitParseOutcome | ModelDiagnostic[] {
+export function parseUnit(file: string, data: Record<string, unknown>, body: string, bodyStartLine = 1): UnitParseOutcome | ModelDiagnostic[] {
   const entity = readEntity(data);
   if (!entity) {
     return [error('UNKNOWN_ENTITY', file, `Unit does not declare a known entity type: ${String(data.entity ?? '')}`)];
@@ -199,7 +201,7 @@ export function parseUnit(file: string, data: Record<string, unknown>, body: str
   const diagnostics: ModelDiagnostic[] = [];
 
   if (entity === 'element-declaration') {
-    const contract = parseContract(body, { file, identity, diagnostics });
+    const contract = parseContract(body, { file, identity, bodyStartLine, diagnostics });
     const definition = text(data.definition);
     const parent = text(data.parent);
     const title = text(data.title);
@@ -418,7 +420,7 @@ export function parseSemanticModelFiles(files: Iterable<readonly [string, string
         diagnostics.push(error(split.code, relativePath, split.message));
         continue;
       }
-      const outcome = parseUnit(relativePath, split.data, split.body);
+      const outcome = parseUnit(relativePath, split.data, split.body, split.bodyStartLine);
       if (Array.isArray(outcome)) {
         diagnostics.push(...outcome);
         continue;

@@ -60,7 +60,7 @@ describe('Section delta parsing', () => {
       '```md', '### Section: Example', '```', '### Section: Unscoped',
       '## ADDED Sections', '### Section: Scoped', 'The system SHALL keep this behavior.',
     ].join('\n'));
-    expect(plan.unscopedSections).toEqual(['Unscoped']);
+    expect(plan.unscopedSections).toEqual([{ name: 'Unscoped', line: 4 }]);
     expect(plan.added.map(section => section.name)).toEqual(['Scoped']);
   });
 
@@ -69,7 +69,7 @@ describe('Section delta parsing', () => {
       '## ADDED Sections', '### Section: Actual', 'The system SHALL keep this behavior.',
       opening, '## RENAMED Sections', '### Section: Old',
     ].join('\n'));
-    expect(plan.unsupportedSections).toEqual(['RENAMED Sections']);
+    expect(plan.unsupportedSections).toEqual([{ name: 'RENAMED Sections', line: 5 }]);
     expect(plan.added.map(section => section.name)).toEqual(['Actual']);
   });
 
@@ -91,7 +91,7 @@ FROM: ### Section: Old
 TO: ### Section: New
 `);
 
-    expect(plan.unsupportedSections).toEqual(['RENAMED Sections']);
+    expect(plan.unsupportedSections).toEqual([{ name: 'RENAMED Sections', line: 1 }]);
     expect(plan.added).toEqual([]);
     expect(plan.modified).toEqual([]);
     expect(plan.removed).toEqual([]);

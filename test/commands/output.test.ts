@@ -581,6 +581,7 @@ it.each([
   ['Read [the guide](/guide "MUST")', 'must contain SHALL or MUST'],
   ['Read <https://example.invalid/MUST>.', 'must contain SHALL or MUST'],
   ['Root MAY keep the record.', 'must contain SHALL or MUST'],
+  ['Read the guide.\n\n#### Acceptance Case: Example outcome\n\nRoot MUST keep the record.', 'must contain SHALL or MUST'],
   ['<!--\nRoot MUST remain an example.\n-->', 'missing Section text'],
   ['<template>\n<p>example</p>\n\n<p>Only MUST in template</p>\n</template>', 'missing Section text'],
 ])('rejects keywords outside Markdown prose across delivery paths (%j)', async (body, problem) => {
@@ -616,7 +617,8 @@ it('locates a round-trip mismatch at the Section that opened the fence, not an e
 it('delivers the same Sections previewed, retaining Markdown literally', async () => {
   await writeProjectModel(root, minimalModel());
   const first = '### Section: Real rule\n\nRoot SHALL keep the record.\n\n<!--\n### Section: Commented example\nRoot SHALL NOT be installed.\n#### Acceptance Case: Commented case\nThis is an example.\n-->\n\n<div>\n```\n</div>';
-  const second = '### Section: Next\n\n[The system MUST keep the record](/guide)';
+  const second = '### Section: Next\n\n[The system MUST keep the record](/guide)\n\n    indented Section example' + '  '
+    + '\n\n#### Acceptance Case: Literal example\n\n    indented case example' + ' \t';
   const sections = `## ADDED Sections\n\n${first}\n\n${second}`;
   const delta = elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Project root definition.', sections });
   const source = await writeChangeDelta(root, 'preserve-markdown', { 'proposal.md': '# Preserve Markdown\n', 'elements/root.md': delta });

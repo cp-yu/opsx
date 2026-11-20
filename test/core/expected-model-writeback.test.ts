@@ -184,7 +184,7 @@ describe('Expected Model text writeback', () => {
     expect(declaration.ok).toBe(true);
     if (!declaration.ok) throw new Error(declaration.message);
     const placeholder = await fs.readFile(source, 'utf8');
-    expect(splitFrontmatter(placeholder)).toEqual({ ok: true, data: declaration.data, body: '' });
+    expect(splitFrontmatter(placeholder)).toMatchObject({ ok: true, data: declaration.data, body: '' });
     expect(await fs.readFile(externalPath, 'utf8')).toBe(external);
 
     target.sections[0].body = 'Item SHALL save from the Declaration source.';

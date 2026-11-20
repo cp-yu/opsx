@@ -139,6 +139,7 @@ export interface ModelDiagnostic {
   code: string;
   path: string;
   message: string;
+  line?: number;
   identity?: string;
   /** Entity scope of `identity`; set where the generating context knows it, so storage lookups are entity-qualified. */
   entity?: DiagnosticEntity;

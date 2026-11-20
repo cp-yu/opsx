@@ -49,9 +49,11 @@ function taskListLayout(content: string) {
 }
 
 export function validateChangeTaskStructure(content: string, formal: SemanticModel, expected: SemanticModel | null): TaskStructureValidation {
+  // An unparseable Delta makes absence undecidable, but task layout can still be checked.
+  if (!expected) return validateTaskStructure(content);
   const sections = new Map<string, Set<string>>();
   for (const model of [formal, expected]) {
-    for (const { declaration, sections: declared } of model?.elements ?? []) {
+    for (const { declaration, sections: declared } of model.elements) {
       let names = sections.get(declaration.identity);
       if (!names) sections.set(declaration.identity, names = new Set());
       for (const { name } of declared) names.add(name);

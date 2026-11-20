@@ -2,6 +2,7 @@ import { readSectionMarkdown } from './section-text.js';
 
 export interface SectionBlock {
   headerLine: string; // e.g., '### Section: Something'
+  line: number; // one-based within the Markdown body
   name: string; // e.g., 'Something'
   raw: string; // full block including headerLine and following content
   body: { lines: string[]; acceptanceCases: ReadonlyMap<number, string> };
@@ -41,6 +42,14 @@ function normalizeLineEndings(content: string): string {
   return content.replace(/\r\n?/g, '\n');
 }
 
+export function trimMarkdownEdges(lines: string[]): string {
+  let start = 0;
+  let end = lines.length;
+  while (start < end && /^[ \t]*$/.test(lines[start])) start++;
+  while (end > start && /^[ \t]*$/.test(lines[end - 1])) end--;
+  return lines.slice(start, end).join('\n');
+}
+
 function makeSectionBlock(lines: string[], markdown: ReturnType<typeof readSectionMarkdown>, start: number, end: number, name: string): SectionBlock {
   const headerLine = lines[start];
   const acceptanceCases = new Map<number, string>();
@@ -50,8 +59,9 @@ function makeSectionBlock(lines: string[], markdown: ReturnType<typeof readSecti
   }
   return {
     headerLine,
+    line: start + 1,
     name,
-    raw: lines.slice(start, end).join('\n').trim(),
+    raw: trimMarkdownEdges(lines.slice(start, end)),
     body: {
       lines: lines.slice(start + 1, end),
       acceptanceCases,
@@ -113,13 +123,18 @@ export function extractContractProse(content: string): Map<string, string> {
   }));
 }
 
+interface NamedMarker {
+  name: string;
+  line: number;
+}
+
 export interface DeltaPlan {
   added: SectionBlock[];
   modified: SectionBlock[];
   removed: string[]; // Section titles
-  unsupportedSections: string[];
-  duplicateSections: string[];
-  unscopedSections: string[];
+  unsupportedSections: NamedMarker[];
+  duplicateSections: NamedMarker[];
+  unscopedSections: NamedMarker[];
   malformedOperationLines: number[];
   malformedSectionLines: number[];
   unscopedContentLines: number[];
@@ -137,23 +152,23 @@ export interface DeltaPlan {
 export function parseDeltaSpec(content: string): DeltaPlan {
   const normalized = normalizeLineEndings(content);
   const { sections, removed, unscopedSections, malformedOperationLines, malformedSectionLines, unscopedContentLines, removedContentLines } = splitTopLevelSections(normalized);
-  const added = sections.find(([title]) => title.toLowerCase() === 'added sections');
-  const modified = sections.find(([title]) => title.toLowerCase() === 'modified sections');
+  const added = sections.find(({ name }) => name.toLowerCase() === 'added sections');
+  const modified = sections.find(({ name }) => name.toLowerCase() === 'modified sections');
   const seen = new Set<string>();
-  const duplicateSections: string[] = [];
-  const unsupportedSections: string[] = [];
-  for (const [title] of sections) {
-    const key = title.toLowerCase();
+  const duplicateSections: NamedMarker[] = [];
+  const unsupportedSections: NamedMarker[] = [];
+  for (const { name, line } of sections) {
+    const key = name.toLowerCase();
     if (!/^(added|modified|removed) sections$/.test(key)) {
-      unsupportedSections.push(title);
+      unsupportedSections.push({ name, line });
       continue;
     }
-    if (seen.has(key)) duplicateSections.push(title);
+    if (seen.has(key)) duplicateSections.push({ name, line });
     seen.add(key);
   }
   return {
-    added: added?.[1] ?? [],
-    modified: modified?.[1] ?? [],
+    added: added?.blocks ?? [],
+    modified: modified?.blocks ?? [],
     removed,
     unsupportedSections,
     duplicateSections,
@@ -170,29 +185,33 @@ export function parseDeltaSpec(content: string): DeltaPlan {
   };
 }
 
+interface OperationBlock extends NamedMarker {
+  blocks: SectionBlock[];
+}
+
 function splitTopLevelSections(content: string): {
-  sections: Array<[string, SectionBlock[]]>;
+  sections: OperationBlock[];
   removed: string[];
-  unscopedSections: string[];
+  unscopedSections: NamedMarker[];
   malformedOperationLines: number[];
   malformedSectionLines: number[];
   unscopedContentLines: number[];
   removedContentLines: number[];
 } {
   const lines = content.split('\n');
-  const sections: Array<[string, SectionBlock[]]> = [];
+  const sections: OperationBlock[] = [];
   const removed: string[] = [];
-  const unscopedSections: string[] = [];
+  const unscopedSections: NamedMarker[] = [];
   const malformedOperationLines: number[] = [];
   const malformedSectionLines: number[] = [];
   const unscopedContentLines: number[] = [];
   const removedContentLines: number[] = [];
   const markdown = readSectionMarkdown(lines);
   const { headings, literal, removalItems } = markdown;
-  let block: [string, SectionBlock[]] | undefined;
+  let block: OperationBlock | undefined;
   let section: { start: number; name: string } | undefined;
   const finishSection = (end: number) => {
-    if (section && block) block[1].push(makeSectionBlock(lines, markdown, section.start, end, section.name));
+    if (section && block) block.blocks.push(makeSectionBlock(lines, markdown, section.start, end, section.name));
     section = undefined;
   };
   for (let i = 0; i < lines.length; i++) {
@@ -209,18 +228,18 @@ function splitTopLevelSections(content: string): {
     if (heading && heading.depth <= 2) {
       finishSection(i);
       const title = heading.depth === 2 ? line.trim().slice(2).trim() : '';
-      block = title ? [title, []] : undefined;
+      block = title ? { name: title, line: i + 1, blocks: [] } : undefined;
       if (block) sections.push(block);
       else if (heading.depth === 1) unscopedContentLines.push(i + 1);
       else malformedOperationLines.push(i + 1);
       continue;
     }
-    const operation = block?.[0].toLowerCase();
+    const operation = block?.name.toLowerCase();
     const name = sectionMarker(line, i, markdown);
     if (name !== undefined) {
       finishSection(i);
       if (!name) malformedSectionLines.push(i + 1);
-      else if (!block) unscopedSections.push(name);
+      else if (!block) unscopedSections.push({ name, line: i + 1 });
       else if (operation === 'removed sections') removed.push(name);
       else if (operation === 'added sections' || operation === 'modified sections') section = { start: i, name };
     } else if (operation === 'removed sections') {

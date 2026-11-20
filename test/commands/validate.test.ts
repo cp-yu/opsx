@@ -128,8 +128,31 @@ describe('top-level validate command', () => {
     ]));
   });
 
-  it('rejects a Formal link title as the only normative keyword', async () => {
-    const formal = elementUnit({ identity: 'alpha.id', sections: '## Specification\n\n### Section: Reading\n\nRead [the guide](/guide "MUST").' });
+  it('does not assume a missing task target when a separate Delta unit cannot be parsed', async () => {
+    const title = 'Validator SHALL support alpha change deltas';
+    const source = await writeChangeDelta(testDir, 'c1', { 'views/broken.md': '---\nentity: authored-view\nidentity: [broken\n---\n' });
+    const task = `## Goals\n\n- [ ] G1: Verify the addition\n  - Contract: \`alpha.id\` / Section "${title}"\n`;
+    const tasks = path.join(source, 'tasks.md');
+    const validate = () => runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
+    await fs.writeFile(tasks, task + '  - Verify: The added rule is observable.\n');
+    const validTask = await validate();
+    expect(validTask.exitCode).toBe(1);
+    expect(JSON.parse(validTask.stdout).entries).toContainEqual({ kind: 'section', operation: 'ADDED', identity: `alpha.id#${title}` });
+    expect(JSON.parse(validTask.stderr).issues).toEqual([
+      expect.objectContaining({ path: 'views/broken.md', message: expect.stringContaining('MALFORMED_FRONTMATTER') }),
+    ]);
+    await fs.writeFile(tasks, task);
+    const invalidTask = await validate();
+    expect(JSON.parse(invalidTask.stderr).issues).toContainEqual(expect.objectContaining({
+      path: 'tasks.md', line: 3, message: expect.stringContaining('missing-goal-verification'),
+    }));
+  });
+
+  it.each([
+    ['Read [the guide](/guide "MUST").'],
+    ['Read the guide.\n\n#### Acceptance Case: Example outcome\n\nAlpha MUST keep the record.'],
+  ])('does not count a keyword outside the Section’s own Formal prose (%j)', async body => {
+    const formal = elementUnit({ identity: 'alpha.id', sections: `## Specification\n\n### Section: Reading\n\n${body}` });
     await fs.writeFile(path.join(testDir, '.xirang', 'model', 'elements', 'alpha.id.md'), formal);
     const result = await runCLI(['validate', 'alpha.id', '--type', 'contract', '--json'], { cwd: testDir });
     expect(result.exitCode).toBe(1);
@@ -282,20 +305,33 @@ describe('top-level validate command', () => {
     const formal = await runCLI(['validate', 'alpha.id', '--type', 'contract', '--json'], { cwd: testDir });
     expect(formal.exitCode).toBe(1);
     expect(JSON.parse(formal.stderr).issues).toEqual(expect.arrayContaining([
-      expect.objectContaining({ path: 'elements/alpha.id.md', message: expect.stringContaining(code) }),
+      expect.objectContaining({ path: 'elements/alpha.id.md', line: 16, message: expect.stringContaining(code) }),
       expect.objectContaining({ identity: 'alpha.id#Earlier', message: expect.stringContaining('must contain SHALL or MUST') }),
     ]));
 
     await fs.writeFile(path.join(testDir, '.xirang/model/elements/alpha.id.md'),
       elementUnit({ ...declaration, sections: ALPHA_CONTRACT }));
     await writeChangeDelta(testDir, 'c1', {
-      'elements/alpha.id.md': elementUnit({ ...declaration, sections: `## ADDED Sections\n\n${section}` }),
+      'elements/alpha.id.md': elementUnit({ ...declaration, sections: `## ADDED Sections\n\n${section}` }).replaceAll('\n', '\r\n'),
     });
     const delta = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
     expect(delta.exitCode).toBe(1);
     expect(JSON.parse(delta.stderr).issues).toEqual(expect.arrayContaining([
-      expect.objectContaining({ path: 'elements/alpha.id.md', message: expect.stringContaining(code) }),
+      expect.objectContaining({ path: 'elements/alpha.id.md', line: 16, message: expect.stringContaining(code) }),
       expect.objectContaining({ identity: 'alpha.id#Earlier', message: expect.stringContaining('SECTION_NO_NORMATIVE_KEYWORD') }),
+    ]));
+  });
+
+  it('reports an operation header at its absolute file line in both notation and compiler issues', async () => {
+    const file = 'elements/alpha.id.md';
+    await writeChangeDelta(testDir, 'c1', { [file]: elementUnit({ identity: 'alpha.id',
+      sections: 'ADDED Sections\n--------------\n\n### Section: New\n\nRoot SHALL keep the record.',
+    }) });
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ path: file, line: 10, message: expect.stringMatching(/^Expected a named/) }),
+      expect.objectContaining({ path: file, line: 10, message: expect.stringMatching(/^MALFORMED_SECTION_OPERATION_HEADER:/) }),
     ]));
   });
 

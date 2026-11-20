@@ -33,14 +33,19 @@ const prose = fc.oneof(
     .map(lines => lines.join('\n').replace(/^\n+/, '').trimEnd()),
 );
 
+const markdownBody = fc.oneof(
+  prose.map(value => value.replace(/^(?:[ \t]*\n)+/, '')),
+  fc.constantFrom('A code example:\n\n    code  ', 'First line  \nSecond line', '    tab at the end\t'),
+);
+
 const blockName = fc.stringMatching(/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,20}$/).map(value => value.trim())
   .filter(value => value.length > 0);
 
-const acceptanceCase: fc.Arbitrary<AcceptanceCase> = fc.record({ name: blockName, body: prose });
+const acceptanceCase: fc.Arbitrary<AcceptanceCase> = fc.record({ name: blockName, body: markdownBody });
 
 const section: fc.Arbitrary<Section> = fc.record({
   name: blockName,
-  body: prose,
+  body: markdownBody,
   acceptanceCases: fc.array(acceptanceCase, { maxLength: 3 }),
 });
 

@@ -89,7 +89,7 @@ function checkRemovedContent(file: string, identity: string, data: Record<string
   }
 }
 
-function parseElementUnit(file: string, data: Record<string, unknown>, body: string, entries: DeltaEntry[], diagnostics: ModelDiagnostic[], navigationBaseline?: NavigationBaseline): void {
+function parseElementUnit(file: string, { data, body, bodyStartLine }: Extract<ReturnType<typeof splitFrontmatter>, { ok: true }>, entries: DeltaEntry[], diagnostics: ModelDiagnostic[], navigationBaseline?: NavigationBaseline): void {
   const outcome = parseUnit(file, data, '');
   if (Array.isArray(outcome)) {
     diagnostics.push(...outcome);
@@ -122,27 +122,31 @@ function parseElementUnit(file: string, data: Record<string, unknown>, body: str
     return;
   }
   const plan = parseDeltaSpec(body);
-  for (const line of plan.malformedOperationLines) {
-    diagnostics.push(error('MALFORMED_SECTION_OPERATION_HEADER', file, `Expected a named ## Section operation header at body line ${line}`, identity));
+  const fileLine = (line: number) => bodyStartLine + line - 1;
+  for (const bodyLine of plan.malformedOperationLines) {
+    const line = fileLine(bodyLine);
+    diagnostics.push({ ...error('MALFORMED_SECTION_OPERATION_HEADER', file, `Expected a named ## Section operation header at line ${line}`, identity), line });
   }
   for (const line of plan.malformedSectionLines) {
-    diagnostics.push(malformedSectionHeader(file, identity, line));
+    diagnostics.push(malformedSectionHeader(file, identity, fileLine(line)));
   }
-  for (const line of plan.unscopedContentLines) {
-    diagnostics.push(error('UNSCOPED_SECTION_CONTENT', file, `Content at body line ${line} is outside a Section operation`, identity));
+  for (const bodyLine of plan.unscopedContentLines) {
+    const line = fileLine(bodyLine);
+    diagnostics.push({ ...error('UNSCOPED_SECTION_CONTENT', file, `Content at line ${line} is outside a Section operation`, identity), line });
   }
-  for (const line of plan.removedContentLines) {
-    diagnostics.push(error('UNEXPECTED_REMOVED_CONTENT', file, `REMOVED Sections may only name a Section (body line ${line})`, identity));
+  for (const bodyLine of plan.removedContentLines) {
+    const line = fileLine(bodyLine);
+    diagnostics.push({ ...error('UNEXPECTED_REMOVED_CONTENT', file, `REMOVED Sections may only name a Section (line ${line})`, identity), line });
   }
-  for (const section of plan.unscopedSections) {
-    diagnostics.push(error('MISSING_OPERATION', file, `Section "${section}" is outside an ADDED, MODIFIED or REMOVED Sections block`, identity));
+  for (const { name, line } of plan.unscopedSections) {
+    diagnostics.push({ ...error('MISSING_OPERATION', file, `Section "${name}" is outside an ADDED, MODIFIED or REMOVED Sections block`, identity), line: fileLine(line) });
   }
-  for (const section of plan.duplicateSections) {
-    diagnostics.push(error('DUPLICATE_OPERATION_BLOCK', file, `Repeated operation block: ## ${section}`, identity));
+  for (const { name, line } of plan.duplicateSections) {
+    diagnostics.push({ ...error('DUPLICATE_OPERATION_BLOCK', file, `Repeated operation block: ## ${name}`, identity), line: fileLine(line) });
   }
-  for (const section of plan.unsupportedSections) {
-    diagnostics.push(error('UNSUPPORTED_OPERATION', file,
-      `## ${section} is unsupported. Use ADDED, MODIFIED or REMOVED Sections. For a rename, use REMOVED old Section plus ADDED new Section.`, identity));
+  for (const { name, line } of plan.unsupportedSections) {
+    diagnostics.push({ ...error('UNSUPPORTED_OPERATION', file,
+      `## ${name} is unsupported. Use ADDED, MODIFIED or REMOVED Sections. For a rename, use REMOVED old Section plus ADDED new Section.`, identity), line: fileLine(line) });
   }
   for (const operation of ['added', 'modified', 'removed'] as const) {
     if (plan.sectionPresence[operation] && plan[operation].length === 0) {
@@ -154,7 +158,7 @@ function parseElementUnit(file: string, data: Record<string, unknown>, body: str
       'Section entries must appear under ## ADDED/MODIFIED/REMOVED Sections', identity));
     return;
   }
-  const source = { file, identity, diagnostics };
+  const source = { file, identity, bodyStartLine, diagnostics };
   for (const block of plan.added) entries.push(sectionEntry('ADDED', identity, parseSectionBlock(block, source)));
   for (const block of plan.modified) entries.push(sectionEntry('MODIFIED', identity, parseSectionBlock(block, source)));
   for (const name of plan.removed) entries.push({ operation: 'REMOVED', entity: 'section', identity: `${identity}#${name}` });
@@ -200,11 +204,11 @@ function parseDeltaUnit(file: string, content: string, entries: DeltaEntry[], di
         typeof identity === 'string' ? identity : undefined, entity));
       return;
     }
-    parseElementUnit(file, split.data, split.body, entries, diagnostics, navigationBaseline);
+    parseElementUnit(file, split, entries, diagnostics, navigationBaseline);
     return;
   }
 
-  const outcome = parseUnit(file, split.data, split.body);
+  const outcome = parseUnit(file, split.data, split.body, split.bodyStartLine);
   if (Array.isArray(outcome)) {
     diagnostics.push(...outcome);
     return;

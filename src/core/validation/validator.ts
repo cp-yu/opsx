@@ -42,36 +42,38 @@ export class Validator {
     const emptySectionSpecs: Array<{ path: string; sections: string[] }> = [];
     const files = context?.files ?? await readDeltaFiles(changeDir);
 
-    for (const [entryPath, unit] of elementDeltaUnits(files)) {
+    for (const [entryPath, unit, bodyStartLine] of elementDeltaUnits(files)) {
       const plan = parseDeltaSpec(unit);
+      const fileLine = (line: number) => bodyStartLine + line - 1;
       const sectionNames: string[] = [];
       if (plan.sectionPresence.added) sectionNames.push('## ADDED Sections');
       if (plan.sectionPresence.modified) sectionNames.push('## MODIFIED Sections');
       if (plan.sectionPresence.removed) sectionNames.push('## REMOVED Sections');
       const hasSections = sectionNames.length > 0;
       const hasEntries = plan.added.length + plan.modified.length + plan.removed.length > 0;
-      for (const line of plan.malformedOperationLines) issues.push({
-        level: 'ERROR', path: entryPath, message: `Expected a named ## Section operation header at body line ${line}`,
+      for (const bodyLine of plan.malformedOperationLines) {
+        const line = fileLine(bodyLine);
+        issues.push({ level: 'ERROR', path: entryPath, line, message: `Expected a named ## Section operation header at line ${line}` });
+      }
+      for (const bodyLine of plan.malformedSectionLines) {
+        const line = fileLine(bodyLine);
+        issues.push({ level: 'ERROR', path: entryPath, line, message: `Malformed Section header at line ${line}; use ### Section: <name>` });
+      }
+      for (const bodyLine of plan.unscopedContentLines) {
+        const line = fileLine(bodyLine);
+        issues.push({ level: 'ERROR', path: entryPath, line, message: `Content at line ${line} is outside a Section operation` });
+      }
+      for (const bodyLine of plan.removedContentLines) {
+        const line = fileLine(bodyLine);
+        issues.push({ level: 'ERROR', path: entryPath, line, message: `REMOVED Sections may only name a Section (line ${line})` });
+      }
+      for (const { name, line } of plan.unscopedSections) issues.push({
+        level: 'ERROR', path: entryPath, line: fileLine(line),
+        message: `Section "${name}" is outside an ADDED, MODIFIED or REMOVED Sections block`,
       });
-      for (const line of plan.malformedSectionLines) issues.push({
-        level: 'ERROR', path: entryPath,
-        message: `Malformed Section header at body line ${line}; use ### Section: <name>`,
-      });
-      for (const line of plan.unscopedContentLines) issues.push({
-        level: 'ERROR', path: entryPath,
-        message: `Content at body line ${line} is outside a Section operation`,
-      });
-      for (const line of plan.removedContentLines) issues.push({
-        level: 'ERROR', path: entryPath,
-        message: `REMOVED Sections may only name a Section (body line ${line})`,
-      });
-      for (const section of plan.unscopedSections) issues.push({
-        level: 'ERROR', path: entryPath,
-        message: `Section "${section}" is outside an ADDED, MODIFIED or REMOVED Sections block`,
-      });
-      for (const section of plan.unsupportedSections) issues.push({
-        level: 'ERROR', path: entryPath,
-        message: `${section} is unsupported. Use ADDED, MODIFIED or REMOVED Sections. For a rename, use REMOVED old Section plus ADDED new Section.`,
+      for (const { name, line } of plan.unsupportedSections) issues.push({
+        level: 'ERROR', path: entryPath, line: fileLine(line),
+        message: `${name} is unsupported. Use ADDED, MODIFIED or REMOVED Sections. For a rename, use REMOVED old Section plus ADDED new Section.`,
       });
       if (!hasEntries) {
         if (hasSections) emptySectionSpecs.push({ path: entryPath, sections: sectionNames });
@@ -219,10 +221,10 @@ async function declaresExplicitNoDelta(changeDir: string): Promise<boolean> {
 }
 
 /** Section notation applies by declared entity, independent of which partition holds the unit. */
-function elementDeltaUnits(files: ReadonlyMap<string, string>): Array<[string, string]> {
-  return [...files].flatMap(([file, content]): Array<[string, string]> => {
+function elementDeltaUnits(files: ReadonlyMap<string, string>): Array<[string, string, number]> {
+  return [...files].flatMap(([file, content]): Array<[string, string, number]> => {
     const split = splitFrontmatter(content);
     return split.ok && readEntity(split.data) === 'element-declaration'
-      && normalizeProse(split.body) !== '' ? [[file, split.body]] : [];
+      && normalizeProse(split.body) !== '' ? [[file, split.body, split.bodyStartLine]] : [];
   });
 }

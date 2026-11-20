@@ -40,6 +40,7 @@ export interface ChangeDiagnostic {
   path: string;
   message: string;
   location?: SourceLocation;
+  line?: number;
   identity?: string;
 }
 

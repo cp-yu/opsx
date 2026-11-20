@@ -205,6 +205,7 @@ export class ValidateCommand {
     const compilerIssues = compiled.diagnostics.map(item => ({
       level: item.level,
       path: item.path,
+      ...(item.line !== undefined ? { line: item.line } : {}),
       ...(item.identity ? { identity: item.identity } : {}),
       message: `${item.code}: ${item.message}`,
     }));
@@ -352,7 +353,9 @@ async function validateElementContract(validator: Validator, identity: string, b
   return mergeValidationReports(report, {
     valid: errors === 0,
     issues: diagnostics.map(item => ({
-      level: item.level, path: item.path || unitPath, identity: item[DIAGNOSTIC_UNIT]?.identity ?? item.identity, message: `${item.code}: ${item.message}`,
+      level: item.level, path: item.path || unitPath, identity: item[DIAGNOSTIC_UNIT]?.identity ?? item.identity,
+      ...(item.line !== undefined ? { line: item.line } : {}),
+      message: `${item.code}: ${item.message}`,
     })),
     summary: { errors, warnings, info: 0 },
   });

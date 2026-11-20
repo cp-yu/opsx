@@ -83,6 +83,7 @@ function toChangeDiagnostic(index: ModelIndex, sources: ParsedDelta['sources'], 
     code: diagnostic.code,
     path: locate(index, sources, diagnostic),
     message: diagnostic.message,
+    ...(diagnostic.line !== undefined ? { line: diagnostic.line } : {}),
     ...(diagnostic.identity ? { identity: diagnostic.identity } : {}),
   };
 }

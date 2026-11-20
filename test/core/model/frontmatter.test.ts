@@ -9,19 +9,20 @@ describe('splitFrontmatter', () => {
       ok: true,
       data: { entity: 'element-kind', identity: 'domain' },
       body: 'Body line\n',
+      bodyStartLine: 5,
     });
   });
 
   it('normalizes CRLF line endings', () => {
     const result = splitFrontmatter('---\r\nentity: element-kind\r\nidentity: domain\r\n---\r\nBody\r\n');
-    expect(result).toEqual({ ok: true, data: { entity: 'element-kind', identity: 'domain' }, body: 'Body\n' });
+    expect(result).toEqual({ ok: true, data: { entity: 'element-kind', identity: 'domain' }, body: 'Body\n', bodyStartLine: 5 });
   });
 
   it('accepts a closing delimiter at EOF or with horizontal whitespace on its own line', () => {
     const unit = '---\nentity: element-kind\nidentity: domain\n---';
     const data = { entity: 'element-kind', identity: 'domain' };
-    expect(splitFrontmatter(unit)).toEqual({ ok: true, data, body: '' });
-    expect(splitFrontmatter(`${unit}\t \nBody\n---\n`)).toEqual({ ok: true, data, body: 'Body\n---\n' });
+    expect(splitFrontmatter(unit)).toEqual({ ok: true, data, body: '', bodyStartLine: 5 });
+    expect(splitFrontmatter(`${unit}\t \nBody\n---\n`)).toEqual({ ok: true, data, body: 'Body\n---\n', bodyStartLine: 5 });
   });
 
   it('reports MALFORMED_FRONTMATTER when the closing delimiter is missing', () => {
@@ -46,6 +47,7 @@ describe('splitFrontmatter', () => {
       ok: true,
       data: { entity: 'authored-view' },
       body: '',
+      bodyStartLine: 4,
     });
   });
 });
@@ -117,7 +119,7 @@ describe('renderFrontmatter', () => {
   it('round-trips through splitFrontmatter', () => {
     const values = { identity: 'v', include: '*', title: 'A: title', autoLayout: 'TB' };
     const result = splitFrontmatter(renderFrontmatter('authored-view', values));
-    expect(result).toEqual({ ok: true, data: { entity: 'authored-view', ...values }, body: '' });
+    expect(result).toEqual({ ok: true, data: { entity: 'authored-view', ...values }, body: '', bodyStartLine: 8 });
   });
 
   it('serializes nodePresentation deterministically', () => {
@@ -160,6 +162,6 @@ describe('renderFrontmatter', () => {
   it('round-trips nodePresentation through splitFrontmatter', () => {
     const values = { identity: 'perspective', contract: 'optional', nodePresentation: { shape: 'document', color: 'indigo', border: 'solid' } };
     const result = splitFrontmatter(renderFrontmatter('element-kind', values));
-    expect(result).toEqual({ ok: true, data: { entity: 'element-kind', ...values }, body: '' });
+    expect(result).toEqual({ ok: true, data: { entity: 'element-kind', ...values }, body: '', bodyStartLine: 10 });
   });
 });

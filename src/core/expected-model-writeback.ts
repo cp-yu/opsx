@@ -114,7 +114,7 @@ export async function writebackExpectedModel(
   const existingFields = { entity: 'element-declaration', ...expected.declaration };
   const ignoredChanges = [...new Set([...Object.keys(input.data), ...Object.keys(existingFields)])]
     .filter(key => key !== 'definition' && !same(input.data[key], existingFields[key as keyof typeof existingFields]));
-  const parsed = parseUnit(sourcePath, { ...existingFields, definition: input.data.definition }, input.body);
+  const parsed = parseUnit(sourcePath, { ...existingFields, definition: input.data.definition }, input.body, input.bodyStartLine);
   if (Array.isArray(parsed) || !parsed.element || parsed.diagnostics.some(item => item.level === 'ERROR')) {
     fail('INVALID_INPUT', '目标文本无法解析。', Array.isArray(parsed) ? parsed : parsed.diagnostics);
   }
