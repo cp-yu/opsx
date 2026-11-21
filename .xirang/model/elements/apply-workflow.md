@@ -32,19 +32,9 @@ definition: Apply Workflow 定义 `xirang-apply-change` 如何处理 Apply 的�
 
 ### Section: Apply Phase 0 SHALL 执行 pending Checks
 
-`xirang-apply-change` workflow SHALL 在 Phase 0 对 `tasks.md` 中未完成的目标读取验证方向，结合目标 Contract、现有测试和代码选择具体测试动作、边界及验证命令。行为或代码改动 SHALL 通过可信的 RED/GREEN 证据验证：先确认当前目标行为尚未满足，再实现并重跑同一行为检查；不得以语法错误、错误路径或损坏 fixture 制造 RED。非运行时制品不要求人为失败测试；config、schema、generated template、workflow template 与 agent instruction template 默认视为有行为消费者，除非证据证明无消费者。工作流 SHALL 只在目标适用验证通过后更新目标或 Required Corrections 的完成状态，不向任务文件写入具体测试操作与输出。
+每个目标或 Required Correction 均 SHALL 先对照适用 Contract 检查当前行为和已有测试，再依据目标级验证方向、代码和现有证据选择具体动作。行为或代码改变时，适用时在修改前取得行为未满足的可信证据，实施后重跑同一行为检查，不制造假 RED（如语法错误、错误路径或损坏 fixture）。修正缺陷时，除重跑触发检查，还须按契约验证受影响行为。只通过原检查不能作为完成依据。
 
-- **行为或代码目标**
-  - Apply 开始未完成目标
-  - SHALL 先检查已有测试，动态选择 reuse、modify、add、delete 或 one-time，并针对目标行为取得 RED 与 GREEN 证据
-
-- **非运行时制品**
-  - 目标只修改无消费者的文本或制品
-  - SHALL 检查最终证据，不人为制造失败测试
-
-- **Config、Schema 与模板**
-  - 目标影响有运行时或生成面消费者的配置或模板
-  - SHALL 默认验证实际行为，不能仅校验措辞
+工作流按行为风险选择复用、修改、增加、删除或一次性验证。非运行时制品需要最终状态证据，不人为制造失败；配置、schema、生成模板、工作流和 Agent 指令模板默认有行为消费者，除非已有无消费者证据。适用验证通过后才更新目标或 Required Correction 的 checkbox，不把文件清单、命令和执行输出写回任务。
 
 ### Section: Apply 完成时输出 archive 指引
 

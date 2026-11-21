@@ -7,6 +7,7 @@ import { COMMON_PREREQUISITE, MODEL_CONTEXT_ENTRY, TEST_QUALITY_ENTRY } from '..
  */
 import type { SkillTemplate } from '../types.js';
 import {
+  CONTRACT_BEHAVIOR_GUIDANCE,
   QUALITY_CLI_JSON_SCHEMA_REFERENCE,
   QUALITY_ERROR_RECOVERY_GUIDE,
 } from '../fragments/xirang-fragments.js';
@@ -90,66 +91,18 @@ const APPLY_STEP_3_REVIEW_REFERENCE = `
 
 Before any Opt work, complete ordinary goals and Required Corrections, run the required tests, then commit the implementation to be reviewed. Supply only changeName, the actual checkout's absolute projectRoot, reviewKind, and any selected non-conflicting quality dimensions. Do not pass reviewId, scope, changeDir or a target commit. The Reviewer derives changeDir and commit from its checkout, reads baseCommit from .apply-isolation.json, and independently reviews committed HEAD. Each delegated full-change dimension covers the whole cumulative Change; dimensions may be reviewed in parallel when assignments do not conflict. Pi Reviewers run in the background so environment extensions are available.
 
-Wait for every required Reviewer result before consolidation. A delegation/input error or HEAD movement is not an implementation FAIL: correct the assignment or commit state and delegate again. Do not record PASS if a required dimension is missing, invalid, unresolved or failed. Missing or invalid results require re-delegation; genuine implementation failures must be recorded as FAIL. Consolidate all required dimension results into one opinion with reviewKind: full-change, the common inspected commit, PASS only when all required dimensions pass, a concise summary, and merged findings. Record exactly that one opinion through the generated v5 schema in .xirang/references/xirang-quality-cli.md. If it fails, address Required Corrections, commit the correction and obtain a new independent Review of that commit.
+For every reviewKind, launch the Reviewer with its execution working directory set to the actual checkout, independently of the projectRoot in the assignment. Do not use projectRoot to redirect a Reviewer already launched in a different checkout. For each Review, the main Agent captures the intended commit from the actual checkout's HEAD before delegating. Before recording an opinion, recheck HEAD in that checkout and require every opinion to match the intended commit. A mismatched opinion is invalid even if all opinions agree with each other. If the intended HEAD moved, run the required tests and obtain all required opinions for the newly intended commit.
+
+If a required opinion is missing or invalid, do not count it as PASS or FAIL. Follow the reported error: for a wrong checkout, resend the assignment with the correct projectRoot; if HEAD changed during review, wait until the intended changes are committed and request fresh opinions for that commit. Do not combine opinions from different commits.
+
+Once every required dimension has a valid opinion on the same commit, record one full-change opinion (\`reviewKind: full-change\`) with a concise summary and merged findings. Record PASS only if all dimensions passed; otherwise record FAIL. Use the schema in .xirang/references/xirang-quality-cli.md.
+
+On FAIL, treat findings as evidence, not prescribed fixes. Use the Contract and the cause to identify other affected paths. Verify the outcome each path requires, including paths the findings did not name. If you identify a different cause, verify that it accounts for the reported failure. Make the corrections, verify the affected behavior, and commit the result. Request a new independent full-change Review of that commit.
 
 After Opt, obtain independent full-change or incremental Review of all retained changes not yet reviewed before Seal. Choose scope from cumulative changes and affected behavior; risk does not waive Review. You may review early or after several batches, and further changes require renewed Review. A confirmed pre-existing Change defect missed by full-change Review must be repaired and receive a supplemental Review of the repair and impact. Record each consolidated opinion against the commit actually reviewed. A no-change delivery does not waive earlier Review obligations; do not represent your own judgment as Reviewer PASS. Reviewer tests are evidence to judge, not a requirement to rerun them.
 
 `.trim();
 
-
-const APPLY_STEP_4_OPTIMIZATION_REFERENCE = `
-# Apply Step 4: Delegated Optimization
-
-Main owns delegation scope, boundary decisions, follow-up investment and final verification. Read actual code and evidence to make those judgments. Opt discovers, groups, merges, implements and locally tests within the delegation; Reviewer independently inspects required scopes; CLI records deterministic associations and checks declared completion conditions.
-
-Read \`.xirang/references/xirang-quality-cli.md\` for generated input schemas, options, state diagram, checkpoint requirements and diagnostics. Commands below run from the validated projectRoot and use actual IDs and the latest reconciled response version. Use an external JSON payload file with --from or safely quoted --input; never both. CLI owns identities, versions, times and manifests.
-
-## Establish the reviewed, recoverable start
-
-Require the valid independent full-change Review from Step 3. That Review applies to the pre-optimization implementation, not later optimization changes. Validate isolation and immutable baseCommit. Save the intended reviewed code in a real commit or reuse an already matching commit; do not create an empty checkpoint commit. Do not overwrite isolation identity or discard unrelated work.
-
-Before Opt, require a passing full-change Review. Use Git commits as the recovery and comparison points; Quality stores commit-bound opinions but does not create checkpoints.
-
-If the main Agent decides not to run Opt, record a non-empty not_performed reason with the current revision. Otherwise record delivered opinions with actual baseCommit/resultCommit values. This decision does not waive required tests or Review.
-
-The main Agent records the disposition before treating Opt as complete. Inspect all delivered opinions and actual code changes; do not ask the CLI to select scope or exploration.
-
-## Delegate and inspect real delivery
-
-Launch \`xirang-optimizer\` in fresh context for a new exploration with changeName, absolute changeDir/projectRoot and delegationId. Honor user budgets, scope and stop conditions. Opt reads current model/Change/code/impacts, baseline, reports and failure history independently. Initial file locations are navigation, not a fixed edit list or one-hop boundary. Shared helpers require checking other callers; unrelated systems remain excluded.
-
-Opt may combine several improvements, add missing behavior tests BEFORE changing implementation, reuse existing tests and run relevant local tests. Preservation tests may pass before edits; do not demand fake RED. Ordinary Apply interface-first advice and task failure counters do not govern this phase. Tests remain mandatory. Opt's own tests and opinions are not independent Review.
-
-Run affected tests directly and inspect their actual output. The Quality CLI records opinions but does not execute tests. Use Step 3's independent Review guidance for any additional Review the main Agent determines is required.
-
-Inspect the report and actual code/outputs. Require all four content classes: retained changes/benefit/scope/preservation; tested behavior/results/evidence; abandoned or unfinished attempts/reversal/issues or explicit none; follow-up optimization/validation advice and reasons. Several changes may share concise explanations and test evidence. CLI does not score prose adequacy; you assess it.
-
-Return concrete corrections to the same delegation and require updated delivery, without restarting candidate discovery. After delivery decide whether further work is worthwhile from achieved benefit, covered scope, potential opportunities and additional cost. You may commission another fresh-context Opt without first naming a new direction; only deliberate new exploration creates a new delegation. Neither every item nor every delivery forces another fresh scan, fixed rounds or exhaustion proof. Stop repetitions without new evidence or substantive progress. Final verification may cover several cumulative deliveries.
-
-## Decide and execute final verification
-
-Assess cumulative retained changes, preservation, dependencies and actual test coverage. Tests are required. Decide whether relevant local tests suffice, whether broader/full tests are needed and whether incremental independent Review is needed; briefly explain reasons. No additional risk-approval role is required. Two local optimizations with adequate corresponding tests may finish without full tests or extra Review when your scope/risk judgment supports it. Record that judgment as your decision, not Reviewer PASS; the full-change Review did not review the optimized code.
-
-Run the tests required by the main Agent's risk assessment. Obtain and record each required independent Review opinion against the commit that was assessed. Missing or failing required evidence blocks Seal.
-
-For a confirmed correctness defect of this Change missed by full-change Review, arrange repair directly or through Opt, obtain actual repair tests, and require independent supplemental Review of that repair and its impact. The main Agent supplies reviewKind=supplemental and the assigned dimensions; the Reviewer derives the commit from checkout HEAD. Do not treat such a defect as optional abandonment or use main's judgment to waive its Review.
-
-A test passed at an earlier commit may remain applicable after later work. Inspect actual differences and dependencies. If unaffected, the main Agent may document its applicability with the original evidence description, commit, concrete difference basis, reason and affected=false. This does not rerun or rebind the original result. A changed shared helper requires inspecting impact and rerunning affected validation. Failure, missing evidence or known affected validation cannot be waived. There is no blanket requirement to rerun an unaffected test at the later commit.
-
-## Record the plan, conclusion and final checkpoint
-
-The main Agent reviews the actual code, tests and opinions, decides whether verification is sufficient, and records Seal assertions for an existing Git commit. Seal does not run tests or compare HEAD/workspace. The Reviewer derives each Review commit from HEAD; the v4 Quality opinion records only the actual reviewKind and commit, with no review identity or free-form scope fields.
-
-Set recoveryConfirmed only when recovery is reliable and list unresolvedIssues honestly. CLI records the plan, state association and delivery versions; it does not decide semantic adequacy. A plan is not proof of success. When required verification is actually passing and applicable and no correctness/recovery problem remains, submit conclusion action=complete with the returned planId and final reasons using the current global --version. Do not send evidence IDs again in complete; they are in the plan. If code or delivery changes, reassess affected verification and record a new plan before completion.
-
-Seal references a commit object that exists in Git. Do not require a clean workspace or commit .quality.json separately; later code edits require a new commit-bound Review as appropriate.
-
-## Handle failure and recovery without losing valid work
-
-Use \`.xirang/references/xirang-optimization-failure-diagnosis.md\` as optional methods. Repair/reverse implicated optimization work locally and verify while preserving reliable changes. If local recovery is uncertain, restore a confirmable baseline while retaining history and unrelated work; if reliability remains unclear, stop dependent completion and resolve the evidence gap. Fixable defects are not permanent unsafe locks.
-
-An optional attempt may be abandoned. Save item/reason/treatment immediately through delegation action=save, retain restored-state tests and disclose it to the user. Do not label the entire result degraded because one attempt failed. Keep genuine baseline defects, unrelated historical problems and contract conflicts distinct; main owns repair, scope and user decisions where needed. Read \`.xirang/references/xirang-quality-recovery.md\` for interrupted execution and unsupported records. Never migrate or delete old records/commits/history to obtain a fresh completion.
-`.trim();
 
 const APPLY_STEP_5_SEAL_REFERENCE = `
 # Apply Step 5: Seal
@@ -161,14 +114,13 @@ After Seal succeeds, Archive may run its independent gates. Do not separately co
 
 
 void APPLY_STEP_1_PREPARATION_REFERENCE;
-void APPLY_STEP_4_OPTIMIZATION_REFERENCE;
 
 const QUALITY_RECOVERY_REFERENCE_CONTENT_V3 = `
 # Quality Recovery
 
 After interruption, confirm the previous writer has stopped. Read current status and reconcile the .quality.json revision, current code and Git commits before recording another opinion. Preserve unrelated changes and all legacy Quality files; the new protocol never imports their contents.
 
-For explicitly requested fresh re-verification, first confirm prior Review/Opt writers and pending results have stopped, then re-read status and reconcile current code and commits. Run the required tests, commit the state to assess, and obtain a new full-change Review by delegating changeName, absolute projectRoot, reviewKind and required dimensions. The Reviewer derives the target commit from HEAD; no reviewId, scope or target commit is supplied. Consolidate required dimensions into one opinion and record it through the v5 schema. Existing opinions remain history; do not rewrite or reset prior state. If the prior flow, isolation baseline or current HEAD cannot be established, stop and report the evidence gap.
+For explicitly requested fresh re-verification, first confirm prior Review/Opt writers and pending results have stopped, then re-read status and reconcile current code and commits. Run the required tests, commit the state to assess, and obtain a new full-change Review by delegating changeName, absolute projectRoot, reviewKind and required dimensions. The Reviewer derives the target commit from HEAD; no reviewId, scope or target commit is supplied. Follow Step 3's launch checkout, intended-commit and opinion validity checks, then consolidate required dimensions into one opinion and record it through the v5 schema. Existing opinions remain history; do not rewrite or reset prior state. If the prior flow, isolation baseline or current HEAD cannot be established, stop and report the evidence gap.
 
 Continue through the existing stage protocols: project-root files \`.xirang/references/xirang-apply-step-3-review.md\`, \`.xirang/references/xirang-apply-step-4-optimization.md\` and \`.xirang/references/xirang-apply-step-5-seal.md\`. Reuse current guidance; obtain missing references only for the step being resumed. Read \`.xirang/references/xirang-quality-cli.md\` for payloads and revision handling. If ownership, recovery or evidence applicability is unclear, stop dependent actions and report the concrete gap.
 `.trim();
@@ -261,19 +213,24 @@ Main owns Review dimension assignments and consolidation, optimization scope, bo
 
 Use Step 3 for delegation, consolidation and required independent Review gates; Step 4 owns independent Opt discovery, authorization and mandatory cumulative Review; Step 5 owns Seal. Wait for complete child responses; a slow subagent is not failed, and terminating one requires asking the user. For interrupted optimization follow Quality Recovery after the old writer stops.
 
+${CONTRACT_BEHAVIOR_GUIDANCE}
+
 ## Implementation Discipline
 
 - Before implementation, run \`xirang arch impact <identity> --depth 2 --json\` to discover affected identities and relationships, then run \`xirang arch query <selected-identities...> --contract --json\` for the explicit Elements whose Contracts and Declarations are needed; read the returned Element Contracts and current code.
-- Process unfinished \`## Required Corrections\` \`[code_fix]\` and \`[artifact_fix]\` items before pending goals. Each goal is one implementation and verification loop based on its Contract and repository evidence. A goal is complete only after implementation and credible evidence for its verification direction. Completing one ordinary goal MUST NOT trigger a change-level Review, an optimization round, or a workflow handoff. Only after all ordinary goals and Required Corrections are complete may Apply enter change-level Review. Ordinary implementation and baseline-Review corrections require change-level Review after that loop. Optimization edits/recovery follow Step 4's mandatory cumulative independent Review, impact-based scope and baseline-defect repair Review. The ordinary task failure counters and interface-first advice below do not govern Optimizer execution.
-- Assess interface testability before changing behavior: inject external dependencies, prefer returned results over hidden side effects, and keep the public interface minimal. If behavior is hard to test, improve the interface first.
-- For each pending goal, inspect existing tests and current behavior; establish credible evidence of unmet behavior when applicable, then implement minimally and verify the same observable behavior. Exercise public behavior; mock only injected system boundaries, never internal collaborators. Split tests only when failure reasons are independent.
-- For behavior changes, establish credible evidence of unmet behavior before implementation when applicable, make the minimal implementation, then verify the same observable behavior afterward. Do not manufacture RED with syntax errors, wrong paths, broken fixtures, or unrelated failures.
+- Process unfinished \`## Required Corrections\` \`[code_fix]\` and \`[artifact_fix]\` items before pending goals. Each goal is one implementation and verification loop based on its Contract and repository evidence. A goal is complete only after implementation and credible evidence for its verification direction. Completing one ordinary goal MUST NOT trigger a change-level Review, an optimization round, or a workflow handoff. Only after all ordinary goals and Required Corrections are complete may Apply enter change-level Review. Ordinary implementation and baseline-Review corrections require change-level Review after that loop. Optimization edits/recovery follow Step 4's mandatory cumulative independent Review, impact-based scope and baseline-defect repair Review.
+- Assess interface testability before changing behavior: inject external dependencies, prefer returned results over hidden side effects, and keep the public interface minimal. If behavior is hard to test, identify what makes it hard. Change the interface when its design is the cause.
+- For each goal or Required Correction, check current behavior and tests against the applicable Contract. Establish evidence of unmet behavior before editing when applicable.
+- Choose an efficient implementation that fulfills the goal. For a defect, identify and fix its cause.
+- Verify the affected behavior against the Contract. If you used a pre-edit behavior check, rerun the same check after implementation. For a defect, rerun the check that exposed it; passing that check alone does not prove the cause was fixed.
+- Exercise public behavior; mock only injected system boundaries, never internal collaborators. Split tests only when failure reasons are independent. Do not manufacture RED with syntax errors, wrong paths, broken fixtures, or unrelated failures.
 
 - Non-runtime artifact changes require final-state evidence, not artificial failing tests.
 - Config, schema, generated template, workflow template, and agent instruction template changes default to behavior verification unless evidence shows there is no runtime or generated-surface consumer.
-- Prefer deletion, standard library, native platform support, installed dependencies, direct expressions, then minimal new code. Choose abstractions and code organization that make responsibilities and control flow clear and changes easier to localize. Avoid added structure without a concrete benefit to the current implementation.
+- Prefer deletion, standard library, native platform support, installed dependencies, direct expressions, then new code when needed. Choose abstractions and code organization that make responsibilities and control flow clear and changes easier to localize. Avoid added structure without a concrete benefit to the current implementation.
 - Update goal and Required Corrections checkboxes only after applicable evidence passes. Do not write implementation files, test actions, commands, outputs, or execution logs into tasks.md. Preserve canonical headings, schema keys, IDs, commands, template tokens, and document-language projection.
-- For unexpected failures, read the full error, classify the layer, compare a working pattern, state one hypothesis, change one variable, and rerun the same targeted verification. Pause after two consecutive identical normalized errors or three failed fixes in one goal.
+- For an unexpected failure, inspect the full error and relevant output. Before editing, choose a check that distinguishes plausible causes.
+- If the same commitment fails after a correction, determine why the earlier implementation and verification did not protect it. Reassess the approach before making another change. Proceed when the Contract is clear; ask the user only when resolving the issue requires a decision about intent or scope.
 
 When the seal passes, end with an explicit call-to-action: \`Archive ready. Request Archive in natural language or run /xirang:archive <change-name> to complete the workflow.\``,
     license: 'MIT',

@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 5,
+  "changeId": "align-apply-review-correction-quality",
+  "revision": 7,
+  "reviews": [
+    {
+      "reviewKind": "full-change",
+      "commit": "ba4881153142fced0128e9d1df21e830e476f548",
+      "result": "FAIL",
+      "summary": "Reviewed Completeness, Correctness, Coherence, and Cleanliness across the cumulative Change. The shared guidance is correctly projected, but the Apply prompt weakens the RED/GREEN requirement, the Review handoff does not reliably bind consolidated opinions to the intended commit, and the behavioral comparison does not support the intended Reviewer improvement. HEAD did not move.",
+      "findings": [
+        "CRITICAL — The Apply prompt requires rerunning the pre-edit behavior check only for defects. The Apply Workflow Delta requires rerunning the same check after any applicable behavior or code change, including a new capability (.xirang/changes/align-apply-review-correction-quality/elements/apply-workflow.md:12–16). The implementation permits a new capability to establish RED with one user-facing check, then use a different check as GREEN and mark the goal complete (src/core/templates/workflows/apply-change.ts:274–285; .pi/skills/xirang-apply-change/SKILL.md:47–58). This gap was introduced when ba4881153 merged the baseline instructions. `git grep -nEi 'rerun the (same|check)|same (observable|behavior) (test|check|after)|red.{0,4}green' HEAD -- .pi/skills/xirang-apply-change .xirang/references src/core/templates/workflows/apply-change.ts` found only the defect-specific rule and its projection. The persistent Apply test still passes if the same-check requirement is removed entirely (test/core/templates/apply-change.test.ts:194–208).",
+        "CRITICAL — Step 3 requires the reviewers to agree with each other, but does not require their opinion commits to match the coordinator’s intended commit. The acceptance cases require an opinion on the actual delegated checkout and require both opinions on B if B will be delivered (.xirang/changes/align-apply-review-correction-quality/elements/apply-quality-integration.md:36–48). A second checkout with the same branch name and copied branch-isolation metadata can satisfy the Reviewer’s root and isolation checks while remaining at A. Two internally valid A opinions then satisfy the Step 3 same-commit gate even though the intended checkout is at B. The persistence command checks that A exists, not that it is the intended HEAD (src/core/templates/workflows/reviewer.ts:24–31; .xirang/references/xirang-apply-step-3-review.md:4–10; .xirang/references/xirang-quality-cli.md:4–17). Worktree isolation has an additional path discriminator; branch isolation does not. The tests check prompt strings and the CLI’s separate commit-association rules, not this handoff (test/core/templates/apply-change.test.ts:89–105; test/core/templates/reviewer-template.test.ts:26–36). `git grep -niE 'wrong checkout|HEAD changed during review|request fresh opinions|resend the assignment' HEAD -- test` returned no matches, and the supplied one-time runs were bounded assessments rather than handoff trials. The coordinator can compare opinions with the intended commit without passing a target commit to the Reviewer.",
+        "CRITICAL — The prescribed trial ran, but its results do not substantiate the intended Reviewer improvement. Both baseline config reviewers found that unmodified `setup --tools none` output fails its own `config check`; neither candidate reviewer did (config-1.md:22–28; config-3.md:17–47; config-2.md:19–44; config-4.md:17–43; independently reproduced in /tmp/xr-aq-config-check.log). Both variants also missed the nested-footnote and duplicate-definition target-binding failures in the unseen case (links-1.md:36–41; links-2.md:75–77; /tmp/xr-aq-links-check.log). The Web Apply result was positive but bounded: both repairs restored incomplete prose on cold load and refresh and preserved CLI rejection; only the candidate preserved the non-presentable fence boundary. Neither repair made unrelated tracked edits, and no actual review-round reduction was measured (web-1.md:32–64; web-2.md:24–53; /tmp/xr-aq-web-{1,2}.log). I did not count cosmetic diagnostics, malformed encoding, or explicitly out-of-scope raw HTML as equivalent blockers. The candidate config reviewers composed setup and check for a tool-installed path but did not carry the equally supported no-install starting condition through the same check. That identifies the missed distinction, not the cause of the model’s choice. The confirmed design calls for investigating when the guidance does not produce the expected outcome, not treating execution of the trial alone as acceptance (.xirang/changes/align-apply-review-correction-quality/design.md:76–92; .xirang/changes/align-apply-review-correction-quality/record-source.md:36–43).",
+        "CRITICAL — The cumulative Change also changes Propose behavior. `.xirang/config.yaml:18–29` adds a standing rule requiring future Propose runs to assess and sometimes carry out local Contract deduplication; this is consumed during proposal authoring (.pi/skills/xirang-propose/SKILL.md:83–87). The addition is in e64e85fb1, which is after the recorded isolation base (`.xirang/changes/align-apply-review-correction-quality/.apply-isolation.json:2–5`). Its commit message describes separate user confirmation, but the committed Change’s proposal and design explicitly limit the scope to Apply and Reviewer, and the confirmed design entry on deduplication concerns the current Change’s Element responsibilities, not a standing Propose rule (.xirang/changes/align-apply-review-correction-quality/proposal.md:5–9,33–35; design.md in the same directory:5–13; record-source.md in the same directory:98–101). Reconcile that separate scope with the cumulative Change or keep the rule outside its delivery."
+      ],
+      "recordedRevision": 1
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "94cf75dc278bd1ef3a639bda01cff0457186ee8e",
+      "result": "FAIL",
+      "summary": "Reviewed Completeness, Correctness, Coherence, and Cleanliness across the cumulative Change. The prior same-check rerun and Propose scope defects are corrected. The coordinator now rejects unanimous opinions on the wrong commit, but the Reviewer can still issue an opinion from a wrong checkout that passes its local checks. HEAD did not move.",
+      "findings": [
+        "CRITICAL — The checkout acceptance case requires the Reviewer itself to return an input error, not an opinion, when delegated the wrong checkout (.xirang/changes/align-apply-review-correction-quality/elements/apply-quality-integration.md:36–44). The Reviewer checks that the supplied path is a Git root and matches its own isolation metadata, but has an independent path discriminator only for worktree isolation (src/core/templates/workflows/reviewer.ts:24–31; .pi/agents/xirang-reviewer.md:23–30). I independently ran `git rev-parse --show-toplevel HEAD`, `git branch --show-current`, and `git show HEAD:.xirang/changes/demo-change/.apply-isolation.json` in both POSIX fixture checkouts under `/tmp/xr-aq-followup.I7yeJM/handoff/`: both have branch `demo-change` and identical branch-isolation metadata, but the intended checkout is at B and the second is at A. The second passes the specified Reviewer input checks. Current-branch isolation has the same gap because it records no checkout path (.xirang/references/xirang-apply-step-2-current-branch.md:6–8); worktree isolation has a recorded path. The correction in 93e233639 prevents the coordinator from recording A for B, including in fresh re-verification, but does not implement the Reviewer's required no-opinion response (.xirang/references/xirang-apply-step-3-review.md:4–10; .xirang/references/xirang-quality-recovery.md:4–8). The dry run exercised the later rejection, not a Reviewer input rejection. The shared Reviewer validation also applies to incremental and supplemental delegations.",
+        "WARNING — The one-time comparisons document a bounded Web Apply improvement, but not reliable Reviewer improvement or generalization. The historical no-tool configuration failure was found by 2/2 old-prompt runs and 0/2 initial candidate runs; the follow-up was 1/2 for each variant. The unseen link-binding failures remained missed. The current fragment explicitly requires tracing materially different supported paths and carrying actual output into the next step, but that instruction and passing template tests are not efficacy evidence (src/core/templates/fragments/xirang-fragments.ts:8–10; .xirang/changes/align-apply-review-correction-quality/design.md:76–92; /tmp/xr-aq-config-check.log:1–8; /tmp/xr-aq-links-check.log:4–7). No model-versus-prompt causal conclusion is supported."
+      ],
+      "recordedRevision": 2
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "47008a201eba9587645d39e0e54e44aa3c871f10",
+      "result": "PASS",
+      "summary": "Reviewed Completeness, Correctness, Coherence, and Cleanliness across the cumulative Change. All four changed generated artifacts exactly match the committed templates. Apply now reruns applicable pre-edit checks and verifies affected paths before closing a correction (.pi/skills/xirang-apply-change/SKILL.md:42–59). Step 3 rejects stale or mismatched opinions before consolidation, and fresh re-verification uses the same gate (.xirang/references/xirang-apply-step-3-review.md:4–14; .xirang/references/xirang-quality-recovery.md:4–8). The Reviewer independently checks the launch checkout before assessing evidence (.pi/agents/xirang-reviewer.md:17–37): this run accepted the matching checkout, and the separate Pi runtime transcript shows rejection of a different clone with the same branch, HEAD, and isolation metadata at the time of the run. The scoped cumulative diff was empty for Propose configuration, Formal, historical Changes, CLI, and the Opt and Seal gates. HEAD remained unchanged.",
+      "findings": [
+        "WARNING — The one-time comparisons support a bounded Web Apply improvement, not reliable Reviewer improvement. On the historical no-tool configuration failure, the initial baseline found 2/2 and the initial candidate found 0/2; the follow-up found 1/2 with each variant. The unseen link-binding defects were still missed. The committed prompt now explicitly requires carrying actual output into the next step and checking materially different supported paths (src/core/templates/fragments/xirang-fragments.ts:8–10), but that instruction does not establish efficacy or isolate a cause. The evidence supports reporting these limits, not claiming fewer omissions or review rounds (.xirang/changes/align-apply-review-correction-quality/design.md:76–92)."
+      ],
+      "recordedRevision": 3
+    },
+    {
+      "reviewKind": "incremental",
+      "commit": "9cb562652fbc0d21107dbe0ce3a497644b2963fa",
+      "result": "PASS",
+      "summary": "Correctness, Coherence, and Cleanliness passed for the cumulative Opt change. It removes only the unregistered Step 4 text and its no-op reference. Independent evaluation of both commits produced byte-identical Apply skills for all 24 renderers, identical install plans, and all 11 reference outputs. The active Step 4 registration and Review-to-Seal gates remain intact (src/core/templates/workflows/apply-change.ts:138–158, 196–214, 239–250; src/core/quality/engine.ts:288–318). Existing tests cover the active reference and cumulative Seal gate (test/core/templates/apply-change.test.ts:65–86, 109–118; test/core/quality/engine.test.ts:125–165). HEAD did not move.",
+      "findings": [],
+      "recordedRevision": 6
+    }
+  ],
+  "opt": {
+    "disposition": "delivered",
+    "opinions": [
+      {
+        "opinionId": "apply-review-guidance-inspection",
+        "baseCommit": "47008a201eba9587645d39e0e54e44aa3c871f10",
+        "resultCommit": "47008a201eba9587645d39e0e54e44aa3c871f10",
+        "summary": "独立只读检查完成，无保留改动。核对四个受管制品的生成一致性，运行六个定向测试文件（64 项通过）。",
+        "findings": [
+          "未确认当前 Change 的正确性缺陷。",
+          "授权删除没有注册的旧 Step 4 模板及其空引用：减少误维护的第二份文本，登记中的模板与全部生成结果必须不变。",
+          "不扩展受管文件的持久字节对照：本次四面已独立核对，追加防护可单独评估；不改活动提示词或重跑模型比较。"
+        ],
+        "recordedRevision": 4
+      },
+      {
+        "opinionId": "remove-unregistered-step4-template",
+        "baseCommit": "47008a201eba9587645d39e0e54e44aa3c871f10",
+        "resultCommit": "9cb562652fbc0d21107dbe0ce3a497644b2963fa",
+        "summary": "删除未注册的旧 Step 4 模板及空引用；活动 _V3 保持原样，实际编译的完整 Apply 生成对象和全部 11 个引用逐字一致。",
+        "findings": [
+          "独立重编译基线、结果后比较完整导出；输出 JS 减少 8112 字节，生成内容无变化。",
+          "Optimizer 的 61 项定向测试通过；主 Agent 重跑 293 项模板与 Quality 测试，执行 TypeScript、lint、Change 校验均通过。全量测试在已审查基线通过，本次仅移除不可达文本。",
+          "无回滚、未完成方向或已确认的正确性问题；保留改动待独立增量复审。"
+        ],
+        "recordedRevision": 5
+      }
+    ]
+  },
+  "seal": {
+    "commit": "9cb562652fbc0d21107dbe0ce3a497644b2963fa",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "已审查基线：全量 Vitest 2,723 通过、2 跳过（本地 localhost 解析覆盖）。Opt 后：模板与 Quality 定向 Vitest 293 项通过，TypeScript、lint、Expected Semantic Model 校验与 git diff --check 通过。",
+    "assessment": "全量 Review 已通过；Opt 只删除未注册的旧 Step 4 模板，前后实编译的 11 份引用与完整 Apply 导出完全相同，独立增量 Review 验证 24 个渲染器和安装计划不变并通过。保留历史对照限制：Web Apply 样本有局部收益，未证明 Reviewer 漏报或返工普遍减少。"
+  }
+}

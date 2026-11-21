@@ -9,6 +9,7 @@ describe('reviewer subagent template', () => {
 
     expect(prompt).toContain('xirang-common');
     expect(prompt).toContain('xirang-model-context.md');
+    expect(prompt).toContain('xirang-test-quality.md');
     expect(prompt).not.toMatch(/arch query[^\n]*(--relations|--depth)/);
     expect(prompt).toContain('semantic relationships');
   });
@@ -28,6 +29,7 @@ describe('reviewer subagent template', () => {
     expect(prompt).toContain('The main Agent supplies changeName, absolute projectRoot and reviewKind');
     expect(prompt).toContain('Derive changeDir from projectRoot and changeName');
     expect(prompt).toContain('full-change, incremental or supplemental');
+    expect(prompt).toContain('does not match projectRoot, report a delegation error and return no Review opinion');
     expect(prompt).toContain('Derive the target commit from checkout HEAD');
     expect(prompt).toContain('Capture HEAD before assessment and verify it is unchanged');
     expect(prompt).not.toContain('reviewId');
