@@ -104,60 +104,6 @@ After Opt, obtain independent full-change or incremental Review of all retained 
 `.trim();
 
 
-const APPLY_STEP_4_OPTIMIZATION_REFERENCE = `
-# Apply Step 4: Delegated Optimization
-
-Main owns delegation scope, boundary decisions, follow-up investment and final verification. Read actual code and evidence to make those judgments. Opt discovers, groups, merges, implements and locally tests within the delegation; Reviewer independently inspects required scopes; CLI records deterministic associations and checks declared completion conditions.
-
-Read \`.xirang/references/xirang-quality-cli.md\` for generated input schemas, options, state diagram, checkpoint requirements and diagnostics. Commands below run from the validated projectRoot and use actual IDs and the latest reconciled response version. Use an external JSON payload file with --from or safely quoted --input; never both. CLI owns identities, versions, times and manifests.
-
-## Establish the reviewed, recoverable start
-
-Require the valid independent full-change Review from Step 3. That Review applies to the pre-optimization implementation, not later optimization changes. Validate isolation and immutable baseCommit. Save the intended reviewed code in a real commit or reuse an already matching commit; do not create an empty checkpoint commit. Do not overwrite isolation identity or discard unrelated work.
-
-Before Opt, require a passing full-change Review. Use Git commits as the recovery and comparison points; Quality stores commit-bound opinions but does not create checkpoints.
-
-If the main Agent decides not to run Opt, record a non-empty not_performed reason with the current revision. Otherwise record delivered opinions with actual baseCommit/resultCommit values. This decision does not waive required tests or Review.
-
-The main Agent records the disposition before treating Opt as complete. Inspect all delivered opinions and actual code changes; do not ask the CLI to select scope or exploration.
-
-## Delegate and inspect real delivery
-
-Launch \`xirang-optimizer\` in fresh context for a new exploration with changeName, absolute changeDir/projectRoot and delegationId. Honor user budgets, scope and stop conditions. Opt reads current model/Change/code/impacts, baseline, reports and failure history independently. Initial file locations are navigation, not a fixed edit list or one-hop boundary. Shared helpers require checking other callers; unrelated systems remain excluded.
-
-Opt may combine several improvements, add missing behavior tests BEFORE changing implementation, reuse existing tests and run relevant local tests. Preservation tests may pass before edits; do not demand fake RED. Tests remain mandatory. Opt's own tests and opinions are not independent Review.
-
-Run affected tests directly and inspect their actual output. The Quality CLI records opinions but does not execute tests. Use Step 3's independent Review guidance for any additional Review the main Agent determines is required.
-
-Inspect the report and actual code/outputs. Require all four content classes: retained changes/benefit/scope/preservation; tested behavior/results/evidence; abandoned or unfinished attempts/reversal/issues or explicit none; follow-up optimization/validation advice and reasons. Several changes may share concise explanations and test evidence. CLI does not score prose adequacy; you assess it.
-
-Return concrete corrections to the same delegation and require updated delivery, without restarting candidate discovery. After delivery decide whether further work is worthwhile from achieved benefit, covered scope, potential opportunities and additional cost. You may commission another fresh-context Opt without first naming a new direction; only deliberate new exploration creates a new delegation. Neither every item nor every delivery forces another fresh scan, fixed rounds or exhaustion proof. Stop repetitions without new evidence or substantive progress. Final verification may cover several cumulative deliveries.
-
-## Decide and execute final verification
-
-Assess cumulative retained changes, preservation, dependencies and actual test coverage. Tests are required. Decide whether relevant local tests suffice, whether broader/full tests are needed and whether incremental independent Review is needed; briefly explain reasons. No additional risk-approval role is required. Two local optimizations with adequate corresponding tests may finish without full tests or extra Review when your scope/risk judgment supports it. Record that judgment as your decision, not Reviewer PASS; the full-change Review did not review the optimized code.
-
-Run the tests required by the main Agent's risk assessment. Obtain and record each required independent Review opinion against the commit that was assessed. Missing or failing required evidence blocks Seal.
-
-For a confirmed correctness defect of this Change missed by full-change Review, arrange repair directly or through Opt, obtain actual repair tests, and require independent supplemental Review of that repair and its impact. The main Agent supplies reviewKind=supplemental and the assigned dimensions; the Reviewer derives the commit from checkout HEAD. Do not treat such a defect as optional abandonment or use main's judgment to waive its Review.
-
-A test passed at an earlier commit may remain applicable after later work. Inspect actual differences and dependencies. If unaffected, the main Agent may document its applicability with the original evidence description, commit, concrete difference basis, reason and affected=false. This does not rerun or rebind the original result. A changed shared helper requires inspecting impact and rerunning affected validation. Failure, missing evidence or known affected validation cannot be waived. There is no blanket requirement to rerun an unaffected test at the later commit.
-
-## Record the plan, conclusion and final checkpoint
-
-The main Agent reviews the actual code, tests and opinions, decides whether verification is sufficient, and records Seal assertions for an existing Git commit. Seal does not run tests or compare HEAD/workspace. The Reviewer derives each Review commit from HEAD; the v4 Quality opinion records only the actual reviewKind and commit, with no review identity or free-form scope fields.
-
-Set recoveryConfirmed only when recovery is reliable and list unresolvedIssues honestly. CLI records the plan, state association and delivery versions; it does not decide semantic adequacy. A plan is not proof of success. When required verification is actually passing and applicable and no correctness/recovery problem remains, submit conclusion action=complete with the returned planId and final reasons using the current global --version. Do not send evidence IDs again in complete; they are in the plan. If code or delivery changes, reassess affected verification and record a new plan before completion.
-
-Seal references a commit object that exists in Git. Do not require a clean workspace or commit .quality.json separately; later code edits require a new commit-bound Review as appropriate.
-
-## Handle failure and recovery without losing valid work
-
-Use \`.xirang/references/xirang-optimization-failure-diagnosis.md\` as optional methods. Repair/reverse implicated optimization work locally and verify while preserving reliable changes. If local recovery is uncertain, restore a confirmable baseline while retaining history and unrelated work; if reliability remains unclear, stop dependent completion and resolve the evidence gap. Fixable defects are not permanent unsafe locks.
-
-An optional attempt may be abandoned. Save item/reason/treatment immediately through delegation action=save, retain restored-state tests and disclose it to the user. Do not label the entire result degraded because one attempt failed. Keep genuine baseline defects, unrelated historical problems and contract conflicts distinct; main owns repair, scope and user decisions where needed. Read \`.xirang/references/xirang-quality-recovery.md\` for interrupted execution and unsupported records. Never migrate or delete old records/commits/history to obtain a fresh completion.
-`.trim();
-
 const APPLY_STEP_5_SEAL_REFERENCE = `
 # Apply Step 5: Seal
 
@@ -168,7 +114,6 @@ After Seal succeeds, Archive may run its independent gates. Do not separately co
 
 
 void APPLY_STEP_1_PREPARATION_REFERENCE;
-void APPLY_STEP_4_OPTIMIZATION_REFERENCE;
 
 const QUALITY_RECOVERY_REFERENCE_CONTENT_V3 = `
 # Quality Recovery
