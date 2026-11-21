@@ -1,50 +1,51 @@
 ---
 entity: element-declaration
 identity: apply-quality-integration
-kind: element
+kind: capability-specification
 parent: apply
 title: Apply Quality Integration
-definition: Apply Quality Integration 是 Apply 对独立基线 Review、Opt 检查与授权实施、累计独立 Review、Git 恢复和 Seal 的集成协议，独立承载角色分工、共享 references 及 Quality 诊断消费。协调者负责提交、委派、修正和任务状态；不定义自动 task writeback、Quality checkpoint 或逐方向台账。
+definition: Apply Quality Integration 是 Apply 编排实现质量确认的能力，从已提交实现的独立审查，到修正、受托优化、验证恢复和 Seal 交接。它负责将实际受审状态与有效意见对应起来，不替代独立评估或用户的范围裁决。
 ---
 
 ## Specification
 
-### Section: Review 记录先写回再持久化
+### Section: Scope and Non-goals
 
-`xirang-apply-change` SHALL 在委派前提交待审实现并运行本次受托工作所需测试，向 fresh-context Reviewer 提供 `changeName`、checkout 的绝对 `projectRoot`、`reviewKind` 与选定的质量维度。主 Agent SHALL 收齐所有受托维度的有效结果，合并为一条包含 `reviewKind`、所审查 `commit`、`result`、`summary`、`findings` 的 v5 opinion 后调用 `xirang quality review` 持久化；任一必需维度失败或未解决时不能合并为 PASS。输入或委派错误、HEAD 变化不写入 FAIL opinion，而由主 Agent 修正并重新委派；真实失败的修正由主 Agent 处理任务与代码并形成新提交，Quality/CLI 不自动回写 `tasks.md`。
+主 Agent SHALL 对提交、适用测试、质量维度分配、结果收齐、修正、优化授权和最终验证范围负责。Reviewer 对已提交状态及测试充分性作独立判断，保持只读；不以专属工具白名单或硬只读权限定义该职责。主 Agent 和 Optimizer 均不能替代必要的独立审查。任务状态由主 Agent 维护，不由 Quality/CLI 自动回写。
 
-### Section: 主 agent 和 subagent 角色分工
+### Section: Business Logic
 
-Apply SHALL 由主 Agent负责提交、适用测试、质量维度分工、完整结果等待、后续投入和最终验证范围；Reviewer 独立判断已提交状态的目标实现及测试充分性，保持只读但不设专属工具白名单或硬只读权限。Opt 在 inspection 只读发现机会，在 implementation 负责授权组内改进及局部测试，缺少对应测试时先补后改；协调者负责结果提交。主 Agent 和 Opt 不替代必需独立 Review；Pi Reviewer 在后台运行以使用环境中可用的扩展工具，Opt 的调用方式不因此改变。
+**基线审查。** 每次必要 Review 前，主 Agent SHALL 提交实现并确认所需测试已通过。委派 fresh-context Reviewer 时提供 `changeName`、实际 checkout 的绝对 `projectRoot`、`reviewKind` 和选定的质量维度。Pi Reviewer 在后台运行以取得环境扩展；Optimizer 的调用方式不随之改变。同一提交的必需维度均已取得有效意见：主 Agent 按 Quality CLI 提供的 schema 合并 findings 和简明摘要，通过 `xirang quality review` 只记录一条包含 `reviewKind`、`commit`、`result`、`summary`、`findings` 的 v5 full-change opinion。仅当全部通过才记 PASS，否则记 FAIL。
 
-### Section: Apply 读取 Quality 诊断信息
+**受托优化。** 基线 full-change Review 通过后，主 Agent 默认先委托干净上下文的 Optimizer 只读 inspection，无需预先指定改法。主 Agent 根据目标、约束、证据、预期收益、成本和风险决定授权一组改进或说明停止理由。Optimizer 只在 implementation 委托范围内修改、验证和报告；缺少对应行为测试时先补测试再修改，结果由主 Agent 核验并提交。每批交付后按实际进展与价值选择继续当前委托、启动新上下文检查或停止，不要求逐方向重启、每次编辑都提交、固定轮数或逐方向台账。
 
-当新 Quality JSON 存在时，Apply SHALL 读取 Review opinions、Opt disposition/opinions、Seal 与具体诊断，将其作为修复或收口上下文。失败 Review 的 findings 交由主 Agent 判断并安排修正；主 Agent 可更新对应 task 与 Required Corrections，形成修正 commit 后重新 Review。Quality/CLI SHALL NOT 自动 unmark task 或追加 task section。没有新 Quality JSON 时，Apply SHALL 按新协议取得基线 Review，不得从旧 snapshot/log/evidence 推断已通过。
+**交付与 Seal。** 实际运行的检查或实施均以 delivered 记录真实 opinion 和 `baseCommit`、`resultCommit`；`not_performed` 仅指确实没有运行，并附理由。无值得实施的机会和发现机会但决定不实施分别报告。没有保留改动时复用原提交，不造空提交；相同 commit 仅表示交付状态不变，不证明过程只读。不同提交产生后续审查义务，不以内容等价豁免。Seal 前所有尚未独立审查的累计保留改动须通过 full-change 或 incremental Review；按累计影响选择范围，允许多批一起审或提前审，风险不免审。后续改动须重新审查，无改动交付不新增、也不抹除既有义务。基线漏掉的本 Change 缺陷修复须形成新提交并接受针对修复及影响的 supplemental Review。
 
-### Section: Apply reference 拥有 checkpoint 编排
+**恢复与证据。** Apply 读取现有 Quality JSON 的 Review、Opt 处置及意见、Seal 和具体诊断判断下一步。共享优化指导要求修改前保有可恢复基线，按需保存中间提交；最终 successful checkpoint 仅在主 Agent 所需验证通过后成立。Reviewer 不写项目、不创建或恢复 checkpoint。恢复以 Git 中可复现的代码、提交和测试/检查结果为据，当前与历史记录保持可用。Quality JSON 仅存 Review/Opt 意见、Opt 处置和 Seal，不存测试输出、manifest 或恢复快照；CLI 不运行测试、不比较工作区。CLI 的 commit 关联、JSON 原子 CAS 与门禁有持久测试保护；路径使用 Node.js path API，覆盖 Windows 与 POSIX。
 
-Apply 的共享优化 reference SHALL 定义修改前可恢复基线、Opt 按需中间保存、主 Agent 所需验证通过后最终 successful checkpoint；Reviewer 不创建、恢复 checkpoint 或写入项目。局部失败优先按证据修正或撤销并保留有效工作，必要时恢复可确认基线；无法确认恢复则停止。代码、commits/checkpoints、当前及历史记录保持可用，不强制逐方向 commit 或整批回滚。
+### Section: Edge Cases and Exception Handling
 
-### Section: 共享恢复 reference 编排重验
+- 必需意见缺失或无效：不计为 PASS 或 FAIL。checkout 错误时用正确的 `projectRoot` 补审；HEAD 在审查中变化时，对已提交的目标版本重新取得所需意见，不合并不同提交的结果。错误的 full-change 委派同样需要重新委派。
+- 有效 FAIL：主 Agent 把 findings 当作证据而非处方，核实原因并查找报告未点名的受影响路径，分别验证各自结果。不同归因须能解释原故障。主 Agent 按需更新目标和 Required Corrections，完成并验证全部必要修正后提交，再请求对该提交的一次独立完整审查。
+- Opt 尝试失败：主 Agent SHALL 依据实际 Git 状态优先局部修正或撤销，验证并保留可靠工作；无法确认局部恢复时恢复到可确认基线，仍不能确认则停止。可选尝试在 opinion 中说明实际尝试、原因、处置、遗留问题，并最终告知用户；中断未交付不构成 opinion。已确认的基线缺陷不得作为已放弃的优化处理。
+- 缺少当前格式的 Quality 记录时不可从旧日志、快照或证据推断 PASS。无记录时取得独立基线 Review；已有不支持的 v4 或更旧格式时保留原样、报告诊断，等待用户决定。用户明确要求活动 Change 从头重验时，通过共享 Git recovery 指导，在旧流程停止后针对当前 checkout HEAD 重新委派 full-change Review，不传目标 commit 或新 `reviewId`，不重置 v5 Quality 历史。默认归档因 Seal 被拒时，由 Archive 报告诊断并交回 Apply，不自行恢复或重验。
 
-Apply SHALL 使用共享 Git recovery reference 执行重验；Archive 的默认交付门禁若拒绝 Seal，Archive SHALL 报告诊断并交回 Apply，不自行运行恢复或重验协议。用户要求活动 Change 从头重新验证时，主 Agent 在旧流程停止后用当前 checkout 的 HEAD 重新委派 `full-change` Review，不传目标 commit 或新 `reviewId`，也不重置 v5 Quality 历史。输入无效、HEAD 在审查期间变化或错误的完整 Review 委派需要重新委派，不能以伪造的失败 opinion 占据门禁；不支持的旧 v4 和更早质量文件保留原样并报诊断，待用户决定受影响 Change 的处理。
+### Section: Key Acceptance Cases
 
-### Section: 恢复交付的验证证据
+以下案例 SHALL 以实际 checkout、受审 commit、意见记录和后续审查义务为准。
 
-恢复交付 SHALL 以可复现的 Git commit 和项目测试/检查结果支持主 Agent 判断，包括局部撤销保留有效工作及失败历史可从 Git 读取。Quality JSON 只记录 Review/Opt opinions、Opt disposition 和 Seal，不记录测试输出、manifest 或恢复快照。持久测试验证 CLI commit 关联、JSON 原子 CAS 与门禁；路径使用 Node.js path API，并覆盖 Windows 与 POSIX。
+#### Acceptance Case: 选错 checkout 后在实际路径补审
 
-### Section: 以委托交付推进优化
+在 Windows 或 POSIX 上，若委派的 `projectRoot` 不指向本次实际 checkout，Reviewer 返回输入错误而非 opinion。主 Agent 使用该平台上实际 checkout 的绝对路径补审；不能把这次委派错误计为实现 FAIL。
 
-通过基线 full-change Review 后，协调 Agent SHALL 默认委托干净上下文的 Optimizer 执行一次只读 inspection，再依据证据、项目目标、约束、预期收益、成本和风险授权一组相关改进或说明停止理由；无需先找到具体改法才委托检查。每批 implementation 交付后，协调者核对实际改动与验证证据，决定继续当前 Opt、请求新的干净上下文 inspection 或停止；后续实施保持明确授权范围，以实际进展和预期价值判断继续，不强制每轮重启或固定轮数。
+#### Acceptance Case: 不能将 A 的通过与 B 的意见合并
 
-每批交付后，协调 Agent SHALL 核对并提交保留改动，再用真实 baseCommit/resultCommit 记录 Opt opinion；不要求每次编辑提交。Optimizer 负责受托修改、验证与报告，结果提交由协调者负责。没有保留改动时复用原提交，不创建空提交；baseCommit == resultCommit 仅表示未交付新的实现状态，不证明过程只读，尝试后完全撤销也可复用原提交并如实报告。不同提交表示新的交付状态，产生后续 Review 义务；不通过内容等价比较免除此义务。
+两个维度均为必需。维度一对提交 A 返回 PASS；维度二审查期间 HEAD 从 A 变成 B。维度二不产生有效意见，不计作 FAIL；此时对 B 没有完整意见。若交付 B，须取得针对 B 的两个有效维度结果，再合并一次。不能把 A 的 PASS 挪给 B。
 
-实际完成的只读检查或无改动工作 SHALL 使用 delivered，not_performed 仅表示 Opt 确实未运行，并记录简短理由。没有值得实施的机会，与发现机会但协调者选择不实施须区分；后一情况保留发现与实际取舍理由，不能写成未发现机会。
+#### Acceptance Case: 修正后重新完整审查
 
-Seal 前，所有保留且尚未独立审查的累计优化改动 SHALL 通过 full-change 或 incremental Review；协调者按累计影响选择范围，风险决定审查范围而非是否审查。允许多批后累计审查或提前审查；通过后继续修改，新增改动及其影响须再次独立审查。无变更交付不新增义务，也不取消先前未完成的审查或已确认缺陷修复义务。
+两个必需维度均审查 A，一个 PASS、一个有效 FAIL。主 Agent 只记录一条绑定 A 的 FAIL。完成并验证整批必要修正、提交 B 后，请求对 B 的独立 full-change Review，不自行把 A 的意见改为 PASS。
 
-基线缺陷修复 SHALL 形成新提交并接受 supplemental Review。每次必需 Review 前提交实现并确认所需测试已通过；CLI 不运行测试或比较工作区。
+#### Acceptance Case: 无改动交付不抵消之前的优化改动
 
-### Section: 记录失败尝试并告知
-
-Opt 可选尝试失败时 SHALL 依据 Git 状态修正或撤销，保留可靠结果，并在交付 opinion 中记录尝试、原因、处理与遗留问题，最终由主 Agent 告知用户。未完成的中断工作不视为 Opt opinion；当前 Change 正确性缺陷由主 Agent 安排修复并针对性独立 Review。
+一次 implementation 的保留改动由主 Agent 提交为 B，下一批 inspection 没有改动、仍交付 B。第二批记录 delivered，不能记作未运行或创建空提交；在 Seal 前，第一批尚未审查的保留改动仍需 full-change 或 incremental Review。

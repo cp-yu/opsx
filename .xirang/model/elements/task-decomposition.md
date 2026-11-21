@@ -47,7 +47,9 @@ Apply Phase 0 SHALL 读取 `tasks.md` 中的未完成目标及验证方向，以
 
 ### Section: 任务执行失败处理
 
-系统 SHALL 在目标执行遇到非预期失败时先诊断再修复，每次修复只改变一个变量，并在同一目标累计 3 次修复仍未解决时停止并呈现证据；连续 2 次相同 normalized error signature SHALL 快速 pause。补充上下文时，Apply SHALL 使用 Change artifacts、formal Contracts、Semantic Model navigation 与当前 code evidence；MUST NOT 读取或要求 code-map，也 MUST NOT 使用已移除的 query navigation options。
+目标验证失败时，Apply SHALL 保持该目标未完成，补齐证据后按恢复协议处理；恢复后只有适用验证通过才更新其完成状态。
+
+补充上下文时，Apply SHALL 使用 Change artifacts、formal Contracts、Semantic Model navigation 与当前 code evidence；MUST NOT 读取或要求 code-map，也 MUST NOT 使用已移除的 query navigation options。
 
 - **目标或验证方向不明确**
   - Apply 发现目标含糊
@@ -56,11 +58,3 @@ Apply Phase 0 SHALL 读取 `tasks.md` 中的未完成目标及验证方向，以
 - **项目上下文不足**
   - Apply 无法找到相关现有代码或测试
   - SHALL 使用 CodeGraph 或 `rg`/`read` 获取实现证据，将探索转为当前目标的可验证步骤，不从模型猜 code paths
-
-- **同一错误重复失败快速暂停**
-  - 同一目标的同一 normalized error signature 连续失败 2 次
-  - SHALL pause 并报告目标、实际检查、命令、失败类型、错误及已尝试修正
-
-- **累计修复次数达到上限**
-  - 同一目标累计 3 次修复未解决
-  - SHALL 停止并报告已尝试路径、根因判断与怀疑方向，等待用户指导

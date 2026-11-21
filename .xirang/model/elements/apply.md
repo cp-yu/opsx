@@ -17,6 +17,8 @@ Apply SHALL 以 Expected Semantic Model 为项目目标状态。
   - 当前模型与 Delta 可推导 Expected Model
   - Apply 依据该目标判断实现工作
 
+Apply SHALL 从首次实现和首次修正起，按完整用户承诺而非已有实现或测试确定预期。从用户起点追到可观察结果；对契约要求不同结果的入口，分别核对区分条件及其结果。
+
 ### Section: 落实全部项目改动
 
 Apply SHALL 结合 Change Plan 与当前项目状态落实 Change 要求的全部项目改动。
@@ -39,7 +41,7 @@ Apply SHALL 结合 Change Plan 与当前项目状态落实 Change 要求的全�
 
 ### Section: 处理 Required Corrections
 
-Verify 返回普通实现的 Required Corrections 时，主 Agent SHALL 判断并完成相应修正，按需更新 `tasks.md`，将修正形成新的 Git commit，并针对该 commit 重新执行 Change 级 Review。Opt 中的问题由 Opt 或主 Agent 依据实际证据修正或撤销；基线漏掉的当前 Change 缺陷由主 Agent 安排修复并追加针对性独立 Review。Reviewer 和 Quality CLI SHALL NOT 自动修改任务文件。
+普通实现收到 Required Corrections 时，Apply SHALL 从契约和已证实的原因界定完整修正范围，而非以 findings 清单为限。完成修正、验证受影响的承诺并形成新提交后，才交付完整独立 Review。同一承诺再次失守时须重新判断原有修法是否有效；仅需裁决意图或范围时才交回用户。目标和修正进度由主 Agent 按需更新，Reviewer 与 Quality CLI 不自动修改任务文件。Opt 引入的问题按证据修正或撤销；基线漏掉的本 Change 缺陷经修复后须独立针对性审查。
 
 ### Section: 产出可独立评估的项目状态
 
@@ -73,4 +75,6 @@ Seal 前，所有保留且尚未独立审查的累计优化改动 SHALL 通过 f
 
 Apply SHALL 选择使职责与控制流清晰、使修改集中于相关位置的抽象与代码组织，避免增加对当前实现没有具体收益的结构。合理的提取、增加、合并或删除抽象均可；不以文件、函数、层数或代码行数直接判断优劣，也不为假想未来扩展增加结构。
 
-生成的实现纪律 SHALL 保留既有删除、标准库、平台与直接表达等偏好，并采用：Choose abstractions and code organization that make responsibilities and control flow clear and changes easier to localize. Avoid added structure without a concrete benefit to the current implementation.
+实现纪律 SHALL 保留对删除不必要代码、使用标准库或平台能力及直接表达的偏好。
+
+Apply SHALL 选择能完整兑现目标的高效实现，不以改动量最小为目标。缺陷修复须定位并消除原因，重跑暴露故障的检查，并验证契约要求的受影响行为；原反例转绿本身不能证明修正完整。

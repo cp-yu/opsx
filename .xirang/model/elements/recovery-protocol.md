@@ -4,63 +4,15 @@ identity: recovery-protocol
 kind: element
 parent: apply
 title: Recovery Protocol
-definition: Recovery Protocol 定义 Apply recovery loop 的失败处理纪律：诊断优先于修复、单变量修复约束、累计 3-strike 升级机制与连续相同错误快速 pause。
+definition: Recovery Protocol 定义 Apply 遇到非预期失败及同一承诺在修正后再次失守时的恢复纪律：通过能区分原因的证据重新判断修法，在目标不变时自主推进，需裁决意图或范围时交由用户决定。
 ---
 
 ## Specification
 
 ### Section: 诊断优先于修复
 
-apply-change skill 的 recovery loop 中，当 Check command 返回非预期失败时，agent SHALL 先完成诊断步骤再尝试代码修复。诊断步骤包括：读完整错误输出（含 stack trace）、确认失败层面（编译/类型/运行时/断言）、从 codebase 中查找同类 working example 对比差异、形成单一假设并显式陈述。
+出现非预期失败时（不包括 TDD 中预期的 RED），Apply SHALL 先检查完整错误与相关输出，在编辑前选择能区分可能原因的验证。不要求留存诊断输出或规定是否写文件及存放位置。
 
-- **非预期失败触发诊断**
+### Section: 修正后承诺再次失守
 
-  - Check command 返回非预期失败（非 TDD red phase 的预期失败）
-  - agent SHALL 读取完整错误输出
-  - agent SHALL 确认失败层面分类
-  - agent SHALL 在 codebase 中搜索同类 working example
-  - agent SHALL 形成并陈述单一假设后再尝试修复
-
-- **诊断步骤产出假设**
-
-  - agent 完成诊断步骤
-  - agent SHALL 明确记录 "根因假设：X，因为 Y" 后再执行修复
-  - agent SHALL NOT 在未完成诊断时直接修改代码
-
-### Section: 单变量修复约束
-
-每次修复尝试 SHALL 只改变一个变量。agent SHALL NOT 在单次修复中叠加多个独立修改。修复后 SHALL 重跑相同 Check command 确认结果。
-
-- **修复仅改变一个变量**
-
-  - agent 根据假设执行修复
-  - 修复 SHALL 只针对假设所指的一个原因进行最小变更
-  - agent SHALL NOT 同时修复假设之外的其他问题
-
-- **修复后验证同一命令**
-
-  - agent 完成单变量修复
-  - agent SHALL 重跑触发失败的同一 Check command
-  - agent SHALL 根据结果判断假设是否正确
-
-### Section: 累计 3-strike 升级机制
-
-同一 task 累计 3 次修复尝试仍未解决问题时（无论 error signature 是否变化），agent SHALL 停止修复并向用户呈现证据。
-
-- **累计 3 次失败后停止**
-
-  - 同一 task 的修复尝试累计达到 3 次且问题仍未解决
-  - agent SHALL 停止修复
-  - agent SHALL 向用户呈现：已尝试的 3 条路径及各自结果、当前最佳根因判断、怀疑方向（spec 矛盾/design 遗漏/环境问题）
-
-- **用户指示后计数器重置**
-
-  - 用户在 3-strike pause 后给出指示（继续/换方向/修改 spec）
-  - agent SHALL 重置该 task 的修复计数器
-  - agent SHALL 按用户指示继续
-
-- **保留连续相同 error 快速 pause**
-
-  - 同一 task 的同一 normalized error signature 连续失败 2 次
-  - agent SHALL 立即 pause（不等累计计数器达到 3）
-  - pause 输出 SHALL 包含 task、check、command、failure kind 和 error summary
+同一承诺在修正后再次失守时，Apply SHALL 解释先前的实现和验证为何未保护该承诺，重新评估实现方法后才继续修改。目标明确时自行修正，即使需要换方案；仅当继续处理需要裁决意图或范围时才询问用户，不因失败次数打断。
