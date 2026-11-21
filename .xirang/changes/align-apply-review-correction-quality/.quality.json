@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "align-apply-review-correction-quality",
-  "revision": 1,
+  "revision": 2,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -15,6 +15,17 @@
         "CRITICAL — The cumulative Change also changes Propose behavior. `.xirang/config.yaml:18–29` adds a standing rule requiring future Propose runs to assess and sometimes carry out local Contract deduplication; this is consumed during proposal authoring (.pi/skills/xirang-propose/SKILL.md:83–87). The addition is in e64e85fb1, which is after the recorded isolation base (`.xirang/changes/align-apply-review-correction-quality/.apply-isolation.json:2–5`). Its commit message describes separate user confirmation, but the committed Change’s proposal and design explicitly limit the scope to Apply and Reviewer, and the confirmed design entry on deduplication concerns the current Change’s Element responsibilities, not a standing Propose rule (.xirang/changes/align-apply-review-correction-quality/proposal.md:5–9,33–35; design.md in the same directory:5–13; record-source.md in the same directory:98–101). Reconcile that separate scope with the cumulative Change or keep the rule outside its delivery."
       ],
       "recordedRevision": 1
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "94cf75dc278bd1ef3a639bda01cff0457186ee8e",
+      "result": "FAIL",
+      "summary": "Reviewed Completeness, Correctness, Coherence, and Cleanliness across the cumulative Change. The prior same-check rerun and Propose scope defects are corrected. The coordinator now rejects unanimous opinions on the wrong commit, but the Reviewer can still issue an opinion from a wrong checkout that passes its local checks. HEAD did not move.",
+      "findings": [
+        "CRITICAL — The checkout acceptance case requires the Reviewer itself to return an input error, not an opinion, when delegated the wrong checkout (.xirang/changes/align-apply-review-correction-quality/elements/apply-quality-integration.md:36–44). The Reviewer checks that the supplied path is a Git root and matches its own isolation metadata, but has an independent path discriminator only for worktree isolation (src/core/templates/workflows/reviewer.ts:24–31; .pi/agents/xirang-reviewer.md:23–30). I independently ran `git rev-parse --show-toplevel HEAD`, `git branch --show-current`, and `git show HEAD:.xirang/changes/demo-change/.apply-isolation.json` in both POSIX fixture checkouts under `/tmp/xr-aq-followup.I7yeJM/handoff/`: both have branch `demo-change` and identical branch-isolation metadata, but the intended checkout is at B and the second is at A. The second passes the specified Reviewer input checks. Current-branch isolation has the same gap because it records no checkout path (.xirang/references/xirang-apply-step-2-current-branch.md:6–8); worktree isolation has a recorded path. The correction in 93e233639 prevents the coordinator from recording A for B, including in fresh re-verification, but does not implement the Reviewer's required no-opinion response (.xirang/references/xirang-apply-step-3-review.md:4–10; .xirang/references/xirang-quality-recovery.md:4–8). The dry run exercised the later rejection, not a Reviewer input rejection. The shared Reviewer validation also applies to incremental and supplemental delegations.",
+        "WARNING — The one-time comparisons document a bounded Web Apply improvement, but not reliable Reviewer improvement or generalization. The historical no-tool configuration failure was found by 2/2 old-prompt runs and 0/2 initial candidate runs; the follow-up was 1/2 for each variant. The unseen link-binding failures remained missed. The current fragment explicitly requires tracing materially different supported paths and carrying actual output into the next step, but that instruction and passing template tests are not efficacy evidence (src/core/templates/fragments/xirang-fragments.ts:8–10; .xirang/changes/align-apply-review-correction-quality/design.md:76–92; /tmp/xr-aq-config-check.log:1–8; /tmp/xr-aq-links-check.log:4–7). No model-versus-prompt causal conclusion is supported."
+      ],
+      "recordedRevision": 2
     }
   ],
   "opt": null,

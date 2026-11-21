@@ -19,3 +19,4 @@
 - [x] [artifact_fix] 主 Agent 在写入意见前核对实际待交付 checkout 和目标提交；即使所有意见一致，也不接收针对错误提交的意见。
 - [x] [artifact_fix] 定位默认配置的漏检路径，以对照检查指导效果并报告仍存在的遗漏；不以对照已执行或少审几轮证明漏报降低。
 - [x] [artifact_fix] 明确用户单独授权纳入基线的 Propose 去重规则与本 Change 的交付范围。
+- [x] [artifact_fix] Reviewer 在取证前独立核对启动 checkout；委派路径即便指向同名分支、同隔离元数据的另一个 checkout，也须报告输入错误并且不出具意见。
