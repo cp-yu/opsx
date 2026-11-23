@@ -18,6 +18,6 @@
 - [x] G6: Propose 标识跨机制的高风险保证
   - Contract: `propose` / Section "标识跨机制的高风险保证"
   - Verify: 生成的 Propose skill 在第 10 步要求识别跨多种实现机制的保证、审阅时警告、列入 `design.md` Risks 并可建议提前审查的目标，多步骤操作在 Contract 中写明允许与拒绝的中间状态；不建议拆分 Change。
-- [x] G7: 用对照回放检验新指导的实际效果
+- [ ] G7: 用对照回放检验新指导的实际效果
   - Contract: `agent-prompt-guidance` / Section "从契约出发的行为检查"
   - Verify: 一次性验证，以 `(llmgw) gpt-6.2-sol`（high）分别回放旧版与新版指导：Reviewer 自 `934f2e3fd`、Apply 自 `f1a71b6d0`，以及一个未参与设计的 Change，每种至少 2 到 3 次，不泄露后续意见；报告已知缺陷发现、误报、无关改动与成本的对比，未观察到改善如实报告。
