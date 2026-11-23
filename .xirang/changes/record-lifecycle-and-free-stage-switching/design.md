@@ -7,7 +7,7 @@
 ## Goals / Non-Goals
 
 **Goals:**
-- Record 在普通 Change 中从绑定到归档始终保持活动，阶段切换不改变它。
+- Record 在普通 Change 中从绑定到归档保持活动，除非用户明确授权丢弃；阶段切换不改变它。
 - 覆盖结果按 Record 分别保存、按相关范围判定失效，Apply 入口由 CLI 轻量核对。
 - Build 用直接复制替代 consume，提升成功后按字节一致性清理。
 - 工作面只在一处声明阶段切换与 reference 复用；Explore 不载入编译规则。
@@ -61,7 +61,7 @@ Archive 在现有交付/放弃事务中加入绑定 Record 的移动：写入前
 - 新增 reference `xirang-design-record-compilation.md`（Writing rules、Coverage gate、Output and handoff），原 `xirang-design-record.md` 去掉这三节及开头“owns … writing rules, the coverage gate, and handoff”；common 按需加载表新增编译 Record 的触发行。
 - common Stage entry 段与 Load and reuse 段按确认原文修改；删除 guidance-loading 五个入口片段、Explore 风格参考入口的 “unless already available and current”，以及 Apply Step 1 的 “Reuse current guidance;”；Explore 正文不再自定义 Record protocol 的复用条件。
 - Explore 两处收尾、Propose（权限表、入口、Step 2/4/11/12、披露与审阅段、WARNING 句）、Apply Step 1、Build（入口、Step 1、coverage/copy/validate 子项、Step 15）、Archive（Quick 说明后一句）按确认原文修改。Propose 在起草或审阅期间新增适用记录时立即绑定，完整版本收尾重新发现来源；Snack 不变。
-- Apply Worktree 隔离将源 status 列出的 `.xirang/records/` 活动绑定文件纳入字节级传递与状态比对，源清理与实现开始前停止不完整的传递。适用的跟踪旧路径删除与替代路径在清理前提交至 Worktree，保留原 `baseCommit`；提交的 blob、检出字节与 `status` 仍须与已核验的 Record 一致；无暂存差异时仍核对现有 HEAD blob。
+- Apply Worktree 隔离将源 status 列出的 `.xirang/records/` 活动绑定文件纳入字节级传递与状态比对，源清理与实现开始前停止不完整的传递。跟踪旧路径的删除以源暂存区中仍存在的条目判定绑定；无暂存条目才用原 `baseCommit`。将适用的删除与替代路径在清理源暂存区及工作区前提交至 Worktree，保留原 `baseCommit`；提交的 blob、检出字节与 `status` 仍须与已核验的 Record 一致；无暂存差异时仍核对现有 HEAD blob。
 - 生成面经 `xirang update` 投影，源模板为唯一维护位置。
 
 ### D9 文档

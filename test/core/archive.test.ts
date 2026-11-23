@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { bindRecord, createRecord, listRecords, showRecord } from '../../src/core/record/workspace.js';
 import { readRecordSemanticContext } from '../../src/core/record/validator.js';
+import { readChangeRecordStatus, recordCoverage } from '../../src/core/record/coverage.js';
 import { ArchiveCommand } from '../../src/core/archive.js';
 import { pendingArchivePath } from '../../src/core/archive-paths.js';
 import { readSyncModelTree } from '../../src/core/model/transaction.js';
@@ -90,18 +91,28 @@ describe('ArchiveCommand', () => {
     const changeDir = await writeSemanticArchiveFixture(name);
     const first = await confirmedArchiveRecord('first.md', name);
     const second = await confirmedArchiveRecord('second.md', name);
+    const invalid = await confirmedArchiveRecord('invalid.md', name);
     const other = await confirmedArchiveRecord('unbound.md');
-    // Absence and malformed coverage both remain irrelevant to archive.
-    await fs.mkdir(path.join(changeDir, 'records'));
-    await fs.writeFile(path.join(changeDir, 'records', 'first.coverage.json'), 'stale or unusable');
+    await recordCoverage(tempDir, 'second.md', { change: name }, { entries: [{
+      identity: 'scope', result: 'covered', details: [{ detail: 'scope', location: { element: 'existing.id' }, quote: 'Changed summary' }],
+    }] });
+    const staleBytes = Buffer.concat([second.bytes, Buffer.from('\n')]);
+    await fs.writeFile(second.absolutePath, staleBytes);
+    await fs.writeFile(path.join(changeDir, 'records', 'invalid.coverage.json'), 'not a coverage receipt');
+    expect(await readChangeRecordStatus(tempDir, name)).toEqual([
+      { filename: 'first.md', coverage: 'missing' },
+      { filename: 'invalid.md', coverage: 'stale' },
+      { filename: 'second.md', coverage: 'stale' },
+    ]);
     if (mode === 'default') await writeFreshQualityRecord(changeDir);
     const before = await readSyncModelTree(tempDir);
     await archiveCommand.execute(name, { yes: true, quick: mode === 'quick', abandon: mode === 'abandon', json: true });
-    expect(JSON.parse(vi.mocked(console.log).mock.lastCall![0]).movedRecords).toEqual(['first.md', 'second.md']);
+    expect(vi.mocked(console.error).mock.calls.map(([message]) => JSON.parse(message).code)).toEqual(mode === 'quick' ? ['QUALITY_SKIPPED'] : []);
+    expect(JSON.parse(vi.mocked(console.log).mock.lastCall![0]).movedRecords).toEqual(['first.md', 'invalid.md', 'second.md']);
     const parent = path.join(path.dirname(changeDir), 'archive', ...(mode === 'abandon' ? ['abandoned'] : []));
     const [archive] = await fs.readdir(parent);
-    for (const [filename, record] of [['first.md', first], ['second.md', second]] as const) {
-      expect(await fs.readFile(path.join(parent, archive, 'records', filename))).toEqual(record.bytes);
+    for (const [filename, bytes] of [['first.md', first.bytes], ['invalid.md', invalid.bytes], ['second.md', staleBytes]] as const) {
+      expect(await fs.readFile(path.join(parent, archive, 'records', filename))).toEqual(bytes);
     }
     expect((await listRecords(tempDir)).map(record => record.bytes)).toEqual([other.bytes]);
     await archiveCommand.execute(name, { yes: true, quick: mode === 'quick', abandon: mode === 'abandon', json: true });

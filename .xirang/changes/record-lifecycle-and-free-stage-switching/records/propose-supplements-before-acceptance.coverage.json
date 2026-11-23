@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "filename": "propose-supplements-before-acceptance.md",
   "sourceVersion": "5e9b9884fec92270b57a78c48012c626cde6fd691d94e4cd13d545f7f6cba110",
-  "targetFingerprint": "fb253e2427e21c38faf21ba6e46a87f79a29b3336368da729a839cb3c119579a",
-  "recordedAt": "2026-11-23T10:35:05.664Z",
+  "targetFingerprint": "d4e0de0fb9e5a271cea92ad1ec558303de34f3f634cc1de3e72a324cc531329b",
+  "recordedAt": "2026-11-23T11:02:42.380Z",
   "entries": [
     {
       "identity": "disclose-propose-additions-before-acceptance",
@@ -284,12 +284,12 @@
       "result": "covered",
       "details": [
         {
-          "detail": "绑定 Record 只在 Change 归档时离开活动记录",
+          "detail": "归档仍活动且绑定的 Record 随 Change 原样封存",
           "location": {
             "element": "confirmed-design-record",
             "section": "按 Change 绑定并随归档封存"
           },
-          "quote": "绑定的 Record SHALL 只在其 Change 归档时离开活动记录"
+          "quote": "均随 Change 原样封存当时仍绑定且活动的 Record"
         },
         {
           "detail": "阶段切换不封存",
@@ -1368,5 +1368,5 @@
       }
     }
   ],
-  "checksum": "e31d72714fe80d0867cd2b65cbe4e2564dfd494d828a84703ab5b6b09af4fb46"
+  "checksum": "7b1732f4a1d646574ff325039ae3406c331803b24ce8ea38e247a8417872d238"
 }

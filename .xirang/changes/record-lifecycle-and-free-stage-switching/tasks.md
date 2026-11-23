@@ -111,3 +111,7 @@
 - [x] [code_fix] 已暂存的 Record 旧路径删除只随归档副本提交，不进入实现或 semantic boundary。
 - [x] [code_fix] 候选工作区有完整脚手架但四分区为空时报告缺 Project Root，不给 digest。
 - [x] [code_fix] Build 中无论用户或 Agent 修改 Candidate，都须独立复审并确认新 digest，无 Record 也不例外。
+- [x] [code_fix] Worktree 通过源暂存区识别隔离前改名的已跟踪 Record，验证旧路径删除随传递提交和合并。
+- [x] [artifact_fix] 明确用户授权丢弃是绑定 Record 在归档前移出活动集合的例外。
+- [x] [code_fix] 用实际 CLI 文本输出验证绑定记录覆盖与相关 drift。
+- [x] [code_fix] 验证 default、quick、abandon 均不输出覆盖警告，包括已过期、损坏和缺失的凭据。

@@ -33,7 +33,7 @@ Record SHALL 以文件名称作为唯一标识符，条目与结构对象保留�
 
 ### Section: 按 Change 绑定并随归档封存
 
-Change-context Record SHALL 至多绑定一个 Change；一个 Change MAY 绑定多份 Record。绑定由 Propose 在开始处理目标 Change 时建立；Snack 不绑定 Record，也不承担其覆盖检查。绑定只确定归属，不表示接受、覆盖完成或封存；绑定后 Record 仍是活动记录，Explore、Propose 可按确认规则继续更新，阶段切换不改变绑定或活动状态。绑定的 Record SHALL 只在其 Change 归档时离开活动记录，默认交付、`--quick` 与 `--abandon` 均随 Change 原样封存，不检查覆盖，也不解绑或放回活动记录。Build Record 不绑定 Change；Build 将其原样复制为 Candidate 来源快照，活动 Record 仅在 Candidate 成功提升且其字节与已审快照完全一致时清理，提升失败或活动 Record 在复制后发生变化时保留。
+Change-context Record SHALL 至多绑定一个 Change；一个 Change MAY 绑定多份 Record。绑定由 Propose 在开始处理目标 Change 时建立；Snack 不绑定 Record，也不承担其覆盖检查。绑定只确定归属，不表示接受、覆盖完成或封存；绑定后 Record 仍是活动记录，Explore、Propose 可按确认规则继续更新，阶段切换不改变绑定或活动状态。除非用户明确授权通过 `record discard` 丢弃，绑定的 Record SHALL 保持活动直至其 Change 归档。丢弃会从活动集合移除该 Record，使其不再属于任何 Change，不形成归档副本。默认交付、`--quick` 与 `--abandon` 均随 Change 原样封存当时仍绑定且活动的 Record，不检查覆盖，也不解绑或放回活动记录。Build Record 不绑定 Change；Build 将其原样复制为 Candidate 来源快照，活动 Record 仅在 Candidate 成功提升且其字节与已审快照完全一致时清理，提升失败或活动 Record 在复制后发生变化时保留。
 
 - **一个 Change 绑定两份记录**
 
@@ -44,6 +44,11 @@ Change-context Record SHALL 至多绑定一个 Change；一个 Change MAY 绑定
 
   - 绑定 r1 的 Change C 以 `--abandon` 归档
   - r1 随 C 原样封存，不再出现在活动记录中；之后重做需新建 Record。
+
+- **显式丢弃已绑定记录**
+
+  - 用户明确授权丢弃已绑定的 r1，`record discard` 成功
+  - r1 不再是活动记录或 C 的绑定记录；之后归档 C 不创建 r1 的归档副本。
 
 - **Build 复制后又修改**
 

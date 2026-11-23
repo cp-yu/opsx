@@ -21,6 +21,7 @@ function run(root: string, args: string[], status = 0): any {
     return JSON.parse(result.stderr);
   }
   expect(result.stderr).toBe('');
+  if (!args.includes('--json')) return result.stdout;
   return result.stdout ? JSON.parse(result.stdout) : undefined;
 }
 async function input(root: string, name: string, data: unknown) {
@@ -98,6 +99,14 @@ describe('built Record CLI workflow', () => {
     expect(before.records).toEqual([{ filename, coverage: 'missing' }]);
     run(root, ['record', 'coverage', filename, '--change', 'root-change', '--from', coverage, '--json']);
     expect(status()).toEqual({ ...before, records: [{ filename, coverage: 'current' }] });
+    const statusLines = () => run(root, ['status', '--change', 'root-change', '--no-quality']).split(/\r?\n/)
+      .filter((line: string) => line.startsWith('Record '));
+    expect(statusLines()).toEqual([`Record ${filename}: current`]);
+    const formal = path.join(root, '.xirang/model/elements/root.md');
+    const baseline = await fs.readFile(formal);
+    await fs.writeFile(formal, elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Further related drift.' }));
+    expect(statusLines()).toEqual([`Record ${filename}: current (relevant drift: root)`]);
+    await fs.writeFile(formal, baseline);
     const receipt = path.join(directory, 'records', 'root-scope.coverage.json');
     await fs.unlink(receipt);
     await fs.mkdir(receipt);
@@ -106,7 +115,7 @@ describe('built Record CLI workflow', () => {
     expect(run(root, ['validate', '--change', 'root-change', '--json'])).toBeUndefined();
   });
 
-  it.each(['unchanged', 'renamed-before', 'renamed-after'] as const)('delivers an initially tracked bound Record (%s) through Worktree archive, merge and cleanup', async mode => {
+  it.each(['unchanged', 'renamed-before', 'staged-binding-before-rename', 'renamed-after'] as const)('delivers an initially tracked Record (%s) through Worktree archive, merge and cleanup', async mode => {
     const root = await workspace();
     const destination = await workspace();
     const git = (...args: string[]): string => {
@@ -126,7 +135,9 @@ describe('built Record CLI workflow', () => {
     });
     const originalName = 'handoff.md';
     const renamedName = mode === 'unchanged' ? originalName : 'handoff-new.md';
-    const filename = mode === 'renamed-before' ? renamedName : originalName;
+    const beforeIsolation = mode === 'renamed-before' || mode === 'staged-binding-before-rename';
+    const stagedBinding = mode === 'staged-binding-before-rename';
+    const filename = beforeIsolation ? renamedName : originalName;
     const ignored = 'ignored.md';
     const keep = 'unrelated.md';
     const payload = await input(root, 'payload.json', { schemaVersion: 4, context: 'change', entries: [
@@ -137,7 +148,7 @@ describe('built Record CLI workflow', () => {
     ] }] });
     for (const file of [originalName, ignored, keep]) {
       run(root, ['record', 'create', file, '--from', payload, '--json']);
-      if (file !== keep) {
+      if (file !== keep && !(file === originalName && stagedBinding)) {
         run(root, ['record', 'bind', file, '--change', change, '--json']);
         run(root, ['record', 'coverage', file, '--change', change, '--from', coverage, '--json']);
       }
@@ -147,7 +158,15 @@ describe('built Record CLI workflow', () => {
     await fs.writeFile(path.join(root, '.gitignore'), `${relative(ignored).split(path.sep).join('/')}\n`);
     git('add', '--', '.gitignore', relative(originalName), relative(keep));
     git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Tracked Record');
-    if (mode === 'renamed-before') {
+    const baseCommit = git('rev-parse', 'HEAD').trim();
+    const routesTo = (blob: string) => blob.split('---')[1]?.split(/\r?\n/).includes(`change: ${change}`) ?? false;
+    if (stagedBinding) {
+      run(root, ['record', 'bind', originalName, '--change', change, '--json']);
+      git('add', '--', relative(originalName));
+      expect(routesTo(git('show', `${baseCommit}:${relative(originalName).split(path.sep).join('/')}`))).toBe(false);
+      expect(routesTo(git('show', `:${relative(originalName).split(path.sep).join('/')}`))).toBe(true);
+    }
+    if (beforeIsolation) {
       run(root, ['record', 'rename', originalName, filename, '--json']);
       run(root, ['record', 'coverage', filename, '--change', change, '--from', coverage, '--json']);
     }
@@ -159,21 +178,27 @@ describe('built Record CLI workflow', () => {
     expect(status(destination)).not.toEqual(expected);
     const bytes = new Map<string, Buffer>();
     for (const file of [filename, ignored]) bytes.set(file, await fs.readFile(path.join(root, relative(file))));
-    if (mode === 'renamed-before') {
-      await fs.unlink(path.join(destination, relative(originalName)));
-      await fs.copyFile(path.join(root, relative(filename)), path.join(destination, relative(filename)));
-    }
+    const obsolete = git('diff', baseCommit, '--no-renames', '--diff-filter=D', '--name-only', '-z', '--', '.xirang/records/')
+      .split('\0').filter(Boolean).filter(file => {
+        const staged = spawnSync('git', ['show', `:${file}`], { cwd: root, encoding: 'utf8' });
+        return routesTo(staged.status === 0 ? staged.stdout : git('show', `${baseCommit}:${file}`));
+      });
+    if (beforeIsolation) await fs.copyFile(path.join(root, relative(filename)), path.join(destination, relative(filename)));
     await fs.copyFile(path.join(root, relative(ignored)), path.join(destination, relative(ignored)));
     for (const [file, content] of bytes) expect(await fs.readFile(path.join(destination, relative(file)))).toEqual(content);
+    if (stagedBinding) expect(status(destination)).toEqual(expected); // Bound-only status cannot see the leftover unbound file.
+    for (const file of obsolete) await fs.unlink(path.join(destination, file));
     expect(status(destination)).toEqual(expected);
-    const movedNames = mode === 'renamed-before' ? [relative(originalName), relative(filename)] : [];
+    const movedNames = beforeIsolation ? [...obsolete, relative(filename)] : [];
     git('-C', destination, 'add', '-A', '--', targetChange, ...movedNames);
     git('-C', destination, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Apply transfer checkpoint');
+    if (beforeIsolation) expect(git('-C', destination, 'ls-tree', 'HEAD', '--', relative(originalName))).toBe('');
     await fs.unlink(path.join(root, relative(ignored)));
-    if (mode === 'renamed-before') {
+    if (beforeIsolation) {
       await fs.unlink(path.join(root, relative(filename)));
-      git('restore', '--source=HEAD', '--', relative(originalName));
-      expect(run(root, ['record', 'list', '--json']).records).toContainEqual({ filename: originalName, context: 'change', change });
+      git('restore', '--source=HEAD', '--staged', '--worktree', '--', relative(originalName));
+      expect(run(root, ['record', 'list', '--json']).records).toContainEqual({ filename: originalName, context: 'change', ...(!stagedBinding && { change }) });
+      expect(git('diff', '--cached', '--name-only', '--', relative(originalName))).toBe('');
     }
 
     if (mode === 'renamed-after') {
@@ -196,7 +221,7 @@ describe('built Record CLI workflow', () => {
     const earlierBound = [...earlier].filter(file => {
       const staged = spawnSync('git', ['-C', destination, 'show', `:${file}`], { cwd: root, encoding: 'utf8' });
       const tracked = staged.status === 0 ? staged.stdout : git('-C', destination, 'show', `HEAD:${file}`);
-      return tracked.split('---')[1]?.split(/\r?\n/).includes(`change: ${change}`);
+      return routesTo(tracked);
     });
     expect(earlierBound).toEqual(mode === 'renamed-after' ? [relative(originalName).split(path.sep).join('/')] : []);
 

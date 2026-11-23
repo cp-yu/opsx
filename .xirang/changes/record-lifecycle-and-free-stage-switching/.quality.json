@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "record-lifecycle-and-free-stage-switching",
-  "revision": 11,
+  "revision": 12,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -150,6 +150,19 @@
         "CRITICAL — Build still permits promoting a changed Candidate without independent review of that version. The revised Build Contract requires independent review and digest confirmation for the final Candidate even without a Record, and the unchanged formal Contract invalidates the review after any Candidate modification (.xirang/changes/record-lifecycle-and-free-stage-switching/elements/semantic-model-build.md:26–49; .xirang/model/elements/semantic-model-build.md:195–226). After a user edits a previously reviewed Candidate unit on the no-Record path, Step 14 explicitly permits direct promotion after revalidation, contrary to Step 12’s fresh-review requirement (.pi/skills/xirang-build/SKILL.md:59–63,89–93; src/core/templates/workflows/build.ts:86–90). CLI digest validation proves which bytes would be promoted, not whether they were independently reviewed (src/core/candidate/promotion.ts:199–224). The new active-source checks do not resolve this inherited exception, and the template regression explicitly requires it (test/core/templates/build.test.ts:244–251)."
       ],
       "recordedRevision": 11
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "e22c90dd24f887b191783c6fa409643fa2aab7c8",
+      "result": "FAIL",
+      "summary": "Reviewed the cumulative Change for Completeness, Correctness, Coherence, and Cleanliness. The four findings recorded against 1531bc767 are addressed in the inspected source, and this Change’s own bound Record reported current in JSON and text. A Worktree transfer defect, a contradictory lifecycle rule, and two regression-test gaps remain. HEAD and the index were unchanged. The test suite and native Windows checks were not run.",
+      "findings": [
+        "CRITICAL — Apply Worktree transfer can miss a tracked Record deletion even when Git proves its ownership. If HEAD tracks unbound `old.md`, Propose binds it to the Change, the user stages that binding, and the Record is then renamed to `new.md` and covered before isolation, the source index proves that the deleted `old.md` belonged to the Change. The Worktree instructions look for ownership only at `baseCommit`, so the new checkout can retain the unbound `old.md`. The bound-only status comparison still passes, and later Archive sees neither a bound old path nor a deletion to carry into the merge. The general transfer rule requires carrying established old-path deletions before source cleanup or implementation (.xirang/changes/record-lifecycle-and-free-stage-switching/elements/apply-workflow.md:26–39; .xirang/references/xirang-apply-step-2-worktree-isolation.md:6–12; src/core/record/workspace.ts:209–223; src/core/templates/workflows/archive-change.ts:134–146). The earlier rename-before correction handles a binding already in HEAD; its fixture commits the binding before renaming and does not cover an index-only binding (test/integration/record-workflow.test.ts:138–176).",
+        "CRITICAL — The target model gives contradictory outcomes for explicitly discarding a bound Record. `confirmed-design-record` says a bound Record can leave the active set only at Archive, while `design-record-operations` and design D5 explicitly allow authorized discard to remove it before Archive (.xirang/changes/record-lifecycle-and-free-stage-switching/elements/confirmed-design-record.md:32–36; elements/design-record-operations.md:37–50 and design.md:45–49 in the same Change). The CLI and its regression test implement the latter: discard removes the active source and status no longer reports it (src/core/record/workspace.ts:349–363; test/core/record/coverage.test.ts:54–65). Clarify the Archive-only rule so it does not forbid the explicitly authorized discard path.",
+        "CRITICAL — The changed human-readable status output lacks a regression assertion. Design D4 requires one line per bound Record with its coverage and any related drift (.xirang/changes/record-lifecycle-and-free-stage-switching/design.md:41–43). The renderer implements it at src/commands/workflow/status.ts:78–93, but the end-to-end status assertions select JSON (test/integration/record-workflow.test.ts:94–105,145–155). Deleting the text Record loop would leave those assertions green. A committed test search for `printStatusText|relevant drift:|Record .*: (current|stale|missing)` under `test` and `tests` returned no matches.",
+        "CRITICAL — The all-mode Archive regression proves that missing or malformed coverage does not block the move, but not that Archive stays silent about it. The Contract requires default, quick, and abandon to move the Records without rejecting or warning about stale coverage (.xirang/changes/record-lifecycle-and-free-stage-switching/elements/change-archive.md:57–67). The parameterized test inspects the receipt, files, active list, and retry but not diagnostics, so adding a non-blocking coverage warning would leave it green (test/core/archive.test.ts:88–112). The Worktree test checks quick-mode stderr only with current receipts (test/integration/record-workflow.test.ts:179–207). The inspected shared move path does not check coverage today (src/core/archive.ts:343–376); the gap is in persistent evidence."
+      ],
+      "recordedRevision": 12
     }
   ],
   "opt": null,

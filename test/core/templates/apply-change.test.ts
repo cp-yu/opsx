@@ -51,6 +51,8 @@ describe('apply change workflow template', () => {
     const checkpoint = 'commit the transferred Record path changes';
     expect(handoff).toContain(checkpoint);
     expect(handoff).toContain('include obsolete tracked paths as deletions');
+    expect(handoff).toMatch(/from the source index \(`git show :<path>`\) when the index has the entry, otherwise from `baseCommit`/);
+    expect(handoff).toContain('restore transferred tracked modifications and deletions in both the source index and working copy');
     expect(handoff.indexOf(checkpoint)).toBeGreaterThan(handoff.indexOf(stopOnMismatch));
     expect(handoff.indexOf(checkpoint)).toBeLessThan(handoff.indexOf('clean only transferred'));
     expect(handoff).toContain('Keep the original `baseCommit` unchanged');
