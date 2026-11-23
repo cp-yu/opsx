@@ -80,3 +80,8 @@
 - [x] [code_fix] Candidate 单元字节改变须重新取得覆盖，即使模型语义不变。
 - [x] [code_fix] 改名再改回不能复用旧名称的覆盖。
 - [x] [code_fix] 交互式 Propose 逐组展示、等待反馈；最终整单仍执行收尾校验与覆盖。
+- [x] [code_fix] Candidate 覆盖与提升 digest 按精确路径寻址，不折叠 POSIX 文件名中的反斜线。
+- [x] [code_fix] Apply Worktree 传递并核对源工作区绑定 Record 的集合、文件状态及覆盖。
+- [x] [code_fix] 覆盖凭据缺 disposition 或缺相关范围基准时，status 不报告 current。
+- [x] [code_fix] Delta 无效 UTF-8 时，status 报告 stale，覆盖写入仍拒绝该 Delta。
+- [x] [code_fix] rename/discard 失败保留覆盖，绑定目标缺失时可以维护 Record。

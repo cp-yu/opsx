@@ -172,11 +172,17 @@ async function readSnapshot(candidateRoot: string, diagnostics: ChangeDiagnostic
       return;
     }
     if (stat.isDirectory()) {
-      const entries = await fs.readdir(absolute);
-      entries.sort(compareUtf8Bytes);
-      for (const entry of entries) {
-        if (entry.startsWith('.')) continue;
-        await visit(path.join(absolute, entry), relative ? `${relative}/${entry}` : entry);
+      const entries = process.platform === 'win32'
+        ? await fs.readdir(absolute)
+        : await fs.readdir(absolute, { encoding: 'buffer' });
+      for (const raw of entries) {
+        const name = raw.toString();
+        if (name.startsWith('.')) continue;
+        if (Buffer.isBuffer(raw) && !raw.equals(Buffer.from(name))) {
+          diagnostics.push(diagnostic('NON_UTF8_UNIT_PATH', relative || '.', `Invalid UTF-8 filename (bytes: ${raw.toString('hex')}).`));
+          continue;
+        }
+        await visit(path.join(absolute, name), relative ? `${relative}/${name}` : name);
       }
       return;
     }

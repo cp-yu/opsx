@@ -39,6 +39,14 @@ describe('apply change workflow template', () => {
     expect(preparation).not.toContain('--no-records');
   });
 
+  it('includes active bound Records in Worktree transfer even when Git does not list them', () => {
+    const handoff = applyReference('references/apply-step-2-worktree-isolation.md');
+    expect(handoff).toContain('include `.xirang/records/<filename>` for every bound Record');
+    expect(handoff).toContain('even when tracked and unchanged or ignored');
+    expect(handoff).toContain('compare the exact bound filenames and each coverage/drift result');
+    expect(handoff.indexOf('compare the exact bound filenames')).toBeLessThan(handoff.indexOf('clean only transferred'));
+  });
+
   it('queries the Semantic Model by identity before implementation', () => {
     const instructions = getApplyChangeSkillTemplate().instructions;
     expect(instructions).toContain('xirang arch impact <identity> --depth 2 --json');

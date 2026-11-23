@@ -45,7 +45,7 @@ CLI 对活动 Record 的写操作（包含归档移动与 Candidate 成功后的
 - 非空 pending 条目可创建记录；条目和结构均为空时拒绝。
 - 文件重命名后以新名称寻址，条目与结构对象的语义 identity 及已有绑定保持不变，但须重新记录覆盖；改回曾用文件名也不能复用旧覆盖。
 - 用户直接编辑合法条目后，show 和后续校验读取新内容；旧 coverage 不因此自动更新。
-- 已绑定 Record 仍可 update；discard 已绑定 Record 后它不再属于任何 Change。
+- 已绑定 Record 仍可 update；discard 已绑定 Record 后它不再属于任何 Change。不存在的绑定目标没有可失效的收据，不阻止 rename 或 discard。操作未发布时保留原有覆盖。
 - `xirang record consume` 为未知命令，不转发到其他命令。
 - Agent skill/reference 及相关操作提示词 SHALL 要求经 CLI 完成 Record 操作，SHALL NOT 宣告可绕过 CLI 或允许 Agent 直接编辑。
 - 不发现 .xirang/framing/ 为有效记录，不提供 framing 兼容别名。
@@ -100,7 +100,7 @@ CLI SHALL 拒绝未知条目、缺失必需结果、空细节、未覆盖细节�
 
 ### Section: 判定覆盖结果是否仍对应当前状态
 
-CLI SHALL 为 Change 的每份绑定 Record 确定性判定覆盖状态，供 `xirang status --change` 报告，不要求 Agent 重做覆盖检查。覆盖状态 SHALL 区分：current（Record 内容 hash 与本 Change Semantic Delta 指纹均与覆盖结果一致）、stale（任一不一致）与 missing（尚无覆盖结果）。相关范围在当前正式模型中的内容与覆盖时不同 SHALL 另行报告为相关 drift，并列出发生变化的 identity；相关范围之外的正式模型变化 SHALL NOT 影响判定。判定只读，不修改 Record、覆盖结果或 Change。
+CLI SHALL 为 Change 的每份绑定 Record 确定性判定覆盖状态，供 `xirang status --change` 报告，不要求 Agent 重做覆盖检查。覆盖状态 SHALL 区分：current（完整覆盖结果及相关范围有据可查，且 Record 内容 hash 与本 Change Semantic Delta 文件路径及原始字节指纹均匹配）、stale（凭据无效、相关范围基准缺失或任一指纹不匹配）与 missing（尚无覆盖结果）。相关范围在当前正式模型中的内容与覆盖时不同 SHALL 另行报告为相关 drift，并列出发生变化的 identity；相关范围之外的正式模型变化 SHALL NOT 影响判定。判定只读，不修改 Record、覆盖结果或 Change。
 
 - **只改 tasks.md**
 
@@ -116,3 +116,9 @@ CLI SHALL 为 Change 的每份绑定 Record 确定性判定覆盖状态，供 `x
 
   - 另一个 Change 归档修改了日志格式 Element，与本 Record 相关范围无关
   - 不报告相关 drift；若其修改了本 Record 覆盖位置所在的 Section，则报告相关 drift 及该 identity。
+
+
+- **覆盖凭据不完整或 Delta 无法解析**
+
+  - 已记录覆盖后，凭据缺少结果或必要的相关范围快照，或 Delta 文件被改为无效 UTF-8
+  - status 报告 stale；无效 Delta 不得用于记录新的覆盖结果。

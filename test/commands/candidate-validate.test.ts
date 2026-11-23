@@ -6,6 +6,7 @@ import { SetupCommand } from '../../src/core/setup.js';
 import { initializeCandidate } from '../../src/core/candidate/workspace.js';
 import { formatCandidateValidation } from '../../src/commands/candidate.js';
 import { validateCandidate } from '../../src/core/candidate/validator.js';
+import { promoteCandidate } from '../../src/core/candidate/promotion.js';
 import { runCLI } from '../helpers/run-cli.js';
 import { parseSemanticModel } from '../../src/core/model/parser.js';
 import { recordCoverage } from '../../src/core/record/coverage.js';
@@ -112,6 +113,27 @@ describe('Candidate validation', () => {
     const sourceOnly = await validateCandidate(root);
     expect(sourceOnly.reviewDigest).toBeUndefined();
     expect(sourceOnly.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringMatching(/required/i) }));
+  });
+
+  it.skipIf(process.platform === 'win32')('does not alias a literal backslash and a directory separator in reviewed paths', async () => {
+    const dir = path.join(candidate, 'elements');
+    await fs.mkdir(path.join(dir, 'nested'));
+    await fs.rename(path.join(dir, 'project.root.md'), path.join(dir, 'nested', 'root.md'));
+    const withoutSource = await validateCandidate(root);
+    const { record, sourcePath } = await provenance();
+    await fs.writeFile(sourcePath, record.bytes);
+    expect((await validateCandidate(root)).valid).toBe(true);
+
+    await fs.rename(path.join(dir, 'nested', 'root.md'), path.join(dir, 'nested\\root.md'));
+    expect((await validateCandidate(root)).diagnostics).toContainEqual(expect.objectContaining({
+      code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringMatching(/changed/i),
+    }));
+    await fs.rm(sourcePath);
+    await fs.rm(path.join(candidate, 'record-coverage.json'));
+    const moved = await validateCandidate(root);
+    expect(moved.valid).toBe(true);
+    expect(moved.reviewDigest).not.toBe(withoutSource.reviewDigest);
+    await expect(promoteCandidate(root, withoutSource.reviewDigest!)).rejects.toThrow(/digest mismatch/i);
   });
 
   it('reports confirmed structure differences even with a fresh Candidate fingerprint', async () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   compareUtf8Bytes,
   inspectCanonicalText,
-  normalizeDigestPath,
+  assertDigestPath,
 } from '../../src/core/candidate/canonical.js';
 import { computeCandidateDigest } from '../../src/core/candidate/digest.js';
 
@@ -29,10 +29,11 @@ describe('Candidate canonical utilities', () => {
     expect(inspectCanonicalText(Buffer.from('extra\n\n'))).toContain('final-newline');
   });
 
-  it('normalizes relative digest paths and rejects unsafe paths', () => {
-    expect(normalizeDigestPath('specs\\auth\\spec.md')).toBe('specs/auth/spec.md');
-    expect(() => normalizeDigestPath('../secret')).toThrow(/relative path/);
-    expect(() => normalizeDigestPath('/absolute')).toThrow(/relative path/);
+  it('accepts slash-separated relative paths without normalizing filename data', () => {
+    expect(() => assertDigestPath('specs/auth/spec.md')).not.toThrow();
+    expect(() => assertDigestPath('specs/../spec.md')).toThrow(/relative path/);
+    expect(() => assertDigestPath('../secret')).toThrow(/relative path/);
+    expect(() => assertDigestPath('/absolute')).toThrow(/relative path/);
   });
 });
 
@@ -60,9 +61,15 @@ describe('Candidate digest', () => {
     expect(first).not.toBe(second);
   });
 
-  it('rejects duplicate normalized paths', () => {
+  it('distinguishes a literal backslash from a directory separator', () => {
+    const bytes = Buffer.from('same');
+    expect(computeCandidateDigest([{ path: 'elements/nested\\root.md', bytes }]))
+      .not.toBe(computeCandidateDigest([{ path: 'elements/nested/root.md', bytes }]));
+  });
+
+  it('rejects duplicate exact paths', () => {
     expect(() => computeCandidateDigest([
-      { path: 'specs\\a', bytes: Buffer.from('1') },
+      { path: 'specs/a', bytes: Buffer.from('1') },
       { path: 'specs/a', bytes: Buffer.from('2') },
     ])).toThrow(/duplicate/i);
   });

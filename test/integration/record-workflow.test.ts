@@ -98,6 +98,57 @@ describe('built Record CLI workflow', () => {
     expect(run(root, ['validate', '--change', 'root-change', '--json'])).toBeUndefined();
   });
 
+  it('preserves the binding, coverage and archive bytes when handing off to a Git worktree', async () => {
+    const root = await workspace();
+    const destination = await workspace();
+    const git = (...args: string[]) => {
+      const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+      expect(result.status, result.stderr).toBe(0);
+    };
+    await writeProjectModel(root, minimalModel());
+    git('init');
+    git('add', '.xirang/model');
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Formal model');
+    const change = 'root-change';
+    const changeDir = await writeChangeDelta(root, change, {
+      'proposal.md': '## Why\n\nThe confirmed root definition becomes canonical.\n\n## What Changes\n\n- Update root scope.\n',
+      'elements/root.md': `---\noperation: MODIFIED\n${elementUnit({ identity: 'root', kind: 'project', parent: null, definition: 'A confirmed boundary.' }).slice(4)}`,
+    });
+    const filename = 'handoff.md';
+    const payload = await input(root, 'payload.json', { schemaVersion: 4, context: 'change', entries: [
+      { identity: 'boundary', nature: 'normative', decision: 'accepted', content: 'A confirmed boundary.' },
+    ] });
+    const coverage = await input(root, 'coverage.json', { entries: [{ identity: 'boundary', result: 'covered', details: [
+      { detail: 'boundary', location: { element: 'root' }, quote: 'A confirmed boundary.' },
+    ] }] });
+    run(root, ['record', 'create', filename, '--from', payload, '--json']);
+    run(root, ['record', 'bind', filename, '--change', change, '--json']);
+    run(root, ['record', 'coverage', filename, '--change', change, '--from', coverage, '--json']);
+    const status = (directory: string) => run(directory, ['status', '--change', change, '--no-quality', '--json']).records;
+    const expected = status(root);
+    expect(expected).toEqual([{ filename, coverage: 'current' }]);
+    git('worktree', 'add', '-b', 'change-worktree', destination);
+    const targetChange = path.join(destination, '.xirang', 'changes', change);
+    await fs.cp(changeDir, targetChange, { recursive: true });
+    expect(status(destination)).toBeUndefined();
+
+    const relative = path.join('.xirang', 'records', expected[0].filename);
+    const active = path.join(destination, relative);
+    const bytes = await fs.readFile(path.join(root, relative));
+    await fs.mkdir(path.dirname(active), { recursive: true });
+    await fs.copyFile(path.join(root, relative), active);
+    expect(await fs.readFile(active)).toEqual(bytes);
+    expect(status(destination)).toEqual(expected);
+    await fs.unlink(path.join(root, relative));
+    const archive = spawnSync(process.execPath, [cli, 'archive', change, '--quick', '--yes', '--json'], { cwd: destination, encoding: 'utf8' });
+    expect(archive.status, archive.stderr).toBe(0);
+    expect(JSON.parse(archive.stderr)).toMatchObject({ code: 'QUALITY_SKIPPED' });
+    const archiveDir = path.join(path.dirname(targetChange), 'archive');
+    const [archived] = await fs.readdir(archiveDir);
+    expect(await fs.readFile(path.join(archiveDir, archived, 'records', filename))).toEqual(bytes);
+    await expect(fs.access(active)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   it('preserves unsupported records and rejects retired commands', async () => {
     const root = await workspace();
     for (const args of [['framing', 'list'], ['record', 'consume', 'design.md', '--candidate']]) {

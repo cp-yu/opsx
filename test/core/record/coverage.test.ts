@@ -109,6 +109,66 @@ describe('记录覆盖检查结果', () => {
     expect((await statuses()).map(r => r.coverage)).toEqual(['stale', 'stale']);
   });
 
+  it('不完整的覆盖凭据不能报告 current，无论正式模型是否已漂移', async () => {
+    const { root, id } = await changeSetup();
+    const result = await recordCoverage(root, id, { change: 'sample' }, covered);
+    const receipt = path.join(root, result.path);
+    const { entries, baseline, ...header } = JSON.parse(await fs.readFile(receipt, 'utf8'));
+    const status = () => readChangeRecordStatus(root, 'sample');
+    await fs.writeFile(receipt, JSON.stringify({ ...header, baseline }));
+    await expect(status()).resolves.toEqual([{ filename: id, coverage: 'stale' }]);
+    const formal = path.join(root, '.xirang', 'model', 'elements', 'kept.md');
+    await fs.writeFile(formal, (await fs.readFile(formal, 'utf8')).replace('最多 5 本', '最多 7 本'));
+    await fs.writeFile(receipt, JSON.stringify({ ...header, entries, baseline: [] }));
+    await expect(status()).resolves.toEqual([{ filename: id, coverage: 'stale' }]);
+  });
+
+  it('无效 UTF-8 的 Delta 使状态过期，但仍拒绝写入新覆盖', async () => {
+    const { root, changeDir, id } = await changeSetup();
+    const result = await recordCoverage(root, id, { change: 'sample' }, covered);
+    const receipt = path.join(root, result.path);
+    const valid = await fs.readFile(receipt);
+    await fs.appendFile(path.join(changeDir, 'elements', 'select.md'), Buffer.from([0xff]));
+    await expect(readChangeRecordStatus(root, 'sample')).resolves.toEqual([{ filename: id, coverage: 'stale' }]);
+    await expect(recordCoverage(root, id, { change: 'sample' }, covered)).rejects.toThrow(/NON_UTF8_UNIT_CONTENT/);
+    expect(await fs.readFile(receipt)).toEqual(valid);
+  });
+
+  it('rename 和 discard 失败时恢复原有有效覆盖', async () => {
+    const { root, id, record } = await changeSetup();
+    const result = await recordCoverage(root, id, { change: 'sample' }, covered);
+    const receipt = path.join(root, result.path);
+    const original = await fs.readFile(receipt);
+    const deny = Object.assign(new Error('Cannot write Record directory'), { code: 'EACCES' });
+    const rename = fs.rename.bind(fs);
+    const rm = fs.rm.bind(fs);
+    const moveFailure = vi.spyOn(fs, 'rename').mockImplementation(async (from, to) => {
+      if (from === record.absolutePath) throw deny;
+      await rename(from, to);
+    });
+    const removeFailure = vi.spyOn(fs, 'rm').mockImplementation(async (target, options) => {
+      if (target === record.absolutePath) throw deny;
+      await rm(target, options);
+    });
+    try {
+      await expect(renameRecord(root, id, 'new.md')).rejects.toMatchObject({ code: 'EACCES' });
+      await expect(discardRecord(root, id)).rejects.toMatchObject({ code: 'EACCES' });
+    } finally {
+      moveFailure.mockRestore();
+      removeFailure.mockRestore();
+    }
+    expect(await fs.readFile(receipt)).toEqual(original);
+    expect(await readChangeRecordStatus(root, 'sample')).toEqual([{ filename: id, coverage: 'current' }]);
+  });
+
+  it('绑定 Change 不再存在时仍能重命名与丢弃活动记录', async () => {
+    const { root, changeDir, id } = await changeSetup();
+    await fs.rm(changeDir, { recursive: true });
+    expect((await renameRecord(root, id, 'new.md')).document.metadata.change).toBe('sample');
+    await discardRecord(root, 'new.md');
+    await expect(showRecord(root, 'new.md')).rejects.toMatchObject({ code: 'RECORD_NOT_FOUND' });
+  });
+
   it('可为文件名长度达到上限的活动 Record 绑定并记录有效覆盖', async () => {
     const { root, id } = await changeSetup();
     const filename = `${'a'.repeat(252)}.md`;

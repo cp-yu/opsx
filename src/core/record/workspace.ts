@@ -275,15 +275,40 @@ export async function updateRecord(
   });
 }
 
-async function clearCoverage(projectRoot: string, change: string | undefined, filename: string): Promise<void> {
-  if (!change) return;
-  const directory = await assertChangeDirectory(projectRoot, change);
-  const receipt = changeCoveragePath(directory, filename);
-  if (!await inspectDirectory(path.dirname(receipt))) return;
-  const stat = await lstat(receipt);
-  if (!stat) return;
-  if (!stat.isFile()) workspaceError('UNSAFE_MANAGED_PATH', `Coverage path is not a regular file: ${receipt}`);
-  await fs.unlink(receipt);
+/** Temporarily hide coverage while publishing a maintenance change; roll it back if publication fails. */
+async function invalidateCoverageOnSuccess(
+  projectRoot: string, change: string | undefined, filenames: string[], action: () => Promise<void>,
+): Promise<void> {
+  const directory = change && await assertChangeDirectory(projectRoot, change, true);
+  if (!directory) return action();
+  const receiptDirectory = path.join(directory, 'records');
+  if (!await inspectDirectory(receiptDirectory)) return action();
+  const exactNames = new Set(await fs.readdir(receiptDirectory));
+  const receipts = filenames.map(filename => changeCoveragePath(directory, filename))
+    .filter(receipt => exactNames.has(path.basename(receipt)));
+  if (!receipts.length) return action();
+  for (const receipt of receipts) await assertRegularFile(receipt);
+
+  const temporary = await fs.mkdtemp(path.join(receiptDirectory, '.record-coverage-'));
+  const saved: Array<{ receipt: string; backup: string }> = [];
+  try {
+    for (const receipt of receipts) {
+      const backup = path.join(temporary, path.basename(receipt));
+      await fs.rename(receipt, backup);
+      saved.push({ receipt, backup });
+    }
+    await action();
+  } catch (error) {
+    const failures: unknown[] = [];
+    for (const { receipt, backup } of saved.reverse()) {
+      try { await fs.rename(backup, receipt); } catch (cause) { failures.push(cause); }
+    }
+    if (failures.length) throw new AggregateError([error, ...failures], `Could not restore coverage; backups retained at ${temporary}`);
+    await fs.rmdir(temporary).catch(() => undefined);
+    throw error;
+  }
+  // The published Record change and receipt invalidation are already committed.
+  await fs.rm(temporary, { recursive: true }).catch(() => undefined);
 }
 
 export async function renameRecord(
@@ -301,11 +326,8 @@ export async function renameRecord(
     if (aliased && (filename.toLowerCase() !== explorationId.toLowerCase() || (await fs.readdir(root)).includes(filename))) {
       workspaceError('MANAGED_PATH_CONFLICT', `Record already exists: ${filename}`);
     }
-    // Drop a pre-existing receipt before publication: rename must never activate old coverage.
-    await clearCoverage(projectRoot, current.document.metadata.change, filename);
-    await clearCoverage(projectRoot, current.document.metadata.change, explorationId);
-    if (!aliased) await fs.rename(current.absolutePath, target);
-    else {
+    await invalidateCoverageOnSuccess(projectRoot, current.document.metadata.change, [filename, explorationId], async () => {
+      if (!aliased) return fs.rename(current.absolutePath, target);
       const temporary = await fs.mkdtemp(path.join(root, '.record-rename-'));
       const saved = path.join(temporary, explorationId);
       try {
@@ -319,7 +341,7 @@ export async function renameRecord(
       } finally {
         await fs.rmdir(temporary).catch(() => undefined);
       }
-    }
+    });
     return showRecord(projectRoot, filename);
   });
 }
@@ -327,8 +349,7 @@ export async function renameRecord(
 export async function discardRecord(projectRoot: string, explorationId: string): Promise<void> {
   await withRecordWriteLock(projectRoot, async () => {
     const current = await showRecord(projectRoot, explorationId);
-    await clearCoverage(projectRoot, current.document.metadata.change, explorationId);
-    await fs.rm(current.absolutePath);
+    await invalidateCoverageOnSuccess(projectRoot, current.document.metadata.change, [explorationId], () => fs.rm(current.absolutePath));
   });
 }
 

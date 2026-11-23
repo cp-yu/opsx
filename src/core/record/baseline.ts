@@ -86,7 +86,7 @@ export type CoverageLocation =
   | { relationshipKind: string }
   | { view: string };
 
-type CoverageRef = CoverageLocation | { identity: string };
+export type CoverageRef = CoverageLocation | { identity: string };
 export type CoverageBaseline = Array<{ ref: CoverageRef; value: unknown }>;
 
 function readCoverageRef(model: SemanticModel, ref: CoverageRef): { identity: string; value: unknown } {
@@ -117,7 +117,7 @@ function readCoverageRef(model: SemanticModel, ref: CoverageRef): { identity: st
 }
 
 /** Coverage watches direct references, not the traversal used to review Record context. */
-export function captureCoverageBaseline(model: SemanticModel, payload: DesignRecordPayload, locations: CoverageLocation[]): CoverageBaseline {
+export function coverageRefs(payload: DesignRecordPayload, locations: CoverageLocation[]): CoverageRef[] {
   const refs: CoverageRef[] = [
     ...payload.relatedIdentities.map(identity => ({ identity })),
     ...payload.structure.elements.map(({ identity }) => ({ element: identity })),
@@ -126,7 +126,11 @@ export function captureCoverageBaseline(model: SemanticModel, payload: DesignRec
     ...payload.structure.relationshipKinds.map(({ identity }) => ({ relationshipKind: identity })),
     ...locations,
   ];
-  return [...new Map(refs.map(ref => [canonicalJson(ref), ref])).values()].map(ref => ({ ref, value: normalized(readCoverageRef(model, ref).value) }));
+  return [...new Map(refs.map(ref => [canonicalJson(ref), ref])).values()];
+}
+
+export function captureCoverageBaseline(model: SemanticModel, payload: DesignRecordPayload, locations: CoverageLocation[]): CoverageBaseline {
+  return coverageRefs(payload, locations).map(ref => ({ ref, value: normalized(readCoverageRef(model, ref).value) }));
 }
 
 export function changedCoverageIdentities(model: SemanticModel, baseline: CoverageBaseline): string[] {
