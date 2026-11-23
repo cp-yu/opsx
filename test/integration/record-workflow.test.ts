@@ -221,6 +221,48 @@ describe('built Record CLI workflow', () => {
     git('worktree', 'remove', destination);
   });
 
+  it('detects Record checkout conversion even when the archived blob matches the snapshot', async () => {
+    const root = await workspace();
+    const git = (...args: string[]) => {
+      const result = spawnSync('git', args, { cwd: root });
+      expect(result.status, result.stderr.toString()).toBe(0);
+      return result.stdout;
+    };
+    git('init');
+    const archive = '.xirang/changes/archive';
+    const change = `${archive}/2020-01-01-sample`;
+    const file = `${change}/records/snapshot.md`;
+    const expected = Buffer.from('Record snapshot\n');
+    await fs.mkdir(path.join(root, change, 'records'), { recursive: true });
+    await fs.writeFile(path.join(root, archive, '.gitattributes'), '**/records/*.md -text -filter -ident -working-tree-encoding\n');
+    await fs.writeFile(path.join(root, change, '.gitattributes'), 'records/*.md text eol=crlf\n');
+    await fs.writeFile(path.join(root, file), expected);
+    git('add', '--', archive);
+    const oid = git('rev-parse', `:${file}`).toString().trim();
+    expect(git('cat-file', 'blob', oid)).toEqual(expected);
+    expect(git('cat-file', '--filters', `--path=${file}`, oid)).toEqual(Buffer.from('Record snapshot\r\n'));
+  });
+
+  it('detects a staged Record that differs from verified CRLF transfer bytes', async () => {
+    const root = await workspace();
+    const git = (...args: string[]) => {
+      const result = spawnSync('git', args, { cwd: root });
+      expect(result.status, result.stderr.toString()).toBe(0);
+      return result.stdout;
+    };
+    git('init');
+    const file = '.xirang/records/transferred.md';
+    const expected = Buffer.from('Record snapshot\r\n');
+    await fs.mkdir(path.join(root, '.xirang', 'records'), { recursive: true });
+    await fs.writeFile(path.join(root, '.gitattributes'), '* text=auto eol=lf\n');
+    await fs.writeFile(path.join(root, file), expected);
+    git('add', '--', '.gitattributes', file);
+    const oid = git('rev-parse', `:${file}`).toString().trim();
+    expect(await fs.readFile(path.join(root, file))).toEqual(expected);
+    expect(git('cat-file', 'blob', oid)).toEqual(Buffer.from('Record snapshot\n'));
+    expect(git('cat-file', '--filters', `--path=${file}`, oid)).not.toEqual(expected);
+  });
+
   it('preserves unsupported records and rejects retired commands', async () => {
     const root = await workspace();
     for (const args of [['framing', 'list'], ['record', 'consume', 'design.md', '--candidate']]) {

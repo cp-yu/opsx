@@ -99,3 +99,6 @@
 - [x] [code_fix] 归档 Git 交接包含隔离后改名的已跟踪旧路径删除，不纳入无关删除。
 - [x] [code_fix] Git 有 LF 等过滤规则时，归档提交与合并仍保留 Record 原始字节。
 - [x] [code_fix] Record 写锁释放失败仅警告，保留 bind、Candidate 和 Archive 的真实结果及原操作错误。
+- [x] [code_fix] Archive 核对 Git 有效检出字节及合并后的实际归档副本，再宣布交付或清理 Worktree。
+- [x] [code_fix] Apply 工作树提交校验暂存、提交与检出字节并复查覆盖，失败保留源。
+- [x] [code_fix] Build 在最终确认前和提升前重新比较活动 Record 字节，变化时重新覆盖、审查与确认。

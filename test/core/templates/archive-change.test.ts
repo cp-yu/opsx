@@ -93,6 +93,13 @@ describe('archive change workflow template', () => {
     expect(abandon.body).not.toContain('.gitattributes');
   });
 
+  it('verifies the bytes Git materializes before declaring delivery and before Worktree cleanup', () => {
+    const [, , , , , git] = archiveStages();
+    expect(git.body).toContain('`git cat-file --filters --path=<path> <blob>`');
+    expect(git.body).toContain('check the actual receiving checkout against the saved Record bytes');
+    expect(git.body.indexOf('check the actual receiving checkout')).toBeLessThan(git.body.indexOf('git worktree remove'));
+  });
+
   it('retains apply isolation metadata before CLI move and owns safe cleanup', () => {
     const instructions = getArchiveChangeSkillTemplate().instructions;
     const readIndex = instructions.indexOf('read `.apply-isolation.json` before running the archive CLI');

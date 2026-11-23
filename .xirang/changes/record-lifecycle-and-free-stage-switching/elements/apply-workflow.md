@@ -25,7 +25,7 @@ definition: Apply Workflow 定义 `xirang-apply-change` 如何处理 Apply 的�
 
 ### Section: Worktree 隔离保留绑定记录
 
-首次选择 Worktree 隔离时，SHALL 将源工作区 status 列出的每份绑定 Record 纳入 Change 传递集合，不依赖 Git 是否将其列为变更或忽略。只复制属于目标 Change 的活动 Records。SHA-256 与状态验证 SHALL 覆盖这些文件；清理源工作区或开始实现前，重新查询源与 Worktree，逐项比较与源快照中的绑定文件名、覆盖及 drift 状态。不同则停止；目标没有 `records` 字段只表示空集合，不等于已验证。根据 Git 与基准归属证据识别属于本 Change 的旧跟踪路径时，SHALL 将其删除纳入传递与校验。适用的 Record 路径变更 SHALL 在清理源或开始实施前提交至 Worktree，并确认旧路径已从提交树移除。`baseCommit` 保持原值；只在确认有可提交的 Record 路径变更时提交，排除忽略的未跟踪路径和无关改动。既有源清理规则保留与源 HEAD 一致的文件。
+首次选择 Worktree 隔离时，SHALL 将源工作区 status 列出的每份绑定 Record 纳入 Change 传递集合，不依赖 Git 是否将其列为变更或忽略。只复制属于目标 Change 的活动 Records。SHA-256 与状态验证 SHALL 覆盖这些文件；清理源工作区或开始实现前，重新查询源与 Worktree，逐项比较与源快照中的绑定文件名、覆盖及 drift 状态。不同则停止；目标没有 `records` 字段只表示空集合，不等于已验证。根据 Git 与基准归属证据识别属于本 Change 的旧跟踪路径时，SHALL 将其删除纳入传递与校验。适用的 Record 路径变更 SHALL 在清理源或开始实施前提交至 Worktree，并确认旧路径已从提交树移除、参与提交的 Record 的暂存及提交 blob 和实际检出字节均与已核验来源一致，提交后重新核对 Worktree 绑定集合、覆盖及 drift。不符时保留源工作区，不继续实施。`baseCommit` 保持原值；只在确认有可提交的 Record 路径变更时提交，排除忽略的未跟踪路径和无关改动。既有源清理规则保留与源 HEAD 一致的文件。
 
 - **仅传递 Change 制品而漏传 Record**
 

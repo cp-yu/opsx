@@ -54,6 +54,9 @@ describe('apply change workflow template', () => {
     expect(handoff.indexOf(checkpoint)).toBeGreaterThan(handoff.indexOf(stopOnMismatch));
     expect(handoff.indexOf(checkpoint)).toBeLessThan(handoff.indexOf('clean only transferred'));
     expect(handoff).toContain('Keep the original `baseCommit` unchanged');
+    expect(handoff).toContain('verify the staged and committed Record blobs against the verified source bytes');
+    expect(handoff).toContain('check the bytes a fresh checkout would materialize');
+    expect(handoff).toContain('rerun the Worktree status check against the verified bound Record set');
   });
 
   it('queries the Semantic Model by identity before implementation', () => {

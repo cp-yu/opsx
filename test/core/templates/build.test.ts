@@ -29,6 +29,19 @@ describe('xirang-build workflow', () => {
     expect(instructions).not.toMatch(/framing/i);
   });
 
+  it('compares the active Build source before confirmation and again just before promotion', () => {
+    const instructions = getBuildSkillTemplate().instructions;
+    const step = instructions.slice(instructions.indexOf('14. Before promotion'), instructions.indexOf('15. After promotion'));
+    const comparison = step.indexOf('compare its exact bytes with');
+    const confirmation = step.indexOf('after the user confirms');
+    const recheck = step.indexOf('repeat the active-source byte comparison');
+    expect(comparison).toBeGreaterThan(-1);
+    expect(confirmation).toBeGreaterThan(comparison);
+    expect(recheck).toBeGreaterThan(confirmation);
+    expect(recheck).toBeLessThan(step.indexOf('xirang candidate promote --digest'));
+    expect(step).toContain('restart coverage, exact copy, validation, independent review, and digest confirmation');
+  });
+
   it('keeps scope and starting-point decisions with the user', () => {
     const skill = withCommonGuidance(getBuildSkillTemplate());
 
