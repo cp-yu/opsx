@@ -64,8 +64,27 @@ describe('xirang reviewer skill content', () => {
     expect(parsedSchema.properties.reviewKind.enum).toEqual(['full-change', 'incremental', 'supplemental']);
     expect(parsedSchema.properties).not.toHaveProperty('reviewId');
     expect(parsedSchema.properties).not.toHaveProperty('scope');
-    expect(instructions).toContain('For reviewKind=partial, the advisory response uses the same fields but sets reviewKind to partial; do not submit it to the Quality CLI.');
+    expect(instructions).toContain('the Quality schema above covers only CLI-recorded review kinds');
+    expect(instructions).toContain('"reviewKind":{"type":"string","const":"partial"}');
+    expect(instructions).toContain('do not submit it to the Quality CLI');
     expect(instructions).toContain('must not be persisted as FAIL');
+  });
+
+  it('defines a valid advisory schema for partial opinions without changing Quality CLI kinds', () => {
+    const instructions = getReviewerSubagentTemplate().prompt;
+
+    expect(instructions).toContain('the Quality schema above covers only CLI-recorded review kinds');
+    expect(instructions).toContain('"reviewKind":{"type":"string","const":"partial"}');
+    expect(instructions).toContain('do not submit it to the Quality CLI');
+  });
+
+  it('requires valid ancestry for partial detached checkouts and fails closed', () => {
+    const instructions = getReviewerSubagentTemplate().prompt;
+    const partialInput = instructions.slice(instructions.indexOf('For a partial assignment'));
+
+    expect(partialInput).toContain('HEAD descends from baseCommit');
+    expect(partialInput).toContain('is an ancestor of the recorded branchName');
+    expect(partialInput).toContain('report a delegation error and return no Review opinion');
   });
 
   it('keeps generated Codex and Claude Reviewer prompt bodies equivalent', () => {
