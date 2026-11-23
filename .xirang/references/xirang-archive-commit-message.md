@@ -20,6 +20,6 @@ Body:
 ```
 
 Rules:
-- Include only archive/synced paths selected for the archive commit.
+- Include only archive/synced paths and the exact tracked active Record deletions from this delivery.
 - Keep non-archive dirty changes out of the commit.
 - Pass the message through `git commit -F -`.

@@ -98,7 +98,7 @@ describe('built Record CLI workflow', () => {
     expect(run(root, ['validate', '--change', 'root-change', '--json'])).toBeUndefined();
   });
 
-  it('preserves the binding, coverage and archive bytes when handing off to a Git worktree', async () => {
+  it('delivers an initially tracked bound Record through Worktree archive, merge and cleanup', async () => {
     const root = await workspace();
     const destination = await workspace();
     const git = (...args: string[]) => {
@@ -115,38 +115,58 @@ describe('built Record CLI workflow', () => {
       'elements/root.md': `---\noperation: MODIFIED\n${elementUnit({ identity: 'root', kind: 'project', parent: null, definition: 'A confirmed boundary.' }).slice(4)}`,
     });
     const filename = 'handoff.md';
+    const ignored = 'ignored.md';
+    const keep = 'unrelated.md';
     const payload = await input(root, 'payload.json', { schemaVersion: 4, context: 'change', entries: [
       { identity: 'boundary', nature: 'normative', decision: 'accepted', content: 'A confirmed boundary.' },
     ] });
     const coverage = await input(root, 'coverage.json', { entries: [{ identity: 'boundary', result: 'covered', details: [
       { detail: 'boundary', location: { element: 'root' }, quote: 'A confirmed boundary.' },
     ] }] });
-    run(root, ['record', 'create', filename, '--from', payload, '--json']);
-    run(root, ['record', 'bind', filename, '--change', change, '--json']);
-    run(root, ['record', 'coverage', filename, '--change', change, '--from', coverage, '--json']);
+    for (const file of [filename, ignored, keep]) {
+      run(root, ['record', 'create', file, '--from', payload, '--json']);
+      if (file !== keep) {
+        run(root, ['record', 'bind', file, '--change', change, '--json']);
+        run(root, ['record', 'coverage', file, '--change', change, '--from', coverage, '--json']);
+      }
+    }
     const status = (directory: string) => run(directory, ['status', '--change', change, '--no-quality', '--json']).records;
     const expected = status(root);
-    expect(expected).toEqual([{ filename, coverage: 'current' }]);
+    expect(expected).toEqual([filename, ignored].map(filename => ({ filename, coverage: 'current' })));
+    const relative = (file: string) => path.join('.xirang', 'records', file);
+    await fs.writeFile(path.join(root, '.gitignore'), `${relative(ignored).split(path.sep).join('/')}\n`);
+    git('add', '--', '.gitignore', relative(filename), relative(keep));
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Tracked Record');
     git('worktree', 'add', '-b', 'change-worktree', destination);
     const targetChange = path.join(destination, '.xirang', 'changes', change);
     await fs.cp(changeDir, targetChange, { recursive: true });
-    expect(status(destination)).toBeUndefined();
-
-    const relative = path.join('.xirang', 'records', expected[0].filename);
-    const active = path.join(destination, relative);
-    const bytes = await fs.readFile(path.join(root, relative));
-    await fs.mkdir(path.dirname(active), { recursive: true });
-    await fs.copyFile(path.join(root, relative), active);
-    expect(await fs.readFile(active)).toEqual(bytes);
+    expect(status(destination)).toEqual([{ filename, coverage: 'current' }]);
+    const bytes = new Map<string, Buffer>();
+    for (const file of [filename, ignored]) bytes.set(file, await fs.readFile(path.join(root, relative(file))));
+    await fs.copyFile(path.join(root, relative(ignored)), path.join(destination, relative(ignored)));
+    for (const [file, content] of bytes) expect(await fs.readFile(path.join(destination, relative(file)))).toEqual(content);
     expect(status(destination)).toEqual(expected);
-    await fs.unlink(path.join(root, relative));
+    await fs.unlink(path.join(root, relative(ignored)));
+    git('-C', destination, 'add', '--', targetChange);
+    git('-C', destination, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Apply baseline');
+
     const archive = spawnSync(process.execPath, [cli, 'archive', change, '--quick', '--yes', '--json'], { cwd: destination, encoding: 'utf8' });
     expect(archive.status, archive.stderr).toBe(0);
     expect(JSON.parse(archive.stderr)).toMatchObject({ code: 'QUALITY_SKIPPED' });
-    const archiveDir = path.join(path.dirname(targetChange), 'archive');
-    const [archived] = await fs.readdir(archiveDir);
-    expect(await fs.readFile(path.join(archiveDir, archived, 'records', filename))).toEqual(bytes);
-    await expect(fs.access(active)).rejects.toMatchObject({ code: 'ENOENT' });
+    const result = JSON.parse(archive.stdout);
+    expect(result.movedRecords).toEqual([filename, ignored]);
+    const tracked = spawnSync('git', ['ls-files', '-z', '--', ...result.movedRecords.map(relative)], { cwd: destination, encoding: 'utf8' });
+    expect(tracked.status, tracked.stderr).toBe(0);
+    const recordDeletions = tracked.stdout.split('\0').filter(Boolean);
+    expect(recordDeletions).toEqual([relative(filename).split(path.sep).join('/')]);
+    git('-C', destination, 'add', '-A', '--', result.archive, '.xirang/model', targetChange, ...recordDeletions);
+    git('-C', destination, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Archive with Record deletion');
+    // The fixture’s active Change directory and tool inputs started untracked; leave them outside the merge.
+    await fs.rm(changeDir, { recursive: true });
+    git('merge', '--ff-only', 'change-worktree');
+    expect(run(root, ['record', 'list', '--json'])).toEqual({ records: [{ filename: keep, context: 'change' }] });
+    for (const [file, content] of bytes) expect(await fs.readFile(path.join(root, result.archive, 'records', file))).toEqual(content);
+    git('worktree', 'remove', destination);
   });
 
   it('preserves unsupported records and rejects retired commands', async () => {

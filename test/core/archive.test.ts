@@ -96,13 +96,18 @@ describe('ArchiveCommand', () => {
     await fs.writeFile(path.join(changeDir, 'records', 'first.coverage.json'), 'stale or unusable');
     if (mode === 'default') await writeFreshQualityRecord(changeDir);
     const before = await readSyncModelTree(tempDir);
-    await archiveCommand.execute(name, { yes: true, quick: mode === 'quick', abandon: mode === 'abandon' });
+    await archiveCommand.execute(name, { yes: true, quick: mode === 'quick', abandon: mode === 'abandon', json: true });
+    expect(JSON.parse(vi.mocked(console.log).mock.lastCall![0]).movedRecords).toEqual(['first.md', 'second.md']);
     const parent = path.join(path.dirname(changeDir), 'archive', ...(mode === 'abandon' ? ['abandoned'] : []));
     const [archive] = await fs.readdir(parent);
     for (const [filename, record] of [['first.md', first], ['second.md', second]] as const) {
       expect(await fs.readFile(path.join(parent, archive, 'records', filename))).toEqual(record.bytes);
     }
     expect((await listRecords(tempDir)).map(record => record.bytes)).toEqual([other.bytes]);
+    await archiveCommand.execute(name, { yes: true, quick: mode === 'quick', abandon: mode === 'abandon', json: true });
+    const retry = JSON.parse(vi.mocked(console.log).mock.lastCall![0]);
+    expect(retry.alreadyArchived).toBe(true);
+    expect(retry).not.toHaveProperty('movedRecords');
     if (mode === 'abandon') expect(await readSyncModelTree(tempDir)).toEqual(before);
   });
 
@@ -127,7 +132,7 @@ describe('ArchiveCommand', () => {
     const name = 'archive-record-bytes';
     const changeDir = await writeSemanticArchiveFixture(name);
     const source = await confirmedArchiveRecord('record.md', name);
-    const edited = Buffer.concat([source.bytes, Buffer.from('incomplete draft edit\n')]);
+    const edited = Buffer.concat([source.bytes, Buffer.from('incomplete draft edit\n'), Buffer.from([0xff])]);
     await fs.writeFile(source.absolutePath, edited);
     await archiveCommand.execute(name, { yes: true, abandon: true });
     const parent = path.join(path.dirname(changeDir), 'archive', 'abandoned');
@@ -135,17 +140,18 @@ describe('ArchiveCommand', () => {
     expect(await fs.readFile(path.join(parent, archive, 'records', 'record.md'))).toEqual(edited);
   });
 
-  it.each(['default', 'quick', 'abandon'])('fails safely for a bound Record with an unreadable routing header (%s)', async mode => {
+  it.each(['default', 'quick', 'abandon'].flatMap(mode => [['yaml', mode], ['utf8', mode]]))('fails safely for an unreadable %s routing header (%s)', async (encoding, mode) => {
     const name = 'archive-damaged-binding';
     const changeDir = await writeSemanticArchiveFixture(name);
     const source = await confirmedArchiveRecord('damaged.md', name);
-    const edited = source.bytes.toString('utf8').replace(`change: ${name}`, 'change: [');
+    const edited = encoding === 'yaml' ? Buffer.from(source.bytes.toString('utf8').replace(`change: ${name}`, 'change: ['))
+      : Buffer.concat([source.bytes.subarray(0, 4), Buffer.from([35, 32, 255, 10]), source.bytes.subarray(4)]);
     await fs.writeFile(source.absolutePath, edited);
     if (mode === 'default') await writeFreshQualityRecord(changeDir);
     const before = await readSyncModelTree(tempDir);
     await expect(archiveCommand.execute(name, { yes: true, quick: mode === 'quick', abandon: mode === 'abandon' }))
       .rejects.toThrow(/damaged\.md/);
-    expect(await fs.readFile(source.absolutePath, 'utf8')).toBe(edited);
+    expect(await fs.readFile(source.absolutePath)).toEqual(edited);
     expect(await readSyncModelTree(tempDir)).toEqual(before);
     expect(await fs.stat(changeDir)).toBeDefined();
   });

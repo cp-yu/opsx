@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "record-lifecycle-and-free-stage-switching",
-  "revision": 5,
+  "revision": 6,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -74,6 +74,19 @@
         "CRITICAL — The regression evidence does not protect the Worktree stop gate. The Contract requires stopping before source cleanup or implementation if the destination omits a bound Record (elements/apply-workflow.md:26–33). The generated guidance states this (.xirang/references/xirang-apply-step-2-worktree-isolation.md:7–12), but the template test checks for comparison wording and its ordering, not the mandated stop (test/core/templates/apply-change.test.ts:42–48). The integration test observes the missing destination result, then manually copies the Record before deleting the source; it does not verify a workflow decision in the mismatch state (test/integration/record-workflow.test.ts:124–149). Deleting the instruction to stop on mismatch would leave both tests green. The earlier transfer omission was corrected in the guidance, but its failure behavior remains unprotected."
       ],
       "recordedRevision": 5
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "ee18d9142fadcea7232188f22c33f325c8846c8c",
+      "result": "FAIL",
+      "summary": "Reviewed the cumulative Change for Completeness, Correctness, Coherence, and Cleanliness. TypeScript compiled, 357 focused tests passed, all 16 changed generated files matched after regeneration, and the Change’s own Record reported current. Independent checks still found failures in Archive’s Git handoff, Record routing, and coverage publication. HEAD and the checkout remained unchanged.",
+      "findings": [
+        "CRITICAL — Archive’s Git handoff leaves a tracked bound Record active after delivery. The target Contract requires the Record to leave the active list, and the existing Worktree contract requires merging the archive commits and cleaning up the worktree (.xirang/changes/record-lifecycle-and-free-stage-switching/elements/change-archive.md:14–19,61–63; .xirang/model/elements/change-archive.md:71–95). The Worktree correction preserves tracked Records during transfer, but the Archive prompt gives no instruction to include the deletion from `.xirang/records/` in the archive commit (.xirang/references/xirang-apply-step-2-worktree-isolation.md:6–12; .pi/skills/xirang-archive-change/SKILL.md:38–44). In a disposable Git worktree, quick Archive moved the Record correctly; committing the archive and model paths and then merging left the original Record active on the receiving branch alongside the archived copy. The uncommitted deletion also blocked normal worktree removal. Default delivery uses the same Git handoff; abandon correctly skips it. The existing integration test uses an untracked Record and ends at CLI success, before commit or merge (test/integration/record-workflow.test.ts:101–149).",
+        "CRITICAL — The damaged-routing-header correction still accepts invalid UTF-8 in the header. With a bound Record and a single invalid byte inserted into a frontmatter comment, `record list` reported `INVALID_RECORD_ROUTING`, but Change status returned `stale` and both quick and abandon archived the file without reporting the damaged header. Full Record reads check UTF-8; the shared status/Archive routing scan instead decodes with replacement characters before parsing YAML (src/core/record/workspace.ts:159–169,197–219; src/core/record/coverage.ts:369–404; src/core/archive.ts:343–362,383–410). Default delivery reaches that same scan after its Seal gate. This is an incomplete correction of the routing failure recorded in tasks.md:75, not a request to check Record bodies or coverage during Archive. The regression tests corrupt YAML syntax, not encoding (test/core/archive.test.ts:138–151; test/core/record/coverage.test.ts:259–263).",
+        "CRITICAL — Rename and discard publish coverage invalidation before the Record operation succeeds, contrary to D5 (.xirang/changes/record-lifecycle-and-free-stage-switching/design.md:45–49; elements/design-record-operations.md:43–48 in that Change). The correction in 21bfb69c restores the receipt after failure, but temporarily renames it out of the lookup path before touching the Record; read-only status can see that intermediate state (src/core/record/workspace.ts:280–313,331–355; src/core/record/coverage.ts:369–385). I paused each operation at the Record filesystem action, queried the built CLI, and then returned `EACCES`. Both paths reported `current → missing → current` even though neither Record operation published. That false `missing` sends a concurrent Apply entry back to Propose (.xirang/references/xirang-apply-step-1-preparation.md:4–6). The current test checks only after both failures have completed (test/core/record/coverage.test.ts:185–209).",
+        "CRITICAL — Explore still gives its own, weaker rule for reusing loaded guidance. The target Contract centralizes reuse conditions in common and requires fresh guidance after it changes (.xirang/changes/record-lifecycle-and-free-stage-switching/elements/skill-generation.md:18–24,98–100). The generated Explore skill explicitly says to reuse the loaded Record protocol unless context is lost or the content is unavailable; a superseded copy can be both available and remembered. Common correctly requires current content (src/core/templates/workflows/explore.ts:167–171; .pi/skills/xirang-explore/SKILL.md:38–42; .pi/skills/xirang-common/SKILL.md:43–47). D8 removed the listed entry-point qualifiers, but left this competing rule in the same workflow."
+      ],
+      "recordedRevision": 6
     }
   ],
   "opt": null,

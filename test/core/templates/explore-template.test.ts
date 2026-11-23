@@ -13,6 +13,11 @@ describe('explore template integration', () => {
   const template = skill.instructions;
   const reference = skill.referenceFiles!.find(file => file.path === 'references/explore-supperpowers-style.md')!.content;
 
+  it('does not override common’s current-guidance reuse policy in Explore', () => {
+    const template = getExploreSkillTemplate().instructions;
+    expect(template).not.toMatch(/reuse the loaded protocol unless/i);
+  });
+
   it('includes the shared model, decomposition and test protocols', () => {
     for (const fragment of [XIRANG_PHILOSOPHY, XIRANG_SHARED_CONTEXT, TEST_QUALITY_GUIDANCE]) {
       expect(template).toContain(fragment);

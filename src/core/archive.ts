@@ -309,10 +309,10 @@ export class ArchiveCommand {
     if (!name.valid || changeName === 'archive') throw new Error(name.error ?? 'Invalid archive Change name.');
     const changeDir = path.join(changesDir, changeName);
     const active = await statIfPresent(changeDir);
-    const report = (location: string, alreadyArchived = false) => {
+    const report = (location: string, alreadyArchived = false, movedRecords: string[] = []) => {
       const archive = path.relative(projectRoot, location);
       if (alreadyArchived && !options.json) diagnostic('Already archived.', 'ARCHIVE_ALREADY_ARCHIVED', false);
-      console.log(options.json ? JSON.stringify({ archive, ...(alreadyArchived ? { alreadyArchived } : {}) }) : archive);
+      console.log(options.json ? JSON.stringify({ archive, ...(alreadyArchived ? { alreadyArchived } : {}), ...(movedRecords.length ? { movedRecords } : {}) }) : archive);
     };
     const historyChanged = () => new Error(`Archive state for '${changeName}' changed during lookup; verify and retry.`);
     const requireCompleteHistory = async (name: string) => {
@@ -340,6 +340,7 @@ export class ArchiveCommand {
       const existing = await statIfPresent(archivePath);
       if (existing) throw new Error(`Archive '${archiveName}' already exists.`);
     };
+    let movedRecords: string[] = [];
     const move = async (installOptions?: Parameters<typeof moveDirectory>[3]) => {
       await withArchiveLock(changesDir, () => withRecordWriteLock(projectRoot, async () => {
         const current = await fs.lstat(changeDir).catch((error: NodeJS.ErrnoException) => {
@@ -350,7 +351,8 @@ export class ArchiveCommand {
           throw new Error(`Active Change '${changeName}' changed before archiving; verify and retry.`);
         }
         await ensureUnoccupied();
-        const boundRecords = (await listBoundRecords(projectRoot, changeName!)).map(record => record.absolutePath);
+        const records = await listBoundRecords(projectRoot, changeName!);
+        const boundRecords = records.map(record => record.absolutePath);
         if (boundRecords.length) await assertRecordDestinations(changeDir, boundRecords);
         const created: string[] = [];
         try {
@@ -360,6 +362,7 @@ export class ArchiveCommand {
             created.push(directory);
           }
           await moveDirectory(changeDir, archivePath, this.filesystem, { ...installOptions, json: options.json, boundRecords });
+          movedRecords = records.map(record => record.filename);
         } catch (error) {
           const failures: unknown[] = [];
           for (const directory of created.reverse()) {
@@ -411,6 +414,6 @@ export class ArchiveCommand {
       });
       for (const warning of cleanupWarnings) diagnostic(warning, 'FORMAL_STAGING_CLEANUP', options.json);
     }
-    report(archivePath);
+    report(archivePath, false, movedRecords);
   }
 }

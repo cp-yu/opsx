@@ -46,7 +46,7 @@ Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change �
 
 - bind：只接受 context 为 change 的 Record 与活动 Change；已绑定同一 Change 视为成功无变化；已绑定其他 Change 拒绝并报告当前归属。
 - `record coverage --change` 只接受已绑定到该 Change 的 Record，未绑定时提示先 bind，避免覆盖结果游离于归属之外。
-- rename 保留元数据中的绑定；rename/discard 只在操作发布后使受影响覆盖失效，绑定目标缺失视为无收据；discard 删除文件即解除绑定（仍需用户明确授权）；update 不受绑定影响，Explore 可在 Apply 中途修订已绑定 Record。
+- rename 保留元数据中的绑定；rename/discard 先发布 Record 移动再使源覆盖失效；失效失败则撤回移动，旧目标收据仅在目标尚不活动时暂存，绑定目标缺失视为无收据；discard 删除文件即解除绑定（仍需用户明确授权）；update 不受绑定影响，Explore 可在 Apply 中途修订已绑定 Record。
 
 ### D6 移除 consume，职责迁移
 
@@ -54,12 +54,12 @@ Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change �
 
 ### D7 Archive 事务
 
-Archive 在现有交付/放弃事务中加入绑定 Record 的移动：写入前完成路径与冲突检查；移动失败时与模型写入、Change 移动一并撤回；`--quick`、`--abandon` 同样移动且不检查覆盖。
+Archive 在现有交付/放弃事务中加入绑定 Record 的移动：写入前完成路径与冲突检查；移动失败时与模型写入、Change 移动一并撤回；`--quick`、`--abandon` 同样移动且不检查覆盖。路由只解码并校验 frontmatter，无效 UTF-8 头部拒绝，正文原样留档。新归档结果提供已移动文件名 `movedRecords`，默认及 quick 的 Agent Git 交接据此同一提交纳入副本及跟踪的活动路径删除，放弃不交接。
 
 ### D8 工作面
 
 - 新增 reference `xirang-design-record-compilation.md`（Writing rules、Coverage gate、Output and handoff），原 `xirang-design-record.md` 去掉这三节及开头“owns … writing rules, the coverage gate, and handoff”；common 按需加载表新增编译 Record 的触发行。
-- common Stage entry 段与 Load and reuse 段按确认原文修改；删除 guidance-loading 五个入口片段、Explore 风格参考入口的 “unless already available and current”，以及 Apply Step 1 的 “Reuse current guidance;”。
+- common Stage entry 段与 Load and reuse 段按确认原文修改；删除 guidance-loading 五个入口片段、Explore 风格参考入口的 “unless already available and current”，以及 Apply Step 1 的 “Reuse current guidance;”；Explore 正文不再自定义 Record protocol 的复用条件。
 - Explore 两处收尾、Propose（权限表、入口、Step 2/4/11/12、披露与审阅段、WARNING 句）、Apply Step 1、Build（入口、Step 1、coverage/copy/validate 子项、Step 15）、Archive（Quick 说明后一句）按确认原文修改。Snack 不变。
 - Apply Worktree 隔离将源 status 列出的 `.xirang/records/` 活动绑定文件纳入字节级传递与状态比对，源清理与实现开始前停止不完整的传递。
 - 生成面经 `xirang update` 投影，源模板为唯一维护位置。

@@ -89,3 +89,7 @@
 - [x] [code_fix] 归一化后为空的摘录不能成为 Change 或 Candidate 的覆盖证据。
 - [x] [code_fix] 首次绑定只插入归属，保留其余原始字节。
 - [x] [code_fix] Worktree 测试锁定发现不匹配后必须在清理和实施前停止的门禁。
+- [x] [code_fix] 交付 Git 归档提交同时保留 Record 副本与准确的活动路径删除；合并后不留下活动 Record 或待删除的 Worktree 修改。
+- [x] [code_fix] status 和所有 Archive 模式拒绝无效 UTF-8 路由头，Archive 不解码正文或覆盖凭据。
+- [x] [code_fix] rename/discard 尚未发布时，活动 Record 的覆盖仍向并发 status 可见；后续失效失败撤回维护动作。
+- [x] [code_fix] Explore 不定义第二份已加载指导的复用条件。

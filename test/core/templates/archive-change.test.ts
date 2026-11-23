@@ -73,6 +73,14 @@ describe('archive change workflow template', () => {
     expect(instructions).not.toMatch(/require a recorded passing|require.*Opt disposition/i);
   });
 
+  it('includes the exact reported active Record deletions in the archive commit, not the boundary commit', () => {
+    const [, abandon, , , handoff, git] = archiveStages();
+    expect(handoff.body).toContain('Use the CLI result’s `movedRecords` filenames');
+    expect(git.body).toContain('stage the reported tracked `.xirang/records/<filename>` deletions in that same archive commit');
+    expect(git.body).toContain('Do not include other active Records');
+    expect(abandon.body).not.toContain('movedRecords');
+  });
+
   it('retains apply isolation metadata before CLI move and owns safe cleanup', () => {
     const instructions = getArchiveChangeSkillTemplate().instructions;
     const readIndex = instructions.indexOf('read `.apply-isolation.json` before running the archive CLI');

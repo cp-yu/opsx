@@ -2,10 +2,9 @@ import { isUtf8 } from 'node:buffer';
 import { createHash, randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { splitFrontmatter } from '../model/frontmatter.js';
 import { canonicalJson } from '../semantic-diff.js';
 import { captureRelevantBaseline } from './baseline.js';
-import { insertRecordBinding, normalizeRecordPayload, parseDesignRecord, parseRecordMetadata, renderDesignRecord } from './document.js';
+import { insertRecordBinding, normalizeRecordPayload, parseDesignRecord, parseRecordRouting, renderDesignRecord } from './document.js';
 import {
   assertChangeDirectory,
   assertContainedPath,
@@ -208,10 +207,8 @@ export async function listBoundRecords(projectRoot: string, change: string) {
   const bound: Array<Awaited<ReturnType<typeof readRecordFile>>> = [];
   for (const filename of records.names) {
     const record = await readRecordFile(records.root, filename);
-    const header = splitFrontmatter(record.bytes.toString('utf8'));
-    if (!header.ok) workspaceError('INVALID_RECORD_ROUTING', `${filename}: ${header.message}`);
     try {
-      if (parseRecordMetadata(header.data).change === change) bound.push(record);
+      if (parseRecordRouting(record.bytes).change === change) bound.push(record);
     } catch (error) {
       workspaceError('INVALID_RECORD_ROUTING', `${filename}: ${(error as Error).message}`);
     }
@@ -277,39 +274,48 @@ export async function updateRecord(
   });
 }
 
-/** Temporarily hide coverage while publishing a maintenance change; roll it back if publication fails. */
-async function invalidateCoverageOnSuccess(
-  projectRoot: string, change: string | undefined, filenames: string[], action: () => Promise<void>,
+/** Invalidate any old destination receipt before publication, but keep the source receipt visible until publication. */
+async function maintainCoverage(
+  projectRoot: string, change: string | undefined, filename: string, destination: string | undefined,
+  publish: () => Promise<void>, rollback: () => Promise<void>,
 ): Promise<void> {
   const directory = change && await assertChangeDirectory(projectRoot, change, true);
-  if (!directory) return action();
+  if (!directory) return publish();
   const receiptDirectory = path.join(directory, 'records');
-  if (!await inspectDirectory(receiptDirectory)) return action();
+  if (!await inspectDirectory(receiptDirectory)) return publish();
   const exactNames = new Set(await fs.readdir(receiptDirectory));
-  const receipts = filenames.map(filename => changeCoveragePath(directory, filename))
-    .filter(receipt => exactNames.has(path.basename(receipt)));
-  if (!receipts.length) return action();
-  for (const receipt of receipts) await assertRegularFile(receipt);
+  const find = (name: string | undefined) => {
+    if (!name) return;
+    const receipt = changeCoveragePath(directory, name);
+    if (exactNames.has(path.basename(receipt))) return receipt;
+  };
+  const targetReceipt = find(destination);
+  const sourceReceipt = find(filename);
+  if (!targetReceipt && !sourceReceipt) return publish();
+  if (targetReceipt) await assertRegularFile(targetReceipt);
+  if (sourceReceipt) await assertRegularFile(sourceReceipt);
 
   const temporary = await fs.mkdtemp(path.join(receiptDirectory, '.record-coverage-'));
-  const saved: Array<{ receipt: string; backup: string }> = [];
+  let published = false;
+  let replacement: string | undefined;
   try {
-    for (const receipt of receipts) {
-      const backup = path.join(temporary, path.basename(receipt));
-      await fs.rename(receipt, backup);
-      saved.push({ receipt, backup });
+    if (targetReceipt) {
+      const backup = path.join(temporary, path.basename(targetReceipt));
+      await fs.rename(targetReceipt, backup);
+      replacement = backup;
     }
-    await action();
+    await publish();
+    published = true;
+    if (sourceReceipt) await fs.rename(sourceReceipt, path.join(temporary, path.basename(sourceReceipt)));
   } catch (error) {
     const failures: unknown[] = [];
-    for (const { receipt, backup } of saved.reverse()) {
-      try { await fs.rename(backup, receipt); } catch (cause) { failures.push(cause); }
-    }
-    if (failures.length) throw new AggregateError([error, ...failures], `Could not restore coverage; backups retained at ${temporary}`);
+    if (published) await rollback().catch(cause => failures.push(cause));
+    if (targetReceipt && replacement && !failures.length) await fs.rename(replacement, targetReceipt).catch(cause => failures.push(cause));
+    if (failures.length) throw new AggregateError([error, ...failures], `Could not restore Record or coverage; backups retained at ${temporary}`);
     await fs.rmdir(temporary).catch(() => undefined);
     throw error;
   }
-  // The published Record change and receipt invalidation are already committed.
+  // Hidden backups are not active evidence after publication, even if private cleanup fails.
   await fs.rm(temporary, { recursive: true }).catch(() => undefined);
 }
 
@@ -328,22 +334,8 @@ export async function renameRecord(
     if (aliased && (filename.toLowerCase() !== explorationId.toLowerCase() || (await fs.readdir(root)).includes(filename))) {
       workspaceError('MANAGED_PATH_CONFLICT', `Record already exists: ${filename}`);
     }
-    await invalidateCoverageOnSuccess(projectRoot, current.document.metadata.change, [filename, explorationId], async () => {
-      if (!aliased) return fs.rename(current.absolutePath, target);
-      const temporary = await fs.mkdtemp(path.join(root, '.record-rename-'));
-      const saved = path.join(temporary, explorationId);
-      try {
-        await fs.rename(current.absolutePath, saved);
-        try { await fs.rename(saved, target); }
-        catch (error) {
-          try { await fs.rename(saved, current.absolutePath); }
-          catch (cause) { throw new AggregateError([error, cause], `Record retained at ${saved}`); }
-          throw error;
-        }
-      } finally {
-        await fs.rmdir(temporary).catch(() => undefined);
-      }
-    });
+    await maintainCoverage(projectRoot, current.document.metadata.change, explorationId, filename,
+      () => fs.rename(current.absolutePath, target), () => fs.rename(target, current.absolutePath));
     return showRecord(projectRoot, filename);
   });
 }
@@ -351,7 +343,17 @@ export async function renameRecord(
 export async function discardRecord(projectRoot: string, explorationId: string): Promise<void> {
   await withRecordWriteLock(projectRoot, async () => {
     const current = await showRecord(projectRoot, explorationId);
-    await invalidateCoverageOnSuccess(projectRoot, current.document.metadata.change, [explorationId], () => fs.rm(current.absolutePath));
+    const privateDirectory = await fs.mkdtemp(path.join(path.dirname(current.absolutePath), '.record-discard-'));
+    const saved = path.join(privateDirectory, explorationId);
+    try {
+      await maintainCoverage(projectRoot, current.document.metadata.change, explorationId, undefined,
+        () => fs.rename(current.absolutePath, saved), () => fs.rename(saved, current.absolutePath));
+    } catch (error) {
+      // Preserve the staged Record if its rollback failed.
+      await fs.rmdir(privateDirectory).catch(() => undefined);
+      throw error;
+    }
+    await fs.rm(privateDirectory, { recursive: true }).catch(() => undefined);
   });
 }
 

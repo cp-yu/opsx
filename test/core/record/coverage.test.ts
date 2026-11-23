@@ -189,22 +189,40 @@ describe('记录覆盖检查结果', () => {
     const original = await fs.readFile(receipt);
     const deny = Object.assign(new Error('Cannot write Record directory'), { code: 'EACCES' });
     const rename = fs.rename.bind(fs);
-    const rm = fs.rm.bind(fs);
+    const status = () => readChangeRecordStatus(root, 'sample');
+    const expected = [{ filename: id, coverage: 'current' }];
     const moveFailure = vi.spyOn(fs, 'rename').mockImplementation(async (from, to) => {
-      if (from === record.absolutePath) throw deny;
+      if (from === record.absolutePath) {
+        await expect(status()).resolves.toEqual(expected);
+        throw deny;
+      }
       await rename(from, to);
-    });
-    const removeFailure = vi.spyOn(fs, 'rm').mockImplementation(async (target, options) => {
-      if (target === record.absolutePath) throw deny;
-      await rm(target, options);
     });
     try {
       await expect(renameRecord(root, id, 'new.md')).rejects.toMatchObject({ code: 'EACCES' });
       await expect(discardRecord(root, id)).rejects.toMatchObject({ code: 'EACCES' });
     } finally {
       moveFailure.mockRestore();
-      removeFailure.mockRestore();
     }
+    expect(await fs.readFile(receipt)).toEqual(original);
+    expect(await readChangeRecordStatus(root, 'sample')).toEqual([{ filename: id, coverage: 'current' }]);
+  });
+
+  it('无法失效源凭据时撤回已经发布的改名或丢弃', async () => {
+    const { root, id, record } = await changeSetup();
+    const receipt = path.join(root, (await recordCoverage(root, id, { change: 'sample' }, covered)).path);
+    const original = await fs.readFile(receipt);
+    const rename = fs.rename.bind(fs);
+    const deny = vi.spyOn(fs, 'rename').mockImplementation(async (from, to) => {
+      if (from === receipt) throw Object.assign(new Error('Cannot move receipt'), { code: 'EACCES' });
+      await rename(from, to);
+    });
+    try {
+      await expect(renameRecord(root, id, 'new.md')).rejects.toMatchObject({ code: 'EACCES' });
+      await expect(discardRecord(root, id)).rejects.toMatchObject({ code: 'EACCES' });
+    } finally { deny.mockRestore(); }
+    expect((await showRecord(root, id)).bytes).toEqual(record.bytes);
+    await expect(showRecord(root, 'new.md')).rejects.toMatchObject({ code: 'RECORD_NOT_FOUND' });
     expect(await fs.readFile(receipt)).toEqual(original);
     expect(await readChangeRecordStatus(root, 'sample')).toEqual([{ filename: id, coverage: 'current' }]);
   });
@@ -260,6 +278,13 @@ describe('记录覆盖检查结果', () => {
     const { root, record } = await changeSetup();
     await fs.writeFile(record.absolutePath, record.bytes.toString('utf8').replace('change: sample', 'change: ['));
     await expect(readChangeRecordStatus(root, 'sample')).rejects.toThrow(/sample\.md/);
+  });
+
+  it('路由注释中的无效 UTF-8 不得被替换后读取', async () => {
+    const { root, record } = await changeSetup();
+    const opening = Buffer.from('---\n');
+    await fs.writeFile(record.absolutePath, Buffer.concat([opening, Buffer.from([35, 32, 255, 10]), record.bytes.subarray(opening.length)]));
+    await expect(readChangeRecordStatus(root, 'sample')).rejects.toMatchObject({ code: 'INVALID_RECORD_ROUTING' });
   });
 
   it('只覆盖一个正式 Acceptance Case 时，忽略同段其他案例，只报告该案例自身的 drift', async () => {

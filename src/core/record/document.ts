@@ -190,13 +190,33 @@ ${BASELINE_CLOSE}
   }
 }
 
+const openingDelimiter = /^---(\r\n|\n|\r)/;
+const closingDelimiter = /(?:\r\n|\n|\r)---[ \t]*(?=\r\n|\n|\r|$)/;
+
+/** Read only routing frontmatter, without decoding or validating the Record body. */
+export function parseRecordRouting(bytes: Buffer): DesignRecordMetadata {
+  // latin1 keeps byte offsets, including around a damaged UTF-8 code unit.
+  const raw = bytes.toString('latin1');
+  const opening = openingDelimiter.exec(raw);
+  if (!opening) fail('MALFORMED_DOCUMENT', 'Missing opening delimiter');
+  const closing = closingDelimiter.exec(raw.slice(opening[0].length));
+  if (!closing) fail('MALFORMED_DOCUMENT', 'Missing closing delimiter');
+  const headerBytes = bytes.subarray(0, opening[0].length + closing.index + closing[0].length);
+  let text: string;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(headerBytes); }
+  catch { return fail('MALFORMED_DOCUMENT', 'Record header must be valid UTF-8'); }
+  const header = splitFrontmatter(text);
+  if (!header.ok) fail('MALFORMED_DOCUMENT', header.message);
+  return parseRecordMetadata(header.data);
+}
+
 /** Add routing metadata without rewriting any other bytes in a validated Record. */
 export function insertRecordBinding(content: string, change: string): string {
-  const opening = /^---(\r\n|\n|\r)/.exec(content);
+  const opening = openingDelimiter.exec(content);
   if (!opening) fail('MALFORMED_DOCUMENT', 'Missing opening delimiter');
   const start = opening[0].length;
   const rest = content.slice(start);
-  const closing = /(?:\r\n|\n|\r)---[ \t]*(?=\r\n|\n|\r|$)/.exec(rest);
+  const closing = closingDelimiter.exec(rest);
   if (!closing) fail('MALFORMED_DOCUMENT', 'Missing closing delimiter');
   // Normalize bare CR for YAML without changing the offsets into the original header.
   const header = rest.slice(0, closing.index).replace(/\r(?!\n)/g, '\n');
