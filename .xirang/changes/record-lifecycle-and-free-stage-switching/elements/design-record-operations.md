@@ -40,8 +40,10 @@ xirang record 的 create、list、show、status、validate、update、rename、b
 
 Build 与 Change SHALL 使用独立的非空记录实例。条目 SHALL 显式包含 identity、nature、decision、content，结构只承载已确认目标；缺失状态不得默认 accepted，无法解析的格式须报错并保留文件，不自动迁移、删除或创建兼容副本。CLI SHALL 保留内部模型基准供 drift 检查，不将其作为普通命令回执。
 
+CLI 对活动 Record 的写操作（包含归档移动与 Candidate 成功后的条件清理）SHALL 共用互斥保护，竞争操作不得覆盖已成功的绑定或修订；竞争无法取得写权限时报告冲突、保持现有记录。并发保证只适用于 Xirang CLI 操作，不处理外部编辑器或其他非 CLI 进程并发原地写入。
+
 - 非空 pending 条目可创建记录；条目和结构均为空时拒绝。
-- 文件重命名后以新名称寻址，条目与结构对象的语义 identity 及已有绑定保持不变。
+- 文件重命名后以新名称寻址，条目与结构对象的语义 identity 及已有绑定保持不变，但须重新记录覆盖；改回曾用文件名也不能复用旧覆盖。
 - 用户直接编辑合法条目后，show 和后续校验读取新内容；旧 coverage 不因此自动更新。
 - 已绑定 Record 仍可 update；discard 已绑定 Record 后它不再属于任何 Change。
 - `xirang record consume` 为未知命令，不转发到其他命令。
@@ -56,7 +58,7 @@ CLI SHALL 拒绝未知条目、缺失必需结果、空细节、未覆盖细节�
 
 位置在 Expected Semantic Model 或 Candidate 中须真实存在，可为 Element Declaration、Section、Acceptance Case、Relationship、Element Kind、Relationship Kind、Authored View。Element 位置须附当前原文摘录，忽略空白与 Markdown 强调后匹配 Declaration 的 title/definition、Section（含案例）或案例名称/正文；其余实体按 identity 校验。对 named Change，CLI SHALL 在写入 coverage 前将记录结构逐字段与 Expected Semantic Model 比对；结构对象缺失、已确认字段不一致或 `removed: true` 对象仍存在时拒绝并报告差异。Candidate 的结构比对由 `xirang candidate validate` 执行。
 
-全部通过才由 CLI 自动计算指纹，连同检查结果写入覆盖结果；调用方 SHALL 不抄传或提供 sourceVersion。named Change 的覆盖结果 SHALL 绑定 Record 内容 hash、本 Change Semantic Delta 的指纹，以及相关范围在当前正式模型中的内容；相关范围为 Record 关联的语义对象（结构对象与显式关联 identity）与覆盖结果指向的位置。active Candidate 的覆盖结果 SHALL 绑定 Record 内容 hash 与 Candidate 模型指纹。指纹不使用递增修订号，不纳入 proposal.md、design.md 或 tasks.md 内容。同一 Change 中每份 Record 的覆盖结果 SHALL 分别保存，记录一份不替换或失效另一份。coverage SHALL 保留活动 Record，不复制、移动或删除来源。任何失败返回诊断，不写入或替换已有结果。
+全部通过才由 CLI 自动计算指纹，连同检查结果写入覆盖结果；调用方 SHALL 不抄传或提供 sourceVersion。named Change 的覆盖结果 SHALL 绑定 Record 内容 hash、本 Change Semantic Delta 的指纹，以及相关范围在当前正式模型中的内容；相关范围为 Record 关联的语义对象（结构对象与显式关联 identity）与覆盖结果指向的位置。active Candidate 的覆盖结果 SHALL 绑定 Record 内容 hash 与 Candidate 四分区单元精确路径及字节的指纹。指纹不使用递增修订号，不纳入 proposal.md、design.md 或 tasks.md 内容。同一 Change 中每份 Record 的覆盖结果 SHALL 分别保存，记录一份不替换或失效另一份。coverage SHALL 保留活动 Record，不复制、移动或删除来源。任何失败返回诊断，不写入或替换已有结果。
 
 - accepted normative 条目少报一条，或细节摘录不存在：拒绝并指出条目与细节。
 - pending 问题影响当前 Change：拒绝；不影响且有理由可记录。

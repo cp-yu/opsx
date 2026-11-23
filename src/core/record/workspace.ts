@@ -8,6 +8,7 @@ import { normalizeRecordPayload, parseDesignRecord, parseRecordMetadata, renderD
 import {
   assertChangeDirectory,
   assertContainedPath,
+  changeCoveragePath,
   projectRelativePosix,
   validateRecordFilename,
 } from './paths.js';
@@ -16,6 +17,7 @@ import type { DerivedStructureObject, DesignRecordDocument, DesignRecordInput, D
 import type { SemanticModel } from '../model/types.js';
 
 export type RecordWorkspaceErrorCode =
+  | 'RECORD_WRITE_BUSY'
   | 'RECORD_NOT_FOUND'
   | 'INVALID_RECORD_ROUTING'
   | 'RECORD_ALREADY_BOUND'
@@ -72,7 +74,9 @@ async function ensureDirectory(target: string): Promise<void> {
     }
     return;
   }
-  await fs.mkdir(target);
+  await fs.mkdir(target).catch(async (error: NodeJS.ErrnoException) => {
+    if (error.code !== 'EEXIST' || !await inspectDirectory(target)) throw error;
+  });
 }
 
 async function assertProjectRoot(projectRoot: string): Promise<string> {
@@ -107,6 +111,21 @@ async function ensureRecordRoot(projectRoot: string): Promise<string> {
   const changes = path.join(xirang, 'records');
   await ensureDirectory(changes);
   return changes;
+}
+
+/** CLI Record mutations share a workspace lock. A competing operation fails without writing. */
+export async function withRecordWriteLock<T>(projectRoot: string, action: () => Promise<T>): Promise<T> {
+  const root = path.join(await assertProjectRoot(projectRoot), '.xirang');
+  if (!await inspectDirectory(root)) workspaceError('RECORD_NOT_FOUND', 'Xirang workspace does not exist');
+  const lock = path.join(root, '.record-write-lock');
+  try {
+    await fs.mkdir(lock);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    workspaceError('RECORD_WRITE_BUSY', `Record write lock exists: ${lock}. Retry after the other Xirang command finishes; remove it only after verifying no writer is active.`);
+  }
+  try { return await action(); }
+  finally { await fs.rmdir(lock); }
 }
 
 export function diffRecordPayloads(
@@ -212,21 +231,23 @@ export async function createRecord(
   context: RecordSemanticContext,
 ): Promise<RecordWorkspaceRecord> {
   validateRecordFilename(filename);
-  const payload = normalizeRecordPayload(input);
-  assertRecordStructure(payload.structure, context.model);
   const changesRoot = await ensureRecordRoot(projectRoot);
-  const absolutePath = assertContainedPath(changesRoot, path.join(changesRoot, filename));
-  if (await lstat(absolutePath)) workspaceError('MANAGED_PATH_CONFLICT', `Record already exists: ${filename}`);
-  const document: DesignRecordDocument = {
-    metadata: {
-      entity: 'confirmed-design-record',
-      semanticModelFingerprint: context.semanticModelFingerprint,
-    },
-    payload,
-    baseline: captureRelevantBaseline(context.model, payload),
-  };
-  await atomicWrite(absolutePath, renderDesignRecord(document));
-  return readRecord(path.resolve(projectRoot), changesRoot, filename);
+  return withRecordWriteLock(projectRoot, async () => {
+    const payload = normalizeRecordPayload(input);
+    assertRecordStructure(payload.structure, context.model);
+    const absolutePath = assertContainedPath(changesRoot, path.join(changesRoot, filename));
+    if (await lstat(absolutePath)) workspaceError('MANAGED_PATH_CONFLICT', `Record already exists: ${filename}`);
+    const document: DesignRecordDocument = {
+      metadata: {
+        entity: 'confirmed-design-record',
+        semanticModelFingerprint: context.semanticModelFingerprint,
+      },
+      payload,
+      baseline: captureRelevantBaseline(context.model, payload),
+    };
+    await atomicWrite(absolutePath, renderDesignRecord(document));
+    return readRecord(path.resolve(projectRoot), changesRoot, filename);
+  });
 }
 
 export async function updateRecord(
@@ -235,21 +256,34 @@ export async function updateRecord(
   patch: unknown,
   context: RecordSemanticContext,
 ): Promise<RecordUpdateResult> {
-  const current = await showRecord(projectRoot, explorationId);
-  const payload = applyRecordPatch(current.document.payload, patch);
-  assertRecordStructure(payload.structure, context.model);
-  const document: DesignRecordDocument = {
-    metadata: { ...current.document.metadata, semanticModelFingerprint: context.semanticModelFingerprint },
-    payload,
-    baseline: captureRelevantBaseline(context.model, payload),
-  };
-  await atomicWrite(current.absolutePath, renderDesignRecord(document));
-  return {
-    record: await showRecord(projectRoot, explorationId),
-    diff: diffRecordPayloads(current.document.payload, payload),
-    derived: compareStructure(payload.structure, context.model),
-    summary: summarizeRecord(payload),
-  };
+  return withRecordWriteLock(projectRoot, async () => {
+    const current = await showRecord(projectRoot, explorationId);
+    const payload = applyRecordPatch(current.document.payload, patch);
+    assertRecordStructure(payload.structure, context.model);
+    const document: DesignRecordDocument = {
+      metadata: { ...current.document.metadata, semanticModelFingerprint: context.semanticModelFingerprint },
+      payload,
+      baseline: captureRelevantBaseline(context.model, payload),
+    };
+    await atomicWrite(current.absolutePath, renderDesignRecord(document));
+    return {
+      record: await showRecord(projectRoot, explorationId),
+      diff: diffRecordPayloads(current.document.payload, payload),
+      derived: compareStructure(payload.structure, context.model),
+      summary: summarizeRecord(payload),
+    };
+  });
+}
+
+async function clearCoverage(projectRoot: string, change: string | undefined, filename: string): Promise<void> {
+  if (!change) return;
+  const directory = await assertChangeDirectory(projectRoot, change);
+  const receipt = changeCoveragePath(directory, filename);
+  if (!await inspectDirectory(path.dirname(receipt))) return;
+  const stat = await lstat(receipt);
+  if (!stat) return;
+  if (!stat.isFile()) workspaceError('UNSAFE_MANAGED_PATH', `Coverage path is not a regular file: ${receipt}`);
+  await fs.unlink(receipt);
 }
 
 export async function renameRecord(
@@ -258,91 +292,67 @@ export async function renameRecord(
   filename: string,
 ): Promise<RecordWorkspaceRecord> {
   validateRecordFilename(filename);
-  const current = await showRecord(projectRoot, explorationId);
-  if (filename === explorationId) return current;
-  const root = path.dirname(current.absolutePath);
-  const target = path.join(root, filename);
-  if (await lstat(target)) {
-    // On a case-insensitive filesystem the target may resolve to the source but is not a separate name.
-    const isCaseAlias = filename.toLowerCase() === explorationId.toLowerCase() && !(await fs.readdir(root)).includes(filename);
-    if (!isCaseAlias) workspaceError('MANAGED_PATH_CONFLICT', `Record already exists: ${filename}`);
-    const temporary = await fs.mkdtemp(path.join(root, '.record-rename-'));
-    const saved = path.join(temporary, explorationId);
-    try {
-      await fs.rename(current.absolutePath, saved);
-      try {
-        await fs.link(saved, target);
-      } catch (error) {
-        await restoreRecordFile(saved, current.absolutePath);
-        throw error;
-      }
-      await fs.unlink(saved);
-    } finally {
-      await fs.rmdir(temporary).catch(() => undefined);
+  return withRecordWriteLock(projectRoot, async () => {
+    const current = await showRecord(projectRoot, explorationId);
+    if (filename === explorationId) return current;
+    const root = path.dirname(current.absolutePath);
+    const target = path.join(root, filename);
+    const aliased = !!await lstat(target);
+    if (aliased && (filename.toLowerCase() !== explorationId.toLowerCase() || (await fs.readdir(root)).includes(filename))) {
+      workspaceError('MANAGED_PATH_CONFLICT', `Record already exists: ${filename}`);
     }
-  } else {
-    await fs.rename(current.absolutePath, target);
-  }
-  return showRecord(projectRoot, filename);
+    // Drop a pre-existing receipt before publication: rename must never activate old coverage.
+    await clearCoverage(projectRoot, current.document.metadata.change, filename);
+    await clearCoverage(projectRoot, current.document.metadata.change, explorationId);
+    if (!aliased) await fs.rename(current.absolutePath, target);
+    else {
+      const temporary = await fs.mkdtemp(path.join(root, '.record-rename-'));
+      const saved = path.join(temporary, explorationId);
+      try {
+        await fs.rename(current.absolutePath, saved);
+        try { await fs.rename(saved, target); }
+        catch (error) {
+          try { await fs.rename(saved, current.absolutePath); }
+          catch (cause) { throw new AggregateError([error, cause], `Record retained at ${saved}`); }
+          throw error;
+        }
+      } finally {
+        await fs.rmdir(temporary).catch(() => undefined);
+      }
+    }
+    return showRecord(projectRoot, filename);
+  });
 }
 
 export async function discardRecord(projectRoot: string, explorationId: string): Promise<void> {
-  const current = await showRecord(projectRoot, explorationId);
-  await fs.rm(current.absolutePath);
+  await withRecordWriteLock(projectRoot, async () => {
+    const current = await showRecord(projectRoot, explorationId);
+    await clearCoverage(projectRoot, current.document.metadata.change, explorationId);
+    await fs.rm(current.absolutePath);
+  });
 }
 
 export async function bindRecord(projectRoot: string, filename: string, change: string): Promise<void> {
-  await assertChangeDirectory(projectRoot, change);
-  const record = await showRecord(projectRoot, filename);
-  if (record.document.payload.context !== 'change') workspaceError('CONTEXT_MISMATCH', 'Only Change records can be bound to a Change');
-  const bound = record.document.metadata.change;
-  if (bound === change) return;
-  if (bound) workspaceError('RECORD_ALREADY_BOUND', `${filename} is already bound to ${bound}`);
-  record.document.metadata.change = change;
-  await atomicWrite(record.absolutePath, renderDesignRecord(record.document));
-}
-
-/** Restore a captured revision without overwriting a concurrently published file. */
-async function restoreRecordFile(captured: string, active: string): Promise<void> {
-  try {
-    await fs.link(captured, active);
-    await fs.unlink(captured);
-  } catch (error) {
-    throw new Error(`Record retained at ${captured}; could not restore ${active}: ${(error as Error).message}`, { cause: error });
-  }
+  return withRecordWriteLock(projectRoot, async () => {
+    await assertChangeDirectory(projectRoot, change);
+    const record = await showRecord(projectRoot, filename);
+    if (record.document.payload.context !== 'change') workspaceError('CONTEXT_MISMATCH', 'Only Change records can be bound to a Change');
+    const bound = record.document.metadata.change;
+    if (bound === change) return;
+    if (bound) workspaceError('RECORD_ALREADY_BOUND', `${filename} is already bound to ${bound}`);
+    record.document.metadata.change = change;
+    await atomicWrite(record.absolutePath, renderDesignRecord(record.document));
+  });
 }
 
 export async function removeRecordIfIdentical(projectRoot: string, filename: string, snapshot: Buffer): Promise<'removed' | 'changed' | 'missing'> {
   validateRecordFilename(filename);
-  const root = await inspectRecordRoot(projectRoot);
-  if (!root || !(await fs.readdir(root)).includes(filename)) return 'missing';
-  const file = path.join(root, filename);
-  await assertRegularFile(file);
-  const temporary = await fs.mkdtemp(path.join(root, '.record-cleanup-'));
-  const captured = path.join(temporary, filename);
-  try {
-    try {
-      // Compare and delete the captured file, never a pathname an update can replace.
-      await fs.rename(file, captured);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 'missing';
-      throw error;
-    }
-    let identical: boolean;
-    try {
-      await assertRegularFile(captured);
-      identical = (await fs.readFile(captured)).equals(snapshot);
-    } catch (error) {
-      await restoreRecordFile(captured, file);
-      throw error;
-    }
-    if (!identical) {
-      await restoreRecordFile(captured, file);
-      return 'changed';
-    }
-    await fs.unlink(captured);
-    return (await fs.readdir(root)).includes(filename) ? 'changed' : 'removed';
-  } finally {
-    await fs.rmdir(temporary).catch(() => undefined);
-  }
+  return withRecordWriteLock(projectRoot, async () => {
+    const root = await inspectRecordRoot(projectRoot);
+    if (!root || !(await fs.readdir(root)).includes(filename)) return 'missing';
+    const { absolutePath, bytes } = await readRecordFile(root, filename);
+    if (!bytes.equals(snapshot)) return 'changed';
+    await fs.unlink(absolutePath);
+    return 'removed';
+  });
 }

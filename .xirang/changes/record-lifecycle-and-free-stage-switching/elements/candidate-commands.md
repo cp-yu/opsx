@@ -11,7 +11,7 @@ definition: Candidate Commands 定义 `xirang candidate` 命令面的生命周�
 
 ### Section: Candidate validation SHALL 确定性且只读
 
-`xirang candidate validate` SHALL 在不写入任何 workspace file 的情况下，对 `build.md`、存在时的已确认设计来源快照 `record-source.md` 与覆盖结果 `record-coverage.json` 以及四个 Candidate 分区执行 canonical representation 与 Semantic Closure validation。存在来源快照时 SHALL 同时校验覆盖结果对应该快照的精确字节与当前 Candidate 模型，并将快照的已确认结构逐字段与 Candidate 比对；结构对象缺失、已确认字段不一致或 `removed: true` 对象仍存在时报告差异。valid result SHALL 包含绑定精确 reviewed bytes 的 SHA-256 `reviewDigest`。
+`xirang candidate validate` SHALL 在不写入任何 workspace file 的情况下，对 `build.md`、存在时的已确认设计来源快照 `record-source.md` 与覆盖结果 `record-coverage.json` 以及四个 Candidate 分区执行 canonical representation 与 Semantic Closure validation。存在来源快照时 SHALL 同时校验覆盖结果对应该快照的精确字节与当前 Candidate 四分区单元的精确路径及字节，并将快照的已确认结构逐字段与 Candidate 比对；结构对象缺失、已确认字段不一致或 `removed: true` 对象仍存在时报告差异。valid result SHALL 包含绑定精确 reviewed bytes 的 SHA-256 `reviewDigest`。
 
 - **Valid Candidate 生成 review digest**
 
@@ -48,7 +48,7 @@ definition: Candidate Commands 定义 `xirang candidate` 命令面的生命周�
 
 ### Section: Candidate promotion SHALL 保留 history 并原子替换 formal source
 
-Promotion 在替换 formal source 前 SHALL 创建包含 `build.md`、存在时的已确认设计来源快照与覆盖结果、promotion metadata 与完整 previous model 的 immutable `.xirang/history/builds/<build-id>/` entry，然后以一个可恢复 transaction 替换完整 formal 分区。promotion 全部成功后，若覆盖结果所指的活动 Build Record 字节与已提升的来源快照完全一致，SHALL 删除该活动 Record；不一致、缺失或 promotion 失败时 SHALL 保留活动 Record 并报告其状态。
+Promotion 在替换 formal source 前 SHALL 创建包含 `build.md`、存在时的已确认设计来源快照与覆盖结果、promotion metadata 与完整 previous model 的 immutable `.xirang/history/builds/<build-id>/` entry，然后以一个可恢复 transaction 替换完整 formal 分区。promotion 全部成功后，若覆盖结果所指的活动 Build Record 字节与已提升的来源快照完全一致，SHALL 删除该活动 Record；不一致、缺失或 promotion 失败时 SHALL 保留活动 Record 并报告其状态。字节核对与删除须保护其他 Xirang CLI 写操作，不处理非 CLI 进程的并发写入。
 
 - **Promotion 成功**
 

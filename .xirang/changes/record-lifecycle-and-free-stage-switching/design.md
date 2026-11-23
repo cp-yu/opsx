@@ -22,7 +22,7 @@
 
 ### D1 绑定保存在 Record 元数据
 
-`record bind` 在 Record frontmatter 元数据中写入所属 Change 名（例如 `change: <name>`），不在 Change 目录维护清单，文件名寻址按目录中的精确名称（包括大小写）。理由：一份 Record 只属于一个 Change 由单字段天然保证；`record list`、`status`、`archive` 扫描 `.xirang/records/` 即可得到某 Change 的全部绑定；rename 无需同步绑定；重命名后新文件名需要重新记录覆盖。备选的 Change 目录清单需要跨 Change 扫描才能保证唯一，并在 Record 改名时同步，被放弃。元数据解析（目前 `exactKeys` 只接受既有字段）需接受该可选字段，旧记录无该字段即为未绑定，不需迁移。
+`record bind` 在 Record frontmatter 元数据中写入所属 Change 名（例如 `change: <name>`），不在 Change 目录维护清单，文件名寻址按目录中的精确名称（包括大小写）。理由：一份 Record 只属于一个 Change 由单字段天然保证；`record list`、`status`、`archive` 扫描 `.xirang/records/` 即可得到某 Change 的全部绑定；rename 无需同步绑定；重命名时失效旧名称和目标名称的旧覆盖，改回原名称也须重新记录覆盖。备选的 Change 目录清单需要跨 Change 扫描才能保证唯一，并在 Record 改名时同步，被放弃。元数据解析（目前 `exactKeys` 只接受既有字段）需接受该可选字段，旧记录无该字段即为未绑定，不需迁移。
 
 ### D2 覆盖结果与归档布局
 
@@ -34,7 +34,7 @@
 
 Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change 四分区 Semantic Delta 源内容的稳定指纹（不读取 proposal/design/tasks，不依赖正式模型）；相关范围在当前正式模型中的内容快照。相关范围包括 Record 明示关联的 identity、结构对象和覆盖明细指向的准确位置：Section 或 Acceptance Case 不扩大为其宿主 Element 的全部内容。复用基准快照的规范化比较，但不沿父级、Kinds 或关系扩展关联范围。
 
-判定：Record hash 或 Delta 指纹不一致 → `stale`；无结果 → `missing`；否则 `current`。相关范围快照与当前正式模型不同 → 另报 drift 及变化 identity。Candidate 覆盖仍绑定 Record hash 与 Candidate 模型指纹。
+判定：Record hash 或 Delta 指纹不一致 → `stale`；无结果 → `missing`；否则 `current`。相关范围快照与当前正式模型不同 → 另报 drift 及变化 identity。Candidate 覆盖绑定 Record hash 及 Candidate 四分区单元的精确路径与字节，不把相同解析语义等同于相同覆盖证据。
 
 备选“只比较整个目标模型指纹”会因任何无关归档失效，正是本次要消除的误报，被放弃。
 
@@ -50,7 +50,7 @@ Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change �
 
 ### D6 移除 consume，职责迁移
 
-删除 `record consume` 命令、`src/core/record/consume.ts` 及其测试，不保留别名。原由 consume 承担的两项 Candidate 保证迁入 `xirang candidate validate`：覆盖结果与 `record-source.md` 字节及当前 Candidate 指纹对应（复用 `validateCoverageSnapshot` 与指纹计算），以及快照结构逐字段比对（复用结构比较）。`candidate promote` 在全部成功后按 `record-coverage.json` 中的文件名定位活动 Record，仅删除经过同目录暂存且与快照字节相同的版本；不同内容恢复到活动位置，若并发写入已占有该名称则保留两者并报告暂存位置。在结果中报告删除、保留或原记录缺失。
+删除 `record consume` 命令、`src/core/record/consume.ts` 及其测试，不保留别名。原由 consume 承担的两项 Candidate 保证迁入 `xirang candidate validate`：覆盖结果与 `record-source.md` 字节及当前 Candidate 指纹对应（复用 `validateCoverageSnapshot` 与指纹计算），以及快照结构逐字段比对（复用结构比较）。`candidate promote` 在全部成功后按 `record-coverage.json` 中的文件名定位活动 Record，在 Record 共用写锁内比对当前字节并仅删除完全一致的版本。创建、修改、绑定、改名、丢弃、覆盖与归档移动共用项目内 Record 写锁；竞争时明确拒绝、可重试，提升后无法获得清理锁则报告保留。外部编辑器或其他非 CLI 进程的并发写入不受保证。在结果中报告删除、保留或原记录缺失。
 
 ### D7 Archive 事务
 

@@ -4,11 +4,12 @@ import path from 'node:path';
 import { compileChangeDelta, readFormalSemanticModel } from '../change-compiler.js';
 import { parseSemanticModelFiles, readDeltaFiles, readModelTree } from '../model/parser.js';
 import { relationshipIdentity, type SemanticModel } from '../model/types.js';
-import { canonicalJson, semanticModelFingerprint } from '../semantic-diff.js';
+import { computeCandidateDigest, type CandidateDigestEntry } from '../candidate/digest.js';
+import { canonicalJson } from '../semantic-diff.js';
 import { assertChangeDirectory, assertRegularDirectories, projectRelativePosix, RECORD_COVERAGE_FILE, changeCoveragePath, validateRecordFilename } from './paths.js';
 import { compareStructure, refLabel } from './structure.js';
 import type { DerivedStructureObject, DesignRecordDocument, DesignRecordPayload, RecordStructure } from './types.js';
-import { listBoundRecords, showRecord } from './workspace.js';
+import { listBoundRecords, showRecord, withRecordWriteLock } from './workspace.js';
 import { captureCoverageBaseline, changedCoverageIdentities, type CoverageLocation, type CoverageBaseline } from './baseline.js';
 
 export type RecordTarget = { change: string; candidate?: never } | { candidate: true; change?: never };
@@ -57,20 +58,17 @@ function deltaFingerprint(files: Map<string, string>): string {
 async function readTargetModel(projectRoot: string, target: RecordTarget): Promise<TargetModel> {
   if (target.candidate === true) {
     const directory = await assertCandidateDirectory(projectRoot);
-    const parsed = parseSemanticModelFiles([...await readModelTree(directory)].map(([name, bytes]) => [name, bytes.toString('utf8')] as const));
+    const files = [...await readModelTree(directory)];
+    const parsed = parseSemanticModelFiles(files.map(([name, bytes]) => [name, bytes.toString('utf8')] as const));
     const errors = parsed.diagnostics.filter(item => item.level === 'ERROR');
     if (errors.length) gateFail('CANDIDATE_VALIDATION_FAILED', errors.map(item => item.message).join('; '));
-    return { directory, model: parsed.model, fingerprint: candidateFingerprint(parsed.model) };
+    return { directory, model: parsed.model, fingerprint: computeCandidateDigest(files.map(([path, bytes]) => ({ path, bytes }))) };
   }
   const directory = await assertChangeDirectory(projectRoot, target.change!);
   const deltaFiles = await readDeltaFiles(directory);
   const { compiled, base } = await compileChangeDelta(projectRoot, target.change!, { deltaFiles });
   if (!compiled.target) gateFail('CHANGE_VALIDATION_FAILED', compiled.diagnostics.filter(item => item.level === 'ERROR').map(item => item.message).join('; '));
   return { directory, model: compiled.target, fingerprint: deltaFingerprint(deltaFiles), base: base.model };
-}
-
-function candidateFingerprint(model: SemanticModel): string {
-  return createHash('sha256').update(`candidate\u0000${semanticModelFingerprint(model)}`).digest('hex');
 }
 
 interface CoverageDetail { detail: string; location?: CoverageLocation; quote?: string; uncovered?: string }
@@ -259,28 +257,30 @@ export interface RecordCoverageResult {
 export async function recordCoverage(
   projectRoot: string, explorationId: string, target: RecordTarget, input: unknown,
 ): Promise<RecordCoverageResult> {
-  const source = await loadSource(projectRoot, explorationId, target);
-  const sourceVersion = source.sourceVersion;
-  const current = await readTargetModel(projectRoot, target);
-  const { entries, diagnostics } = checkCoverage(source.document.payload, current.model, input);
-  if (diagnostics.length) gateFail('INVALID_COVERAGE', 'Coverage result is incomplete or does not resolve against the target', diagnostics);
-  if (target.change !== undefined) assertStructureMatches(source.document.payload.structure, current.model);
-  const baseline = current.base && captureCoverageBaseline(current.base, source.document.payload, coverageLocations(entries));
-  const destination = baseline ? changeCoveragePath(current.directory, explorationId) : path.join(current.directory, RECORD_COVERAGE_FILE);
-  if (baseline) await ensureCoverageDirectory(path.dirname(destination));
-  await assertManagedFile(destination, target.candidate ? 'INVALID_CANDIDATE_PATH' : 'INVALID_CHANGE_PATH');
-  const content = `${JSON.stringify({
-    schemaVersion: baseline ? 2 : 1, filename: explorationId, sourceVersion, targetFingerprint: current.fingerprint, recordedAt: new Date().toISOString(), entries,
-    ...(baseline ? { baseline } : {}),
-  }, null, 2)}\n`;
-  const temporary = path.join(path.dirname(destination), `.record-coverage-${process.pid}-${randomBytes(4).toString('hex')}.tmp`);
-  try {
-    await fs.writeFile(temporary, content, { encoding: 'utf8', flag: 'wx' });
-    await fs.rename(temporary, destination);
-  } finally {
-    await fs.rm(temporary, { force: true });
-  }
-  return { explorationId, path: projectRelativePosix(projectRoot, destination), sourceVersion, targetFingerprint: current.fingerprint, entries: entries.length };
+  return withRecordWriteLock(projectRoot, async () => {
+    const source = await loadSource(projectRoot, explorationId, target);
+    const sourceVersion = source.sourceVersion;
+    const current = await readTargetModel(projectRoot, target);
+    const { entries, diagnostics } = checkCoverage(source.document.payload, current.model, input);
+    if (diagnostics.length) gateFail('INVALID_COVERAGE', 'Coverage result is incomplete or does not resolve against the target', diagnostics);
+    if (target.change !== undefined) assertStructureMatches(source.document.payload.structure, current.model);
+    const baseline = current.base && captureCoverageBaseline(current.base, source.document.payload, coverageLocations(entries));
+    const destination = baseline ? changeCoveragePath(current.directory, explorationId) : path.join(current.directory, RECORD_COVERAGE_FILE);
+    if (baseline) await ensureCoverageDirectory(path.dirname(destination));
+    await assertManagedFile(destination, target.candidate ? 'INVALID_CANDIDATE_PATH' : 'INVALID_CHANGE_PATH');
+    const content = `${JSON.stringify({
+      schemaVersion: baseline ? 2 : 1, filename: explorationId, sourceVersion, targetFingerprint: current.fingerprint, recordedAt: new Date().toISOString(), entries,
+      ...(baseline ? { baseline } : {}),
+    }, null, 2)}\n`;
+    const temporary = path.join(path.dirname(destination), `.record-coverage-${process.pid}-${randomBytes(4).toString('hex')}.tmp`);
+    try {
+      await fs.writeFile(temporary, content, { encoding: 'utf8', flag: 'wx' });
+      await fs.rename(temporary, destination);
+    } finally {
+      await fs.rm(temporary, { force: true });
+    }
+    return { explorationId, path: projectRelativePosix(projectRoot, destination), sourceVersion, targetFingerprint: current.fingerprint, entries: entries.length };
+  });
 }
 
 function mismatch(item: DerivedStructureObject, label: string): RecordGateDiagnostic[] {
@@ -305,13 +305,13 @@ function structureDiagnostics(structure: RecordStructure, model: SemanticModel):
 }
 
 export function validateCandidateRecordCoverage(
-  input: unknown, source: { bytes: Buffer; document: DesignRecordDocument }, model: SemanticModel,
+  input: unknown, source: { bytes: Buffer; document: DesignRecordDocument }, model: SemanticModel, files: CandidateDigestEntry[],
 ): RecordGateDiagnostic[] {
   const diagnostics = validateCoverageSnapshot(input, source);
   if (diagnostics.length) return diagnostics;
   const saved = object(input)!;
-  if (saved.targetFingerprint !== candidateFingerprint(model)) {
-    return [{ severity: 'ERROR', code: 'COVERAGE_STALE', identity: 'coverage', message: 'Candidate model changed after the coverage check; repeat coverage' }];
+  if (saved.targetFingerprint !== computeCandidateDigest(files)) {
+    return [{ severity: 'ERROR', code: 'COVERAGE_STALE', identity: 'coverage', message: 'Candidate model files changed after the coverage check; repeat coverage' }];
   }
   return structureDiagnostics(source.document.payload.structure, model);
 }

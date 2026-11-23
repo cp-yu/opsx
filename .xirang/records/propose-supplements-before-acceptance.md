@@ -225,6 +225,10 @@ entries:
       Propose 入口删除 “apply other gates at their flow points below”，保留 “Apply its **User-facing record presentation** rules at record loads and after updates”。
       Archive 在 Quick 说明后加：“Every mode moves bound records with the Change; do not check record coverage.”
       用户原话：“可以的。”
+  - identity: record-concurrency-cli-only
+    nature: normative
+    decision: accepted
+    content: Record 的并发写入只支持 Xirang CLI：参与的 CLI 写操作不能覆盖彼此的归属或修订。Candidate 提升后保留按字节一致性硬删除活动 Build Record 的动作。不处理外部编辑器或其他非 CLI 进程并发原地写入。用户原话：不处理。 应该假设仅仅有xirang cli在处理。
 structure:
   elements: []
   relationships: []

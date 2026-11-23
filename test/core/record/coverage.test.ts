@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readChangeRecordStatus, recordCoverage } from '../../../src/core/record/coverage.js';
 import { bindRecord, createRecord, discardRecord, renameRecord, showRecord, updateRecord } from '../../../src/core/record/workspace.js';
 import { readRecordSemanticContext } from '../../../src/core/record/validator.js';
@@ -56,6 +56,33 @@ describe('记录覆盖检查结果', () => {
     expect(await readChangeRecordStatus(root, 'sample')).toEqual([]);
   });
 
+  it('并行绑定和更新不覆盖刚公布的归属；重试更新保留归属', async () => {
+    const { root } = await changeSetup();
+    await writeChangeDelta(root, 'other', { 'proposal.md': 'Another change' });
+    const filename = 'unsigned.md';
+    const context = await readRecordSemanticContext(root, 'change');
+    const record = await createRecord(root, filename, { schemaVersion: 4, context: 'change', entries }, context);
+    const patch = { entries: { upsert: [{ ...entries[0], content: 'Updated content' }] } };
+    const rename = fs.rename.bind(fs);
+    let rivals: unknown[] = [];
+    const barrier = vi.spyOn(fs, 'rename').mockImplementation(async (from, to) => {
+      if (to === record.absolutePath) {
+        rivals = await Promise.all([
+          bindRecord(root, filename, 'other').catch(error => error),
+          updateRecord(root, filename, patch, context).catch(error => error),
+        ]);
+      }
+      await rename(from, to);
+    });
+    try { await bindRecord(root, filename, 'sample'); }
+    finally { barrier.mockRestore(); }
+    expect(rivals).toEqual([expect.objectContaining({ code: 'RECORD_WRITE_BUSY' }), expect.objectContaining({ code: 'RECORD_WRITE_BUSY' })]);
+    await expect(bindRecord(root, filename, 'other')).rejects.toMatchObject({ code: 'RECORD_ALREADY_BOUND' });
+    const revised = await updateRecord(root, filename, patch, context);
+    expect(revised.record.document.metadata.change).toBe('sample');
+    expect(revised.record.document.payload.entries).toContainEqual(patch.entries.upsert[0]);
+  });
+
   it('每份覆盖独立：Record 改动、相关正式位置改动和 Delta 改动分别报告', async () => {
     const { root, changeDir, id } = await changeSetup();
     const context = await readRecordSemanticContext(root, 'change');
@@ -93,6 +120,14 @@ describe('记录覆盖检查结果', () => {
     await recordCoverage(root, filename, { change: 'sample' }, covered);
     await expect(status()).resolves.toContainEqual({ filename, coverage: 'current' });
     await expect(status()).resolves.toContainEqual({ filename: id, coverage: 'missing' });
+  });
+
+  it('重命名后返回曾用文件名也必须重新检查覆盖', async () => {
+    const { root, id } = await changeSetup();
+    await recordCoverage(root, id, { change: 'sample' }, covered);
+    await renameRecord(root, id, 'changed.md');
+    await renameRecord(root, 'changed.md', id);
+    await expect(readChangeRecordStatus(root, 'sample')).resolves.toEqual([{ filename: id, coverage: 'missing' }]);
   });
 
   it('文件名身份使用准确名称，不为不同大小写的别名产生覆盖凭据', async () => {

@@ -39,4 +39,4 @@ record SHALL 通过文件名称管理非空确认记录，Build 与 Change 各�
 
 record coverage SHALL 按性质、决策与适用性记录覆盖检查；需落实的 accepted normative 内容须有原子细节、真实目标位置及适用原文摘录。影响目标的 pending 问题阻塞；不适用或不影响的声明须有理由；excluded/informative 不强制生成目标承诺。CLI 校验结果、位置、摘录及结构，不判断自然语言覆盖或用户授权。
 
-named Change 的覆盖结果 SHALL 按绑定 Record 分别保存，内部绑定 Record 内容 hash、本 Change Semantic Delta 指纹及相关范围（Record 关联对象与覆盖位置）在正式模型中的内容；active Candidate 的覆盖结果绑定 Record 内容 hash 与 Candidate 模型指纹。coverage 保留活动 Record，不要求调用方提供 hash 或修订号。CLI SHALL 只读判定每份绑定 Record 的覆盖为 current、stale 或 missing，并单独报告相关范围的 drift；相关范围外的正式模型变化不影响判定。Candidate 来源快照的覆盖新鲜度与结构一致性由 candidate validate 检查。覆盖结果与来源快照仅为形成历史，不进入后续规范语义计算。
+named Change 的覆盖结果 SHALL 按绑定 Record 分别保存，内部绑定 Record 内容 hash、本 Change Semantic Delta 指纹及相关范围（Record 关联对象与覆盖位置）在正式模型中的内容；active Candidate 的覆盖结果绑定 Record 内容 hash 与 Candidate 四分区单元精确路径及字节的指纹。coverage 保留活动 Record，不要求调用方提供 hash 或修订号。CLI SHALL 只读判定每份绑定 Record 的覆盖为 current、stale 或 missing，并单独报告相关范围的 drift；相关范围外的正式模型变化不影响判定。Candidate 来源快照的覆盖新鲜度与结构一致性由 candidate validate 检查。覆盖结果与来源快照仅为形成历史，不进入后续规范语义计算。

@@ -104,7 +104,7 @@ describe('Candidate validation', () => {
     expect((await validateCandidate(root)).reviewDigest).not.toBe(first.reviewDigest);
     // Validation must not issue a promotion digest for stale or missing coverage.
     const unit = path.join(candidate, 'elements', 'project.root.md');
-    await fs.writeFile(unit, (await fs.readFile(unit, 'utf8')).replace('Candidate validation test project.', 'Revised project definition.'));
+    await fs.writeFile(unit, (await fs.readFile(unit, 'utf8')).replace('entity: element-declaration', '# comment does not change semantics\nentity: element-declaration'));
     const stale = await validateCandidate(root);
     expect(stale.reviewDigest).toBeUndefined();
     expect(stale.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringMatching(/changed/i) }));

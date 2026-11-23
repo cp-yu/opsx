@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "propose-supplements-before-acceptance.md",
-  "sourceVersion": "34ca4cc8d0c02b4ed3ac981d75d4775bd3fe0106ec4bc2f9a8930461bad489b3",
-  "targetFingerprint": "9ec06788ea5b1d997d292b23916d68c67628d5ad7b82a1e35dc377beb67af11a",
-  "recordedAt": "2026-11-23T06:25:07.550Z",
+  "sourceVersion": "5e9b9884fec92270b57a78c48012c626cde6fd691d94e4cd13d545f7f6cba110",
+  "targetFingerprint": "1ccb85cd7e4a0201ca0cd29ff4fca4d76d257e83dc68c42375c8eaed11246d96",
+  "recordedAt": "2026-11-23T07:08:38.957Z",
   "entries": [
     {
       "identity": "disclose-propose-additions-before-acceptance",
@@ -418,7 +418,7 @@
             "element": "propose",
             "section": "保持绑定记录覆盖为当前版本"
           },
-          "quote": "绑定记录或本 Change 的 Semantic Delta 变化后，SHALL 在展示该版本供审阅前重新检查并记录受影响记录的覆盖"
+          "quote": "绑定记录或本 Change 的 Semantic Delta 变化后，SHALL 在展示该完整版本供审阅前重新检查并记录受影响记录的覆盖"
         },
         {
           "detail": "未受影响且已审的不重复审阅",
@@ -879,7 +879,7 @@
             "element": "propose",
             "section": "保持绑定记录覆盖为当前版本"
           },
-          "quote": "绑定记录或本 Change 的 Semantic Delta 变化后，SHALL 在展示该版本供审阅前重新检查并记录受影响记录的覆盖"
+          "quote": "绑定记录或本 Change 的 Semantic Delta 变化后，SHALL 在展示该完整版本供审阅前重新检查并记录受影响记录的覆盖"
         },
         {
           "detail": "record list 输出绑定 Change",
@@ -950,6 +950,28 @@
             "section": "原样归档 Change 制品"
           },
           "quote": "绑定到该 Change 的 Record SHALL 在默认交付、--quick 与 --abandon 中随 Change 一起原样封存并离开活动记录"
+        }
+      ]
+    },
+    {
+      "identity": "record-concurrency-cli-only",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "CLI 写操作互斥，外部并发写入不受保证",
+          "location": {
+            "element": "design-record-operations",
+            "section": "管理统一确认记录生命周期"
+          },
+          "quote": "并发保证只适用于 Xirang CLI 操作，不处理外部编辑器或其他非 CLI 进程并发原地写入。"
+        },
+        {
+          "detail": "提升成功后只硬删除字节一致的活动记录，且与其他 CLI 写操作串行",
+          "location": {
+            "element": "candidate-commands",
+            "section": "Candidate promotion SHALL 保留 history 并原子替换 formal source"
+          },
+          "quote": "字节核对与删除须保护其他 Xirang CLI 写操作"
         }
       ]
     }
@@ -1333,6 +1355,17 @@
         "section": "Apply 准备阶段按覆盖状态分流"
       },
       "value": null
+    },
+    {
+      "ref": {
+        "element": "design-record-operations",
+        "section": "管理统一确认记录生命周期"
+      },
+      "value": {
+        "name": "管理统一确认记录生命周期",
+        "body": "xirang record 的 create、list、show、status、validate、update、rename、coverage、consume 与 discard SHALL 使用 .xirang/records/ 内的文件名称作为记录唯一标识符，不再维护 explorationId 与 slug 的双重身份，也不引入记录修订号。CLI SHALL 保留格式化和结构化编辑能力；合法文件可由用户直接编写或编辑，读取时按当前内容校验，不依赖只有 CLI 才能更新的记录版本字段。\n\nBuild 与 Change SHALL 使用独立的非空记录实例。条目 SHALL 显式包含 identity、nature、decision、content，结构只承载已确认目标；缺失状态不得默认 accepted，无法解析的格式须报错并保留文件，不自动迁移、删除或创建兼容副本。CLI SHALL 保留内部模型基准供 drift 检查，不将其作为普通命令回执。\n\n- 非空 pending 条目可创建记录；条目和结构均为空时拒绝。\n- 文件重命名后以新名称寻址，条目与结构对象的语义 identity 保持不变。\n- 用户直接编辑合法条目后，show 和后续校验读取新内容；旧 coverage 不因此自动更新。\n- Agent skill/reference 及相关操作提示词 SHALL 要求经 CLI 完成 Record 操作，SHALL NOT 宣告可绕过 CLI 或允许 Agent 直接编辑。\n- 不发现 .xirang/framing/ 为有效记录，不提供 framing 兼容别名。",
+        "acceptanceCases": []
+      }
     }
   ]
 }

@@ -14,7 +14,7 @@ import { formatQualityGateFailure } from './quality/state.js';
 import { selectActiveChange } from './change-utils.js';
 import { validateChangeName } from '../utils/change-utils.js';
 import { assertRegularDirectories } from './record/paths.js';
-import { listBoundRecords } from './record/workspace.js';
+import { listBoundRecords, withRecordWriteLock } from './record/workspace.js';
 import { isInteractive } from '../utils/interactive.js';
 
 export interface ArchiveMoveFileSystem {
@@ -341,7 +341,7 @@ export class ArchiveCommand {
       if (existing) throw new Error(`Archive '${archiveName}' already exists.`);
     };
     const move = async (installOptions?: Parameters<typeof moveDirectory>[3]) => {
-      await withArchiveLock(changesDir, async () => {
+      await withArchiveLock(changesDir, () => withRecordWriteLock(projectRoot, async () => {
         const current = await fs.lstat(changeDir).catch((error: NodeJS.ErrnoException) => {
           if (error.code !== 'ENOENT') throw error;
           return undefined;
@@ -370,7 +370,7 @@ export class ArchiveCommand {
           if (failures.length) throw new AggregateError([error, ...failures], 'Could not restore archive history directories');
           throw error;
         }
-      }, options.json);
+      }), options.json);
     };
     const ask = async (message: string) => {
       if (!isInteractive(undefined, promptOutput)) throw new Error(`${message} Use --yes to confirm in non-interactive mode.`);

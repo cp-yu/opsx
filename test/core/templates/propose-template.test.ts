@@ -311,6 +311,13 @@ describe('propose template post-validation flow', () => {
     expect(body).not.toMatch(/record consume|accept the final Change|framing|Change Structural Definition/i);
   });
 
+  it('pauses for feedback between interactive groups without waiving the complete Change gate', () => {
+    const body = getXirangProposeSkillTemplate().instructions;
+    expect(body).toContain('wait for feedback before drafting the next group');
+    expect(body).toContain('An interim group is not a completed Change');
+    expect(body).toContain('In both modes, complete Steps 8–11 for the whole Change before reporting readiness');
+  });
+
   it('reports readiness after validation without writing a presentation artifact', () => {
     for (const body of getProposeBodies()) {
       const validationIndex = body.indexOf('xirang validate --change "<name>" --preview --json');

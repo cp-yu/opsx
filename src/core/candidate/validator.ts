@@ -288,7 +288,7 @@ function validateRecordProvenance(files: CandidateSnapshotFile[], model: Semanti
     try {
       const input: unknown = JSON.parse(coverage.bytes.toString('utf8'));
       const issues = source && document
-        ? validateCandidateRecordCoverage(input, { bytes: source.bytes, document }, model)
+        ? validateCandidateRecordCoverage(input, { bytes: source.bytes, document }, model, files.filter(file => isPartitionFile(file.path)))
         : validateCoverageSnapshot(input);
       for (const issue of issues) diagnostics.push(diagnostic('CANDIDATE_RECORD_COVERAGE', RECORD_COVERAGE_FILE,
         issue.field ? `${issue.identity}.${issue.field}: ${issue.message}` : issue.message));

@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { recordCoverage } from '../../src/core/record/coverage.js';
-import { createRecord } from '../../src/core/record/workspace.js';
+import { createRecord, updateRecord } from '../../src/core/record/workspace.js';
 import { readRecordSemanticContext } from '../../src/core/record/validator.js';
 import { SetupCommand } from '../../src/core/setup.js';
 import { initializeCandidate } from '../../src/core/candidate/workspace.js';
@@ -133,27 +133,28 @@ describe('Candidate promotion', () => {
     else expect(await fs.readFile(record.absolutePath, 'utf8')).toBe(current);
   });
 
-  it('preserves a revised Record installed between cleanup inspection and capture', async () => {
+  it('serializes CLI cleanup against an overlapping Record update', async () => {
     const record = await writeProvenance(root, candidate);
+    const filename = path.basename(record.path);
     const review = await validateCandidate(root);
-    const revised = record.bytes.toString('utf8').replace('Preserve', 'Keep');
-    const update = async () => {
-      const incoming = path.join(root, '.xirang', 'records', 'replacement.tmp');
-      await fs.writeFile(incoming, revised);
-      await rename(incoming, record.absolutePath);
-    };
-    const rename = fs.rename.bind(fs);
-    const move = vi.spyOn(fs, 'rename').mockImplementation(async (source, target) => {
-      if (source === record.absolutePath) await update();
-      await rename(source, target);
+    const patch = { entries: { upsert: [{ ...record.document.payload.entries[0], content: 'New revision' }] } };
+    const context = await readRecordSemanticContext(root, 'build');
+    const unlink = fs.unlink.bind(fs);
+    let rival: unknown;
+    const boundary = vi.spyOn(fs, 'unlink').mockImplementation(async file => {
+      if (file === record.absolutePath) {
+        rival = await updateRecord(root, filename, patch, context).catch(error => error);
+      }
+      await unlink(file);
     });
     try {
       const promoted = await promoteCandidate(root, review.reviewDigest!);
-      expect(promoted.record).toEqual({ filename: path.basename(record.path), status: 'changed' });
-      expect(await fs.readFile(record.absolutePath, 'utf8')).toBe(revised);
+      expect(rival).toMatchObject({ code: 'RECORD_WRITE_BUSY' });
+      expect(promoted.record).toEqual({ filename, status: 'removed' });
+      expect(await exists(record.absolutePath)).toBe(false);
       expect(await fs.readFile(path.join(root, promoted.historyPath, 'record-source.md'))).toEqual(record.bytes);
     } finally {
-      move.mockRestore();
+      boundary.mockRestore();
     }
   });
 

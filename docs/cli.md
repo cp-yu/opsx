@@ -748,7 +748,7 @@ xirang record coverage design.md --change example --from coverage.json --json
 xirang status --change example --json
 ```
 
-Binding sets ownership only: a Change can have several active Records, and each Record can belong to only one Change. `record list --json` includes `change` for bound Records. Updates, binding and coverage are silent on success; `record update --diff` returns the current update’s differences. Callers do not supply versions or hashes.
+Binding sets ownership only: a Change can have several active Records, and each Record can belong to only one Change. `record list --json` includes `change` for bound Records. Updates, binding and coverage are silent on success; `record update --diff` returns the current update’s differences. Callers do not supply versions or hashes. Concurrent Xirang Record writers do not overwrite each other; retry `RECORD_WRITE_BUSY` once the other operation has finished. Concurrent writes from outside the CLI are not supported. Renaming a Record requires new coverage, including when returning to an old name.
 
 `status --change example --json` includes `records` only if the Change has bound Records. Each entry has `filename`, `coverage` (`current`, `stale` or `missing`), and `drift` (changed semantic identities) when relevant formal content has changed. Editing only the Change Plan or unrelated formal content does not invalidate coverage. This output is independent of `--no-quality` and does not change artifact readiness; `--no-records` skips the Record checks entirely. All Archive modes move bound Records into the archive without checking coverage. There is no compatibility command for the removed `record consume`.
 

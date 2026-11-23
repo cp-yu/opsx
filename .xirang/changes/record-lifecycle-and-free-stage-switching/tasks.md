@@ -76,3 +76,7 @@
 - [x] [code_fix] 只改变文件名大小写也能重命名并保留绑定，旧名称覆盖不适用于新名称。
 - [x] [code_fix] Candidate 清理期间的新 Record 修订不能被删除，已确认快照内容改变时须报告 digest 不符。
 - [x] [code_fix] Propose 审阅本身解释覆盖例外原因，并区分观察、语义判断与证据缺口。
+- [x] [code_fix] CLI 写操作互斥，绑定不被并发操作覆盖，Candidate 按相同边界保护条件清理。
+- [x] [code_fix] Candidate 单元字节改变须重新取得覆盖，即使模型语义不变。
+- [x] [code_fix] 改名再改回不能复用旧名称的覆盖。
+- [x] [code_fix] 交互式 Propose 逐组展示、等待反馈；最终整单仍执行收尾校验与覆盖。
