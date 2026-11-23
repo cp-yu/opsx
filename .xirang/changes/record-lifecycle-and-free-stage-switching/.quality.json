@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "record-lifecycle-and-free-stage-switching",
-  "revision": 7,
+  "revision": 8,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -99,6 +99,18 @@
         "CRITICAL — Worktree 交付未处理源 HEAD 中已跟踪、隔离前已改名的绑定 Record。契约要求合并后只留归档副本，且不需强制清理 Worktree（`.xirang/changes/record-lifecycle-and-free-stage-switching/elements/change-archive.md:72–79`）。若源 HEAD 跟踪已绑定的 `old.md`，用户在隔离前将它改为 `new.md` 并重取覆盖，传递必须在 Worktree 复制新文件并重现旧路径删除，才能通过绑定集合比对；随后源清理又按指令从 HEAD 恢复 `old.md`（`.xirang/references/xirang-apply-step-2-worktree-isolation.md:6–13`）。Archive 只报告实际移动的 `new.md`，交接只按该清单暂存活动路径删除，不会把尚未提交的旧路径删除带入合并（`src/core/archive.ts:353–365`、`.pi/skills/xirang-archive-change/SKILL.md:38–44`）。因此按必需步骤交付可能在原分支留下仍绑定的 `old.md`，并因 Worktree 的同一待提交删除而无法正常移除。`4ae0e2a17` 修复了文件名不变的跟踪路径；集成测试从 HEAD 已跟踪最终文件名开始，只验证了该路径与忽略文件，没有覆盖改名随传递和交付的结果（`test/integration/record-workflow.test.ts:117–169`）。"
       ],
       "recordedRevision": 7
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "c47462bacec59cca68a459964f1da6038f0207f5",
+      "result": "FAIL",
+      "summary": "Reviewed the cumulative Change for Completeness, Correctness, Coherence, and Cleanliness. TypeScript compiled, 479 focused tests passed, and the Change’s own Record reported current. Three additional checks reproduced blockers in Archive’s Git handoff and in reporting completed Record operations. HEAD and the checkout were unchanged. Native Windows execution was not verified.",
+      "findings": [
+        "CRITICAL — Renaming a tracked bound Record after Worktree isolation leaves the old Record active after delivery. The Archive Contract requires the merged branch to retain only the archived copy and the Worktree to be removable without force (.xirang/changes/record-lifecycle-and-free-stage-switching/elements/change-archive.md:72–79). In a disposable Worktree, I renamed an already-tracked old.md to new.md, refreshed coverage, and ran quick Archive. The CLI correctly returned movedRecords containing only new.md. Following the generated staging instructions left the old.md deletion unstaged; after an ff-only merge, record list still showed old.md as bound and normal Worktree removal failed (.pi/skills/xirang-archive-change/SKILL.md:38–44; src/core/archive.ts:353–365). Default delivery shares this handoff; abandon does not run it. The correction in c47462bac checkpoints renames made before isolation, not during Apply or a return to Propose (.xirang/references/xirang-apply-step-2-worktree-isolation.md:4–12; test/integration/record-workflow.test.ts:139–185).",
+        "CRITICAL — The archive commit can change the bytes of a valid Record. The Archive Contract requires the same commit to contain the byte-identical copy (.xirang/changes/record-lifecycle-and-free-stage-switching/elements/change-archive.md:18–19,72–79). In a disposable repository using this project’s LF normalization rule (.gitattributes:1–3), a valid CRLF Record reported current and the quick Archive CLI preserved its bytes. Ordinary staging, as directed by the generated Git handoff, converted the copy to LF; the committed blob and the merged copy both differed from the original. The handoff verifies staged paths, not bytes (.pi/skills/xirang-archive-change/SKILL.md:38–44; src/core/templates/workflows/archive-change.ts:110–113). Default delivery shares that handoff; abandon stops at the byte-preserving CLI. The Git integration fixture creates its Records through the CLI with LF and cannot detect this failure (test/integration/record-workflow.test.ts:128–133,169–185).",
+        "CRITICAL — A Record lock-release error can misreport an operation whose writes already succeeded. The shared lock awaits rmdir in a finally block, so a release error replaces the operation’s result (src/core/record/workspace.ts:116–129). Injecting an EIO at that boundary made Candidate promotion report the Record as retained after deleting it, made Archive throw after the Change and Record were already archived, and made bind throw after publishing the binding (src/core/candidate/promotion.ts:290–309; src/core/archive.ts:343–376,386–417; src/core/record/workspace.ts:360–382). The Archive failure also loses the new delivery receipt: the generated workflow stops Git handoff on failure, and a retry reports only the existing archive (.pi/skills/xirang-archive-change/SKILL.md:33–42; src/core/archive.ts:309–330). This violates the requirement to report actual outcomes, not the write-serialization requirement repaired in 80956b836. The Candidate tests cover lock contention before deletion, not release failure after deletion (test/commands/candidate-promote.test.ts:123–158); git grep -nEi 'lock release (failed|failure)|release.*\\.record-write-lock|rmdir.*\\.record-write-lock|\\.record-write-lock.*rmdir' HEAD -- test returned no matches."
+      ],
+      "recordedRevision": 8
     }
   ],
   "opt": null,

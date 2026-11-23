@@ -73,6 +73,27 @@ describe('记录覆盖检查结果', () => {
     expect(after.bytes.toString('utf8').replace(inserted, '')).toBe(before);
   });
 
+  it('锁释放失败不覆盖成功结果或原操作错误，锁保持失败关闭', async () => {
+    const { root } = await changeSetup();
+    const context = await readRecordSemanticContext(root, 'change');
+    await createRecord(root, 'unsigned.md', { schemaVersion: 4, context: 'change', entries }, context);
+    const lock = path.join(root, '.xirang', '.record-write-lock');
+    const rmdir = fs.rmdir.bind(fs);
+    const release = vi.spyOn(fs, 'rmdir').mockImplementation(async (target, options) => {
+      if (target === lock) throw new Error('injected release failure');
+      await rmdir(target, options);
+    });
+    const warnings = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      await expect(bindRecord(root, 'unsigned.md', 'sample')).resolves.toBeUndefined();
+      expect((await showRecord(root, 'unsigned.md')).document.metadata.change).toBe('sample');
+      await expect(bindRecord(root, 'unsigned.md', 'sample')).rejects.toMatchObject({ code: 'RECORD_WRITE_BUSY' });
+      await rmdir(lock);
+      await expect(bindRecord(root, 'absent.md', 'sample')).rejects.toMatchObject({ code: 'RECORD_NOT_FOUND' });
+      expect(warnings).toHaveBeenCalledTimes(2);
+    } finally { release.mockRestore(); warnings.mockRestore(); }
+  });
+
   it('并行绑定和更新不覆盖刚公布的归属；重试更新保留归属', async () => {
     const { root } = await changeSetup();
     await writeChangeDelta(root, 'other', { 'proposal.md': 'Another change' });

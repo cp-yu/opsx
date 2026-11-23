@@ -2,6 +2,7 @@ import { isUtf8 } from 'node:buffer';
 import { createHash, randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { describeError, diagnostic } from '../../utils/output.js';
 import { canonicalJson } from '../semantic-diff.js';
 import { captureRelevantBaseline } from './baseline.js';
 import { insertRecordBinding, normalizeRecordPayload, parseDesignRecord, parseRecordRouting, renderDesignRecord } from './document.js';
@@ -114,7 +115,7 @@ async function ensureRecordRoot(projectRoot: string): Promise<string> {
 }
 
 /** CLI Record mutations share a workspace lock. A competing operation fails without writing. */
-export async function withRecordWriteLock<T>(projectRoot: string, action: () => Promise<T>): Promise<T> {
+export async function withRecordWriteLock<T>(projectRoot: string, action: () => Promise<T>, json?: boolean): Promise<T> {
   const root = path.join(await assertProjectRoot(projectRoot), '.xirang');
   if (!await inspectDirectory(root)) workspaceError('RECORD_NOT_FOUND', 'Xirang workspace does not exist');
   const lock = path.join(root, '.record-write-lock');
@@ -125,7 +126,12 @@ export async function withRecordWriteLock<T>(projectRoot: string, action: () => 
     workspaceError('RECORD_WRITE_BUSY', `Record write lock exists: ${lock}. Retry after the other Xirang command finishes; remove it only after verifying no writer is active.`);
   }
   try { return await action(); }
-  finally { await fs.rmdir(lock); }
+  finally {
+    try { await fs.rmdir(lock); }
+    catch (error) {
+      diagnostic(`Could not release Record write lock ${lock}: ${describeError(error)}. Keep the operation result; remove the lock only after verifying no writer is active.`, 'RECORD_LOCK_CLEANUP', json);
+    }
+  }
 }
 
 export function diffRecordPayloads(

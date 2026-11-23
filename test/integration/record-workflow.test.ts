@@ -99,16 +99,18 @@ describe('built Record CLI workflow', () => {
     expect(run(root, ['validate', '--change', 'root-change', '--json'])).toBeUndefined();
   });
 
-  it.each(['unchanged', 'renamed'] as const)('delivers an initially tracked bound Record (%s) through Worktree archive, merge and cleanup', async mode => {
+  it.each(['unchanged', 'renamed-before', 'renamed-after'] as const)('delivers an initially tracked bound Record (%s) through Worktree archive, merge and cleanup', async mode => {
     const root = await workspace();
     const destination = await workspace();
-    const git = (...args: string[]) => {
+    const git = (...args: string[]): string => {
       const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
       expect(result.status, result.stderr).toBe(0);
+      return result.stdout;
     };
     await writeProjectModel(root, minimalModel());
     git('init');
-    git('add', '.xirang/model');
+    await fs.writeFile(path.join(root, '.gitattributes'), '* text=auto eol=lf\n');
+    git('add', '.gitattributes', '.xirang/model');
     git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Formal model');
     const change = 'root-change';
     const changeDir = await writeChangeDelta(root, change, {
@@ -116,7 +118,8 @@ describe('built Record CLI workflow', () => {
       'elements/root.md': `---\noperation: MODIFIED\n${elementUnit({ identity: 'root', kind: 'project', parent: null, definition: 'A confirmed boundary.' }).slice(4)}`,
     });
     const originalName = 'handoff.md';
-    const filename = mode === 'renamed' ? 'handoff-new.md' : originalName;
+    const renamedName = mode === 'unchanged' ? originalName : 'handoff-new.md';
+    const filename = mode === 'renamed-before' ? renamedName : originalName;
     const ignored = 'ignored.md';
     const keep = 'unrelated.md';
     const payload = await input(root, 'payload.json', { schemaVersion: 4, context: 'change', entries: [
@@ -137,7 +140,7 @@ describe('built Record CLI workflow', () => {
     await fs.writeFile(path.join(root, '.gitignore'), `${relative(ignored).split(path.sep).join('/')}\n`);
     git('add', '--', '.gitignore', relative(originalName), relative(keep));
     git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Tracked Record');
-    if (mode === 'renamed') {
+    if (mode === 'renamed-before') {
       run(root, ['record', 'rename', originalName, filename, '--json']);
       run(root, ['record', 'coverage', filename, '--change', change, '--from', coverage, '--json']);
     }
@@ -149,34 +152,67 @@ describe('built Record CLI workflow', () => {
     expect(status(destination)).not.toEqual(expected);
     const bytes = new Map<string, Buffer>();
     for (const file of [filename, ignored]) bytes.set(file, await fs.readFile(path.join(root, relative(file))));
-    if (mode === 'renamed') {
+    if (mode === 'renamed-before') {
       await fs.unlink(path.join(destination, relative(originalName)));
       await fs.copyFile(path.join(root, relative(filename)), path.join(destination, relative(filename)));
     }
     await fs.copyFile(path.join(root, relative(ignored)), path.join(destination, relative(ignored)));
     for (const [file, content] of bytes) expect(await fs.readFile(path.join(destination, relative(file)))).toEqual(content);
     expect(status(destination)).toEqual(expected);
-    const movedNames = mode === 'renamed' ? [relative(originalName), relative(filename)] : [];
+    const movedNames = mode === 'renamed-before' ? [relative(originalName), relative(filename)] : [];
     git('-C', destination, 'add', '-A', '--', targetChange, ...movedNames);
     git('-C', destination, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Apply transfer checkpoint');
     await fs.unlink(path.join(root, relative(ignored)));
-    if (mode === 'renamed') {
+    if (mode === 'renamed-before') {
       await fs.unlink(path.join(root, relative(filename)));
       git('restore', '--source=HEAD', '--', relative(originalName));
       expect(run(root, ['record', 'list', '--json']).records).toContainEqual({ filename: originalName, context: 'change', change });
     }
 
+    if (mode === 'renamed-after') {
+      run(destination, ['record', 'rename', originalName, renamedName, '--json']);
+      const renamedPath = path.join(destination, relative(renamedName));
+      const crlf = (await fs.readFile(renamedPath, 'utf8')).replaceAll('\n', '\r\n');
+      await fs.writeFile(renamedPath, crlf);
+      bytes.delete(originalName);
+      bytes.set(renamedName, Buffer.from(crlf));
+      run(destination, ['record', 'coverage', renamedName, '--change', change, '--from', coverage, '--json']);
+      expect(status(destination)).toContainEqual({ filename: renamedName, coverage: 'current' });
+      // A deleted tracked Record without this binding must not hitchhike in the archive commit.
+      await fs.unlink(path.join(destination, relative(keep)));
+    }
+    const earlier = new Set([
+      ...git('-C', destination, 'diff', 'HEAD', '--no-renames', '--diff-filter=D', '--name-only', '--', '.xirang/records/').trim().split('\n'),
+      ...git('-C', destination, 'ls-files', '--deleted', '--', '.xirang/records/').trim().split('\n'),
+    ].filter(Boolean));
+    const earlierBound = [...earlier].filter(file => {
+      const staged = spawnSync('git', ['-C', destination, 'show', `:${file}`], { cwd: root, encoding: 'utf8' });
+      const tracked = staged.status === 0 ? staged.stdout : git('-C', destination, 'show', `HEAD:${file}`);
+      return tracked.split('---')[1]?.split(/\r?\n/).includes(`change: ${change}`);
+    });
+    expect(earlierBound).toEqual(mode === 'renamed-after' ? [relative(originalName).split(path.sep).join('/')] : []);
+
     const archive = spawnSync(process.execPath, [cli, 'archive', change, '--quick', '--yes', '--json'], { cwd: destination, encoding: 'utf8' });
     expect(archive.status, archive.stderr).toBe(0);
     expect(JSON.parse(archive.stderr)).toMatchObject({ code: 'QUALITY_SKIPPED' });
     const result = JSON.parse(archive.stdout);
-    expect(result.movedRecords).toEqual([filename, ignored]);
+    expect(result.movedRecords).toEqual([renamedName, ignored]);
     const tracked = spawnSync('git', ['ls-files', '-z', '--', ...result.movedRecords.map(relative)], { cwd: destination, encoding: 'utf8' });
     expect(tracked.status, tracked.stderr).toBe(0);
     const recordDeletions = tracked.stdout.split('\0').filter(Boolean);
-    expect(recordDeletions).toEqual([relative(filename).split(path.sep).join('/')]);
-    git('-C', destination, 'add', '-A', '--', result.archive, '.xirang/model', targetChange, ...recordDeletions);
+    expect(recordDeletions).toEqual(mode === 'renamed-after' ? [] : [relative(filename).split(path.sep).join('/')]);
+    const attr = path.join('.xirang', 'changes', 'archive', '.gitattributes');
+    await fs.writeFile(path.join(destination, attr), '**/records/*.md -text -filter -ident -working-tree-encoding\n');
+    git('-C', destination, 'add', '-A', '--', result.archive, attr, '.xirang/model', targetChange, ...new Set([...recordDeletions, ...earlierBound]));
+    const archivedPaths = [...bytes.keys()].map(file => path.posix.join(result.archive.split(path.sep).join('/'), 'records', file));
+    const rawIds = archivedPaths.map(file => git('-C', destination, 'hash-object', '--no-filters', '--', file).trim());
+    expect(archivedPaths.map(file => git('-C', destination, 'rev-parse', `:${file}`).trim())).toEqual(rawIds);
+    if (mode === 'renamed-after') {
+      expect(git('-C', destination, 'diff', '--cached', '--name-only', '--', relative(keep))).toBe('');
+      git('-C', destination, 'restore', '--', relative(keep));
+    }
     git('-C', destination, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Archive with Record deletion');
+    expect(archivedPaths.map(file => git('-C', destination, 'rev-parse', `HEAD:${file}`).trim())).toEqual(rawIds);
     // The fixture’s active Change directory and tool inputs started untracked; leave them outside the merge.
     await fs.rm(changeDir, { recursive: true });
     git('merge', '--ff-only', 'change-worktree');

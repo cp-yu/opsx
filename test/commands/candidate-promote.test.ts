@@ -133,6 +133,25 @@ describe('Candidate promotion', () => {
     else expect(await fs.readFile(record.absolutePath, 'utf8')).toBe(current);
   });
 
+  it('reports successful Record removal even if releasing the Record lock fails', async () => {
+    const record = await writeProvenance(root, candidate);
+    const review = await validateCandidate(root);
+    const lock = path.join(root, '.xirang', '.record-write-lock');
+    const rmdir = fs.rmdir.bind(fs);
+    const release = vi.spyOn(fs, 'rmdir').mockImplementation(async (target, options) => {
+      if (target === lock) throw new Error('injected release failure');
+      await rmdir(target, options);
+    });
+    const warnings = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const promoted = await promoteCandidate(root, review.reviewDigest!);
+      expect(promoted.record).toEqual({ filename: path.basename(record.path), status: 'removed' });
+      expect(await exists(record.absolutePath)).toBe(false);
+      expect(await exists(lock)).toBe(true);
+      expect(warnings).toHaveBeenCalledWith(expect.stringMatching(/record write lock.*injected release failure/i));
+    } finally { release.mockRestore(); warnings.mockRestore(); }
+  });
+
   it('serializes CLI cleanup against an overlapping Record update', async () => {
     const record = await writeProvenance(root, candidate);
     const filename = path.basename(record.path);

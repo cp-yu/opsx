@@ -373,7 +373,7 @@ export class ArchiveCommand {
           if (failures.length) throw new AggregateError([error, ...failures], 'Could not restore archive history directories');
           throw error;
         }
-      }), options.json);
+      }, options.json), options.json);
     };
     const ask = async (message: string) => {
       if (!isInteractive(undefined, promptOutput)) throw new Error(`${message} Use --yes to confirm in non-interactive mode.`);

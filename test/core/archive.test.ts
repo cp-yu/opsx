@@ -111,6 +111,26 @@ describe('ArchiveCommand', () => {
     if (mode === 'abandon') expect(await readSyncModelTree(tempDir)).toEqual(before);
   });
 
+  it('returns the completed delivery receipt even if releasing the Record lock fails', async () => {
+    const name = 'archive-release-warning';
+    await writeSemanticArchiveFixture(name);
+    const record = await confirmedArchiveRecord('bound.md', name);
+    const lock = path.join(tempDir, '.xirang', '.record-write-lock');
+    const rmdir = fs.rmdir.bind(fs);
+    const release = vi.spyOn(fs, 'rmdir').mockImplementation(async (target, options) => {
+      if (target === lock) throw new Error('injected release failure');
+      await rmdir(target, options);
+    });
+    try {
+      await archiveCommand.execute(name, { yes: true, quick: true, json: true });
+      const result = JSON.parse(vi.mocked(console.log).mock.lastCall![0]);
+      expect(result.movedRecords).toEqual(['bound.md']);
+      expect(await fs.readFile(path.join(tempDir, result.archive, 'records', 'bound.md'))).toEqual(record.bytes);
+      await expect(fs.access(record.absolutePath)).rejects.toMatchObject({ code: 'ENOENT' });
+      expect(vi.mocked(console.error).mock.calls.map(([message]) => JSON.parse(message))).toContainEqual(expect.objectContaining({ code: 'RECORD_LOCK_CLEANUP' }));
+    } finally { release.mockRestore(); }
+  });
+
   it('restores Formal, the active Change and Records when moving a second bound Record fails', async () => {
     const name = 'archive-record-rollback';
     const changeDir = await writeSemanticArchiveFixture(name);

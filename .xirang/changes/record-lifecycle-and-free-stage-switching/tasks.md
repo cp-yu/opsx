@@ -96,3 +96,6 @@
 - [x] [code_fix] 状态校验已记录凭据的内容完整性，能识别格式正确的损坏。
 - [x] [code_fix] 有效的 CRLF Build Record 原样复制后可验证与提升，历史保留原始字节。
 - [x] [code_fix] Worktree 隔离提交已验证的 Record 路径变更，交付后清除隔离前改名的跟踪旧路径。
+- [x] [code_fix] 归档 Git 交接包含隔离后改名的已跟踪旧路径删除，不纳入无关删除。
+- [x] [code_fix] Git 有 LF 等过滤规则时，归档提交与合并仍保留 Record 原始字节。
+- [x] [code_fix] Record 写锁释放失败仅警告，保留 bind、Candidate 和 Archive 的真实结果及原操作错误。

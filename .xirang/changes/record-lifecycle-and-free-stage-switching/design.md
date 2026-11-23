@@ -50,11 +50,11 @@ Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change �
 
 ### D6 移除 consume，职责迁移
 
-删除 `record consume` 命令、`src/core/record/consume.ts` 及其测试，不保留别名。原由 consume 承担的两项 Candidate 保证迁入 `xirang candidate validate`：覆盖结果与 `record-source.md` 字节及当前 Candidate 指纹对应（复用 `validateCoverageSnapshot` 与指纹计算），以及快照结构逐字段比对（复用结构比较）。来源采用 Record 的 UTF-8 格式规则，保留包括 CRLF 在内的来源字节。`candidate promote` 在全部成功后按 `record-coverage.json` 中的文件名定位活动 Record，在 Record 共用写锁内比对当前字节并仅删除完全一致的版本。创建、修改、绑定、改名、丢弃、覆盖与归档移动共用项目内 Record 写锁；竞争时明确拒绝、可重试，提升后无法获得清理锁则报告保留。外部编辑器或其他非 CLI 进程的并发写入不受保证。在结果中报告删除、保留或原记录缺失。
+删除 `record consume` 命令、`src/core/record/consume.ts` 及其测试，不保留别名。原由 consume 承担的两项 Candidate 保证迁入 `xirang candidate validate`：覆盖结果与 `record-source.md` 字节及当前 Candidate 指纹对应（复用 `validateCoverageSnapshot` 与指纹计算），以及快照结构逐字段比对（复用结构比较）。来源采用 Record 的 UTF-8 格式规则，保留包括 CRLF 在内的来源字节。`candidate promote` 在全部成功后按 `record-coverage.json` 中的文件名定位活动 Record，在 Record 共用写锁内比对当前字节并仅删除完全一致的版本。创建、修改、绑定、改名、丢弃、覆盖与归档移动共用项目内 Record 写锁；竞争时明确拒绝、可重试，提升后无法获得清理锁则报告保留。释放锁出错只报告独立警告，操作结果或原失败原因不受影响。外部编辑器或其他非 CLI 进程的并发写入不受保证。在结果中报告删除、保留或原记录缺失。
 
 ### D7 Archive 事务
 
-Archive 在现有交付/放弃事务中加入绑定 Record 的移动：写入前完成路径与冲突检查；移动失败时与模型写入、Change 移动一并撤回；`--quick`、`--abandon` 同样移动且不检查覆盖。路由只解码并校验 frontmatter，无效 UTF-8 头部拒绝，正文原样留档。新归档结果提供已移动文件名 `movedRecords`，默认及 quick 的 Agent Git 交接据此同一提交纳入副本及跟踪的活动路径删除，放弃不交接。
+Archive 在现有交付/放弃事务中加入绑定 Record 的移动：写入前完成路径与冲突检查；移动失败时与模型写入、Change 移动一并撤回；`--quick`、`--abandon` 同样移动且不检查覆盖。路由只解码并校验 frontmatter，无效 UTF-8 头部拒绝，正文原样留档。新归档结果提供已移动文件名 `movedRecords`，默认及 quick 的 Agent Git 交接据此同一提交纳入副本及跟踪的活动路径删除；交付前另按最近跟踪路由识别当前 Change 已删除的旧路径。归档父目录属性关闭 Record 的内容过滤，暂存与提交中核对精确 blob 后才合并。放弃不交接。
 
 ### D8 工作面
 

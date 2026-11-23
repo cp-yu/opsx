@@ -81,6 +81,18 @@ describe('archive change workflow template', () => {
     expect(abandon.body).not.toContain('movedRecords');
   });
 
+  it('collects obsolete tracked paths and verifies byte-exact archived blobs before delivery', () => {
+    const [, abandon, prepare, run, , git] = archiveStages();
+    expect(prepare.body).toContain('identify already deleted tracked active Record paths');
+    expect(prepare.body).toContain('routing header binds it to this Change');
+    expect(run.body).not.toContain('git add');
+    expect(git.body).toContain('confirmed earlier deletions');
+    expect(git.body).toContain('`**/records/*.md -text -filter -ident -working-tree-encoding`');
+    expect(git.body).toContain('`git hash-object --no-filters`');
+    expect(git.body).toContain('stop before committing or merging');
+    expect(abandon.body).not.toContain('.gitattributes');
+  });
+
   it('retains apply isolation metadata before CLI move and owns safe cleanup', () => {
     const instructions = getArchiveChangeSkillTemplate().instructions;
     const readIndex = instructions.indexOf('read `.apply-isolation.json` before running the archive CLI');
