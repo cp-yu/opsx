@@ -1,4 +1,4 @@
-import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { parse as parseYaml, parseDocument, isMap, stringify as stringifyYaml } from 'yaml';
 import { validateChangeName } from '../../utils/change-utils.js';
 import { renderScalar, splitFrontmatter } from '../model/frontmatter.js';
 import { validateExplorationId, validateRecordSlug } from './paths.js';
@@ -188,6 +188,30 @@ ${BASELINE_CLOSE}
     if (error instanceof RecordDocumentError) throw error;
     fail('MALFORMED_DOCUMENT', error instanceof Error ? error.message : 'Invalid YAML');
   }
+}
+
+/** Add routing metadata without rewriting any other bytes in a validated Record. */
+export function insertRecordBinding(content: string, change: string): string {
+  const opening = /^---(\r\n|\n|\r)/.exec(content);
+  if (!opening) fail('MALFORMED_DOCUMENT', 'Missing opening delimiter');
+  const start = opening[0].length;
+  const rest = content.slice(start);
+  const closing = /(?:\r\n|\n|\r)---[ \t]*(?=\r\n|\n|\r|$)/.exec(rest);
+  if (!closing) fail('MALFORMED_DOCUMENT', 'Missing closing delimiter');
+  // Normalize bare CR for YAML without changing the offsets into the original header.
+  const header = rest.slice(0, closing.index).replace(/\r(?!\n)/g, '\n');
+  const map = parseDocument(header, { keepSourceTokens: true }).contents;
+  const token = isMap(map) ? map.srcToken : undefined;
+  const field = `change: ${renderScalar(change)}`;
+  if (token?.type === 'flow-collection') {
+    const offset = start + token.start.offset + 1;
+    return content.slice(0, offset) + field + ', ' + content.slice(offset);
+  }
+  if (token?.type === 'block-map') {
+    const offset = start + token.offset;
+    return content.slice(0, offset) + field + opening[1] + ' '.repeat(token.indent) + content.slice(offset);
+  }
+  return fail('MALFORMED_DOCUMENT', 'Cannot locate Record metadata mapping');
 }
 
 export function renderDesignRecord(document: DesignRecordDocument): string {

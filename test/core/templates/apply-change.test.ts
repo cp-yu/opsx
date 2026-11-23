@@ -44,7 +44,10 @@ describe('apply change workflow template', () => {
     expect(handoff).toContain('include `.xirang/records/<filename>` for every bound Record');
     expect(handoff).toContain('even when tracked and unchanged or ignored');
     expect(handoff).toContain('compare the exact bound filenames and each coverage/drift result');
-    expect(handoff.indexOf('compare the exact bound filenames')).toBeLessThan(handoff.indexOf('clean only transferred'));
+    const stopOnMismatch = 'Stop on any mismatch, missing/stale coverage, relevant drift, or validation failure, before source cleanup or implementation.';
+    expect(handoff).toContain(stopOnMismatch);
+    expect(handoff.indexOf(stopOnMismatch)).toBeGreaterThan(handoff.indexOf('compare the exact bound filenames'));
+    expect(handoff.indexOf(stopOnMismatch)).toBeLessThan(handoff.indexOf('clean only transferred'));
   });
 
   it('queries the Semantic Model by identity before implementation', () => {

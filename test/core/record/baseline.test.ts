@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { captureRelevantBaseline, classifyBaselineDrift } from '../../../src/core/record/baseline.js';
+import { captureCoverageBaseline, captureRelevantBaseline, classifyBaselineDrift, validCoverageBaselineValue, type CoverageLocation } from '../../../src/core/record/baseline.js';
 import type { DesignRecordPayload } from '../../../src/core/record/types.js';
 import type { SemanticModel } from '../../../src/core/model/types.js';
 
@@ -96,5 +96,25 @@ describe('关联上下文基准', () => {
     const reordered = structuredClone(initial);
     reordered.elementKinds[2].parents!.reverse();
     expect(classifyBaselineDrift('old', 'new', saved, reordered, payload).status).toBe('unrelated-drift');
+  });
+});
+
+
+describe('覆盖基准的值与其引用匹配', () => {
+  it('接受所有写入方能生成的基准值，包括目标模型才新增的位置', () => {
+    const source = model();
+    source.elements[2].sections = [{ name: 'Scope', body: '', acceptanceCases: [{ name: 'Example', body: '' }] }];
+    const locations: CoverageLocation[] = [
+      { element: 'a' }, { element: 'a', section: 'Scope' }, { element: 'a', section: 'Scope', acceptanceCase: 'Example' },
+      { element: 'future' }, { relationship: source.relationships[0] }, { relationship: { source: 'b', kind: 'uses', target: 'a' } },
+      { elementKind: 'capability' }, { relationshipKind: 'uses' }, { view: 'overview' },
+    ];
+    const subject = { ...payload, relatedIdentities: ['a', 'project', 'uses', 'overview', 'missing'] };
+    const baseline = captureCoverageBaseline(source, subject, locations);
+    expect(baseline).toHaveLength(locations.length + subject.relatedIdentities.length);
+    for (const { ref, value } of baseline) {
+      expect(validCoverageBaselineValue(ref, value), JSON.stringify(ref)).toBe(true);
+      expect(validCoverageBaselineValue(ref, 42), JSON.stringify(ref)).toBe(false);
+    }
   });
 });

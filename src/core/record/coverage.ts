@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import { createHash, randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -12,7 +13,7 @@ import { compareStructure, refLabel } from './structure.js';
 import { parseDesignRecord } from './document.js';
 import type { DerivedStructureObject, DesignRecordDocument, DesignRecordPayload, RecordStructure } from './types.js';
 import { listBoundRecords, showRecord, withRecordWriteLock } from './workspace.js';
-import { captureCoverageBaseline, changedCoverageIdentities, coverageRefs, type CoverageLocation, type CoverageBaseline } from './baseline.js';
+import { captureCoverageBaseline, changedCoverageIdentities, coverageRefs, validCoverageBaselineValue, type CoverageLocation, type CoverageBaseline } from './baseline.js';
 
 export type RecordTarget = { change: string; candidate?: never } | { candidate: true; change?: never };
 
@@ -181,11 +182,12 @@ function checkCoverage(payload: DesignRecordPayload | undefined, model: Semantic
       const keys = detail ? Object.keys(detail).sort().join(',') : '';
       const elementLocation = !!object(detail?.location) && 'element' in (detail!.location as object);
       const expected = elementLocation ? 'detail,location,quote' : 'detail,location';
+      const quote = typeof detail?.quote === 'string' ? comparableText(detail.quote) : '';
       if (!detail || !nonEmpty(detail.detail) || !(keys === expected || keys === 'detail,uncovered')) {
         report('INVALID_COVERAGE_INPUT', identity, `Detail ${index + 1} must be { detail, location, quote } for an Element location, { detail, location } otherwise, or { detail, uncovered }`);
       } else if (keys === 'detail,uncovered') {
         report('COVERAGE_DETAIL_UNCOVERED', identity, `Detail "${detail.detail}" is uncovered: ${String(detail.uncovered)}`);
-      } else if (!locationShape(detail.location) || (elementLocation && !nonEmpty(detail.quote))) {
+      } else if (!locationShape(detail.location) || (elementLocation && !quote)) {
         report('INVALID_COVERAGE_INPUT', identity, `Detail "${detail.detail}" has an invalid location or empty quote`);
       } else if (model) {
         const location = detail.location as CoverageLocation;
@@ -193,7 +195,7 @@ function checkCoverage(payload: DesignRecordPayload | undefined, model: Semantic
         const resolved = 'element' in location ? text !== undefined : resolves(model, location);
         if (!resolved) {
           report('COVERAGE_LOCATION_UNRESOLVED', identity, `Detail "${detail.detail}" points to a location absent from the target: ${canonicalJson(detail.location)}`);
-        } else if (elementLocation && !comparableText(text!).includes(comparableText(detail.quote as string))) {
+        } else if (elementLocation && !comparableText(text!).includes(quote)) {
           report('COVERAGE_QUOTE_NOT_FOUND', identity, `Detail "${detail.detail}" quote does not appear at ${canonicalJson(detail.location)}: ${String(detail.quote)}`);
         }
       }
@@ -316,7 +318,7 @@ export function validateCandidateRecordCoverage(
   if (saved.targetFingerprint !== computeCandidateDigest(files)) {
     return [{ severity: 'ERROR', code: 'COVERAGE_STALE', identity: 'coverage', message: 'Candidate model files changed after the coverage check; repeat coverage' }];
   }
-  return structureDiagnostics(source.document.payload.structure, model);
+  return [...checkCoverage(source.document.payload, model, { entries: saved.entries }).diagnostics, ...structureDiagnostics(source.document.payload.structure, model)];
 }
 
 async function ensureCoverageDirectory(directory: string): Promise<void> {
@@ -337,7 +339,8 @@ function readChangeReceipt(input: unknown, filename: string, source: Buffer) {
     const pair = object(item);
     const ref = object(pair?.ref);
     return !!pair && Object.keys(pair).sort().join(',') === 'ref,value' && !!ref
-      && (locationShape(ref) || (Object.keys(ref).length === 1 && nonEmpty(ref.identity)));
+      && (locationShape(ref) || (Object.keys(ref).length === 1 && nonEmpty(ref.identity)))
+      && validCoverageBaselineValue(ref as CoverageBaseline[number]['ref'], pair.value);
   })) return;
 
   const sourceMatches = saved.sourceVersion === createHash('sha256').update(source).digest('hex');
@@ -381,9 +384,9 @@ export async function readChangeRecordStatus(projectRoot: string, change: string
       results.push({ filename, coverage: 'missing' });
       continue;
     }
-    const text = await fs.readFile(file, 'utf8');
+    const receipt = await fs.readFile(file);
     let input: unknown;
-    try { input = JSON.parse(text); } catch { /* malformed evidence is not current */ }
+    try { if (isUtf8(receipt)) input = JSON.parse(receipt.toString('utf8')); } catch { /* malformed evidence is not current */ }
     const saved = readChangeReceipt(input, filename, bytes);
     if (!saved) {
       results.push({ filename, coverage: 'stale' });

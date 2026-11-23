@@ -85,3 +85,7 @@
 - [x] [code_fix] 覆盖凭据缺 disposition 或缺相关范围基准时，status 不报告 current。
 - [x] [code_fix] Delta 无效 UTF-8 时，status 报告 stale，覆盖写入仍拒绝该 Delta。
 - [x] [code_fix] rename/discard 失败保留覆盖，绑定目标缺失时可以维护 Record。
+- [x] [code_fix] 无效 UTF-8 或引用与快照值不匹配的凭据报告 stale，不误报 drift。
+- [x] [code_fix] 归一化后为空的摘录不能成为 Change 或 Candidate 的覆盖证据。
+- [x] [code_fix] 首次绑定只插入归属，保留其余原始字节。
+- [x] [code_fix] Worktree 测试锁定发现不匹配后必须在清理和实施前停止的门禁。

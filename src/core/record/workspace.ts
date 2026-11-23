@@ -1,10 +1,11 @@
+import { isUtf8 } from 'node:buffer';
 import { createHash, randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { splitFrontmatter } from '../model/frontmatter.js';
 import { canonicalJson } from '../semantic-diff.js';
 import { captureRelevantBaseline } from './baseline.js';
-import { normalizeRecordPayload, parseDesignRecord, parseRecordMetadata, renderDesignRecord } from './document.js';
+import { insertRecordBinding, normalizeRecordPayload, parseDesignRecord, parseRecordMetadata, renderDesignRecord } from './document.js';
 import {
   assertChangeDirectory,
   assertContainedPath,
@@ -163,6 +164,7 @@ async function readRecordFile(root: string, filename: string) {
 
 async function readRecord(projectRoot: string, changesRoot: string, filename: string): Promise<RecordWorkspaceRecord> {
   const { absolutePath, bytes } = await readRecordFile(changesRoot, filename);
+  if (!isUtf8(bytes)) workspaceError('INVALID_RECORD_ROUTING', `${filename}: Record must be valid UTF-8`);
   const document = parseDesignRecord(bytes.toString('utf8'));
   return { path: projectRelativePosix(projectRoot, absolutePath), absolutePath, bytes, document, sourceVersion: createHash('sha256').update(bytes).digest('hex') };
 }
@@ -361,8 +363,9 @@ export async function bindRecord(projectRoot: string, filename: string, change: 
     const bound = record.document.metadata.change;
     if (bound === change) return;
     if (bound) workspaceError('RECORD_ALREADY_BOUND', `${filename} is already bound to ${bound}`);
-    record.document.metadata.change = change;
-    await atomicWrite(record.absolutePath, renderDesignRecord(record.document));
+    const content = insertRecordBinding(record.bytes.toString('utf8'), change);
+    if (parseDesignRecord(content).metadata.change !== change) workspaceError('INVALID_RECORD_ROUTING', `Cannot set binding for ${filename}`);
+    await atomicWrite(record.absolutePath, content);
   });
 }
 

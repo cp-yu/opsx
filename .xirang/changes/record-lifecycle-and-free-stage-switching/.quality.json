@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "record-lifecycle-and-free-stage-switching",
-  "revision": 4,
+  "revision": 5,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -61,6 +61,19 @@
         "CRITICAL — Rename and discard now depend on receipt cleanup in ways that break Record maintenance. With an unchanged Record in a read-only Record directory, rename failed with `EACCES` but changed coverage from `current` to `missing` because the receipt was deleted before the move. When the bound Change directory was absent, both rename and discard rejected the still-readable active Record instead of treating the receipt as absent. The latest rename-back correction prevents reuse of an old receipt on success but introduces these failure paths. See src/core/record/workspace.ts:278–332; src/core/record/paths.ts:51–70; test/core/record/coverage.test.ts:46–57,125–149."
       ],
       "recordedRevision": 4
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "21bfb69c123528a392cba0403480a66ee05e592e",
+      "result": "FAIL",
+      "summary": "Reviewed the cumulative Change for Completeness, Correctness, Coherence, and Cleanliness. In a disposable snapshot, TypeScript compiled, 355 focused tests passed, all 16 changed generated files matched after regeneration, and this Change’s own Record reported current. Independent CLI checks reproduced coverage-validation failures and a destructive side effect of binding. HEAD did not move and the checkout remained clean. Native Windows execution was not independently verified.",
+      "findings": [
+        "CRITICAL — The correction for invalid coverage receipts is incomplete. The Contract requires an invalid receipt to report stale (elements/design-record-operations.md:101–124 in this Change). Starting with the committed current receipt, inserting an invalid UTF-8 byte into a quote still returned current with no drift; replacing a required baseline snapshot value with a number returned current with drift, although the formal model had not changed. src/core/record/coverage.ts:331–357,384–400 decodes with replacement characters and checks baseline reference shape but not the value’s shape. test/core/record/coverage.test.ts:112–134 covers missing fields and invalid Delta bytes, not these receipt failures. This is a remaining case of the receipt-integrity finding at 80956b83.",
+        "CRITICAL — Both coverage targets accept a Markdown-only quote as evidence. The Contract requires a real excerpt at the indicated location and forbids replacing a receipt on failure (elements/design-record-operations.md:53–67). The shared validator checks that the raw quote is nonempty, then strips emphasis and whitespace; `**` becomes the empty string and matches every existing location (src/core/record/coverage.ts:113–116,178–199,263–281). I submitted `**` through both CLI paths: Change coverage was written and reported current, and the Candidate proceeded through validation and promotion with the returned digest. Candidate validation reuses the receipt shape check without rejecting the normalized-empty quote (src/core/record/coverage.ts:218–232,310–319; src/core/candidate/validator.ts:280–300). This is an inherited omission in a gate the Change now relies on; test/core/record/coverage.test.ts:286–318 distinguishes real emphasized text and a literally empty quote, but not a quote that becomes empty.",
+        "CRITICAL — First bind changes more than ownership. D1/D5 and the bind Contract permit setting the Change metadata, and the lifecycle permits users to edit valid Record files (design.md:23–25,45–49; elements/design-record-operations.md:37–41,77–89). I added a YAML comment to the body of a valid unbound Record, confirmed that `record list` accepted it, and ran `record bind`. The bind succeeded but erased the comment: it parses and re-renders the entire document instead of updating only the routing field (src/core/record/workspace.ts:356–365; src/core/record/document.ts:193–207). test/core/record/coverage.test.ts:21–32,46–56 asserts byte preservation only on the second, same-owner bind.",
+        "CRITICAL — The regression evidence does not protect the Worktree stop gate. The Contract requires stopping before source cleanup or implementation if the destination omits a bound Record (elements/apply-workflow.md:26–33). The generated guidance states this (.xirang/references/xirang-apply-step-2-worktree-isolation.md:7–12), but the template test checks for comparison wording and its ordering, not the mandated stop (test/core/templates/apply-change.test.ts:42–48). The integration test observes the missing destination result, then manually copies the Record before deleting the source; it does not verify a workflow decision in the mismatch state (test/integration/record-workflow.test.ts:124–149). Deleting the instruction to stop on mismatch would leave both tests green. The earlier transfer omission was corrected in the guidance, but its failure behavior remains unprotected."
+      ],
+      "recordedRevision": 5
     }
   ],
   "opt": null,

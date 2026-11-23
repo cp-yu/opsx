@@ -136,6 +136,20 @@ describe('Candidate validation', () => {
     await expect(promoteCandidate(root, withoutSource.reviewDigest!)).rejects.toThrow(/digest mismatch/i);
   });
 
+  it('rejects an excerpt made solely of Markdown markers at write and review gates', async () => {
+    const { record, sourcePath, coveragePath, coverage } = await provenance();
+    const before = await fs.readFile(coveragePath);
+    coverage.entries[0].details[0].quote = '**';
+    await expect(recordCoverage(root, 'source.md', { candidate: true }, { entries: coverage.entries }))
+      .rejects.toMatchObject({ code: 'INVALID_COVERAGE' });
+    expect(await fs.readFile(coveragePath)).toEqual(before);
+    await fs.writeFile(sourcePath, record.bytes);
+    await fs.writeFile(coveragePath, JSON.stringify(coverage) + '\n');
+    const result = await validateCandidate(root);
+    expect(result.reviewDigest).toBeUndefined();
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringMatching(/empty quote/i) }));
+  });
+
   it('reports confirmed structure differences even with a fresh Candidate fingerprint', async () => {
     const record = await createRecord(root, 'structure.md', {
       schemaVersion: 4, context: 'build', structure: { elements: [{ identity: 'project.root', title: 'Confirmed title' }] },

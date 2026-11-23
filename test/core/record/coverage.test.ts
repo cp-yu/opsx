@@ -56,6 +56,23 @@ describe('记录覆盖检查结果', () => {
     expect(await readChangeRecordStatus(root, 'sample')).toEqual([]);
   });
 
+  it.each(['block', 'indented', 'flow'] as const)('首次绑定仅插入归属，并保留 %s 表示、注释与原有换行', async style => {
+    const { root } = await changeSetup();
+    const filename = 'unsigned.md';
+    const record = await createRecord(root, filename, { schemaVersion: 4, context: 'change', entries }, await readRecordSemanticContext(root, 'change'));
+    const fingerprint = record.document.metadata.semanticModelFingerprint;
+    const fields = `entity: confirmed-design-record\nsemanticModelFingerprint: ${fingerprint}`;
+    const header = style === 'flow' ? `{${fields.replace('\n', ', ')},} # preserve header`
+      : `# preserve header\n${fields.split('\n').map(line => (style === 'indented' ? '  ' : '') + line).join('\n')}`;
+    const before = record.bytes.toString('utf8').replace(fields, header).replace('schemaVersion: 4', '# preserve body\nschemaVersion: 4').replaceAll('\n', '\r\n');
+    await fs.writeFile(record.absolutePath, before);
+    await bindRecord(root, filename, 'sample');
+    const after = await showRecord(root, filename);
+    expect(after.document.metadata.change).toBe('sample');
+    const inserted = style === 'flow' ? 'change: sample, ' : `change: sample\r\n${style === 'indented' ? '  ' : ''}`;
+    expect(after.bytes.toString('utf8').replace(inserted, '')).toBe(before);
+  });
+
   it('并行绑定和更新不覆盖刚公布的归属；重试更新保留归属', async () => {
     const { root } = await changeSetup();
     await writeChangeDelta(root, 'other', { 'proposal.md': 'Another change' });
@@ -121,6 +138,37 @@ describe('记录覆盖检查结果', () => {
     await fs.writeFile(formal, (await fs.readFile(formal, 'utf8')).replace('最多 5 本', '最多 7 本'));
     await fs.writeFile(receipt, JSON.stringify({ ...header, entries, baseline: [] }));
     await expect(status()).resolves.toEqual([{ filename: id, coverage: 'stale' }]);
+  });
+
+  it('损坏的凭据编码或快照值报告 stale，不误报正式模型 drift', async () => {
+    const { root, id } = await changeSetup();
+    const result = await recordCoverage(root, id, { change: 'sample' }, covered);
+    const receipt = path.join(root, result.path);
+    const original = await fs.readFile(receipt, 'utf8');
+    const status = () => readChangeRecordStatus(root, 'sample');
+    const i = Buffer.from(original).indexOf(Buffer.from('A、C 时 ABC 入选'), Buffer.from(original).indexOf(Buffer.from('"quote":')));
+    expect(i).toBeGreaterThan(0);
+    const invalid = Buffer.from(original);
+    invalid[i] = 0xff;
+    await fs.writeFile(receipt, invalid);
+    await expect(status()).resolves.toEqual([{ filename: id, coverage: 'stale' }]);
+    const saved = JSON.parse(original);
+    for (const value of [42, { name: '限额', body: 42, acceptanceCases: [] }, { name: 'different', body: 'text', acceptanceCases: [] }]) {
+      saved.baseline.find((item: { ref: { element?: string } }) => item.ref.element === 'kept').value = value;
+      await fs.writeFile(receipt, JSON.stringify(saved));
+      await expect(status()).resolves.toEqual([{ filename: id, coverage: 'stale' }]);
+    }
+  });
+
+  it('装饰字符并非摘录，失败不覆盖已有 Change 凭据', async () => {
+    const { root, id } = await changeSetup();
+    const result = await recordCoverage(root, id, { change: 'sample' }, covered);
+    const receipt = path.join(root, result.path);
+    const original = await fs.readFile(receipt);
+    await expect(recordCoverage(root, id, { change: 'sample' }, { entries: [covered.entries[0], {
+      ...covered.entries[1], details: [{ ...covered.entries[1].details[0], quote: '**' }],
+    }] })).rejects.toMatchObject({ code: 'INVALID_COVERAGE', diagnostics: [expect.objectContaining({ code: 'INVALID_COVERAGE_INPUT' })] });
+    expect(await fs.readFile(receipt)).toEqual(original);
   });
 
   it('无效 UTF-8 的 Delta 使状态过期，但仍拒绝写入新覆盖', async () => {

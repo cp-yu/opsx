@@ -56,7 +56,7 @@ CLI 对活动 Record 的写操作（包含归档移动与 Candidate 成功后的
 
 CLI SHALL 拒绝未知条目、缺失必需结果、空细节、未覆盖细节、无理由的不适用/不影响声明、仍影响目标的 pending 结果，以及与 nature 或 decision 不一致的结果类型。Agent 判断适用性与理由是否成立，CLI 不推断自然语言语义或用户授权。
 
-位置在 Expected Semantic Model 或 Candidate 中须真实存在，可为 Element Declaration、Section、Acceptance Case、Relationship、Element Kind、Relationship Kind、Authored View。Element 位置须附当前原文摘录，忽略空白与 Markdown 强调后匹配 Declaration 的 title/definition、Section（含案例）或案例名称/正文；其余实体按 identity 校验。对 named Change，CLI SHALL 在写入 coverage 前将记录结构逐字段与 Expected Semantic Model 比对；结构对象缺失、已确认字段不一致或 `removed: true` 对象仍存在时拒绝并报告差异。Candidate 的结构比对由 `xirang candidate validate` 执行。
+位置在 Expected Semantic Model 或 Candidate 中须真实存在，可为 Element Declaration、Section、Acceptance Case、Relationship、Element Kind、Relationship Kind、Authored View。Element 位置须附当前原文摘录，忽略空白与 Markdown 强调后，摘录仍须非空且匹配 Declaration 的 title/definition、Section（含案例）或案例名称/正文；其余实体按 identity 校验。对 named Change，CLI SHALL 在写入 coverage 前将记录结构逐字段与 Expected Semantic Model 比对；结构对象缺失、已确认字段不一致或 `removed: true` 对象仍存在时拒绝并报告差异。Candidate 的结构比对由 `xirang candidate validate` 执行。
 
 全部通过才由 CLI 自动计算指纹，连同检查结果写入覆盖结果；调用方 SHALL 不抄传或提供 sourceVersion。named Change 的覆盖结果 SHALL 绑定 Record 内容 hash、本 Change Semantic Delta 的指纹，以及相关范围在当前正式模型中的内容；相关范围为 Record 关联的语义对象（结构对象与显式关联 identity）与覆盖结果指向的位置。active Candidate 的覆盖结果 SHALL 绑定 Record 内容 hash 与 Candidate 四分区单元精确路径及字节的指纹。指纹不使用递增修订号，不纳入 proposal.md、design.md 或 tasks.md 内容。同一 Change 中每份 Record 的覆盖结果 SHALL 分别保存，记录一份不替换或失效另一份。coverage SHALL 保留活动 Record，不复制、移动或删除来源。任何失败返回诊断，不写入或替换已有结果。
 
@@ -76,7 +76,7 @@ CLI SHALL 拒绝未知条目、缺失必需结果、空细节、未覆盖细节�
 
 ### Section: 绑定记录到 Change
 
-`xirang record bind <filename> --change "<name>"` SHALL 将一份 Change-context Record 绑定到显式指定的活动 Change，不从 cwd 猜测目标，也不读取或修改该 Change 的制品。一份 Record SHALL 至多绑定一个 Change；一个 Change MAY 绑定多份 Record。绑定 SHALL 只记录归属，不复制、移动或封存 Record，不检查覆盖，Record 保持活动并可继续 update。成功且无必要结果时静默。
+`xirang record bind <filename> --change "<name>"` SHALL 将一份 Change-context Record 绑定到显式指定的活动 Change，不从 cwd 猜测目标，也不读取或修改该 Change 的制品。一份 Record SHALL 至多绑定一个 Change；一个 Change MAY 绑定多份 Record。绑定 SHALL 只记录归属，保留其余文件字节（包含注释与换行），不复制、移动或封存 Record，不检查覆盖，Record 保持活动并可继续 update。成功且无必要结果时静默。
 
 - **首次绑定**
 
@@ -120,5 +120,5 @@ CLI SHALL 为 Change 的每份绑定 Record 确定性判定覆盖状态，供 `x
 
 - **覆盖凭据不完整或 Delta 无法解析**
 
-  - 已记录覆盖后，凭据缺少结果或必要的相关范围快照，或 Delta 文件被改为无效 UTF-8
+  - 已记录覆盖后，凭据含无效 UTF-8、缺少覆盖结果、缺少必要的相关范围快照、快照值与其引用类型不匹配，或 Delta 文件被改为无效 UTF-8
   - status 报告 stale；无效 Delta 不得用于记录新的覆盖结果。
