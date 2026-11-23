@@ -38,11 +38,11 @@ A user may load only this skill and then state a stage or working intent in natu
 
 Locate the skill using this tool's discovered skill location, or the explicit skill name as a sibling directory of this skill: ../<skill-name>/SKILL.md. Use the declared mapping; do not derive names from titles or invent tool command syntax. A missing required skill or reference is a concrete blocker; report it instead of proceeding without its guidance.
 
-Users can also load a stage skill directly. That stage fills missing common guidance and continues its already selected stage. Do not loop between common and the stage, or require the user to invoke either skill again. Later natural-language requests may select another stage; load its missing guidance and retain all stage-specific preparation, confirmation, validation and authorization gates. Recognizing or loading a stage does not authorize skipping them or automatically advancing to another stage.
+Users can also load a stage skill directly. That stage fills missing common guidance and continues its already selected stage. Do not loop between common and the stage, or require the user to invoke either skill again. The user may switch to any stage at any time with a natural-language request; switching does not require the current stage to finish or its output to be accepted. Load the selected stage's missing guidance and retain all its preparation, confirmation, validation and authorization gates. When one user request covers several stages, carry it through them in order without asking the user to invoke each. Recognizing or loading a stage does not authorize skipping them or automatically advancing to another stage.
 
 ## Load and reuse
 
-Load guidance on first applicable use, not every stage entry. In the same Agent and project, reuse complete guidance that remains available and current; stage changes alone do not invalidate it. After guidance changes, necessary context loss, a project switch or a new Agent context, obtain the needed guidance again. An old “already read” receipt without the needed content is insufficient. No persistent load ledger or cross-Agent shared-context assumption is required.
+Load guidance on first applicable use, not every stage entry. Every instruction in Xirang skills and references to read or load a reference means having its complete current content available, not rereading it. In the same Agent and project, reuse complete guidance that remains available and current; stage changes alone do not invalidate it. After guidance changes, necessary context loss, a project switch or a new Agent context, obtain the needed guidance again. An old “already read” receipt without the needed content is insufficient. No persistent load ledger or cross-Agent shared-context assumption is required.
 
 Static guidance reuse never replaces current Record, model, configuration, Git or Quality checks. Follow their applicable reload, revision and handoff gates. Keep each complete rule in its single skill or reference; consumers retain only triggers and necessary short reminders.
 
@@ -77,6 +77,7 @@ All paths below are project-root files. Read only what the current action requir
 | Design verification, change tests, or judge test evidence | .xirang/references/xirang-test-quality.md |
 | User requests a project configuration edit | .xirang/references/xirang-configuration-edit.md |
 | Use or maintain a design record, or close its record decision | .xirang/references/xirang-design-record.md |
+| Compile a design record into a Change or Candidate | .xirang/references/xirang-design-record-compilation.md |
 | Execute Quality operations, recover interrupted Quality work | .xirang/references/xirang-quality-cli.md; recovery only when applicable: .xirang/references/xirang-quality-recovery.md |
 
 Stage-specific flow and gates remain in the selected skill and its references. Read them at their applicable steps. tasks.md carries goals, Contract references and verification directions; Apply chooses concrete implementation and test actions from current project evidence.

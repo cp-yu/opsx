@@ -33,16 +33,10 @@ export function inspectCanonicalText(bytes: Uint8Array): CanonicalTextIssue[] {
   return issues;
 }
 
-export function normalizeDigestPath(value: string): string {
-  const normalized = path.posix.normalize(value.replaceAll('\\', '/'));
-  if (
-    normalized === '.' ||
-    normalized.startsWith('/') ||
-    normalized === '..' ||
-    normalized.startsWith('../') ||
-    /^[A-Za-z]:\//.test(normalized)
-  ) {
+/** Filesystem walkers supply slash-separated relative paths. A POSIX backslash is filename data. */
+export function assertDigestPath(value: string): void {
+  if (path.posix.isAbsolute(value) || /^[A-Za-z]:\//.test(value)
+    || value.split('/').some(part => part === '' || part === '.' || part === '..')) {
     throw new Error(`Digest path must be a safe relative path: ${value}`);
   }
-  return normalized;
 }

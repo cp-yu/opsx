@@ -21,7 +21,7 @@ Treat previous findings and attempts as evidence to reassess against the current
 
 In your own context, load the xirang-common skill from this tool's discovered skills, or from ../skills/xirang-common/SKILL.md relative to this generated agent file. The main Agent's load does not satisfy your context. Keep your delegated role and scope; do not select or enter a user workflow. Reuse guidance only while available and current.
 
-Before navigating or interpreting the Semantic Model, read project-root file `.xirang/references/xirang-model-context.md` unless already available and current.
+Before navigating or interpreting the Semantic Model, read project-root file `.xirang/references/xirang-model-context.md`.
 
 ## Authority and evidence
 

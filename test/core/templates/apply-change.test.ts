@@ -27,6 +27,53 @@ describe('apply change workflow template', () => {
     }
   });
 
+  it('fails closed before implementation on missing authorization, incomplete Change or stale coverage', () => {
+    const preparation = applyReference('references/apply-step-1-preparation.md');
+    expect(preparation).toContain('require an explicit request to start or resume implementation');
+    expect(preparation).toContain('Stop when the status is `blocked`');
+    expect(preparation).toContain('If a decision affecting the target remains unresolved, stop before implementation');
+    expect(preparation).toContain('Do not start or resume only the ready part of the Change');
+    expect(preparation).toContain('On every entry, including resumption');
+    expect(preparation).toContain('Missing or stale coverage: stop before implementation and return to Propose');
+    expect(preparation).toContain('Relevant model drift: stop and resolve the design with the user first');
+    expect(preparation).not.toContain('--no-records');
+  });
+
+  it('includes active bound Records in Worktree transfer even when Git does not list them', () => {
+    const handoff = applyReference('references/apply-step-2-worktree-isolation.md');
+    expect(handoff).toContain('include `.xirang/records/<filename>` for every bound Record');
+    expect(handoff).toContain('even when tracked and unchanged or ignored');
+    expect(handoff).toContain('compare the exact bound filenames and each coverage/drift result');
+    const stopOnMismatch = 'Stop on any mismatch, missing/stale coverage, relevant drift, or validation failure, before source cleanup or implementation.';
+    expect(handoff).toContain(stopOnMismatch);
+    expect(handoff.indexOf(stopOnMismatch)).toBeGreaterThan(handoff.indexOf('compare the exact bound filenames'));
+    expect(handoff.indexOf(stopOnMismatch)).toBeLessThan(handoff.indexOf('before any cleanup'));
+    const checkpoint = 'commit the transferred Record path changes';
+    expect(handoff).toContain(checkpoint);
+    expect(handoff).toContain('include obsolete tracked paths as deletions');
+    expect(handoff).toMatch(/from the source index \(`git show :<path>`\) when the index has the entry, otherwise from `baseCommit`/);
+    expect(handoff).toContain('`git restore --source=<baseCommit> --staged --worktree -- <path>`');
+    expect(handoff).toContain('For an index-only addition this removes both the staged entry and the working file');
+    expect(handoff).toMatch(/classify it in the source working tree with `git check-ignore`/);
+    expect(handoff).toContain('Leave source-ignored untracked Records out of the checkpoint even if the destination would let you stage them');
+    expect(handoff.indexOf(checkpoint)).toBeGreaterThan(handoff.indexOf(stopOnMismatch));
+    expect(handoff.indexOf(checkpoint)).toBeLessThan(handoff.indexOf('before any cleanup'));
+    expect(handoff).toContain('Keep the original `baseCommit` unchanged');
+    expect(handoff).toContain('verify the staged and committed Record blobs against the verified source bytes');
+    expect(handoff).toContain('check the bytes a fresh checkout would materialize');
+    expect(handoff).toContain('rerun the Worktree status check against the verified bound Record set');
+  });
+
+  it('checks tracked Record bytes even if Git reports no staged diff', () => {
+    const handoff = applyReference('references/apply-step-2-worktree-isolation.md');
+    expect(handoff).toContain('including a tracked Record with no staged diff');
+    expect(handoff).toContain('use the actual checkpoint commit, or existing HEAD if no commit is needed');
+    expect(handoff).toContain('use the intended staged tree (`git write-tree`)');
+    expect(handoff).toContain('`git checkout-index -- <Record-paths>`');
+    expect(handoff).toContain('Do not use live working-tree attributes or the real index');
+    expect(handoff).toContain('The byte and status checks are required even when no commit is needed');
+  });
+
   it('queries the Semantic Model by identity before implementation', () => {
     const instructions = getApplyChangeSkillTemplate().instructions;
     expect(instructions).toContain('xirang arch impact <identity> --depth 2 --json');
@@ -243,8 +290,8 @@ describe('apply change workflow template', () => {
     expect(worktree).toContain('user-confirmed paths');
     expect(worktree).toContain('SHA-256');
     expect(worktree).toContain('`sourceState: "deleted"` and `sourceHash: null`');
-    expect(worktree).toContain('tracked modifications and deletions');
-    expect(worktree).toContain('untracked files only when their hash still matches');
+    expect(worktree).toContain('For a path present in the source base or index, restore both the source index and working copy');
+    expect(worktree).toContain('remove only the transferred untracked working file with matching bytes');
     expect(worktree).toContain('entire file');
     expect(worktree).toContain('split it manually');
     expect(worktree).not.toContain('using-git-worktrees');

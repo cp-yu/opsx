@@ -337,7 +337,7 @@ xirang archive alternative-design --abandon
 
 - Default and `--quick` write to `.xirang/changes/archive/YYYY-MM-DD-<change>/`. `--quick` skips only the Seal check; Delta and model validation still run. Incomplete goals require confirmation unless `--yes` is supplied.
 - `--abandon` moves the active Change unchanged to `.xirang/changes/archive/abandoned/YYYY-MM-DD-<change>/` without validating or applying its Delta or touching implementation. It reports checked goals when present and asks for confirmation unless `--yes` is supplied. It cannot be combined with `--quick`.
-- Non-interactive calls require a Change name and, if confirmation is needed, `--yes`. Otherwise the command exits without writing. Success returns the archive path as text or `{ "archive": "<path>" }` in JSON mode; retries against an existing archive also include `"alreadyArchived": true` in JSON mode or an “Already archived” notice on stderr in text mode. With `--json`, interactive prompts go to stderr as terminal text and diagnostics go to stderr as structured data. Apply later edits through a new Change.
+- Non-interactive calls require a Change name and, if confirmation is needed, `--yes`. Otherwise the command exits without writing. Success returns the archive path as text or `{ "archive": "<path>" }` in JSON mode; new archives that move bound Records also return `movedRecords` with their exact filenames. The delivery workflow uses this list and the pre-delivery Git state to commit byte-identical copies with the deletions of tracked paths bound to the Change. Retries against an existing archive also include `"alreadyArchived": true` in JSON mode or an “Already archived” notice on stderr in text mode. With `--json`, interactive prompts go to stderr as terminal text and diagnostics go to stderr as structured data. Apply later edits through a new Change.
 - Only one Xirang archive can commit at a time in a workspace. Retry a competing call after the first one finishes. Archive does not overwrite an existing destination. Run Archive with exclusive access to the selected Change, the archive destination, and the Formal files it writes. Do not edit, move, or replace those paths from another program or command until Archive returns; Archive does not detect or coordinate external writers. If Archive reports an incomplete destination, inspect the workspace before retrying; it does not report partial output as a successful archive.
 - **Breaking:** standalone `xirang sync` and archive's `--no-sync`, `--no-validate`, and `--no-verify` are no longer accepted.
 
@@ -376,6 +376,7 @@ xirang status [options]
 | `--change <id>` | Change name (prompts if omitted) |
 | `--schema <name>` | Schema override (auto-detected from change's config) |
 | `--no-quality` | Report artifacts and goal counts without reading or evaluating Quality; `ready` is not a Quality result |
+| `--no-records` | Skip reading bound Records and their coverage, for example during Archive artifact preflight |
 | `--json` | Output as JSON |
 
 **Examples:**
@@ -735,17 +736,20 @@ xirang completion uninstall
 
 ### Record and Candidate results
 
-Record identity is its contained filename. Agent edits use structured CLI operations:
+Record identity is its exact contained filename, including case. Agent edits use structured CLI operations:
 
 ```bash
 xirang record create design.md --from payload.json --json
 xirang record show design.md --entry A --entry C --json
 xirang record update design.md --from patch.json --json
 xirang record update design.md --from patch.json --diff --json
+xirang record bind design.md --change example --json
 xirang record coverage design.md --change example --from coverage.json --json
-xirang record consume design.md --change example --json
+xirang status --change example --json
 ```
 
-Updates and handoff writes are silent; `--diff` explicitly returns this update's differences. Coverage keeps the active source. Consume internally compares source bytes, target-model fingerprint and confirmed structure, saves the exact source bytes, validates, and then deletes the source. Failures preserve it. Callers do not supply versions or hashes.
+Binding sets ownership only: a Change can have several active Records, and each Record can belong to only one Change. `record list --json` includes `change` for bound Records. Updates, binding and coverage are silent on success; `record update --diff` returns the current update’s differences. Callers do not supply versions or hashes. Concurrent Xirang Record writers do not overwrite each other; retry `RECORD_WRITE_BUSY` once the other operation has finished. If releasing the lock fails, `RECORD_LOCK_CLEANUP` warns without replacing the operation result; remove the leftover lock only after verifying no writer is active. Concurrent writes from outside the CLI are not supported. Successful renames require new coverage, including when returning to an old name. An explicitly authorized discard removes the active Record and its binding without creating an archive copy. Failed renames or discards leave existing coverage in place.
 
-Candidate validation returns the necessary `reviewDigest` by default. Add `candidate validate --details --json` for comparison and inventory, or `candidate status --details --json` for inventory and history statistics. Promotion keeps the exact-digest gate and returns its history location.
+`status --change example --json` includes `records` only if the Change has bound Records. Each entry has `filename`, `coverage` (`current`, `stale` or `missing`), and `drift` (changed semantic identities) when relevant formal content has changed. Incomplete or altered coverage evidence or a change to the Delta files, even if the new bytes cannot be parsed, reports `stale`. Editing only the Change Plan or unrelated formal content does not invalidate coverage. This output is independent of `--no-quality` and does not change artifact readiness; `--no-records` skips the Record checks entirely. All Archive modes move the still-active bound Records into the archive without checking coverage. There is no compatibility command for the removed `record consume`.
+
+For Build, record coverage against the active Candidate, then copy the exact Record bytes to the Candidate’s `record-source.md`, including the original line endings. Candidate validation checks the copied source, coverage freshness and recorded structure. It returns the necessary `reviewDigest` by default. The digest binds Candidate file paths and bytes, including `candidate.yaml`; the Formal comparison does not affect it. Add `candidate validate --details --json` for comparison and inventory, or `candidate status --details --json` for inventory and history statistics. Promotion retains the reviewed provenance in history and deletes the active Record only when its bytes still match. `candidate promote --json` reports `historyPath` and, when provenance was promoted, the cleanup status under `record`. If promotion fails, the diagnostic reports that no active Build Record was removed.

@@ -1,15 +1,22 @@
+import { isUtf8 } from 'node:buffer';
 import { createHash, randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { compileChangeDelta } from '../change-compiler.js';
-import { parseSemanticModelFiles, readModelTree } from '../model/parser.js';
-import { relationshipIdentity, type SemanticModel } from '../model/types.js';
-import { canonicalJson, semanticModelFingerprint } from '../semantic-diff.js';
-import { validateChangeName } from '../../utils/change-utils.js';
-import { projectRelativePosix, RECORD_COVERAGE_FILE, validateRecordFilename } from './paths.js';
+import remarkGfm from 'remark-gfm';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
+import { compileChangeDelta, readFormalSemanticModel } from '../change-compiler.js';
+import { decodeSemanticFiles, parseSemanticModelFiles, readDeltaTree, readModelTree } from '../model/parser.js';
+import { archiveSnapshotFingerprint } from '../model/transaction.js';
+import { relationshipIdentity, type ModelDiagnostic, type SemanticModel } from '../model/types.js';
+import { computeCandidateDigest, type CandidateDigestEntry } from '../candidate/digest.js';
+import { canonicalJson } from '../semantic-diff.js';
+import { assertChangeDirectory, assertRegularDirectories, projectRelativePosix, RECORD_COVERAGE_FILE, RECORD_SOURCE_FILE, changeCoveragePath, validateRecordFilename } from './paths.js';
 import { compareStructure, refLabel } from './structure.js';
+import { parseDesignRecord } from './document.js';
 import type { DerivedStructureObject, DesignRecordDocument, DesignRecordPayload, RecordStructure } from './types.js';
-import { showRecord } from './workspace.js';
+import { listBoundRecords, showRecord, withRecordWriteLock } from './workspace.js';
+import { captureCoverageBaseline, changedCoverageIdentities, coverageRefs, validCoverageBaselineValue, type CoverageLocation, type CoverageBaseline } from './baseline.js';
 
 export type RecordTarget = { change: string; candidate?: never } | { candidate: true; change?: never };
 
@@ -35,31 +42,9 @@ export function gateFail(code: string, message: string, diagnostics?: RecordGate
 export function assertExplicitTarget(target: RecordTarget): boolean {
   if (!target || !((typeof target.change === 'string' && target.candidate === undefined)
     || (target.candidate === true && target.change === undefined))) {
-    gateFail('INVALID_CONSUME_TARGET', 'Select exactly one explicit target: named Change or active Candidate');
+    gateFail('INVALID_COVERAGE_TARGET', 'Select exactly one explicit target: named Change or active Candidate');
   }
   return target.candidate === true;
-}
-
-async function assertRegularDirectories(directories: string[], code: string, label: string): Promise<void> {
-  for (const directory of directories) {
-    const stat = await fs.lstat(directory).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === 'ENOENT') return undefined;
-      throw error;
-    });
-    if (!stat || stat.isSymbolicLink() || !stat.isDirectory()) gateFail(code, `${label} ancestor is not a regular directory: ${directory}`);
-  }
-}
-
-export async function assertChangeDirectory(projectRoot: string, changeName: string): Promise<string> {
-  const validation = validateChangeName(changeName);
-  if (!validation.valid) gateFail('INVALID_CHANGE_NAME', validation.error ?? `Invalid change name: ${changeName}`);
-  const root = path.resolve(projectRoot);
-  const changesRoot = path.join(root, '.xirang', 'changes');
-  const changeDir = path.resolve(changesRoot, changeName);
-  const relative = path.relative(changesRoot, changeDir);
-  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) gateFail('INVALID_CHANGE_PATH', `Invalid Change path: ${changeName}`);
-  await assertRegularDirectories([root, path.join(root, '.xirang'), changesRoot, changeDir], 'INVALID_CHANGE_PATH', 'Managed Change');
-  return changeDir;
 }
 
 export async function assertCandidateDirectory(projectRoot: string): Promise<string> {
@@ -69,35 +54,27 @@ export async function assertCandidateDirectory(projectRoot: string): Promise<str
   return candidate;
 }
 
-interface TargetModel { directory: string; model: SemanticModel; fingerprint: string }
+interface TargetModel { directory: string; model: SemanticModel; fingerprint: string; base?: SemanticModel }
 
-/** Change: Expected Semantic Model (formal model + Delta); Candidate: its four partitions. Plan files never participate. */
+/** Coverage locations resolve against the target; freshness checks use only its own input. */
 async function readTargetModel(projectRoot: string, target: RecordTarget): Promise<TargetModel> {
   if (target.candidate === true) {
     const directory = await assertCandidateDirectory(projectRoot);
-    const parsed = parseSemanticModelFiles([...await readModelTree(directory)].map(([name, bytes]) => [name, bytes.toString('utf8')] as const));
+    const files = await readModelTree(directory);
+    const parsed = parseSemanticModelFiles(decodeSemanticFiles(files));
     const errors = parsed.diagnostics.filter(item => item.level === 'ERROR');
     if (errors.length) gateFail('CANDIDATE_VALIDATION_FAILED', errors.map(item => item.message).join('; '));
-    return { directory, model: parsed.model, fingerprint: fingerprint('candidate', parsed.model) };
+    return { directory, model: parsed.model, fingerprint: computeCandidateDigest([...files].map(([path, bytes]) => ({ path, bytes }))) };
   }
   const directory = await assertChangeDirectory(projectRoot, target.change!);
-  const compiled = (await compileChangeDelta(projectRoot, target.change!)).compiled;
+  const delta = await readDeltaTree(directory);
+  const deltaFiles = decodeSemanticFiles(delta, undefined, 'delta');
+  const { compiled, base } = await compileChangeDelta(projectRoot, target.change!, { deltaFiles });
   if (!compiled.target) gateFail('CHANGE_VALIDATION_FAILED', compiled.diagnostics.filter(item => item.level === 'ERROR').map(item => item.message).join('; '));
-  return { directory, model: compiled.target, fingerprint: fingerprint('change', compiled.target) };
+  return { directory, model: compiled.target, fingerprint: archiveSnapshotFingerprint(delta), base: base.model };
 }
 
-function fingerprint(kind: 'change' | 'candidate', model: SemanticModel): string {
-  return createHash('sha256').update(`${kind}\u0000${semanticModelFingerprint(model)}`).digest('hex');
-}
-
-type Location =
-  | { element: string; section?: string; acceptanceCase?: string }
-  | { relationship: { source: string; kind: string; target: string } }
-  | { elementKind: string }
-  | { relationshipKind: string }
-  | { view: string };
-
-interface CoverageDetail { detail: string; location?: Location; quote?: string; uncovered?: string }
+interface CoverageDetail { detail: string; location?: CoverageLocation; quote?: string; uncovered?: string }
 type CoverageEntry =
   | { identity: string; result: 'covered'; details: CoverageDetail[] }
   | { identity: string; result: 'not-applicable'; reason: string }
@@ -137,12 +114,43 @@ function locationText(model: SemanticModel, location: { element: string; section
   return found && `${found.name}\n${found.body}`;
 }
 
-/** Ignores whitespace and Markdown emphasis so a faithful excerpt matches regardless of layout. */
+const markdown = unified().use(remarkParse).use(remarkGfm);
+type MarkdownNode = ReturnType<typeof markdown.parse>['children'][number];
+
+/** Keep authored characters, omitting only parsed emphasis/code-span delimiters and whitespace. */
 function comparableText(value: string): string {
-  return value.replace(/[*_`]/g, '').replace(/\s+/g, '');
+  if (!/[*_`]/.test(value)) return value.replace(/\s+/g, '');
+  const spans: Array<[start: number, end: number]> = [];
+  const visit = (node: MarkdownNode): void => {
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    if (start !== undefined && end !== undefined
+      && (node.type === 'emphasis' || node.type === 'strong' || node.type === 'inlineCode')) {
+      const width = node.type === 'emphasis' ? 1 : node.type === 'strong' ? 2
+        : /^`+/.exec(value.slice(start, end))?.[0].length ?? 0;
+      spans.push([start, start + width], [end - width, end]);
+    }
+    if ('children' in node) node.children.forEach(visit);
+  };
+  markdown.parse(value).children.forEach(visit);
+  let offset = 0;
+  const retained = spans.sort(([a], [b]) => a - b).map(([start, end]) => {
+    const literal = value.slice(offset, start);
+    offset = end;
+    return literal;
+  });
+  return `${retained.join('')}${value.slice(offset)}`.replace(/\s+/g, '');
 }
 
-function resolves(model: SemanticModel, location: Exclude<Location, { element: string }>): boolean {
+function matchesExcerpt(target: string, quote: string, formattedQuote: string): boolean {
+  // An excerpt can start inside inline code; parsing it alone cannot recover that context.
+  const literal = quote.replace(/\s+/g, '');
+  if (target.replace(/\s+/g, '').includes(literal)) return true;
+  const formattedTarget = comparableText(target);
+  return formattedTarget.includes(literal) || formattedTarget.includes(formattedQuote);
+}
+
+function resolves(model: SemanticModel, location: Exclude<CoverageLocation, { element: string }>): boolean {
   if ('relationship' in location) return model.relationships.some(item => relationshipIdentity(item) === relationshipIdentity(location.relationship));
   if ('elementKind' in location) return model.elementKinds.some(item => item.identity === location.elementKind);
   if ('relationshipKind' in location) return model.relationshipKinds.some(item => item.identity === location.relationshipKind);
@@ -208,19 +216,20 @@ function checkCoverage(payload: DesignRecordPayload | undefined, model: Semantic
       const keys = detail ? Object.keys(detail).sort().join(',') : '';
       const elementLocation = !!object(detail?.location) && 'element' in (detail!.location as object);
       const expected = elementLocation ? 'detail,location,quote' : 'detail,location';
+      const quote = typeof detail?.quote === 'string' ? comparableText(detail.quote) : '';
       if (!detail || !nonEmpty(detail.detail) || !(keys === expected || keys === 'detail,uncovered')) {
         report('INVALID_COVERAGE_INPUT', identity, `Detail ${index + 1} must be { detail, location, quote } for an Element location, { detail, location } otherwise, or { detail, uncovered }`);
       } else if (keys === 'detail,uncovered') {
         report('COVERAGE_DETAIL_UNCOVERED', identity, `Detail "${detail.detail}" is uncovered: ${String(detail.uncovered)}`);
-      } else if (!locationShape(detail.location) || (elementLocation && !nonEmpty(detail.quote))) {
+      } else if (!locationShape(detail.location) || (elementLocation && /^[*_`]*$/.test(quote))) {
         report('INVALID_COVERAGE_INPUT', identity, `Detail "${detail.detail}" has an invalid location or empty quote`);
       } else if (model) {
-        const location = detail.location as Location;
+        const location = detail.location as CoverageLocation;
         const text = 'element' in location ? locationText(model, location) : undefined;
         const resolved = 'element' in location ? text !== undefined : resolves(model, location);
         if (!resolved) {
           report('COVERAGE_LOCATION_UNRESOLVED', identity, `Detail "${detail.detail}" points to a location absent from the target: ${canonicalJson(detail.location)}`);
-        } else if (elementLocation && !comparableText(text!).includes(comparableText(detail.quote as string))) {
+        } else if (elementLocation && !matchesExcerpt(text!, detail.quote as string, quote)) {
           report('COVERAGE_QUOTE_NOT_FOUND', identity, `Detail "${detail.detail}" quote does not appear at ${canonicalJson(detail.location)}: ${String(detail.quote)}`);
         }
       }
@@ -235,30 +244,46 @@ function checkCoverage(payload: DesignRecordPayload | undefined, model: Semantic
   return { entries, diagnostics };
 }
 
-/** Validate historical coverage shape and source binding without resolving against the current model. */
-export function validateCoverageSnapshot(
-  input: unknown, source?: { bytes: Buffer; document: DesignRecordDocument },
+/** Detect accidental edits or incomplete writes without replaying coverage against a drifting model. */
+function receiptChecksum(receipt: object): string {
+  return createHash('sha256').update(canonicalJson(receipt)).digest('hex');
+}
+
+/** Escape non-NFC JSON strings without altering the evidence checked against the target. */
+function canonicalCandidateReceipt(json: string): string {
+  return json.replace(/"(?:[^"\\]|\\[\s\S])*"/g, token => token === token.normalize('NFC') ? token
+    : token.replace(/[^\x00-\x7f]/g, codeUnit => `\\u${codeUnit.charCodeAt(0).toString(16).padStart(4, '0')}`));
+}
+
+function validReceiptFields(data: Record<string, unknown>): data is Record<string, unknown> & { filename: string; sourceVersion: string; targetFingerprint: string; recordedAt: string } {
+  return nonEmpty(data.filename)
+    && [data.sourceVersion, data.targetFingerprint].every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value))
+    && typeof data.recordedAt === 'string' && !Number.isNaN(Date.parse(data.recordedAt))
+    && new Date(data.recordedAt).toISOString() === data.recordedAt;
+}
+
+/** Validate the receipt shape and its binding to the exact source snapshot. */
+function validateCoverageSnapshot(
+  input: unknown, source: { bytes: Buffer; document: DesignRecordDocument },
 ): RecordGateDiagnostic[] {
   const invalid = (message: string): RecordGateDiagnostic[] => [{ severity: 'ERROR', code: 'INVALID_COVERAGE', identity: 'coverage', message }];
   const data = object(input);
   if (!data || Object.keys(data).sort().join(',') !== 'entries,filename,recordedAt,schemaVersion,sourceVersion,targetFingerprint'
-    || data.schemaVersion !== 1 || !nonEmpty(data.filename)
-    || ![data.sourceVersion, data.targetFingerprint].every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value))
-    || typeof data.recordedAt !== 'string' || Number.isNaN(Date.parse(data.recordedAt))
-    || new Date(data.recordedAt).toISOString() !== data.recordedAt) {
+    || data.schemaVersion !== 1 || !validReceiptFields(data)) {
     return invalid('Expected coverage schemaVersion 1, filename, SHA-256 sourceVersion/targetFingerprint, ISO recordedAt and entries.');
   }
   try { validateRecordFilename(data.filename); } catch (error) { return invalid((error as Error).message); }
-  if (source && data.sourceVersion !== createHash('sha256').update(source.bytes).digest('hex')) {
+  if (data.sourceVersion !== createHash('sha256').update(source.bytes).digest('hex')) {
     return invalid('Coverage sourceVersion must identify the exact record-source.md bytes.');
   }
-  return checkCoverage(source?.document.payload, undefined, { entries: data.entries }).diagnostics;
+  return checkCoverage(source.document.payload, undefined, { entries: data.entries }).diagnostics;
 }
 
 async function loadSource(projectRoot: string, explorationId: string, target: RecordTarget) {
   const source = await showRecord(projectRoot, explorationId);
   const isCandidate = assertExplicitTarget(target);
   if (source.document.payload.context !== (isCandidate ? 'build' : 'change')) gateFail('CONTEXT_MISMATCH', 'Build and Change records use separate formation contexts');
+  if (!isCandidate && source.document.metadata.change !== target.change) gateFail('RECORD_NOT_BOUND', `Bind ${explorationId} to ${target.change} before recording coverage`);
   return source;
 }
 
@@ -282,25 +307,35 @@ export interface RecordCoverageResult {
 export async function recordCoverage(
   projectRoot: string, explorationId: string, target: RecordTarget, input: unknown,
 ): Promise<RecordCoverageResult> {
-  const source = await loadSource(projectRoot, explorationId, target);
-  const sourceVersion = source.sourceVersion;
-  const current = await readTargetModel(projectRoot, target);
-  const { entries, diagnostics } = checkCoverage(source.document.payload, current.model, input);
-  if (diagnostics.length) gateFail('INVALID_COVERAGE', 'Coverage result is incomplete or does not resolve against the target', diagnostics);
-  if (target.change !== undefined) assertStructureMatches(source.document.payload.structure, current.model);
-  const destination = path.join(current.directory, RECORD_COVERAGE_FILE);
-  await assertManagedFile(destination, target.candidate ? 'INVALID_CANDIDATE_PATH' : 'INVALID_CHANGE_PATH');
-  const content = `${JSON.stringify({
-    schemaVersion: 1, filename: explorationId, sourceVersion, targetFingerprint: current.fingerprint, recordedAt: new Date().toISOString(), entries,
-  }, null, 2)}\n`;
-  const temporary = path.join(current.directory, `.record-coverage-${process.pid}-${randomBytes(4).toString('hex')}.tmp`);
-  try {
-    await fs.writeFile(temporary, content, { encoding: 'utf8', flag: 'wx' });
-    await fs.rename(temporary, destination);
-  } finally {
-    await fs.rm(temporary, { force: true });
-  }
-  return { explorationId, path: projectRelativePosix(projectRoot, destination), sourceVersion, targetFingerprint: current.fingerprint, entries: entries.length };
+  return withRecordWriteLock(projectRoot, async () => {
+    const source = await loadSource(projectRoot, explorationId, target);
+    const sourceVersion = source.sourceVersion;
+    const current = await readTargetModel(projectRoot, target);
+    if (target.candidate) {
+      await assertManagedFile(path.join(current.directory, RECORD_SOURCE_FILE), 'INVALID_CANDIDATE_PATH');
+    }
+    const { entries, diagnostics } = checkCoverage(source.document.payload, current.model, input);
+    if (diagnostics.length) gateFail('INVALID_COVERAGE', 'Coverage result is incomplete or does not resolve against the target', diagnostics);
+    if (target.change !== undefined) assertStructureMatches(source.document.payload.structure, current.model);
+    const baseline = current.base && captureCoverageBaseline(current.base, source.document.payload, coverageLocations(entries));
+    const destination = baseline ? changeCoveragePath(current.directory, explorationId) : path.join(current.directory, RECORD_COVERAGE_FILE);
+    if (baseline) await ensureCoverageDirectory(path.dirname(destination));
+    await assertManagedFile(destination, target.candidate ? 'INVALID_CANDIDATE_PATH' : 'INVALID_CHANGE_PATH');
+    const receipt = {
+      schemaVersion: baseline ? 2 : 1, filename: explorationId, sourceVersion, targetFingerprint: current.fingerprint, recordedAt: new Date().toISOString(), entries,
+      ...(baseline ? { baseline } : {}),
+    };
+    const json = JSON.stringify(baseline ? { ...receipt, checksum: receiptChecksum(receipt) } : receipt, null, 2);
+    const content = `${baseline ? json : canonicalCandidateReceipt(json)}\n`;
+    const temporary = path.join(path.dirname(destination), `.record-coverage-${process.pid}-${randomBytes(4).toString('hex')}.tmp`);
+    try {
+      await fs.writeFile(temporary, content, { encoding: 'utf8', flag: 'wx' });
+      await fs.rename(temporary, destination);
+    } finally {
+      await fs.rm(temporary, { force: true });
+    }
+    return { explorationId, path: projectRelativePosix(projectRoot, destination), sourceVersion, targetFingerprint: current.fingerprint, entries: entries.length };
+  });
 }
 
 function mismatch(item: DerivedStructureObject, label: string): RecordGateDiagnostic[] {
@@ -313,26 +348,111 @@ function mismatch(item: DerivedStructureObject, label: string): RecordGateDiagno
 }
 
 function assertStructureMatches(structure: RecordStructure, model: SemanticModel): void {
-  const types: Array<keyof RecordStructure> = ['elements', 'relationships', 'elementKinds', 'relationshipKinds'];
-  const labels = types.flatMap(type => (structure[type] as unknown as Record<string, unknown>[]).map(item => refLabel(type, item)));
-  const diagnostics = compareStructure(structure, model).flatMap((item, index) => item.status === 'unchanged' ? [] : mismatch(item, labels[index]));
+  const diagnostics = structureDiagnostics(structure, model);
   if (diagnostics.length) gateFail('STRUCTURE_MISMATCH', 'Recorded structure does not match the target', diagnostics);
 }
 
-/** Consume gate: fresh coverage bound to source version and target fingerprint, then field-level structure agreement. */
-export async function assertCoverageGate(
-  projectRoot: string, explorationId: string, target: RecordTarget, sourceVersion: string, structure: RecordStructure,
-): Promise<void> {
-  const current = await readTargetModel(projectRoot, target);
-  const file = path.join(current.directory, RECORD_COVERAGE_FILE);
-  if (!await assertManagedFile(file, target.candidate ? 'INVALID_CANDIDATE_PATH' : 'INVALID_CHANGE_PATH')) {
-    gateFail('COVERAGE_MISSING', 'Record a coverage result with `xirang record coverage` before consuming');
+
+function structureDiagnostics(structure: RecordStructure, model: SemanticModel): RecordGateDiagnostic[] {
+  const types: Array<keyof RecordStructure> = ['elements', 'relationships', 'elementKinds', 'relationshipKinds'];
+  const labels = types.flatMap(type => (structure[type] as unknown as Record<string, unknown>[]).map(item => refLabel(type, item)));
+  return compareStructure(structure, model).flatMap((item, index) => item.status === 'unchanged' ? [] : mismatch(item, labels[index]));
+}
+
+export function validateCandidateRecordCoverage(
+  input: unknown, source: { bytes: Buffer; document: DesignRecordDocument }, model: SemanticModel, files: CandidateDigestEntry[],
+): RecordGateDiagnostic[] {
+  const diagnostics = validateCoverageSnapshot(input, source);
+  if (diagnostics.length) return diagnostics;
+  const saved = object(input)!;
+  if (saved.targetFingerprint !== computeCandidateDigest(files)) {
+    return [{ severity: 'ERROR', code: 'COVERAGE_STALE', identity: 'coverage', message: 'Candidate model files changed after the coverage check; repeat coverage' }];
   }
-  let saved: Record<string, unknown> | undefined;
-  try { saved = object(JSON.parse(await fs.readFile(file, 'utf8'))); } catch { saved = undefined; }
-  if (!saved) gateFail('INVALID_COVERAGE', `${RECORD_COVERAGE_FILE} is not a coverage result`);
-  if (saved.filename !== explorationId || saved.sourceVersion !== sourceVersion || saved.targetFingerprint !== current.fingerprint) {
-    gateFail('COVERAGE_STALE', 'The record or target changed after the coverage check; repeat it and record a new result');
+  return [...checkCoverage(source.document.payload, model, { entries: saved.entries }).diagnostics, ...structureDiagnostics(source.document.payload.structure, model)];
+}
+
+async function ensureCoverageDirectory(directory: string): Promise<void> {
+  await fs.mkdir(directory).catch((error: NodeJS.ErrnoException) => { if (error.code !== 'EEXIST') throw error; });
+  await assertRegularDirectories([directory], 'INVALID_CHANGE_PATH', 'Coverage');
+}
+
+function coverageLocations(entries: CoverageEntry[]): CoverageLocation[] {
+  return entries.flatMap(entry => entry.result === 'covered' ? entry.details.flatMap(detail => detail.location ? [detail.location] : []) : []);
+}
+
+function readChangeReceipt(input: unknown, filename: string, source: Buffer) {
+  const saved = object(input);
+  if (!saved || Object.keys(saved).sort().join(',') !== 'baseline,checksum,entries,filename,recordedAt,schemaVersion,sourceVersion,targetFingerprint'
+    || saved.schemaVersion !== 2 || saved.filename !== filename || !validReceiptFields(saved)) return;
+  const { checksum, ...receipt } = saved;
+  if (typeof checksum !== 'string' || checksum !== receiptChecksum(receipt)) return;
+  const baseline = saved.baseline;
+  if (!Array.isArray(baseline) || !baseline.every(item => {
+    const pair = object(item);
+    const ref = object(pair?.ref);
+    return !!pair && Object.keys(pair).sort().join(',') === 'ref,value' && !!ref
+      && (locationShape(ref) || (Object.keys(ref).length === 1 && nonEmpty(ref.identity)))
+      && validCoverageBaselineValue(ref as CoverageBaseline[number]['ref'], pair.value);
+  })) return;
+
+  const sourceMatches = saved.sourceVersion === createHash('sha256').update(source).digest('hex');
+  let payload: DesignRecordPayload | undefined;
+  if (sourceMatches) {
+    try { payload = parseDesignRecord(source.toString('utf8')).payload; } catch { return; }
   }
-  assertStructureMatches(structure, current.model);
+  const { entries, diagnostics } = checkCoverage(payload, undefined, { entries: saved.entries });
+  if (diagnostics.length) return;
+  const locations = coverageLocations(entries);
+  const refs = new Set((baseline as CoverageBaseline).map(item => canonicalJson(item.ref)));
+  if (refs.size !== baseline.length) return;
+  if (payload) {
+    const requiredRefs = coverageRefs(payload, locations);
+    if (requiredRefs.length !== refs.size || !requiredRefs.every(ref => refs.has(canonicalJson(ref)))) return;
+  } else if (!locations.every(ref => refs.has(canonicalJson(ref)))) return;
+  return { sourceMatches, baseline: baseline as CoverageBaseline, targetFingerprint: saved.targetFingerprint };
+}
+
+export interface ChangeRecordStatus {
+  filename: string;
+  coverage: 'current' | 'stale' | 'missing';
+  drift?: string[];
+}
+
+export async function readChangeRecordStatus(projectRoot: string, change: string): Promise<ChangeRecordStatus[]> {
+  const records = await listBoundRecords(projectRoot, change);
+  if (!records.length) return [];
+  const directory = await assertChangeDirectory(projectRoot, change);
+  const coverageDirectory = path.join(directory, 'records');
+  const stat = await fs.lstat(coverageDirectory).catch((error: NodeJS.ErrnoException) => { if (error.code !== 'ENOENT') throw error; });
+  if (stat && !stat.isDirectory()) gateFail('INVALID_CHANGE_PATH', `Coverage directory is not a regular directory: ${coverageDirectory}`);
+  const exactNames = new Set(stat ? await fs.readdir(coverageDirectory) : []);
+  const results: ChangeRecordStatus[] = [];
+  let fingerprint: string | null | undefined;
+  let model: SemanticModel | undefined;
+  for (const record of records) {
+    const { filename, bytes } = record;
+    const file = changeCoveragePath(directory, filename);
+    if (!exactNames.has(path.basename(file)) || !await assertManagedFile(file, 'INVALID_CHANGE_PATH')) {
+      results.push({ filename, coverage: 'missing' });
+      continue;
+    }
+    const receipt = await fs.readFile(file);
+    let input: unknown;
+    try { if (isUtf8(receipt)) input = JSON.parse(receipt.toString('utf8')); } catch { /* malformed evidence is not current */ }
+    const saved = readChangeReceipt(input, filename, bytes);
+    if (!saved) {
+      results.push({ filename, coverage: 'stale' });
+      continue;
+    }
+    if (fingerprint === undefined) {
+      const issues: ModelDiagnostic[] = [];
+      const files = await readModelTree(directory, true, issues);
+      fingerprint = issues.length ? null : archiveSnapshotFingerprint(files);
+    }
+    model ??= (await readFormalSemanticModel(projectRoot)).model;
+    const drift = changedCoverageIdentities(model, saved.baseline);
+    const coverage = saved.sourceMatches && saved.targetFingerprint === fingerprint ? 'current' : 'stale';
+    results.push({ filename, coverage, ...(drift.length ? { drift } : {}) });
+  }
+  return results;
 }

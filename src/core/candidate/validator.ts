@@ -2,8 +2,8 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { parseDesignRecord } from '../record/document.js';
-import { validateCoverageSnapshot } from '../record/coverage.js';
-import { RECORD_COVERAGE_FILE, RECORD_SOURCE_FILE } from '../record/paths.js';
+import { validateCandidateRecordCoverage } from '../record/coverage.js';
+import { assertContainedPath, assertRegularDirectories, RECORD_COVERAGE_FILE, RECORD_SOURCE_FILE } from '../record/paths.js';
 import { XIRANG_DIR_NAME } from '../config.js';
 import { MODEL_DIR_NAME, modelRoot } from '../model/paths.js';
 import {
@@ -14,8 +14,8 @@ import {
 } from '../semantic-diff.js';
 import { parseSemanticModelFiles, readModelTree } from '../model/parser.js';
 import { validateSemanticModel } from '../model/validator.js';
-import { PARTITIONS, type Partition } from '../model/types.js';
-import { computeCandidateDigest, type CandidateDigestEntry } from './digest.js';
+import { PARTITIONS, type Partition, type SemanticModel } from '../model/types.js';
+import { computeCandidateDigest } from './digest.js';
 import { compareUtf8Bytes, inspectCanonicalText, type CanonicalTextIssue } from './canonical.js';
 
 const ROOT_FILES = new Set(['candidate.yaml', 'build.md']);
@@ -60,7 +60,6 @@ export interface CandidateSnapshotFile {
 export interface CandidateSnapshot {
   root: string;
   files: CandidateSnapshotFile[];
-  digestEntries: CandidateDigestEntry[];
   reviewDigest: string;
 }
 
@@ -172,11 +171,21 @@ async function readSnapshot(candidateRoot: string, diagnostics: ChangeDiagnostic
       return;
     }
     if (stat.isDirectory()) {
-      const entries = await fs.readdir(absolute);
-      entries.sort(compareUtf8Bytes);
-      for (const entry of entries) {
-        if (entry.startsWith('.')) continue;
-        await visit(path.join(absolute, entry), relative ? `${relative}/${entry}` : entry);
+      if (RECORD_FILES.has(relative)) {
+        diagnostics.push(diagnostic('CANDIDATE_FILE_TYPE', relative, 'Candidate Record provenance must be a regular file.'));
+        return;
+      }
+      const entries = process.platform === 'win32'
+        ? await fs.readdir(absolute)
+        : await fs.readdir(absolute, { encoding: 'buffer' });
+      for (const raw of entries) {
+        const name = raw.toString();
+        if (name.startsWith('.')) continue;
+        if (Buffer.isBuffer(raw) && !raw.equals(Buffer.from(name))) {
+          diagnostics.push(diagnostic('NON_UTF8_UNIT_PATH', relative || '.', `Invalid UTF-8 filename (bytes: ${raw.toString('hex')}).`));
+          continue;
+        }
+        await visit(path.join(absolute, name), relative ? `${relative}/${name}` : name);
       }
       return;
     }
@@ -214,7 +223,11 @@ function validateLayout(files: CandidateSnapshotFile[], diagnostics: ChangeDiagn
 
 function validateText(files: CandidateSnapshotFile[], diagnostics: ChangeDiagnostic[]): void {
   for (const file of files) {
-    for (const issue of inspectCanonicalText(file.bytes)) diagnostics.push(canonicalDiagnostic(issue, file.path, file.bytes));
+    for (const issue of inspectCanonicalText(file.bytes)) {
+      // The source is the exact Record snapshot, not a Candidate unit to normalize.
+      if (file.path === RECORD_SOURCE_FILE && issue !== 'utf8') continue;
+      diagnostics.push(canonicalDiagnostic(issue, file.path, file.bytes));
+    }
   }
 }
 
@@ -271,7 +284,7 @@ function validateMetadata(files: CandidateSnapshotFile[], diagnostics: ChangeDia
   }
 }
 
-function validateRecordProvenance(files: CandidateSnapshotFile[], diagnostics: ChangeDiagnostic[]): void {
+function validateRecordProvenance(files: CandidateSnapshotFile[], model: SemanticModel, diagnostics: ChangeDiagnostic[]): void {
   const source = files.find(file => file.path === RECORD_SOURCE_FILE);
   let document: ReturnType<typeof parseDesignRecord> | undefined;
   if (source) {
@@ -283,20 +296,19 @@ function validateRecordProvenance(files: CandidateSnapshotFile[], diagnostics: C
     }
   }
   const coverage = files.find(file => file.path === RECORD_COVERAGE_FILE);
-  if (coverage) {
+  if (source && !coverage) diagnostics.push(diagnostic('CANDIDATE_RECORD_COVERAGE', RECORD_COVERAGE_FILE, 'Coverage is required for record-source.md.'));
+  if (coverage && !source) diagnostics.push(diagnostic('CANDIDATE_RECORD_COVERAGE', RECORD_SOURCE_FILE, 'record-source.md is required for record-coverage.json.'));
+  if (coverage && source && document) {
     try {
-      const issues = validateCoverageSnapshot(JSON.parse(coverage.bytes.toString('utf8')), source && document ? { bytes: source.bytes, document } : undefined);
-      for (const issue of issues) diagnostics.push(diagnostic('CANDIDATE_RECORD_COVERAGE', RECORD_COVERAGE_FILE, issue.message));
+      const input: unknown = JSON.parse(coverage.bytes.toString('utf8'));
+      const issues = validateCandidateRecordCoverage(input, { bytes: source.bytes, document }, model,
+        files.filter(file => isPartitionFile(file.path)));
+      for (const issue of issues) diagnostics.push(diagnostic('CANDIDATE_RECORD_COVERAGE', RECORD_COVERAGE_FILE,
+        issue.field ? `${issue.identity}.${issue.field}: ${issue.message}` : issue.message));
     } catch (error) {
       diagnostics.push(diagnostic('CANDIDATE_RECORD_COVERAGE', RECORD_COVERAGE_FILE, (error as Error).message));
     }
   }
-}
-
-function digestEntries(files: CandidateSnapshotFile[]): CandidateDigestEntry[] {
-  return files
-    .filter(file => file.path === 'build.md' || RECORD_FILES.has(file.path) || isPartitionFile(file.path))
-    .map(file => ({ path: file.path, bytes: file.bytes }));
 }
 
 function parseCandidateSemanticModel(files: CandidateSnapshotFile[]) {
@@ -318,10 +330,32 @@ export async function validateCandidateDirectory(
   const projectRoot = path.resolve(projectRootInput);
   const candidateRoot = path.resolve(candidateRootInput);
   const diagnostics: ChangeDiagnostic[] = [];
-  const rootStat = await fs.lstat(candidateRoot).catch((error: NodeJS.ErrnoException) => {
+  const xirangRoot = path.join(projectRoot, XIRANG_DIR_NAME);
+  assertContainedPath(xirangRoot, candidateRoot);
+  const ancestors = [projectRoot, xirangRoot];
+  const parent = path.relative(xirangRoot, path.dirname(candidateRoot));
+  if (parent) {
+    for (const component of parent.split(path.sep)) ancestors.push(path.join(ancestors.at(-1)!, component));
+  }
+  let readable = false;
+  try {
+    readable = await assertRegularDirectories(ancestors, 'INVALID_CANDIDATE_PATH', 'Candidate', true);
+  } catch (error) {
+    const issue = error as NodeJS.ErrnoException;
+    if (issue.code !== 'INVALID_CANDIDATE_PATH') throw error;
+    diagnostics.push(diagnostic(issue.code, path.relative(projectRoot, issue.path!) || '.', issue.message));
+    return {
+      result: {
+        valid: false, diagnostics, inventory: { files: [], partitions: { metamodel: [], elements: [], relationships: [], views: [] }, bytes: 0 },
+        comparison: { baseline: 'absent', diff: 'unavailable', reason: 'formal-model-absent' },
+      },
+      snapshot: { root: candidateRoot, files: [], reviewDigest: computeCandidateDigest([]) },
+    };
+  }
+  const rootStat = readable ? await fs.lstat(candidateRoot).catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT') return null;
     throw error;
-  });
+  }) : null;
   if (!rootStat?.isDirectory() || rootStat.isSymbolicLink()) {
     diagnostics.push(diagnostic('CANDIDATE_NOT_FOUND', '.', 'Active .xirang/candidate directory not found.'));
   }
@@ -335,12 +369,13 @@ export async function validateCandidateDirectory(
   validateLayout(files, diagnostics);
   validateText(files, diagnostics);
   validateMetadata(files, diagnostics);
-  validateRecordProvenance(files, diagnostics);
-  const entries = digestEntries(files);
-  const reviewDigest = computeCandidateDigest(entries);
+  const reviewDigest = computeCandidateDigest(files.filter(file =>
+    ROOT_FILES.has(file.path) || RECORD_FILES.has(file.path) || isPartitionFile(file.path),
+  ));
 
   const candidateModel = parseCandidateSemanticModel(files);
-  if (files.some(file => isPartitionFile(file.path))) {
+  validateRecordProvenance(files, candidateModel.model, diagnostics);
+  if (rootStat?.isDirectory()) {
     try {
       diagnostics.push(...[
         ...candidateModel.diagnostics,
@@ -385,7 +420,7 @@ export async function validateCandidateDirectory(
     ])) as Record<Partition, string[]>,
     bytes: files.reduce((total, file) => total + file.bytes.length, 0),
   };
-  const snapshot: CandidateSnapshot = { root: candidateRoot, files, digestEntries: entries, reviewDigest };
+  const snapshot: CandidateSnapshot = { root: candidateRoot, files, reviewDigest };
   return {
     result: {
       valid,

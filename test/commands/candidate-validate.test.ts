@@ -6,6 +6,7 @@ import { SetupCommand } from '../../src/core/setup.js';
 import { initializeCandidate } from '../../src/core/candidate/workspace.js';
 import { formatCandidateValidation } from '../../src/commands/candidate.js';
 import { validateCandidate } from '../../src/core/candidate/validator.js';
+import { promoteCandidate } from '../../src/core/candidate/promotion.js';
 import { runCLI } from '../helpers/run-cli.js';
 import { parseSemanticModel } from '../../src/core/model/parser.js';
 import { recordCoverage } from '../../src/core/record/coverage.js';
@@ -43,6 +44,17 @@ describe('Candidate validation', () => {
 
   afterEach(async () => {
     await fs.rm(root, { recursive: true, force: true });
+  });
+
+  it('rejects an empty model even with complete Candidate scaffolding', async () => {
+    for (const partition of ['elements', 'metamodel', 'relationships', 'views']) {
+      const directory = path.join(candidate, partition);
+      for (const file of await fs.readdir(directory)) await fs.rm(path.join(directory, file), { recursive: true });
+    }
+    const result = await validateCandidate(root);
+    expect(result.valid).toBe(false);
+    expect(result.reviewDigest).toBeUndefined();
+    expect(result.diagnostics.map(issue => issue.code)).toEqual(['MISSING_PROJECT_ROOT']);
   });
 
   it('returns a deterministic digest and formal diff for a valid Candidate', async () => {
@@ -88,10 +100,89 @@ describe('Candidate validation', () => {
       coverage: JSON.parse(await fs.readFile(coveragePath, 'utf8')) };
   }
 
+  it.each(['record-source.md', 'record-coverage.json'])('rejects a directory at %s even if the old digest is supplied', async file => {
+    const before = await validateCandidate(root);
+    const directory = path.join(candidate, file);
+    await fs.mkdir(directory);
+    const result = await validateCandidate(root);
+    expect(result.reviewDigest).toBeUndefined();
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_FILE_TYPE', path: file }));
+    await expect(promoteCandidate(root, before.reviewDigest!)).rejects.toThrow(/CANDIDATE_FILE_TYPE/);
+    expect((await fs.lstat(directory)).isDirectory()).toBe(true);
+    await expect(fs.stat(path.join(root, '.xirang', 'history', 'builds'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('does not issue a promotion digest for a coverage receipt without its source', async () => {
+    const { record, sourcePath, coveragePath } = await provenance();
+    const receipt = await fs.readFile(coveragePath);
+    const intermediate = await validateCandidate(root);
+    expect(intermediate.reviewDigest).toBeUndefined();
+    expect(intermediate.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', path: 'record-source.md' }));
+    await fs.writeFile(sourcePath, record.bytes);
+    const reviewed = await validateCandidate(root);
+    expect(reviewed.reviewDigest).toBeDefined();
+    const unit = path.join(candidate, 'elements', 'project.root.md');
+    const base = await fs.readFile(unit, 'utf8');
+    await fs.writeFile(unit, base.replace('entity: element-declaration', '# change covered bytes\nentity: element-declaration'));
+    expect((await validateCandidate(root)).reviewDigest).toBeUndefined();
+    await fs.unlink(sourcePath);
+    const orphan = await validateCandidate(root);
+    expect(orphan.reviewDigest).toBeUndefined();
+    expect(orphan.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', path: 'record-source.md' }));
+    await expect(promoteCandidate(root, reviewed.reviewDigest!)).rejects.toThrow(/CANDIDATE_RECORD_COVERAGE/);
+    expect(await fs.readFile(coveragePath)).toEqual(receipt);
+    expect(await fs.readFile(record.absolutePath)).toEqual(record.bytes);
+    await expect(fs.stat(path.join(root, '.xirang', 'history', 'builds'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it.each([
+    ['Set MAX_RETRIES=3.', 'Set MAXRETRIES=3.'],
+    ['See https://example.com/_alpha_/path.', 'See https://example.com/alpha/path.'],
+  ])('rejects an alteration of %s at Candidate coverage and revalidation gates', async (original, altered) => {
+    const unit = path.join(candidate, 'elements', 'project.root.md');
+    await fs.writeFile(unit, (await fs.readFile(unit, 'utf8')).replace('Candidate validation test project.', `Candidate validation test project. ${original}`));
+    const { record, sourcePath, coveragePath, coverage } = await provenance();
+    const before = await fs.readFile(coveragePath);
+    coverage.entries[0].details[0].quote = altered;
+    await expect(recordCoverage(root, 'source.md', { candidate: true }, { entries: coverage.entries })).rejects.toMatchObject({
+      diagnostics: [expect.objectContaining({ code: 'COVERAGE_QUOTE_NOT_FOUND' })],
+    });
+    expect(await fs.readFile(coveragePath)).toEqual(before);
+    await fs.writeFile(sourcePath, record.bytes);
+    await fs.writeFile(coveragePath, JSON.stringify(coverage) + '\n');
+    const validation = await validateCandidate(root);
+    expect(validation.reviewDigest).toBeUndefined();
+    expect(validation.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringContaining(altered) }));
+  });
+
+  it.skipIf(process.platform === 'win32')('rejects a linked workspace before reading or recovering Candidate state', async () => {
+    const { record, sourcePath } = await provenance();
+    await fs.writeFile(sourcePath, record.bytes);
+    const { reviewDigest } = await validateCandidate(root);
+    expect(reviewDigest).toBeDefined();
+    const pending = path.join(root, '.xirang', '.candidate-promotion-untouched');
+    await fs.mkdir(pending);
+    await fs.writeFile(path.join(pending, 'sentinel'), 'Leave recovery alone.');
+    const before = await readTree(root);
+    const alias = await fs.mkdtemp(path.join(os.tmpdir(), 'xirang-candidate-alias-'));
+    try {
+      await fs.symlink(path.join(root, '.xirang'), path.join(alias, '.xirang'), 'dir');
+      const validation = await runCLI(['candidate', 'validate', '--json'], { cwd: alias });
+      expect(validation.exitCode).toBe(1);
+      expect(validation.stdout).toBe('');
+      expect(JSON.parse(validation.stderr)).toMatchObject({ diagnostics: [expect.objectContaining({ code: 'INVALID_CANDIDATE_PATH', path: '.xirang' })] });
+      const promotion = await runCLI(['candidate', 'promote', '--digest', reviewDigest!, '--json'], { cwd: alias });
+      expect(promotion.exitCode).toBe(1);
+      expect(promotion.stdout).toBe('');
+      expect(JSON.parse(promotion.stderr)).toMatchObject({ message: expect.stringMatching(/Candidate.*\.xirang/) });
+      expect(await readTree(root)).toEqual(before);
+    } finally {
+      await fs.rm(alias, { recursive: true, force: true });
+    }
+  });
+
   it('validates optional Build provenance read-only and binds exact source bytes to digest', async () => {
     const { record, sourcePath, coveragePath, coverage } = await provenance();
-    // Coverage precedes source copying during consume.
-    expect((await validateCandidate(root)).valid).toBe(true);
     await fs.writeFile(sourcePath, record.bytes);
     const tree = await readTree(root);
     const first = await validateCandidate(root);
@@ -102,17 +193,64 @@ describe('Candidate validation', () => {
     expect(await readTree(root)).toEqual(tree);
     await fs.writeFile(coveragePath, JSON.stringify({ ...coverage, recordedAt: '2030-01-01T00:00:00.000Z' }) + '\n');
     expect((await validateCandidate(root)).reviewDigest).not.toBe(first.reviewDigest);
-    // Historical locations, quotes and target fingerprints do not constrain later model edits.
+    // Validation must not issue a promotion digest for stale or missing coverage.
     const unit = path.join(candidate, 'elements', 'project.root.md');
-    await fs.writeFile(unit, (await fs.readFile(unit, 'utf8')).replace('Candidate validation test project.', 'Revised project definition.'));
-    expect((await validateCandidate(root)).valid).toBe(true);
+    await fs.writeFile(unit, (await fs.readFile(unit, 'utf8')).replace('entity: element-declaration', '# comment does not change semantics\nentity: element-declaration'));
+    const stale = await validateCandidate(root);
+    expect(stale.reviewDigest).toBeUndefined();
+    expect(stale.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringMatching(/changed/i) }));
     await fs.rm(coveragePath);
     const sourceOnly = await validateCandidate(root);
-    expect(sourceOnly.valid).toBe(true);
-    await fs.writeFile(sourcePath, record.bytes.toString('utf8').replace('confirmed exception', 'confirmed timing'));
-    const changed = await validateCandidate(root);
-    expect(changed.valid).toBe(true);
-    expect(changed.reviewDigest).not.toBe(sourceOnly.reviewDigest);
+    expect(sourceOnly.reviewDigest).toBeUndefined();
+    expect(sourceOnly.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringMatching(/required/i) }));
+  });
+
+  it.skipIf(process.platform === 'win32')('does not alias a literal backslash and a directory separator in reviewed paths', async () => {
+    const dir = path.join(candidate, 'elements');
+    await fs.mkdir(path.join(dir, 'nested'));
+    await fs.rename(path.join(dir, 'project.root.md'), path.join(dir, 'nested', 'root.md'));
+    const withoutSource = await validateCandidate(root);
+    const { record, sourcePath } = await provenance();
+    await fs.writeFile(sourcePath, record.bytes);
+    expect((await validateCandidate(root)).valid).toBe(true);
+
+    await fs.rename(path.join(dir, 'nested', 'root.md'), path.join(dir, 'nested\\root.md'));
+    expect((await validateCandidate(root)).diagnostics).toContainEqual(expect.objectContaining({
+      code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringMatching(/changed/i),
+    }));
+    await fs.rm(sourcePath);
+    await fs.rm(path.join(candidate, 'record-coverage.json'));
+    const moved = await validateCandidate(root);
+    expect(moved.valid).toBe(true);
+    expect(moved.reviewDigest).not.toBe(withoutSource.reviewDigest);
+    await expect(promoteCandidate(root, withoutSource.reviewDigest!)).rejects.toThrow(/digest mismatch/i);
+  });
+
+  it('rejects an excerpt made solely of Markdown markers at write and review gates', async () => {
+    const { record, sourcePath, coveragePath, coverage } = await provenance();
+    const before = await fs.readFile(coveragePath);
+    coverage.entries[0].details[0].quote = '**';
+    await expect(recordCoverage(root, 'source.md', { candidate: true }, { entries: coverage.entries }))
+      .rejects.toMatchObject({ code: 'INVALID_COVERAGE' });
+    expect(await fs.readFile(coveragePath)).toEqual(before);
+    await fs.writeFile(sourcePath, record.bytes);
+    await fs.writeFile(coveragePath, JSON.stringify(coverage) + '\n');
+    const result = await validateCandidate(root);
+    expect(result.reviewDigest).toBeUndefined();
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringMatching(/empty quote/i) }));
+  });
+
+  it('reports confirmed structure differences even with a fresh Candidate fingerprint', async () => {
+    const record = await createRecord(root, 'structure.md', {
+      schemaVersion: 4, context: 'build', structure: { elements: [{ identity: 'project.root', title: 'Confirmed title' }] },
+    }, await readRecordSemanticContext(root, 'build'));
+    await recordCoverage(root, 'structure.md', { candidate: true }, { entries: [] });
+    await fs.writeFile(path.join(candidate, 'record-source.md'), record.bytes);
+    const before = await readTree(root);
+    const result = await validateCandidate(root);
+    expect(result.reviewDigest).toBeUndefined();
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringContaining('project.root.title') }));
+    expect(await readTree(root)).toEqual(before);
   });
 
   it.each([
@@ -321,16 +459,16 @@ describe('Candidate validation', () => {
     expect(unavailable.reviewDigest).toBe(available.reviewDigest);
   });
 
-  it('excludes candidate metadata from the review digest', async () => {
+  it('changes the review digest for a valid edit to the Candidate baseline', async () => {
     const before = await validateCandidate(root);
     const metadataPath = path.join(candidate, 'candidate.yaml');
     const metadata = await fs.readFile(metadataPath, 'utf8');
-    await fs.writeFile(metadataPath, metadata.replace(/createdAt: .+/, 'createdAt: 2030-01-01T00:00:00.000Z'));
+    await fs.writeFile(metadataPath, metadata.replace('kind: current', 'kind: clean').replace('reference: .xirang', 'reference: null'));
 
     const after = await validateCandidate(root);
 
     expect(after.valid).toBe(true);
-    expect(after.reviewDigest).toBe(before.reviewDigest);
+    expect(after.reviewDigest).not.toBe(before.reviewDigest);
   });
 
   it('rejects malformed or non-canonical lifecycle metadata', async () => {

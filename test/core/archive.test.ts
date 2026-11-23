@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { bindRecord, createRecord, listRecords, showRecord } from '../../src/core/record/workspace.js';
+import { readRecordSemanticContext } from '../../src/core/record/validator.js';
+import { readChangeRecordStatus, recordCoverage } from '../../src/core/record/coverage.js';
 import { ArchiveCommand } from '../../src/core/archive.js';
 import { pendingArchivePath } from '../../src/core/archive-paths.js';
 import { readSyncModelTree } from '../../src/core/model/transaction.js';
@@ -74,6 +77,144 @@ describe('ArchiveCommand', () => {
       summary: 'Independent review revoked the Seal.', findings: ['New evidence invalidates the Seal.'],
     });
   }
+
+  async function confirmedArchiveRecord(filename: string, change?: string) {
+    await createRecord(tempDir, filename, { schemaVersion: 4, context: 'change', entries: [
+      { identity: 'scope', nature: 'normative', decision: 'accepted', content: 'Record the intended scope.' },
+    ] }, await readRecordSemanticContext(tempDir, 'change'));
+    if (change) await bindRecord(tempDir, filename, change);
+    return showRecord(tempDir, filename);
+  }
+
+  it.each(['default', 'quick', 'abandon'])('moves only bound Record bytes without checking coverage (%s)', async mode => {
+    const name = 'archive-with-records';
+    const changeDir = await writeSemanticArchiveFixture(name);
+    const first = await confirmedArchiveRecord('first.md', name);
+    const second = await confirmedArchiveRecord('second.md', name);
+    const invalid = await confirmedArchiveRecord('invalid.md', name);
+    const other = await confirmedArchiveRecord('unbound.md');
+    await recordCoverage(tempDir, 'second.md', { change: name }, { entries: [{
+      identity: 'scope', result: 'covered', details: [{ detail: 'scope', location: { element: 'existing.id' }, quote: 'Changed summary' }],
+    }] });
+    const staleBytes = Buffer.concat([second.bytes, Buffer.from('\n')]);
+    await fs.writeFile(second.absolutePath, staleBytes);
+    await fs.writeFile(path.join(changeDir, 'records', 'invalid.coverage.json'), 'not a coverage receipt');
+    expect(await readChangeRecordStatus(tempDir, name)).toEqual([
+      { filename: 'first.md', coverage: 'missing' },
+      { filename: 'invalid.md', coverage: 'stale' },
+      { filename: 'second.md', coverage: 'stale' },
+    ]);
+    if (mode === 'default') await writeFreshQualityRecord(changeDir);
+    const before = await readSyncModelTree(tempDir);
+    await archiveCommand.execute(name, { yes: true, quick: mode === 'quick', abandon: mode === 'abandon', json: true });
+    expect(vi.mocked(console.error).mock.calls.map(([message]) => JSON.parse(message).code)).toEqual(mode === 'quick' ? ['QUALITY_SKIPPED'] : []);
+    expect(JSON.parse(vi.mocked(console.log).mock.lastCall![0]).movedRecords).toEqual(['first.md', 'invalid.md', 'second.md']);
+    const parent = path.join(path.dirname(changeDir), 'archive', ...(mode === 'abandon' ? ['abandoned'] : []));
+    const [archive] = await fs.readdir(parent);
+    for (const [filename, bytes] of [['first.md', first.bytes], ['invalid.md', invalid.bytes], ['second.md', staleBytes]] as const) {
+      expect(await fs.readFile(path.join(parent, archive, 'records', filename))).toEqual(bytes);
+    }
+    expect((await listRecords(tempDir)).map(record => record.bytes)).toEqual([other.bytes]);
+    await archiveCommand.execute(name, { yes: true, quick: mode === 'quick', abandon: mode === 'abandon', json: true });
+    const retry = JSON.parse(vi.mocked(console.log).mock.lastCall![0]);
+    expect(retry.alreadyArchived).toBe(true);
+    expect(retry).not.toHaveProperty('movedRecords');
+    if (mode === 'abandon') expect(await readSyncModelTree(tempDir)).toEqual(before);
+  });
+
+  it('returns the completed delivery receipt even if releasing the Record lock fails', async () => {
+    const name = 'archive-release-warning';
+    await writeSemanticArchiveFixture(name);
+    const record = await confirmedArchiveRecord('bound.md', name);
+    const lock = path.join(tempDir, '.xirang', '.record-write-lock');
+    const rmdir = fs.rmdir.bind(fs);
+    const release = vi.spyOn(fs, 'rmdir').mockImplementation(async (target, options) => {
+      if (target === lock) throw new Error('injected release failure');
+      await rmdir(target, options);
+    });
+    try {
+      await archiveCommand.execute(name, { yes: true, quick: true, json: true });
+      const result = JSON.parse(vi.mocked(console.log).mock.lastCall![0]);
+      expect(result.movedRecords).toEqual(['bound.md']);
+      expect(await fs.readFile(path.join(tempDir, result.archive, 'records', 'bound.md'))).toEqual(record.bytes);
+      await expect(fs.access(record.absolutePath)).rejects.toMatchObject({ code: 'ENOENT' });
+      expect(vi.mocked(console.error).mock.calls.map(([message]) => JSON.parse(message))).toContainEqual(expect.objectContaining({ code: 'RECORD_LOCK_CLEANUP' }));
+    } finally { release.mockRestore(); }
+  });
+
+  it('restores Formal, the active Change and Records when moving a second bound Record fails', async () => {
+    const name = 'archive-record-rollback';
+    const changeDir = await writeSemanticArchiveFixture(name);
+    const first = await confirmedArchiveRecord('first.md', name);
+    const second = await confirmedArchiveRecord('second.md', name);
+    const before = await readSyncModelTree(tempDir);
+    const command = new ArchiveCommand({ rename: async (from, to) => {
+      if (from === second.absolutePath) throw new Error('Cannot move second record');
+      await fs.rename(from, to);
+    } });
+    await expect(command.execute(name, { yes: true, quick: true })).rejects.toThrow('Cannot move second record');
+    expect(await readSyncModelTree(tempDir)).toEqual(before);
+    expect(await fs.readFile(path.join(changeDir, 'elements', 'existing.id.md'), 'utf8')).toBe(MODIFY_EXISTING);
+    for (const record of [first, second]) expect(await fs.readFile(record.absolutePath)).toEqual(record.bytes);
+    await expect(fs.access(path.join(changeDir, 'records'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('archives bound bytes based on metadata without validating Record content', async () => {
+    const name = 'archive-record-bytes';
+    const changeDir = await writeSemanticArchiveFixture(name);
+    const source = await confirmedArchiveRecord('record.md', name);
+    const edited = Buffer.concat([source.bytes, Buffer.from('incomplete draft edit\n'), Buffer.from([0xff])]);
+    await fs.writeFile(source.absolutePath, edited);
+    await archiveCommand.execute(name, { yes: true, abandon: true });
+    const parent = path.join(path.dirname(changeDir), 'archive', 'abandoned');
+    const [archive] = await fs.readdir(parent);
+    expect(await fs.readFile(path.join(parent, archive, 'records', 'record.md'))).toEqual(edited);
+  });
+
+  it.each(['default', 'quick', 'abandon'].flatMap(mode => [['yaml', mode], ['utf8', mode]]))('fails safely for an unreadable %s routing header (%s)', async (encoding, mode) => {
+    const name = 'archive-damaged-binding';
+    const changeDir = await writeSemanticArchiveFixture(name);
+    const source = await confirmedArchiveRecord('damaged.md', name);
+    const edited = encoding === 'yaml' ? Buffer.from(source.bytes.toString('utf8').replace(`change: ${name}`, 'change: ['))
+      : Buffer.concat([source.bytes.subarray(0, 4), Buffer.from([35, 32, 255, 10]), source.bytes.subarray(4)]);
+    await fs.writeFile(source.absolutePath, edited);
+    if (mode === 'default') await writeFreshQualityRecord(changeDir);
+    const before = await readSyncModelTree(tempDir);
+    await expect(archiveCommand.execute(name, { yes: true, quick: mode === 'quick', abandon: mode === 'abandon' }))
+      .rejects.toThrow(/damaged\.md/);
+    expect(await fs.readFile(source.absolutePath)).toEqual(edited);
+    expect(await readSyncModelTree(tempDir)).toEqual(before);
+    expect(await fs.stat(changeDir)).toBeDefined();
+  });
+
+  it('rejects a symlinked Changes root before moving bound Records', async () => {
+    const name = 'archive-linked-changes';
+    const changeDir = await writeSemanticArchiveFixture(name);
+    const source = await confirmedArchiveRecord('linked.md', name);
+    const changes = path.dirname(changeDir);
+    const relocated = path.join(tempDir, 'outside-managed-root');
+    await fs.rename(changes, relocated);
+    await fs.symlink(relocated, changes, process.platform === 'win32' ? 'junction' : 'dir');
+    const before = await readSyncModelTree(tempDir);
+    await expect(archiveCommand.execute(name, { yes: true, quick: true })).rejects.toThrow(/regular directory/);
+    expect(await fs.readFile(source.absolutePath)).toEqual(source.bytes);
+    expect(await readSyncModelTree(tempDir)).toEqual(before);
+    expect(await fs.readdir(path.join(relocated, 'archive'))).toEqual([]);
+  });
+
+  it('refuses a bound Record path conflict before entering the archive transaction', async () => {
+    const name = 'archive-record-conflict';
+    const changeDir = await writeSemanticArchiveFixture(name);
+    const source = await confirmedArchiveRecord('conflict.md', name);
+    const target = path.join(changeDir, 'records', 'conflict.md');
+    await fs.mkdir(path.dirname(target));
+    await fs.writeFile(target, 'User file');
+    const before = await readSyncModelTree(tempDir);
+    await expect(archiveCommand.execute(name, { yes: true, quick: true })).rejects.toThrow(/conflict/i);
+    expect(await readSyncModelTree(tempDir)).toEqual(before);
+    expect(await fs.readFile(source.absolutePath)).toEqual(source.bytes);
+    expect(await fs.readFile(target, 'utf8')).toBe('User file');
+  });
 
   afterEach(async () => {
     // Restore console.log

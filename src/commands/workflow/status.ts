@@ -6,10 +6,11 @@ import {
 } from '../../core/artifact-graph/index.js';
 import { FileSystemUtils } from '../../utils/file-system.js';
 import { validateTaskStructure } from '../../core/parsers/task-structure.js';
+import { readChangeRecordStatus, type ChangeRecordStatus } from '../../core/record/coverage.js';
 import { readQualityCompletion } from '../../core/quality/state.js';
 import { validateChangeExists, validateSchemaExists, getAvailableChanges, getStatusIndicator } from './shared.js';
 
-export interface StatusOptions { change?: string; schema?: string; json?: boolean; quality?: boolean }
+export interface StatusOptions { change?: string; schema?: string; json?: boolean; quality?: boolean; records?: boolean }
 export interface WorkflowStatus extends ChangeStatus {
   artifacts: Array<ChangeStatus['artifacts'][number] & {
     outputs?: string[];
@@ -17,10 +18,11 @@ export interface WorkflowStatus extends ChangeStatus {
   }>;
   state: 'blocked' | 'ready' | 'needs_review' | 'needs_optimize' | 'all_done';
   goals: { total: number; completed: number; remaining: number };
+  records?: ChangeRecordStatus[];
   gaps: Array<{ path: string; message: string }>;
 }
 
-export async function loadWorkflowStatus(projectRoot: string, changeName: string, schemaName?: string, includeQuality = true): Promise<WorkflowStatus> {
+export async function loadWorkflowStatus(projectRoot: string, changeName: string, schemaName?: string, includeQuality = true, includeRecords = true): Promise<WorkflowStatus> {
   const context = loadChangeContext(projectRoot, changeName, schemaName);
   const schema = resolveSchema(context.schemaName, projectRoot);
   const status = formatChangeStatus(context);
@@ -58,6 +60,10 @@ export async function loadWorkflowStatus(projectRoot: string, changeName: string
     result.gaps.push(...quality.gaps.map(message => ({ path: '.quality.json', message })));
     if (quality.diagnostic) result.gaps.push({ path: '.quality.json', message: quality.diagnostic });
   }
+  if (includeRecords) {
+    const records = await readChangeRecordStatus(outputRoot, changeName);
+    if (records.length) result.records = records;
+  }
   return result;
 }
 
@@ -69,7 +75,7 @@ export async function statusCommand(options: StatusOptions): Promise<void> {
   }
   const name = await validateChangeExists(options.change, projectRoot);
   if (options.schema) validateSchemaExists(options.schema, projectRoot);
-  const status = await loadWorkflowStatus(projectRoot, name, options.schema, options.quality);
+  const status = await loadWorkflowStatus(projectRoot, name, options.schema, options.quality, options.records);
   if (options.json) console.log(JSON.stringify(status));
   else printStatusText(status);
 }
@@ -83,5 +89,6 @@ export function printStatusText(status: WorkflowStatus): void {
     for (const output of artifact.outputs ?? []) console.log(`  ${output}`);
     if (artifact.completionMarker) console.log(`  ${artifact.completionMarker.path}: ${artifact.completionMarker.present ? 'present' : 'missing'}`);
   }
+  for (const record of status.records ?? []) console.log(`Record ${record.filename}: ${record.coverage}${record.drift ? ` (relevant drift: ${record.drift.join(', ')})` : ''}`);
   for (const gap of status.gaps) console.log(`${gap.path}: ${gap.message}`);
 }

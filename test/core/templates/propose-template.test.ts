@@ -26,13 +26,19 @@ describe('propose template post-validation flow', () => {
     expect(body).not.toContain('Propose MUST NOT create, update, rename, or discard records');
   });
 
-  it('checks mechanism counterexamples and reports supplements separately from confirmed input', () => {
+  it('checks mechanism counterexamples without requiring the retired final disclosure recap', () => {
     const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
 
     expect(body).toContain('try relevant boundary or competing-event sequences');
-    expect(body).toContain('new decisions confirmed by the user during Propose');
-    expect(body).toContain('unresolved items and their effect on readiness');
+    expect(body).not.toContain('State explicitly when no supplements or new decisions were needed');
     expect(body).toContain('Artifact completion and CLI success do not establish semantic readiness');
+  });
+
+  it('requires coverage reasons and distinguishes evidence while reviewing the draft, before the final report', () => {
+    const body = getXirangProposeSkillTemplate().instructions;
+    const review = body.slice(body.indexOf('## Drafting and user review'), body.indexOf('## Flow'));
+    expect(review).toMatch(/explain why each coverage exception/i);
+    expect(review).toMatch(/distinguish observed CLI results, Agent semantic judgments and still-missing evidence/i);
   });
 
   it('checks authored decisions, executable dependencies and the basis of completion claims', () => {
@@ -144,7 +150,7 @@ describe('propose template post-validation flow', () => {
     for (const body of getProposeBodies()) {
       expect(body.match(/xirang validate --change "<name>" --preview --json/g)).toHaveLength(1);
       expect(body).toContain('Errors from deterministic validation or the scaffolding checks block ready-for-apply');
-      expect(body).toContain('WARNING does not block');
+      expect(body).toContain('WARNING does not by itself block');
       expect(body).toContain('Fix at most one round and recheck once');
       expect(body).toContain('Do NOT archive the Change or write the formal model');
       expect(body).not.toContain('--artifacts specs');
@@ -292,23 +298,34 @@ describe('propose template post-validation flow', () => {
     expect(instructions).toContain('Stop structural work if it is unavailable; do not substitute another method.');
   });
 
-  it('gates exact-version record handoff on CLI-recorded atomic coverage after final validation', () => {
+  it('binds at Change identity selection and routes coverage after validation without an acceptance gate', () => {
     const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
     expect(body).toContain('xirang record list --json');
-    expect(body).toContain('.xirang/references/xirang-design-record.md');
-    expect(body).toContain('shared **Coverage gate**');
-    expect(body).toContain('shared **Writing rules**');
+    expect(body).toContain('.xirang/references/xirang-design-record-compilation.md');
+    const binding = body.indexOf('Bind the selected records');
     const validate = body.indexOf('xirang validate --change "<name>" --preview --json');
-    const coverage = body.indexOf('xirang record coverage <filename> --change "<name>" --from <file> --json');
-    const consume = body.indexOf('xirang record consume <filename> --change "<name>" --json');
+    const coverage = body.indexOf('After combined validation succeeds, keep each bound record');
+    expect(binding).toBeGreaterThan(-1);
+    expect(validate).toBeGreaterThan(binding);
     expect(coverage).toBeGreaterThan(validate);
-    expect(consume).toBeGreaterThan(coverage);
-    const acceptance = body.indexOf('Wait for the user to accept the final Change');
-    expect(acceptance).toBeGreaterThan(coverage);
-    expect(consume).toBeGreaterThan(acceptance);
-    expect(body).toContain('Keep the record active during user review');
-    expect(body).toContain('repeat coverage before asking for acceptance again');
-    expect(body).not.toMatch(/framing|Change Structural Definition/i);
+    expect(body).not.toMatch(/record consume|accept the final Change|framing|Change Structural Definition/i);
+  });
+
+  it('binds the first Record created after target selection and rechecks discovery at closing', () => {
+    const body = getXirangProposeSkillTemplate().instructions;
+    expect(body).toContain('including the first Record created during drafting or review');
+    expect(body).toContain('bind the newly applicable Record to the selected Change before continuing');
+    const closing = body.slice(body.indexOf('10. Run the closing'), body.indexOf('12. Finish'));
+    expect(closing).toContain('rerun `xirang record list --json`');
+    expect(closing).toContain('Do not reuse an entry-time no-Record decision if a Record now applies');
+    expect(closing.indexOf('rerun `xirang record list --json`')).toBeLessThan(closing.indexOf('After combined validation succeeds'));
+  });
+
+  it('pauses for feedback between interactive groups without waiving the complete Change gate', () => {
+    const body = getXirangProposeSkillTemplate().instructions;
+    expect(body).toContain('wait for feedback before drafting the next group');
+    expect(body).toContain('An interim group is not a completed Change');
+    expect(body).toContain('In both modes, complete Steps 8–11 for the whole Change before reporting readiness');
   });
 
   it('reports readiness after validation without writing a presentation artifact', () => {

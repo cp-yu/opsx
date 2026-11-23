@@ -1,4 +1,5 @@
-import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { parse as parseYaml, parseDocument, isMap, stringify as stringifyYaml } from 'yaml';
+import { validateChangeName } from '../../utils/change-utils.js';
 import { renderScalar, splitFrontmatter } from '../model/frontmatter.js';
 import { validateExplorationId, validateRecordSlug } from './paths.js';
 import type { DesignRecordDocument, DesignRecordMetadata, DesignRecordPayload, RecordEntry, RecordStructure, RelevantSemanticModelBaseline } from './types.js';
@@ -144,14 +145,15 @@ export function normalizeRecordPayload(value: unknown): DesignRecordPayload {
   return { schemaVersion: 4, context: data.context, relatedIdentities, entries, structure };
 }
 
-function parseMetadata(data: Record<string, unknown>): DesignRecordMetadata {
+export function parseRecordMetadata(data: Record<string, unknown>): DesignRecordMetadata {
   if (data.entity === 'change-structural-definition') fail('UNSUPPORTED_RECORD_VERSION', 'Legacy structural records are unsupported; explicit user handling is required');
-  exactKeys(data, ['entity', 'explorationId', 'slug', 'semanticModelFingerprint'], 'metadata');
+  exactKeys(data, ['entity', 'explorationId', 'slug', 'change', 'semanticModelFingerprint'], 'metadata');
   if (data.entity !== 'confirmed-design-record') fail('INVALID_METADATA', 'entity must be confirmed-design-record');
   if (data.explorationId !== undefined) validateExplorationId(String(data.explorationId));
   if (data.slug !== undefined) validateRecordSlug(String(data.slug));
   if (typeof data.semanticModelFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(data.semanticModelFingerprint)) fail('INVALID_METADATA', 'semanticModelFingerprint must be a SHA-256 digest');
-  return { entity: 'confirmed-design-record', ...(data.explorationId ? { explorationId: String(data.explorationId) } : {}), ...(data.slug ? { slug: String(data.slug) } : {}), semanticModelFingerprint: data.semanticModelFingerprint };
+  if (data.change !== undefined && (typeof data.change !== 'string' || data.change === 'archive' || !validateChangeName(data.change).valid)) fail('INVALID_METADATA', 'change must name an active Change');
+  return { entity: 'confirmed-design-record', ...(data.change !== undefined ? { change: data.change } : {}), ...(data.explorationId ? { explorationId: String(data.explorationId) } : {}), ...(data.slug ? { slug: String(data.slug) } : {}), semanticModelFingerprint: data.semanticModelFingerprint };
 }
 
 function parseBaseline(value: unknown): RelevantSemanticModelBaseline {
@@ -166,7 +168,7 @@ function parseBaseline(value: unknown): RelevantSemanticModelBaseline {
 export function parseDesignRecord(content: string): DesignRecordDocument {
   const frontmatter = splitFrontmatter(content);
   if (!frontmatter.ok) fail('MALFORMED_DOCUMENT', frontmatter.message);
-  const metadata = parseMetadata(frontmatter.data);
+  const metadata = parseRecordMetadata(frontmatter.data);
   const marker = `
 ${BASELINE_OPEN}
 `;
@@ -179,6 +181,7 @@ ${BASELINE_CLOSE}
     const baseline = parseBaseline(parseYaml(frontmatter.body.slice(markerIndex + marker.length, -(`
 ${BASELINE_CLOSE}
 `.length))));
+    if (metadata.change && payload.context !== 'change') fail('INVALID_METADATA', 'Only Change records can be bound');
     if (payload.context === 'change' && baseline.modelState === 'absent') fail('INVALID_BASELINE', 'Change record requires a formal model');
     return { metadata, payload, baseline };
   } catch (error) {
@@ -187,15 +190,61 @@ ${BASELINE_CLOSE}
   }
 }
 
+const openingDelimiter = /^---(\r\n|\n|\r)/;
+const closingDelimiter = /(?:\r\n|\n|\r)---[ \t]*(?=\r\n|\n|\r|$)/;
+
+/** Read only routing frontmatter, without decoding or validating the Record body. */
+export function parseRecordRouting(bytes: Buffer): DesignRecordMetadata {
+  // latin1 keeps byte offsets, including around a damaged UTF-8 code unit.
+  const raw = bytes.toString('latin1');
+  const opening = openingDelimiter.exec(raw);
+  if (!opening) fail('MALFORMED_DOCUMENT', 'Missing opening delimiter');
+  const closing = closingDelimiter.exec(raw.slice(opening[0].length));
+  if (!closing) fail('MALFORMED_DOCUMENT', 'Missing closing delimiter');
+  const headerBytes = bytes.subarray(0, opening[0].length + closing.index + closing[0].length);
+  let text: string;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(headerBytes); }
+  catch { return fail('MALFORMED_DOCUMENT', 'Record header must be valid UTF-8'); }
+  const header = splitFrontmatter(text);
+  if (!header.ok) fail('MALFORMED_DOCUMENT', header.message);
+  return parseRecordMetadata(header.data);
+}
+
+/** Add routing metadata without rewriting any other bytes in a validated Record. */
+export function insertRecordBinding(content: string, change: string): string {
+  const opening = openingDelimiter.exec(content);
+  if (!opening) fail('MALFORMED_DOCUMENT', 'Missing opening delimiter');
+  const start = opening[0].length;
+  const rest = content.slice(start);
+  const closing = closingDelimiter.exec(rest);
+  if (!closing) fail('MALFORMED_DOCUMENT', 'Missing closing delimiter');
+  // Normalize bare CR for YAML without changing the offsets into the original header.
+  const header = rest.slice(0, closing.index).replace(/\r(?!\n)/g, '\n');
+  const map = parseDocument(header, { keepSourceTokens: true }).contents;
+  const token = isMap(map) ? map.srcToken : undefined;
+  const field = `change: ${renderScalar(change)}`;
+  if (token?.type === 'flow-collection') {
+    const offset = start + token.start.offset + 1;
+    return content.slice(0, offset) + field + ', ' + content.slice(offset);
+  }
+  if (token?.type === 'block-map') {
+    const offset = start + token.offset;
+    return content.slice(0, offset) + field + opening[1] + ' '.repeat(token.indent) + content.slice(offset);
+  }
+  return fail('MALFORMED_DOCUMENT', 'Cannot locate Record metadata mapping');
+}
+
 export function renderDesignRecord(document: DesignRecordDocument): string {
-  const metadata = parseMetadata(document.metadata as unknown as Record<string, unknown>);
+  const metadata = parseRecordMetadata(document.metadata as unknown as Record<string, unknown>);
   const payload = normalizeRecordPayload(document.payload);
   const baseline = parseBaseline(document.baseline);
+  if (metadata.change && payload.context !== 'change') fail('INVALID_METADATA', 'Only Change records can be bound');
   if (payload.context === 'change' && baseline.modelState === 'absent') fail('INVALID_BASELINE', 'Change record requires a formal model');
   return [
     '---', `entity: ${metadata.entity}`,
     ...(metadata.explorationId ? [`explorationId: ${renderScalar(metadata.explorationId)}`] : []),
     ...(metadata.slug ? [`slug: ${renderScalar(metadata.slug)}`] : []),
+    ...(metadata.change ? [`change: ${renderScalar(metadata.change)}`] : []),
     `semanticModelFingerprint: ${renderScalar(metadata.semanticModelFingerprint)}`, '---',
     stringifyYaml(payload, { lineWidth: 0 }).trimEnd(), BASELINE_OPEN,
     stringifyYaml(baseline, { lineWidth: 0 }).trimEnd(), BASELINE_CLOSE, '',

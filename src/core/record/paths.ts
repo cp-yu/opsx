@@ -1,6 +1,10 @@
+import { createHash } from 'node:crypto';
+import { promises as fs } from 'node:fs';
+import { validateChangeName } from '../../utils/change-utils.js';
 import path from 'node:path';
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_FILENAME_LENGTH = 255;
 const EXPLORATION_ID = /^\d{8}T\d{6}Z-[a-f0-9]{8}$/;
 
 export function validateRecordSlug(slug: string): string {
@@ -14,12 +18,8 @@ export function validateExplorationId(identity: string): string {
 }
 
 export function validateRecordFilename(filename: string): string {
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/.test(filename) || filename.length > 255 || /^(con|prn|aux|nul|com[0-9]|lpt[0-9])\./i.test(filename)) throw new Error(`Invalid record filename: ${filename}`);
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/.test(filename) || filename.length > MAX_FILENAME_LENGTH || /^(con|prn|aux|nul|com[0-9]|lpt[0-9])\./i.test(filename)) throw new Error(`Invalid record filename: ${filename}`);
   return filename;
-}
-
-export function recordRoot(projectRoot: string): string {
-  return path.join(path.resolve(projectRoot), '.xirang', 'records');
 }
 
 export function assertContainedPath(
@@ -47,3 +47,36 @@ export function projectRelativePosix(
 
 export const RECORD_SOURCE_FILE = 'record-source.md';
 export const RECORD_COVERAGE_FILE = 'record-coverage.json';
+
+export async function assertRegularDirectories(directories: string[], code: string, label: string, allowMissing = false): Promise<boolean> {
+  for (const directory of directories) {
+    const stat = await fs.lstat(directory).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return undefined;
+      throw error;
+    });
+    if (!stat && allowMissing) return false;
+    if (!stat?.isDirectory()) throw Object.assign(new Error(`${label} ancestor is not a regular directory: ${directory}`), { code, path: directory });
+  }
+  return true;
+}
+
+export function assertChangeDirectory(projectRoot: string, changeName: string): Promise<string>;
+export function assertChangeDirectory(projectRoot: string, changeName: string, allowMissing: true): Promise<string | undefined>;
+export async function assertChangeDirectory(projectRoot: string, changeName: string, allowMissing = false): Promise<string | undefined> {
+  const validation = validateChangeName(changeName);
+  if (!validation.valid || changeName === 'archive') throw Object.assign(new Error(validation.error ?? 'The archive is not an active Change'), { code: 'INVALID_CHANGE_NAME' });
+  const root = path.resolve(projectRoot);
+  const changesRoot = path.join(root, '.xirang', 'changes');
+  const changeDir = path.resolve(changesRoot, changeName);
+  const relative = path.relative(changesRoot, changeDir);
+  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw Object.assign(new Error(`Invalid Change path: ${changeName}`), { code: 'INVALID_CHANGE_PATH' });
+  if (await assertRegularDirectories([root, path.join(root, '.xirang'), changesRoot, changeDir], 'INVALID_CHANGE_PATH', 'Managed Change', allowMissing)) return changeDir;
+}
+
+
+export function changeCoveragePath(directory: string, filename: string): string {
+  const readable = `${validateRecordFilename(filename).slice(0, -3)}.coverage.json`;
+  // '@' separates encoded names; encoding case variants avoids aliases on case-insensitive filesystems.
+  const name = filename === filename.toLowerCase() && readable.length <= MAX_FILENAME_LENGTH ? readable : `@${createHash('sha256').update(filename).digest('hex')}.coverage.json`;
+  return path.join(directory, 'records', name);
+}

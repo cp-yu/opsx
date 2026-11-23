@@ -65,12 +65,50 @@ describe('archive change workflow template', () => {
   it('uses the CLI as the single Seal gate without rechecking Review or Opt', () => {
     const instructions = getArchiveChangeSkillTemplate().instructions;
     expect(instructions).toMatch(/delivery name cannot be inferred.*do not run `xirang list --json`/i);
-    expect(instructions.match(/`xirang status[^`]*`/g)).toEqual(['`xirang status --change "<name>" --no-quality --json`']);
+    expect(instructions.match(/`xirang status[^`]*`/g)).toEqual(['`xirang status --change "<name>" --no-quality --no-records --json`']);
     expect(instructions).toMatch(/not a Git repository.*report the result and stop before Git handoff/i);
     expect(instructions).toMatch(/CLI is the only Quality gate.*Seal commit must exist in Git/);
     expect(instructions).toMatch(/If the CLI rejects the Seal.*return to Apply/);
     expect(instructions).not.toMatch(/`xirang quality (?:status|review|opt|seal)\b/);
     expect(instructions).not.toMatch(/require a recorded passing|require.*Opt disposition/i);
+  });
+
+  it('includes the exact reported active Record deletions in the archive commit, not the boundary commit', () => {
+    const [, abandon, , , handoff, git] = archiveStages();
+    expect(handoff.body).toContain('Use the CLI result’s `movedRecords` filenames');
+    expect(git.body).toContain('stage the reported tracked `.xirang/records/<filename>` deletions in that same archive commit');
+    expect(git.body).toContain('Do not include other active Records');
+    expect(abandon.body).not.toContain('movedRecords');
+  });
+
+  it('collects obsolete tracked paths and verifies byte-exact archived blobs before delivery', () => {
+    const [, abandon, prepare, run, , git] = archiveStages();
+    expect(prepare.body).toContain('identify already deleted tracked active Record paths');
+    expect(prepare.body).toContain('routing header binds it to this Change');
+    expect(run.body).not.toContain('git add');
+    expect(git.body).toContain('confirmed earlier deletions');
+    expect(git.body).toContain('`**/records/*.md -text -filter -ident -working-tree-encoding`');
+    expect(git.body).toContain('`git hash-object --no-filters`');
+    expect(git.body).toContain('stop before committing or merging');
+    expect(abandon.body).not.toContain('.gitattributes');
+  });
+
+  it('verifies the bytes Git materializes before declaring delivery and before Worktree cleanup', () => {
+    const [, , , , , git] = archiveStages();
+    expect(git.body).toContain('first from the proposed archive tree');
+    expect(git.body).toContain('from the actual archive commit before any merge or completion, including current-branch delivery');
+    expect(git.body).toContain('`git checkout-index -- <archived-Record-paths>`');
+    expect(git.body).toContain('Do not use live working-tree attributes or the real index');
+    expect(git.body).toContain('check the actual receiving checkout against the saved Record bytes');
+    expect(git.body.indexOf('check the actual receiving checkout')).toBeLessThan(git.body.indexOf('git worktree remove'));
+  });
+
+  it('keeps pre-staged Record deletions out of the implementation and empty boundary commits', () => {
+    const [, , , , , git] = archiveStages();
+    expect(git.body).toContain('`git commit --only -F - -- <implementation-paths>`');
+    expect(git.body).toContain('`git commit --only --allow-empty -F -`');
+    expect(git.body).toContain('do not consume the existing index for the boundary');
+    expect(git.body).toContain('stop if the index includes any non-archive changes');
   });
 
   it('retains apply isolation metadata before CLI move and owns safe cleanup', () => {

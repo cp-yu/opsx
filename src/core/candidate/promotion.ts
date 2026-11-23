@@ -1,7 +1,8 @@
 import { promises as fs } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { RECORD_COVERAGE_FILE, RECORD_SOURCE_FILE } from '../record/paths.js';
+import { removeRecordIfIdentical } from '../record/workspace.js';
+import { assertRegularDirectories, RECORD_COVERAGE_FILE, RECORD_SOURCE_FILE } from '../record/paths.js';
 import { XIRANG_DIR_NAME } from '../config.js';
 import { compareUtf8Bytes } from './canonical.js';
 import {
@@ -39,6 +40,7 @@ export interface CandidatePromotionResult {
   reviewDigest: string;
   historyPath: string;
   files: string[];
+  record?: { filename: string; status: 'removed' | 'changed' | 'missing' | 'retained'; reason?: string };
 }
 
 interface CandidatePromotionMarker {
@@ -184,6 +186,7 @@ async function recoverCandidatePromotion(projectRoot: string, stagingRoot: strin
 export async function recoverPendingCandidatePromotions(projectRootInput: string): Promise<void> {
   const projectRoot = path.resolve(projectRootInput);
   const xirangRoot = path.join(projectRoot, XIRANG_DIR_NAME);
+  if (!await assertRegularDirectories([projectRoot, xirangRoot], 'INVALID_CANDIDATE_PATH', 'Candidate', true)) return;
   const entries = await fs.readdir(xirangRoot, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT') return [];
     throw error;
@@ -194,9 +197,20 @@ export async function recoverPendingCandidatePromotions(projectRootInput: string
   }
 }
 
-function validationError(prefix: string, validation: Awaited<ReturnType<typeof validateCandidateSnapshot>>): Error {
-  const detail = validation.result.diagnostics[0];
-  return new Error(`${prefix}${detail ? `: ${detail.code}: ${detail.message}` : '.'}`);
+function requireReviewedCandidate(
+  validation: Awaited<ReturnType<typeof validateCandidateSnapshot>>,
+  suppliedDigest: string,
+  validationPrefix: string,
+  digestContext = '',
+): void {
+  const { result, snapshot } = validation;
+  const detail = result.diagnostics.find(issue => issue.level === 'ERROR');
+  const messages: string[] = [];
+  if (snapshot.reviewDigest !== suppliedDigest) {
+    messages.push(`Candidate review digest mismatch${digestContext}: expected ${suppliedDigest}, received ${snapshot.reviewDigest}.`);
+  }
+  if (!result.valid) messages.push(`${validationPrefix}${detail ? `: ${detail.code}: ${detail.message}` : '.'}`);
+  if (messages.length) throw new Error(messages.join('\n'));
 }
 
 export async function promoteCandidate(
@@ -207,10 +221,7 @@ export async function promoteCandidate(
   const projectRoot = path.resolve(projectRootInput);
   await recoverPendingCandidatePromotions(projectRoot);
   const initial = await validateCandidateSnapshot(projectRoot);
-  if (!initial.result.valid) throw validationError('Candidate validation failed', initial);
-  if (initial.snapshot.reviewDigest !== suppliedDigest) {
-    throw new Error(`Candidate review digest mismatch: expected ${suppliedDigest}, received ${initial.snapshot.reviewDigest}.`);
-  }
+  requireReviewedCandidate(initial, suppliedDigest, 'Candidate validation failed');
 
   const xirangRoot = path.join(projectRoot, XIRANG_DIR_NAME);
   const activeCandidate = path.join(xirangRoot, 'candidate');
@@ -231,15 +242,14 @@ export async function promoteCandidate(
     await fs.rename(activeCandidate, frozenCandidate);
     await setCandidateReadOnly(frozenCandidate);
     const frozen = await validateCandidateDirectory(projectRoot, frozenCandidate);
-    if (!frozen.result.valid) throw validationError('Candidate validation failed after snapshot', frozen);
-    if (frozen.snapshot.reviewDigest !== suppliedDigest) {
-      throw new Error(`Candidate review digest mismatch: expected ${suppliedDigest}, received ${frozen.snapshot.reviewDigest}.`);
-    }
+    requireReviewedCandidate(frozen, suppliedDigest, 'Candidate validation failed after snapshot');
 
     const previousTree = await readSemanticTree(projectRoot);
     const previousFormalFingerprint = semanticTreeFingerprint(previousTree);
     const targetTree = snapshotTargetTree(frozen.snapshot);
     const manifest = buildManifest(previousTree, targetTree);
+    const recordSource = frozen.snapshot.files.find(file => file.path === RECORD_SOURCE_FILE)?.bytes;
+    const recordCoverage = frozen.snapshot.files.find(file => file.path === RECORD_COVERAGE_FILE)?.bytes;
     await stageCandidateTarget(stagingRoot, frozen.snapshot);
     history = await reserveCandidateHistory(
       projectRoot,
@@ -247,8 +257,8 @@ export async function promoteCandidate(
       buildBytes(frozen.snapshot),
       promotedAt,
       plannedHistoryPath,
-      frozen.snapshot.files.find(file => file.path === RECORD_SOURCE_FILE)?.bytes,
-      frozen.snapshot.files.find(file => file.path === RECORD_COVERAGE_FILE)?.bytes,
+      recordSource,
+      recordCoverage,
     );
     await history.finalize({
       schemaVersion: 1,
@@ -276,18 +286,27 @@ export async function promoteCandidate(
         if (issue) throw new Error(`Post-write validation failed: ${issue.code}: ${issue.message}`);
 
         const current = await validateCandidateDirectory(projectRoot, frozenCandidate);
-        if (!current.result.valid) throw validationError('Candidate changed during promotion', current);
-        if (current.snapshot.reviewDigest !== suppliedDigest) {
-          throw new Error(`Candidate review digest mismatch during promotion: expected ${suppliedDigest}, received ${current.snapshot.reviewDigest}.`);
-        }
+        requireReviewedCandidate(current, suppliedDigest, 'Candidate changed during promotion', ' during promotion');
       },
     });
     promotionSucceeded = true;
+
+    let record: CandidatePromotionResult['record'];
+    if (recordSource && recordCoverage) {
+      // Frozen Candidate validation already checked the coverage filename and source bytes.
+      const { filename } = JSON.parse(recordCoverage.toString('utf8')) as { filename: string };
+      try {
+        record = { filename, status: await removeRecordIfIdentical(projectRoot, filename, recordSource) };
+      } catch (error) {
+        record = { filename, status: 'retained', reason: (error as Error).message };
+      }
+    }
 
     return {
       reviewDigest: suppliedDigest,
       historyPath: history.relativePath,
       files: manifest.map(entry => entry.path),
+      ...(record ? { record } : {}),
     };
   } catch (error) {
     try {

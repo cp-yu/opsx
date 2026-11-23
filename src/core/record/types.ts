@@ -92,6 +92,7 @@ export interface DesignRecordMetadata {
   entity: 'confirmed-design-record';
   explorationId?: string;
   slug?: string;
+  change?: string;
   semanticModelFingerprint: string;
 }
 
