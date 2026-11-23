@@ -84,7 +84,7 @@ describe('xirang reviewer skill content', () => {
 
     expect(partialInput).toContain('HEAD descends from baseCommit');
     expect(partialInput).toContain('is an ancestor of the recorded branchName');
-    expect(partialInput).toContain('report a delegation error and return no Review opinion');
+    expect(partialInput).toContain('If either ancestry condition fails, report a delegation error and return no Review opinion.');
   });
 
   it('keeps generated Codex and Claude Reviewer prompt bodies equivalent', () => {
