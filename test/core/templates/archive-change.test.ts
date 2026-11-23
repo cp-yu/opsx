@@ -65,7 +65,7 @@ describe('archive change workflow template', () => {
   it('uses the CLI as the single Seal gate without rechecking Review or Opt', () => {
     const instructions = getArchiveChangeSkillTemplate().instructions;
     expect(instructions).toMatch(/delivery name cannot be inferred.*do not run `xirang list --json`/i);
-    expect(instructions.match(/`xirang status[^`]*`/g)).toEqual(['`xirang status --change "<name>" --no-quality --json`']);
+    expect(instructions.match(/`xirang status[^`]*`/g)).toEqual(['`xirang status --change "<name>" --no-quality --no-records --json`']);
     expect(instructions).toMatch(/not a Git repository.*report the result and stop before Git handoff/i);
     expect(instructions).toMatch(/CLI is the only Quality gate.*Seal commit must exist in Git/);
     expect(instructions).toMatch(/If the CLI rejects the Seal.*return to Apply/);

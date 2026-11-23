@@ -331,6 +331,7 @@ program
   .option('--change <id>', 'Change name to show status for')
   .option('--schema <name>', 'Schema override (auto-detected from config.yaml)')
   .option('--no-quality', 'Report artifacts and goals without evaluating Quality')
+  .option('--no-records', 'Skip bound Record coverage and drift checks')
   .option('--json', 'Output as JSON')
   .action(async (options: StatusOptions) => {
     try {

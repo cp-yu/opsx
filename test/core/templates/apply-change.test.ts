@@ -27,6 +27,18 @@ describe('apply change workflow template', () => {
     }
   });
 
+  it('fails closed before implementation on missing authorization, incomplete Change or stale coverage', () => {
+    const preparation = applyReference('references/apply-step-1-preparation.md');
+    expect(preparation).toContain('require an explicit request to start or resume implementation');
+    expect(preparation).toContain('Stop when the status is `blocked`');
+    expect(preparation).toContain('If a decision affecting the target remains unresolved, stop before implementation');
+    expect(preparation).toContain('Do not start or resume only the ready part of the Change');
+    expect(preparation).toContain('On every entry, including resumption');
+    expect(preparation).toContain('Missing or stale coverage: stop before implementation and return to Propose');
+    expect(preparation).toContain('Relevant model drift: stop and resolve the design with the user first');
+    expect(preparation).not.toContain('--no-records');
+  });
+
   it('queries the Semantic Model by identity before implementation', () => {
     const instructions = getApplyChangeSkillTemplate().instructions;
     expect(instructions).toContain('xirang arch impact <identity> --depth 2 --json');

@@ -376,6 +376,7 @@ xirang status [options]
 | `--change <id>` | Change name (prompts if omitted) |
 | `--schema <name>` | Schema override (auto-detected from change's config) |
 | `--no-quality` | Report artifacts and goal counts without reading or evaluating Quality; `ready` is not a Quality result |
+| `--no-records` | Skip reading bound Records and their coverage, for example during Archive artifact preflight |
 | `--json` | Output as JSON |
 
 **Examples:**
@@ -735,7 +736,7 @@ xirang completion uninstall
 
 ### Record and Candidate results
 
-Record identity is its contained filename. Agent edits use structured CLI operations:
+Record identity is its exact contained filename, including case. Agent edits use structured CLI operations:
 
 ```bash
 xirang record create design.md --from payload.json --json
@@ -749,6 +750,6 @@ xirang status --change example --json
 
 Binding sets ownership only: a Change can have several active Records, and each Record can belong to only one Change. `record list --json` includes `change` for bound Records. Updates, binding and coverage are silent on success; `record update --diff` returns the current update’s differences. Callers do not supply versions or hashes.
 
-`status --change example --json` includes `records` only if the Change has bound Records. Each entry has `filename`, `coverage` (`current`, `stale` or `missing`), and `drift` (changed semantic identities) when relevant formal content has changed. Editing only the Change Plan or unrelated formal content does not invalidate coverage. This output is independent of `--no-quality` and does not change artifact readiness. All Archive modes move bound Records into the archive without checking coverage. There is no compatibility command for the removed `record consume`.
+`status --change example --json` includes `records` only if the Change has bound Records. Each entry has `filename`, `coverage` (`current`, `stale` or `missing`), and `drift` (changed semantic identities) when relevant formal content has changed. Editing only the Change Plan or unrelated formal content does not invalidate coverage. This output is independent of `--no-quality` and does not change artifact readiness; `--no-records` skips the Record checks entirely. All Archive modes move bound Records into the archive without checking coverage. There is no compatibility command for the removed `record consume`.
 
-For Build, record coverage against the active Candidate, then copy the exact Record bytes to the Candidate’s `record-source.md`. Candidate validation checks the copied source, coverage freshness and recorded structure. It returns the necessary `reviewDigest` by default. Add `candidate validate --details --json` for comparison and inventory, or `candidate status --details --json` for inventory and history statistics. Promotion retains the reviewed provenance in history and deletes the active Record only when its bytes still match. `candidate promote --json` reports `historyPath` and, when provenance was promoted, the cleanup status under `record`.
+For Build, record coverage against the active Candidate, then copy the exact Record bytes to the Candidate’s `record-source.md`. Candidate validation checks the copied source, coverage freshness and recorded structure. It returns the necessary `reviewDigest` by default. Add `candidate validate --details --json` for comparison and inventory, or `candidate status --details --json` for inventory and history statistics. Promotion retains the reviewed provenance in history and deletes the active Record only when its bytes still match. `candidate promote --json` reports `historyPath` and, when provenance was promoted, the cleanup status under `record`. If promotion fails, the diagnostic reports that no active Build Record was removed.

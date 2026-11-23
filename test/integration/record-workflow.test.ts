@@ -53,6 +53,10 @@ describe('built Record CLI workflow', () => {
     const details = run(root, ['candidate', 'validate', '--details', '--json']);
     expect(details.reviewDigest).toBe(validation.reviewDigest);
     expect(details.comparison.baseline).toBe('absent');
+    const rejected = run(root, ['candidate', 'promote', '--digest', '0'.repeat(64), '--json'], 1);
+    expect(rejected.message).toMatch(/digest mismatch/i);
+    expect(rejected.message).toMatch(/no active Build Record was removed/i);
+    expect(await fs.readFile(source)).toEqual(bytes);
     const promotion = run(root, ['candidate', 'promote', '--digest', validation.reviewDigest, '--json']);
     expect(promotion.record).toEqual({ filename, status: 'removed' });
     expect(await fs.readFile(path.join(root, promotion.historyPath, 'record-source.md'))).toEqual(bytes);
@@ -74,7 +78,7 @@ describe('built Record CLI workflow', () => {
     expect(run(root, ['record', 'update', filename, '--from', patch, '--json'])).toBeUndefined();
     expect(run(root, ['record', 'status', filename, '--json']).drift).toBe('fresh');
     run(root, ['record', 'validate', filename, '--json']);
-    await writeChangeDelta(root, 'root-change', {
+    const directory = await writeChangeDelta(root, 'root-change', {
       'proposal.md': '## Why\n\nThe confirmed root definition becomes canonical.\n\n## What Changes\n\n- Update root scope.\n',
       'elements/root.md': `---\noperation: MODIFIED\n${elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Target root definition.' }).slice(4)}`,
     });
@@ -86,6 +90,11 @@ describe('built Record CLI workflow', () => {
     expect(before.records).toEqual([{ filename, coverage: 'missing' }]);
     run(root, ['record', 'coverage', filename, '--change', 'root-change', '--from', coverage, '--json']);
     expect(status()).toEqual({ ...before, records: [{ filename, coverage: 'current' }] });
+    const receipt = path.join(directory, 'records', 'root-scope.coverage.json');
+    await fs.unlink(receipt);
+    await fs.mkdir(receipt);
+    const { records: _records, ...artifactsOnly } = before;
+    expect(run(root, ['status', '--change', 'root-change', '--no-quality', '--no-records', '--json'])).toEqual(artifactsOnly);
     expect(run(root, ['validate', '--change', 'root-change', '--json'])).toBeUndefined();
   });
 

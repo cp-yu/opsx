@@ -22,11 +22,11 @@
 
 ### D1 绑定保存在 Record 元数据
 
-`record bind` 在 Record frontmatter 元数据中写入所属 Change 名（例如 `change: <name>`），不在 Change 目录维护清单。理由：一份 Record 只属于一个 Change 由单字段天然保证；`record list`、`status`、`archive` 扫描 `.xirang/records/` 即可得到某 Change 的全部绑定；rename 无需同步绑定；重命名后新文件名需要重新记录覆盖。备选的 Change 目录清单需要跨 Change 扫描才能保证唯一，并在 Record 改名时同步，被放弃。元数据解析（目前 `exactKeys` 只接受既有字段）需接受该可选字段，旧记录无该字段即为未绑定，不需迁移。
+`record bind` 在 Record frontmatter 元数据中写入所属 Change 名（例如 `change: <name>`），不在 Change 目录维护清单，文件名寻址按目录中的精确名称（包括大小写）。理由：一份 Record 只属于一个 Change 由单字段天然保证；`record list`、`status`、`archive` 扫描 `.xirang/records/` 即可得到某 Change 的全部绑定；rename 无需同步绑定；重命名后新文件名需要重新记录覆盖。备选的 Change 目录清单需要跨 Change 扫描才能保证唯一，并在 Record 改名时同步，被放弃。元数据解析（目前 `exactKeys` 只接受既有字段）需接受该可选字段，旧记录无该字段即为未绑定，不需迁移。
 
 ### D2 覆盖结果与归档布局
 
-- Change：每份绑定 Record 的覆盖结果写入 `.xirang/changes/<name>/records/<record-stem>.coverage.json`，互不覆盖。
+- Change：每份绑定 Record 的覆盖结果写入 `.xirang/changes/<name>/records/<record-stem>.coverage.json`，互不覆盖。可读名称超过单个路径组件上限时改用 `@<filename-hash>.coverage.json`；`@` 不属于合法记录文件名，避免和可读文件名冲突。
 - Archive：三种模式把绑定 Record 原样移入归档目录的 `records/<filename>`，与覆盖结果同处。
 - Candidate：保持单份 `record-source.md` 与 `record-coverage.json`（Build 一个 Candidate 只用一份 Record）。
 
@@ -40,7 +40,7 @@ Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change �
 
 ### D4 status 输出
 
-`xirang status --change <name> --json` 增加 `records: [{ filename, coverage, drift? }]`，`drift` 仅在相关范围变化时出现并列出 identity；文本输出每份 Record 一行。`ready`/`blocked` 语义不变，开工判断由 Apply 模板依据该字段完成，避免把记录状态混进制品就绪定义。没有绑定时省略该字段。
+`xirang status --change <name> --json` 增加 `records: [{ filename, coverage, drift? }]`，`drift` 仅在相关范围变化时出现并列出 identity；文本输出每份 Record 一行。`ready`/`blocked` 语义不变，开工判断由 Apply 模板依据该字段完成，避免把记录状态混进制品就绪定义。没有绑定时省略该字段。Archive 的制品就绪查询用 `--no-quality --no-records`，避免通过查询间接读取覆盖状态。
 
 ### D5 bind 与相关命令的边界
 

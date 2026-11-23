@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { validateChangeName } from '../../utils/change-utils.js';
 import path from 'node:path';
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_FILENAME_LENGTH = 255;
 const EXPLORATION_ID = /^\d{8}T\d{6}Z-[a-f0-9]{8}$/;
 
 export function validateRecordSlug(slug: string): string {
@@ -16,7 +18,7 @@ export function validateExplorationId(identity: string): string {
 }
 
 export function validateRecordFilename(filename: string): string {
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/.test(filename) || filename.length > 255 || /^(con|prn|aux|nul|com[0-9]|lpt[0-9])\./i.test(filename)) throw new Error(`Invalid record filename: ${filename}`);
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/.test(filename) || filename.length > MAX_FILENAME_LENGTH || /^(con|prn|aux|nul|com[0-9]|lpt[0-9])\./i.test(filename)) throw new Error(`Invalid record filename: ${filename}`);
   return filename;
 }
 
@@ -74,5 +76,8 @@ export async function assertChangeDirectory(projectRoot: string, changeName: str
 
 
 export function changeCoveragePath(directory: string, filename: string): string {
-  return path.join(directory, 'records', `${validateRecordFilename(filename).slice(0, -3)}.coverage.json`);
+  const readable = `${validateRecordFilename(filename).slice(0, -3)}.coverage.json`;
+  // '@' separates long-name receipts from all readable Record names.
+  const name = readable.length <= MAX_FILENAME_LENGTH ? readable : `@${createHash('sha256').update(filename).digest('hex')}.coverage.json`;
+  return path.join(directory, 'records', name);
 }

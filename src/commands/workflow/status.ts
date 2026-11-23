@@ -10,7 +10,7 @@ import { readChangeRecordStatus, type ChangeRecordStatus } from '../../core/reco
 import { readQualityCompletion } from '../../core/quality/state.js';
 import { validateChangeExists, validateSchemaExists, getAvailableChanges, getStatusIndicator } from './shared.js';
 
-export interface StatusOptions { change?: string; schema?: string; json?: boolean; quality?: boolean }
+export interface StatusOptions { change?: string; schema?: string; json?: boolean; quality?: boolean; records?: boolean }
 export interface WorkflowStatus extends ChangeStatus {
   artifacts: Array<ChangeStatus['artifacts'][number] & {
     outputs?: string[];
@@ -22,7 +22,7 @@ export interface WorkflowStatus extends ChangeStatus {
   gaps: Array<{ path: string; message: string }>;
 }
 
-export async function loadWorkflowStatus(projectRoot: string, changeName: string, schemaName?: string, includeQuality = true): Promise<WorkflowStatus> {
+export async function loadWorkflowStatus(projectRoot: string, changeName: string, schemaName?: string, includeQuality = true, includeRecords = true): Promise<WorkflowStatus> {
   const context = loadChangeContext(projectRoot, changeName, schemaName);
   const schema = resolveSchema(context.schemaName, projectRoot);
   const status = formatChangeStatus(context);
@@ -60,8 +60,10 @@ export async function loadWorkflowStatus(projectRoot: string, changeName: string
     result.gaps.push(...quality.gaps.map(message => ({ path: '.quality.json', message })));
     if (quality.diagnostic) result.gaps.push({ path: '.quality.json', message: quality.diagnostic });
   }
-  const records = await readChangeRecordStatus(outputRoot, changeName);
-  if (records.length) result.records = records;
+  if (includeRecords) {
+    const records = await readChangeRecordStatus(outputRoot, changeName);
+    if (records.length) result.records = records;
+  }
   return result;
 }
 
@@ -73,7 +75,7 @@ export async function statusCommand(options: StatusOptions): Promise<void> {
   }
   const name = await validateChangeExists(options.change, projectRoot);
   if (options.schema) validateSchemaExists(options.schema, projectRoot);
-  const status = await loadWorkflowStatus(projectRoot, name, options.schema, options.quality);
+  const status = await loadWorkflowStatus(projectRoot, name, options.schema, options.quality, options.records);
   if (options.json) console.log(JSON.stringify(status));
   else printStatusText(status);
 }

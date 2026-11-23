@@ -82,6 +82,65 @@ describe('记录覆盖检查结果', () => {
     expect((await statuses()).map(r => r.coverage)).toEqual(['stale', 'stale']);
   });
 
+  it('可为文件名长度达到上限的活动 Record 绑定并记录有效覆盖', async () => {
+    const { root, id } = await changeSetup();
+    const filename = `${'a'.repeat(252)}.md`;
+    const context = await readRecordSemanticContext(root, 'change');
+    await createRecord(root, filename, { schemaVersion: 4, context: 'change', entries }, context);
+    await bindRecord(root, filename, 'sample');
+    const status = () => readChangeRecordStatus(root, 'sample');
+    await expect(status()).resolves.toContainEqual({ filename, coverage: 'missing' });
+    await recordCoverage(root, filename, { change: 'sample' }, covered);
+    await expect(status()).resolves.toContainEqual({ filename, coverage: 'current' });
+    await expect(status()).resolves.toContainEqual({ filename: id, coverage: 'missing' });
+  });
+
+  it('文件名身份使用准确名称，不为不同大小写的别名产生覆盖凭据', async () => {
+    const { root, id } = await changeSetup();
+    await expect(recordCoverage(root, id.toUpperCase().replace(/MD$/, 'md'), { change: 'sample' }, covered))
+      .rejects.toMatchObject({ code: 'RECORD_NOT_FOUND' });
+    await expect(readChangeRecordStatus(root, 'sample')).resolves.toEqual([{ filename: id, coverage: 'missing' }]);
+    await recordCoverage(root, id, { change: 'sample' }, covered);
+    await expect(readChangeRecordStatus(root, 'sample')).resolves.toEqual([{ filename: id, coverage: 'current' }]);
+  });
+
+  it('只覆盖一个正式 Acceptance Case 时，忽略同段其他案例，只报告该案例自身的 drift', async () => {
+    const { root } = await changeSetup();
+    const formal = path.join(root, '.xirang', 'model', 'elements', 'kept.md');
+    const unit = await fs.readFile(formal, 'utf8') + '\n#### Acceptance Case: 已覆盖\n\n符合条件时接受。\n\n#### Acceptance Case: 其他边界\n\n不符合时拒绝。\n';
+    await fs.writeFile(formal, unit);
+    const filename = 'case.md';
+    await createRecord(root, filename, { schemaVersion: 4, context: 'change', entries: [entries[1]] }, await readRecordSemanticContext(root, 'change'));
+    await bindRecord(root, filename, 'sample');
+    await recordCoverage(root, filename, { change: 'sample' }, { entries: [{ ...covered.entries[1], details: [{
+      detail: '符合条件时接受', location: { element: 'kept', section: '限额', acceptanceCase: '已覆盖' }, quote: '符合条件时接受。',
+    }] }] });
+    const current = { filename, coverage: 'current' };
+    await fs.writeFile(formal, unit.replace('不符合时拒绝', '不符合时延期'));
+    await expect(readChangeRecordStatus(root, 'sample')).resolves.toContainEqual(current);
+    await fs.writeFile(formal, unit.replace('符合条件时接受', '符合条件时排队'));
+    await expect(readChangeRecordStatus(root, 'sample')).resolves.toContainEqual({ ...current, drift: ['kept#限额#已覆盖'] });
+  });
+
+  it('即使没有覆盖明细，也报告显式关联对象和结构对象各自的变化', async () => {
+    const { root } = await changeSetup();
+    const filename = 'scope.md';
+    await createRecord(root, filename, {
+      schemaVersion: 4, context: 'change', relatedIdentities: ['root'], structure: { elements: [{ identity: 'kept', title: 'kept' }] },
+    }, await readRecordSemanticContext(root, 'change'));
+    await bindRecord(root, filename, 'sample');
+    await recordCoverage(root, filename, { change: 'sample' }, { entries: [] });
+    const formal = (element: string) => path.join(root, '.xirang', 'model', 'elements', `${element}.md`);
+    const rootUnit = await fs.readFile(formal('root'), 'utf8');
+    await fs.writeFile(formal('root'), rootUnit.replace(/^definition:.*$/m, 'definition: Changed root boundary.'));
+    const current = { filename, coverage: 'current' };
+    await expect(readChangeRecordStatus(root, 'sample')).resolves.toContainEqual({ ...current, drift: ['root'] });
+    const existing = await fs.readFile(formal('kept'), 'utf8');
+    await fs.writeFile(formal('root'), rootUnit);
+    await fs.writeFile(formal('kept'), existing.replace(/^title:.*$/m, 'title: Renamed existing Element'));
+    await expect(readChangeRecordStatus(root, 'sample')).resolves.toContainEqual({ ...current, drift: ['kept'] });
+  });
+
   it('全部有效时写入绑定来源版本与目标指纹的覆盖结果，并接受既有语义作为 no-op 位置', async () => {
     const { root, changeDir, record, id } = await changeSetup();
     const result = await recordCoverage(root, id, { change: 'sample' }, covered);

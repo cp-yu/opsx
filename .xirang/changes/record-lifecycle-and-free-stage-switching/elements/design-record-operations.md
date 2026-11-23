@@ -12,7 +12,7 @@ definition: Design Record Operations 是管理中间设计记录的 CLI 确定�
 
 ### Section: 隔离受控文件路径
 
-Record lifecycle SHALL 仅操作 canonical `.xirang/records/` 下按合法文件名称寻址的 managed regular files，使用 Node.js path APIs、containment、lstat、symlink 拒绝。覆盖结果 SHALL 仅写入显式 named Change 目录或 active Candidate 的受控位置。Windows、macOS 与 Linux SHALL 采用同一隔离语义。
+Record lifecycle SHALL 仅操作 canonical `.xirang/records/` 下按合法且与目录中的名称完全一致（包括大小写）的文件名称寻址的 managed regular files，使用 Node.js path APIs、containment、lstat、symlink 拒绝。覆盖结果 SHALL 仅写入显式 named Change 目录或 active Candidate 的受控位置。Windows、macOS 与 Linux SHALL 采用同一隔离语义。
 
 - **Managed path 是 symlink**
 

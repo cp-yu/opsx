@@ -63,3 +63,12 @@
 - [x] G16: 本 Change 的设计记录按新生命周期绑定并记录覆盖
   - Contract: `confirmed-design-record` / Section "按 Change 绑定并随归档封存"
   - Verify: `propose-supplements-before-acceptance.md` 绑定到本 Change，按新布局记录覆盖，`xirang status --change record-lifecycle-and-free-stage-switching` 报告其为 current。
+
+## Required Corrections
+
+- [x] [code_fix] 交付归档的制品预检不读取 Record 覆盖，默认与 quick 一致。
+- [x] [code_fix] Apply 准备阶段在实现前明确检查完整 Change 与实施授权。
+- [x] [code_fix] 已接受的 Record 文件名可绑定并单独记录覆盖；用同一文件名身份报告状态。
+- [x] [code_fix] Candidate 提升失败时报告未清理活动 Build Record，并保留失败诊断。
+- [x] [artifact_fix] 项目指导允许在 Propose 维护已有 Record，不要求为普通修订返回 Explore。
+- [x] [code_fix] 验证案例如实区分精确覆盖位置、显式关联对象及结构对象的正式模型 drift。

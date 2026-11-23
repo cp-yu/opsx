@@ -149,7 +149,7 @@ async function readRecord(projectRoot: string, changesRoot: string, filename: st
 }
 
 async function atomicWrite(target: string, content: string): Promise<void> {
-  const temporary = path.join(path.dirname(target), `.record-${path.basename(target)}-${process.pid}-${randomBytes(4).toString('hex')}.tmp`);
+  const temporary = path.join(path.dirname(target), `.record-${process.pid}-${randomBytes(4).toString('hex')}.tmp`);
   assertContainedPath(path.dirname(target), temporary);
   try {
     await fs.writeFile(temporary, content, { encoding: 'utf8', flag: 'wx' });
@@ -196,7 +196,7 @@ export async function listBoundRecords(projectRoot: string, change: string) {
 export async function showRecord(projectRoot: string, filename: string): Promise<RecordWorkspaceRecord> {
   validateRecordFilename(filename);
   const root = await inspectRecordRoot(projectRoot);
-  if (!root || !await lstat(path.join(root, filename))) workspaceError('RECORD_NOT_FOUND', `Record not found: ${filename}`);
+  if (!root || !(await fs.readdir(root)).includes(filename)) workspaceError('RECORD_NOT_FOUND', `Record not found: ${filename} (use its exact filename)`);
   return readRecord(path.resolve(projectRoot), root, filename);
 }
 
@@ -281,7 +281,7 @@ export async function bindRecord(projectRoot: string, filename: string, change: 
 export async function removeRecordIfIdentical(projectRoot: string, filename: string, snapshot: Buffer): Promise<'removed' | 'changed' | 'missing'> {
   validateRecordFilename(filename);
   const root = await inspectRecordRoot(projectRoot);
-  if (!root) return 'missing';
+  if (!root || !(await fs.readdir(root)).includes(filename)) return 'missing';
   const file = path.join(root, filename);
   if (!await lstat(file)) return 'missing';
   await assertRegularFile(file);
