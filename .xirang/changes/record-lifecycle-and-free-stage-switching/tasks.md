@@ -122,3 +122,6 @@
 - [x] [code_fix] 恢复 Build 时在更新覆盖或复制前拒绝不安全的来源快照路径。
 - [x] [code_fix] 安全传递源暂存新增或随后改名的绑定 Record，并清除旧源索引项与工作副本。
 - [x] [code_fix] 保留源端忽略分类，只传递源端忽略且未跟踪 Record 的工作区字节，不纳入 Checkpoint。
+- [x] [code_fix] Candidate 校验与提升拒绝占用来源或覆盖文件路径的目录。
+- [x] [code_fix] Candidate 仅在来源及覆盖成对存在且有效，或都不存在时才有资格获得 review digest。
+- [x] [code_fix] Change 与 Candidate 摘录比对保留字面标点，合法 Markdown 排版仍可匹配。

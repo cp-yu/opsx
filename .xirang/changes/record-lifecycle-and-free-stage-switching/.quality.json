@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "record-lifecycle-and-free-stage-switching",
-  "revision": 14,
+  "revision": 15,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -188,6 +188,18 @@
         "CRITICAL — The Worktree checkpoint does not preserve the source's ignore classification. The Contract excludes ignored untracked Records from the checkpoint even though they must be transferred and verified (`.xirang/changes/record-lifecycle-and-free-stage-switching/elements/apply-workflow.md:26–28`). The workflow creates the destination from HEAD without carrying unrelated dirty files, then selects checkpoint paths by staging eligibility without capturing whether each Record was ignored in the source (`src/core/templates/workflows/apply-change.ts:70–76`). A Record ignored by a source-only `.gitignore` change can therefore become stageable in the new Worktree; identical bytes and coverage would not detect that unauthorized checkpoint inclusion. The integration fixture commits its ignore rule before creating the Worktree, making source and destination agree by construction (`test/integration/record-workflow.test.ts:156–175,180–194`). A committed-tree search for `git check-ignore`, `unstaged.*gitignore`, and `uncommitted.*gitignore` in the Apply template and its two relevant tests returned no matches."
       ],
       "recordedRevision": 14
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "cbe14d2b95069fff111a8042d215ac8c7eebff1b",
+      "result": "FAIL",
+      "summary": "Reviewed the cumulative Change for Completeness, Correctness, Coherence, and Cleanliness. HEAD remained unchanged. The Change’s own bound Record reports current, but three confirmed validation defects prevent a pass.",
+      "findings": [
+        "CRITICAL — Candidate validation accepts a directory at `record-source.md` as if the snapshot were absent. The Contract forbids a non-regular source snapshot path (.xirang/changes/record-lifecycle-and-free-stage-switching/elements/candidate-commands.md:12–20). In a read-only probe of committed code, adding an empty directory at that path left the Candidate valid with the same digest and no diagnostics. The snapshot walker recurses into the directory but emits no entry for it, so the provenance validator cannot distinguish it from an absent snapshot (src/core/candidate/validator.ts:160–196,283–307,343–351). Promotion reuses that validator, so its digest gate also misses the change (src/core/candidate/promotion.ts:199–223,241–244,281–288). Commit cbe14d2b9 fixed the pre-write check in `record coverage` (src/core/record/coverage.ts:256–262,273–282), but not the validation and promotion paths. The existing symlink tests do not cover a directory (test/commands/candidate-validate.test.ts:488–496; test/integration/record-workflow.test.ts:76–103).",
+        "CRITICAL — A Candidate with stale coverage can obtain a promotion digest by omitting the source snapshot. D6 requires the receipt to correspond to both the exact source bytes and current Candidate files; a Candidate with no Record is a separate path (.xirang/changes/record-lifecycle-and-free-stage-switching/design.md:51–53; .xirang/changes/record-lifecycle-and-free-stage-switching/elements/semantic-model-build.md:27–43). In a committed-code probe, changing a covered Candidate unit correctly blocked validation while the snapshot was present. Removing only the snapshot then produced a valid digest with the same stale receipt. The receipt-only branch checks shape but neither fingerprint (src/core/candidate/validator.ts:294–307; src/core/record/coverage.ts:231–245,328–337). Direct promotion uses that same validation and can retain the receipt in history without its source (src/core/candidate/promotion.ts:215–244,250–261; src/core/candidate/history.ts:52–55). The initial lifecycle rewrite preserved this fallback; the existing test explicitly accepts receipt-only validation before copying but does not check that this intermediate state is ineligible for promotion (test/commands/candidate-validate.test.ts:103–126).",
+        "CRITICAL — Both coverage targets accept excerpts that change literal identifiers. The Contract permits ignoring whitespace and Markdown emphasis, not removing literal punctuation from an identifier (.xirang/changes/record-lifecycle-and-free-stage-switching/elements/design-record-operations.md:53–61). A committed-code probe submitted `Set MAXRETRIES=3.` for a Candidate definition containing `Set MAX_RETRIES=3.`; coverage succeeded, and Candidate validation returned a digest after the exact Record was copied. The shared comparator strips every underscore, asterisk, and backtick before matching, whether or not it is Markdown formatting (src/core/record/coverage.ts:101–117,180–200,273–285,328–337). Named Change coverage uses the same check and can persist the false match for Apply. This is an inherited matching defect now used by Candidate revalidation; the empty-excerpt correction rejects decoration-only quotes but does not preserve literal characters. Existing tests distinguish formatting and changed numbers, not altered identifiers (test/core/record/coverage.test.ts:220–228,416–448; test/commands/candidate-validate.test.ts:150–162)."
+      ],
+      "recordedRevision": 15
     }
   ],
   "opt": null,

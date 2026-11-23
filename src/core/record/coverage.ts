@@ -2,6 +2,8 @@ import { isUtf8 } from 'node:buffer';
 import { createHash, randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
 import { compileChangeDelta, readFormalSemanticModel } from '../change-compiler.js';
 import { decodeSemanticFiles, parseSemanticModelFiles, readDeltaTree, readModelTree } from '../model/parser.js';
 import { archiveSnapshotFingerprint } from '../model/transaction.js';
@@ -111,9 +113,32 @@ function locationText(model: SemanticModel, location: { element: string; section
   return found && `${found.name}\n${found.body}`;
 }
 
-/** Ignores whitespace and Markdown emphasis so a faithful excerpt matches regardless of layout. */
+const markdown = unified().use(remarkParse);
+type MarkdownNode = ReturnType<typeof markdown.parse>['children'][number];
+
+/** Keep authored characters, omitting only parsed emphasis/code-span delimiters and whitespace. */
 function comparableText(value: string): string {
-  return value.replace(/[*_`]/g, '').replace(/\s+/g, '');
+  if (!/[*_`]/.test(value)) return value.replace(/\s+/g, '');
+  const spans: Array<[start: number, end: number]> = [];
+  const visit = (node: MarkdownNode): void => {
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    if (start !== undefined && end !== undefined
+      && (node.type === 'emphasis' || node.type === 'strong' || node.type === 'inlineCode')) {
+      const width = node.type === 'emphasis' ? 1 : node.type === 'strong' ? 2
+        : /^`+/.exec(value.slice(start, end))?.[0].length ?? 0;
+      spans.push([start, start + width], [end - width, end]);
+    }
+    if ('children' in node) node.children.forEach(visit);
+  };
+  markdown.parse(value).children.forEach(visit);
+  let offset = 0;
+  const retained = spans.sort(([a], [b]) => a - b).map(([start, end]) => {
+    const literal = value.slice(offset, start);
+    offset = end;
+    return literal;
+  });
+  return `${retained.join('')}${value.slice(offset)}`.replace(/\s+/g, '');
 }
 
 function resolves(model: SemanticModel, location: Exclude<CoverageLocation, { element: string }>): boolean {
@@ -187,7 +212,7 @@ function checkCoverage(payload: DesignRecordPayload | undefined, model: Semantic
         report('INVALID_COVERAGE_INPUT', identity, `Detail ${index + 1} must be { detail, location, quote } for an Element location, { detail, location } otherwise, or { detail, uncovered }`);
       } else if (keys === 'detail,uncovered') {
         report('COVERAGE_DETAIL_UNCOVERED', identity, `Detail "${detail.detail}" is uncovered: ${String(detail.uncovered)}`);
-      } else if (!locationShape(detail.location) || (elementLocation && !quote)) {
+      } else if (!locationShape(detail.location) || (elementLocation && /^[*_`]*$/.test(quote))) {
         report('INVALID_COVERAGE_INPUT', identity, `Detail "${detail.detail}" has an invalid location or empty quote`);
       } else if (model) {
         const location = detail.location as CoverageLocation;
@@ -228,9 +253,9 @@ function validReceiptFields(data: Record<string, unknown>): data is Record<strin
     && new Date(data.recordedAt).toISOString() === data.recordedAt;
 }
 
-/** Validate historical coverage shape and source binding without resolving against the current model. */
-export function validateCoverageSnapshot(
-  input: unknown, source?: { bytes: Buffer; document: DesignRecordDocument },
+/** Validate the receipt shape and its binding to the exact source snapshot. */
+function validateCoverageSnapshot(
+  input: unknown, source: { bytes: Buffer; document: DesignRecordDocument },
 ): RecordGateDiagnostic[] {
   const invalid = (message: string): RecordGateDiagnostic[] => [{ severity: 'ERROR', code: 'INVALID_COVERAGE', identity: 'coverage', message }];
   const data = object(input);
@@ -239,10 +264,10 @@ export function validateCoverageSnapshot(
     return invalid('Expected coverage schemaVersion 1, filename, SHA-256 sourceVersion/targetFingerprint, ISO recordedAt and entries.');
   }
   try { validateRecordFilename(data.filename); } catch (error) { return invalid((error as Error).message); }
-  if (source && data.sourceVersion !== createHash('sha256').update(source.bytes).digest('hex')) {
+  if (data.sourceVersion !== createHash('sha256').update(source.bytes).digest('hex')) {
     return invalid('Coverage sourceVersion must identify the exact record-source.md bytes.');
   }
-  return checkCoverage(source?.document.payload, undefined, { entries: data.entries }).diagnostics;
+  return checkCoverage(source.document.payload, undefined, { entries: data.entries }).diagnostics;
 }
 
 async function loadSource(projectRoot: string, explorationId: string, target: RecordTarget) {

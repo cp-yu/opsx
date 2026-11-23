@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { parseDesignRecord } from '../record/document.js';
-import { validateCandidateRecordCoverage, validateCoverageSnapshot } from '../record/coverage.js';
+import { validateCandidateRecordCoverage } from '../record/coverage.js';
 import { RECORD_COVERAGE_FILE, RECORD_SOURCE_FILE } from '../record/paths.js';
 import { XIRANG_DIR_NAME } from '../config.js';
 import { MODEL_DIR_NAME, modelRoot } from '../model/paths.js';
@@ -171,6 +171,10 @@ async function readSnapshot(candidateRoot: string, diagnostics: ChangeDiagnostic
       return;
     }
     if (stat.isDirectory()) {
+      if (RECORD_FILES.has(relative)) {
+        diagnostics.push(diagnostic('CANDIDATE_FILE_TYPE', relative, 'Candidate Record provenance must be a regular file.'));
+        return;
+      }
       const entries = process.platform === 'win32'
         ? await fs.readdir(absolute)
         : await fs.readdir(absolute, { encoding: 'buffer' });
@@ -293,12 +297,12 @@ function validateRecordProvenance(files: CandidateSnapshotFile[], model: Semanti
   }
   const coverage = files.find(file => file.path === RECORD_COVERAGE_FILE);
   if (source && !coverage) diagnostics.push(diagnostic('CANDIDATE_RECORD_COVERAGE', RECORD_COVERAGE_FILE, 'Coverage is required for record-source.md.'));
-  if (coverage) {
+  if (coverage && !source) diagnostics.push(diagnostic('CANDIDATE_RECORD_COVERAGE', RECORD_SOURCE_FILE, 'record-source.md is required for record-coverage.json.'));
+  if (coverage && source && document) {
     try {
       const input: unknown = JSON.parse(coverage.bytes.toString('utf8'));
-      const issues = source && document
-        ? validateCandidateRecordCoverage(input, { bytes: source.bytes, document }, model, files.filter(file => isPartitionFile(file.path)))
-        : validateCoverageSnapshot(input);
+      const issues = validateCandidateRecordCoverage(input, { bytes: source.bytes, document }, model,
+        files.filter(file => isPartitionFile(file.path)));
       for (const issue of issues) diagnostics.push(diagnostic('CANDIDATE_RECORD_COVERAGE', RECORD_COVERAGE_FILE,
         issue.field ? `${issue.identity}.${issue.field}: ${issue.message}` : issue.message));
     } catch (error) {

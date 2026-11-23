@@ -100,10 +100,60 @@ describe('Candidate validation', () => {
       coverage: JSON.parse(await fs.readFile(coveragePath, 'utf8')) };
   }
 
+  it.each(['record-source.md', 'record-coverage.json'])('rejects a directory at %s even if the old digest is supplied', async file => {
+    const before = await validateCandidate(root);
+    const directory = path.join(candidate, file);
+    await fs.mkdir(directory);
+    const result = await validateCandidate(root);
+    expect(result.reviewDigest).toBeUndefined();
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_FILE_TYPE', path: file }));
+    await expect(promoteCandidate(root, before.reviewDigest!)).rejects.toThrow(/CANDIDATE_FILE_TYPE/);
+    expect((await fs.lstat(directory)).isDirectory()).toBe(true);
+    await expect(fs.stat(path.join(root, '.xirang', 'history', 'builds'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('does not issue a promotion digest for a coverage receipt without its source', async () => {
+    const { record, sourcePath, coveragePath } = await provenance();
+    const receipt = await fs.readFile(coveragePath);
+    const intermediate = await validateCandidate(root);
+    expect(intermediate.reviewDigest).toBeUndefined();
+    expect(intermediate.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', path: 'record-source.md' }));
+    await fs.writeFile(sourcePath, record.bytes);
+    const reviewed = await validateCandidate(root);
+    expect(reviewed.reviewDigest).toBeDefined();
+    const unit = path.join(candidate, 'elements', 'project.root.md');
+    const base = await fs.readFile(unit, 'utf8');
+    await fs.writeFile(unit, base.replace('entity: element-declaration', '# change covered bytes\nentity: element-declaration'));
+    expect((await validateCandidate(root)).reviewDigest).toBeUndefined();
+    await fs.unlink(sourcePath);
+    const orphan = await validateCandidate(root);
+    expect(orphan.reviewDigest).toBeUndefined();
+    expect(orphan.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', path: 'record-source.md' }));
+    await expect(promoteCandidate(root, reviewed.reviewDigest!)).rejects.toThrow(/CANDIDATE_RECORD_COVERAGE/);
+    expect(await fs.readFile(coveragePath)).toEqual(receipt);
+    expect(await fs.readFile(record.absolutePath)).toEqual(record.bytes);
+    await expect(fs.stat(path.join(root, '.xirang', 'history', 'builds'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('rejects an altered literal identifier at Candidate coverage and revalidation gates', async () => {
+    const unit = path.join(candidate, 'elements', 'project.root.md');
+    await fs.writeFile(unit, (await fs.readFile(unit, 'utf8')).replace('Candidate validation test project.', 'Candidate validation test project. Set MAX_RETRIES=3.'));
+    const { record, sourcePath, coveragePath, coverage } = await provenance();
+    const before = await fs.readFile(coveragePath);
+    coverage.entries[0].details[0].quote = 'Set MAXRETRIES=3.';
+    await expect(recordCoverage(root, 'source.md', { candidate: true }, { entries: coverage.entries })).rejects.toMatchObject({
+      diagnostics: [expect.objectContaining({ code: 'COVERAGE_QUOTE_NOT_FOUND' })],
+    });
+    expect(await fs.readFile(coveragePath)).toEqual(before);
+    await fs.writeFile(sourcePath, record.bytes);
+    await fs.writeFile(coveragePath, JSON.stringify(coverage) + '\n');
+    const validation = await validateCandidate(root);
+    expect(validation.reviewDigest).toBeUndefined();
+    expect(validation.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringContaining('MAXRETRIES') }));
+  });
+
   it('validates optional Build provenance read-only and binds exact source bytes to digest', async () => {
     const { record, sourcePath, coveragePath, coverage } = await provenance();
-    // Coverage can be recorded before Build copies the active record.
-    expect((await validateCandidate(root)).valid).toBe(true);
     await fs.writeFile(sourcePath, record.bytes);
     const tree = await readTree(root);
     const first = await validateCandidate(root);

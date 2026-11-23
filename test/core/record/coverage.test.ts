@@ -425,6 +425,25 @@ describe('记录覆盖检查结果', () => {
     expect(input).toEqual(before);
   });
 
+  it('ignores real Markdown delimiters but preserves literal identifier punctuation', async () => {
+    const { root, changeDir, id } = await changeSetup();
+    const unit = path.join(changeDir, 'elements', 'select.md');
+    await fs.writeFile(unit, (await fs.readFile(unit, 'utf8')).replace('候选必须覆盖全部标签。',
+      '候选必须覆盖全部标签。\n\nSet MAX_RETRIES=3 and `a*b` and `a`*literal.'));
+    const entriesWithQuote = (quote: string) => ({ entries: [covered.entries[0], { ...covered.entries[1], details: [
+      ...covered.entries[1].details, { detail: 'literal symbols', location: { element: 'select', section: '选择候选' }, quote },
+    ] }] });
+    await recordCoverage(root, id, { change: 'sample' }, entriesWithQuote('**Set** `MAX_RETRIES=3` and `a*b` and `a`*literal.'));
+    const receipt = path.join(changeDir, 'records', 'sample.coverage.json');
+    const before = await fs.readFile(receipt);
+    for (const quote of ['Set MAXRETRIES=3', 'and `ab` and', 'and aliteral.']) {
+      await expect(recordCoverage(root, id, { change: 'sample' }, entriesWithQuote(quote))).rejects.toMatchObject({
+        diagnostics: [expect.objectContaining({ code: 'COVERAGE_QUOTE_NOT_FOUND' })],
+      });
+      expect(await fs.readFile(receipt)).toEqual(before);
+    }
+  });
+
   it('按细节顺序保留格式、未覆盖、位置与摘录诊断且不覆盖已有结果', async () => {
     const { root, changeDir, record, id } = await changeSetup();
     await recordCoverage(root, id, { change: 'sample' }, covered);
