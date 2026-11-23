@@ -37,10 +37,23 @@ describe('xirang reviewer skill content', () => {
     expect(instructions).toContain('Full-change Review assesses the entire Change');
     expect(instructions).toContain('Incremental Review assesses the assigned cumulative post-Opt changes');
     expect(instructions).toContain('Supplemental Review assesses the repair of a pre-existing Change defect');
+    expect(instructions).toContain('Accept only reviewKind=full-change, incremental, supplemental or partial');
+    expect(instructions).toContain('the main Agent also supplies the goals to review');
+    expect(instructions).toContain('it is advisory and is never recorded in Quality');
+    expect(instructions).toContain('On Windows, a partial detached checkout uses its native absolute path as projectRoot');
     expect(instructions).toContain('Review only the assigned quality dimensions');
     expect(instructions).toContain('do not claim unassigned dimensions were reviewed');
   });
 
+  it('audits every guarantee and labels recurring findings', () => {
+    const instructions = getReviewerSubagentTemplate().prompt;
+
+    expect(instructions).toContain('Apply the guarantee check to every guarantee in the assigned scope');
+    expect(instructions).toContain('report every broken or unverified case you find');
+    expect(instructions).toContain('Begin each finding with its severity and the guarantee it concerns');
+    expect(instructions).toContain('`Recurs: <earlier commit>`');
+    expect(instructions).not.toContain('identify other affected paths');
+  });
   it('uses the strict v4 opinion schema and does not persist delegation errors as FAIL', () => {
     const instructions = getReviewerSubagentTemplate().prompt;
     const schema = instructions.match(/```json\n([^]*?)\n```/)?.[1];
@@ -51,6 +64,7 @@ describe('xirang reviewer skill content', () => {
     expect(parsedSchema.properties.reviewKind.enum).toEqual(['full-change', 'incremental', 'supplemental']);
     expect(parsedSchema.properties).not.toHaveProperty('reviewId');
     expect(parsedSchema.properties).not.toHaveProperty('scope');
+    expect(instructions).toContain('For reviewKind=partial, the advisory response uses the same fields but sets reviewKind to partial; do not submit it to the Quality CLI.');
     expect(instructions).toContain('must not be persisted as FAIL');
   });
 

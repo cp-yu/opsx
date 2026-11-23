@@ -1,0 +1,23 @@
+## Goals
+
+- [x] G1: Apply 与 Reviewer 使用同一份保证检查标准
+  - Contract: `agent-prompt-guidance` / Section "从契约出发的行为检查"
+  - Verify: 生成的 Apply skill 与 Reviewer 取得同一片段，common 不含该片段；片段给出入口、输入的来源与形式、操作留下的状态、运行环境四个维度，以及“证据须在该情况被破坏时失败”的完成标准，不含领域示例。
+- [x] G2: Apply 送审前在对话中展示保证清单并自查修补
+  - Contract: `apply` / Section "送审前按保证自查"
+  - Verify: 生成的 Apply skill 要求每次送审前（包括 partial）按保证列出情况与证据或排除理由，发现问题先修补再自查，直到看不到问题才送审；Step 3 在委派前提醒完成自查；清单不写入文件。
+- [x] G3: Apply 收到 FAIL 后对照清单处理，同一保证再次失守时重新列出完整清单
+  - Contract: `apply` / Section "处理 Required Corrections"
+  - Verify: Step 3 的 FAIL 段要求逐条对照清单并归入四类漏检原因、验证不同归因、对受影响保证重新自查后提交并重新完整审查；重复失守条目要求先重列完整清单并评估方法；原“identify other affected paths”措辞已从 Apply 与 Reviewer 生成面移除。
+- [x] G4: Reviewer 审完全部保证，按保证标注 finding 并标记重复失守
+  - Contract: `reviewer-protocol` / Section "严重性阈值与证据标准"
+  - Verify: 生成的 Reviewer 要求审完受托范围内的全部保证、不在首个缺陷处停止；finding 以严重性和 `[Element / Section: 保证]` 或 `[design Dn: 保证]` 开头；同一保证此前失守时加 `Recurs: <commit>` 并说明原因；委派不传 Apply 的清单。
+- [x] G5: 提供不写入 Quality 的可选 partial 提前审查
+  - Contract: `apply-quality-integration` / Section "Business Logic"
+  - Verify: Step 3 仅在三个条件同时成立时发起 partial、最后一部分工作直接 full-change；用 `git worktree add --detach` 建立检出并在审完后删除；Reviewer 接受 `partial`，检出 HEAD 不是 `baseCommit` 后代或不是分支祖先时报告委派错误；partial 意见从不写入 Quality、不满足任何门禁，full-change Review 照常必需；Windows 与 POSIX 均以原生绝对路径委派。
+- [x] G6: Propose 标识跨机制的高风险保证
+  - Contract: `propose` / Section "标识跨机制的高风险保证"
+  - Verify: 生成的 Propose skill 在第 10 步要求识别跨多种实现机制的保证、审阅时警告、列入 `design.md` Risks 并可建议提前审查的目标，多步骤操作在 Contract 中写明允许与拒绝的中间状态；不建议拆分 Change。
+- [x] G7: 用对照回放检验新指导的实际效果
+  - Contract: `agent-prompt-guidance` / Section "从契约出发的行为检查"
+  - Verify: 一次性验证，以 `(llmgw) gpt-6.2-sol`（high）分别回放旧版与新版指导：Reviewer 自 `934f2e3fd`、Apply 自 `f1a71b6d0`，以及一个未参与设计的 Change，每种至少 2 到 3 次，不泄露后续意见；报告已知缺陷发现、误报、无关改动与成本的对比，未观察到改善如实报告。
