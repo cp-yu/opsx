@@ -63,7 +63,3 @@
 - [x] G16: 本 Change 的设计记录按新生命周期绑定并记录覆盖
   - Contract: `confirmed-design-record` / Section "按 Change 绑定并随归档封存"
   - Verify: `propose-supplements-before-acceptance.md` 绑定到本 Change，按新布局记录覆盖，`xirang status --change record-lifecycle-and-free-stage-switching` 报告其为 current。
-
-- [ ] G17: 在 Windows CI 核实绑定、覆盖、Candidate 与归档的路径语义
-  - Contract: `design-record-operations` / Section "隔离受控文件路径"
-  - Verify: Windows 上受控文件按本机路径寻址，路径别名不改变同一项目的状态结果，归档与提升保留来源字节，冲突与非受控目标不被写入。
