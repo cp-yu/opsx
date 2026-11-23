@@ -72,3 +72,7 @@
 - [x] [code_fix] Candidate 提升失败时报告未清理活动 Build Record，并保留失败诊断。
 - [x] [artifact_fix] 项目指导允许在 Propose 维护已有 Record，不要求为普通修订返回 Explore。
 - [x] [code_fix] 验证案例如实区分精确覆盖位置、显式关联对象及结构对象的正式模型 drift。
+- [x] [code_fix] 损坏的 Record 路由头须报告，归档拒绝逃逸受控根目录的路径。
+- [x] [code_fix] 只改变文件名大小写也能重命名并保留绑定，旧名称覆盖不适用于新名称。
+- [x] [code_fix] Candidate 清理期间的新 Record 修订不能被删除，已确认快照内容改变时须报告 digest 不符。
+- [x] [code_fix] Propose 审阅本身解释覆盖例外原因，并区分观察、语义判断与证据缺口。

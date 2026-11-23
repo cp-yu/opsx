@@ -104,6 +104,21 @@ describe('记录覆盖检查结果', () => {
     await expect(readChangeRecordStatus(root, 'sample')).resolves.toEqual([{ filename: id, coverage: 'current' }]);
   });
 
+  it('大小写改名保留绑定，旧名称收据不计为新名称的覆盖', async () => {
+    const { root, id } = await changeSetup();
+    await recordCoverage(root, id, { change: 'sample' }, covered);
+    await renameRecord(root, id, 'Sample.md');
+    await expect(readChangeRecordStatus(root, 'sample')).resolves.toEqual([{ filename: 'Sample.md', coverage: 'missing' }]);
+    await recordCoverage(root, 'Sample.md', { change: 'sample' }, covered);
+    await expect(readChangeRecordStatus(root, 'sample')).resolves.toEqual([{ filename: 'Sample.md', coverage: 'current' }]);
+  });
+
+  it('路由头不可读时公开错误，不把已绑定的记录当作不存在', async () => {
+    const { root, record } = await changeSetup();
+    await fs.writeFile(record.absolutePath, record.bytes.toString('utf8').replace('change: sample', 'change: ['));
+    await expect(readChangeRecordStatus(root, 'sample')).rejects.toThrow(/sample\.md/);
+  });
+
   it('只覆盖一个正式 Acceptance Case 时，忽略同段其他案例，只报告该案例自身的 drift', async () => {
     const { root } = await changeSetup();
     const formal = path.join(root, '.xirang', 'model', 'elements', 'kept.md');

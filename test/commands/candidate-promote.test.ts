@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -112,7 +112,7 @@ describe('Candidate promotion', () => {
     const original = await fs.readFile(path.join(candidate, file), 'utf8');
     await fs.writeFile(path.join(candidate, file), file === 'build.md' ? 'changed section\n' : original.replace('Preserve', 'Retain'));
 
-    await expect(promoteCandidate(root, validation.reviewDigest!)).rejects.toThrow(record ? /CANDIDATE_RECORD_COVERAGE/i : /digest mismatch/i);
+    await expect(promoteCandidate(root, validation.reviewDigest!)).rejects.toThrow(record ? /digest mismatch[\s\S]*CANDIDATE_RECORD_COVERAGE/i : /digest mismatch/i);
     if (record) expect(await fs.readFile(record.absolutePath)).toEqual(record.bytes);
 
     expect(await readFormalTree(root)).toEqual(before);
@@ -131,6 +131,30 @@ describe('Candidate promotion', () => {
     expect(await fs.readFile(path.join(root, promoted.historyPath, 'record-source.md'))).toEqual(record.bytes);
     if (status === 'missing') expect(await exists(record.absolutePath)).toBe(false);
     else expect(await fs.readFile(record.absolutePath, 'utf8')).toBe(current);
+  });
+
+  it('preserves a revised Record installed between cleanup inspection and capture', async () => {
+    const record = await writeProvenance(root, candidate);
+    const review = await validateCandidate(root);
+    const revised = record.bytes.toString('utf8').replace('Preserve', 'Keep');
+    const update = async () => {
+      const incoming = path.join(root, '.xirang', 'records', 'replacement.tmp');
+      await fs.writeFile(incoming, revised);
+      await rename(incoming, record.absolutePath);
+    };
+    const rename = fs.rename.bind(fs);
+    const move = vi.spyOn(fs, 'rename').mockImplementation(async (source, target) => {
+      if (source === record.absolutePath) await update();
+      await rename(source, target);
+    });
+    try {
+      const promoted = await promoteCandidate(root, review.reviewDigest!);
+      expect(promoted.record).toEqual({ filename: path.basename(record.path), status: 'changed' });
+      expect(await fs.readFile(record.absolutePath, 'utf8')).toBe(revised);
+      expect(await fs.readFile(path.join(root, promoted.historyPath, 'record-source.md'))).toEqual(record.bytes);
+    } finally {
+      move.mockRestore();
+    }
   });
 
   it('rejects Candidate revalidation failures before formal writes', async () => {
@@ -164,7 +188,7 @@ describe('Candidate promotion', () => {
           }
         },
       },
-    })).rejects.toThrow(record ? /Candidate changed during promotion: CANDIDATE_RECORD_COVERAGE/i : /digest mismatch during promotion/i);
+    })).rejects.toThrow(record ? /digest mismatch during promotion[\s\S]*CANDIDATE_RECORD_COVERAGE/i : /digest mismatch during promotion/i);
     if (record) expect(await fs.readFile(record.absolutePath)).toEqual(record.bytes);
 
     expect(await readFormalTree(root)).toEqual(before);

@@ -13,6 +13,7 @@ import { QualityEngineError, readQualitySeal } from './quality/engine.js';
 import { formatQualityGateFailure } from './quality/state.js';
 import { selectActiveChange } from './change-utils.js';
 import { validateChangeName } from '../utils/change-utils.js';
+import { assertRegularDirectories } from './record/paths.js';
 import { listBoundRecords } from './record/workspace.js';
 import { isInteractive } from '../utils/interactive.js';
 
@@ -293,6 +294,7 @@ export class ArchiveCommand {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       throw new Error("No Xirang changes directory found. Run 'xirang setup' first.");
     }
+    await assertRegularDirectories([path.join(projectRoot, XIRANG_DIR_NAME), changesDir], 'INVALID_CHANGE_PATH', 'Managed Change');
     const promptOutput = options.json ? process.stderr : process.stdout;
     const promptContext = options.json ? { output: promptOutput } : undefined;
     if (!changeName) {

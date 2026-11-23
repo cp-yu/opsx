@@ -22,10 +22,6 @@ export function validateRecordFilename(filename: string): string {
   return filename;
 }
 
-export function recordRoot(projectRoot: string): string {
-  return path.join(path.resolve(projectRoot), '.xirang', 'records');
-}
-
 export function assertContainedPath(
   root: string,
   target: string,
@@ -77,7 +73,7 @@ export async function assertChangeDirectory(projectRoot: string, changeName: str
 
 export function changeCoveragePath(directory: string, filename: string): string {
   const readable = `${validateRecordFilename(filename).slice(0, -3)}.coverage.json`;
-  // '@' separates long-name receipts from all readable Record names.
-  const name = readable.length <= MAX_FILENAME_LENGTH ? readable : `@${createHash('sha256').update(filename).digest('hex')}.coverage.json`;
+  // '@' separates encoded names; encoding case variants avoids aliases on case-insensitive filesystems.
+  const name = filename === filename.toLowerCase() && readable.length <= MAX_FILENAME_LENGTH ? readable : `@${createHash('sha256').update(filename).digest('hex')}.coverage.json`;
   return path.join(directory, 'records', name);
 }

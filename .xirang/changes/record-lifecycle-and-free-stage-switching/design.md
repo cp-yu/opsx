@@ -26,7 +26,7 @@
 
 ### D2 覆盖结果与归档布局
 
-- Change：每份绑定 Record 的覆盖结果写入 `.xirang/changes/<name>/records/<record-stem>.coverage.json`，互不覆盖。可读名称超过单个路径组件上限时改用 `@<filename-hash>.coverage.json`；`@` 不属于合法记录文件名，避免和可读文件名冲突。
+- Change：每份绑定 Record 的覆盖结果写入 `.xirang/changes/<name>/records/<record-stem>.coverage.json`，互不覆盖。文件名含大写字符或可读名称超过单个路径组件上限时改用 `@<filename-hash>.coverage.json`；`@` 不属于合法记录文件名，避免和可读文件名冲突，也不会在大小写不敏感的文件系统中把旧名称的覆盖视为新名称的结果。
 - Archive：三种模式把绑定 Record 原样移入归档目录的 `records/<filename>`，与覆盖结果同处。
 - Candidate：保持单份 `record-source.md` 与 `record-coverage.json`（Build 一个 Candidate 只用一份 Record）。
 
@@ -50,7 +50,7 @@ Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change �
 
 ### D6 移除 consume，职责迁移
 
-删除 `record consume` 命令、`src/core/record/consume.ts` 及其测试，不保留别名。原由 consume 承担的两项 Candidate 保证迁入 `xirang candidate validate`：覆盖结果与 `record-source.md` 字节及当前 Candidate 指纹对应（复用 `validateCoverageSnapshot` 与指纹计算），以及快照结构逐字段比对（复用结构比较）。`candidate promote` 在全部成功后按 `record-coverage.json` 中的文件名定位活动 Record，字节与快照一致才删除，并在结果中报告删除、保留或原记录缺失。
+删除 `record consume` 命令、`src/core/record/consume.ts` 及其测试，不保留别名。原由 consume 承担的两项 Candidate 保证迁入 `xirang candidate validate`：覆盖结果与 `record-source.md` 字节及当前 Candidate 指纹对应（复用 `validateCoverageSnapshot` 与指纹计算），以及快照结构逐字段比对（复用结构比较）。`candidate promote` 在全部成功后按 `record-coverage.json` 中的文件名定位活动 Record，仅删除经过同目录暂存且与快照字节相同的版本；不同内容恢复到活动位置，若并发写入已占有该名称则保留两者并报告暂存位置。在结果中报告删除、保留或原记录缺失。
 
 ### D7 Archive 事务
 

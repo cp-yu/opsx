@@ -56,6 +56,8 @@ Preserve artifact dependency order while using these review units. Discuss new i
 
 When reviewing a draft with the user, identify Propose's own additions, with their basis and locations; if there are none, say so briefly on the first review of the complete draft. On later reviews, explain only material changes since the user's last review and their effects. Also point out non-blocking warnings, evidence gaps and coverage exceptions that affect the user's judgment.
 
+Explain why each coverage exception applies. During review, distinguish observed CLI results, Agent semantic judgments and still-missing evidence; do not defer information needed for the user's judgment to the final summary.
+
 ## Flow
 
 1. Resolve a provisional kebab-case change ID. Ask one focused question when the requested change itself is unclear. Report status only at readiness, blocker, and final-summary points; do not emit per-artifact progress updates. Necessary design discussion and draft review follow the complexity guidance above.

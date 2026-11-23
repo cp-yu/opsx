@@ -135,6 +135,36 @@ describe('ArchiveCommand', () => {
     expect(await fs.readFile(path.join(parent, archive, 'records', 'record.md'))).toEqual(edited);
   });
 
+  it.each(['default', 'quick', 'abandon'])('fails safely for a bound Record with an unreadable routing header (%s)', async mode => {
+    const name = 'archive-damaged-binding';
+    const changeDir = await writeSemanticArchiveFixture(name);
+    const source = await confirmedArchiveRecord('damaged.md', name);
+    const edited = source.bytes.toString('utf8').replace(`change: ${name}`, 'change: [');
+    await fs.writeFile(source.absolutePath, edited);
+    if (mode === 'default') await writeFreshQualityRecord(changeDir);
+    const before = await readSyncModelTree(tempDir);
+    await expect(archiveCommand.execute(name, { yes: true, quick: mode === 'quick', abandon: mode === 'abandon' }))
+      .rejects.toThrow(/damaged\.md/);
+    expect(await fs.readFile(source.absolutePath, 'utf8')).toBe(edited);
+    expect(await readSyncModelTree(tempDir)).toEqual(before);
+    expect(await fs.stat(changeDir)).toBeDefined();
+  });
+
+  it('rejects a symlinked Changes root before moving bound Records', async () => {
+    const name = 'archive-linked-changes';
+    const changeDir = await writeSemanticArchiveFixture(name);
+    const source = await confirmedArchiveRecord('linked.md', name);
+    const changes = path.dirname(changeDir);
+    const relocated = path.join(tempDir, 'outside-managed-root');
+    await fs.rename(changes, relocated);
+    await fs.symlink(relocated, changes, process.platform === 'win32' ? 'junction' : 'dir');
+    const before = await readSyncModelTree(tempDir);
+    await expect(archiveCommand.execute(name, { yes: true, quick: true })).rejects.toThrow(/regular directory/);
+    expect(await fs.readFile(source.absolutePath)).toEqual(source.bytes);
+    expect(await readSyncModelTree(tempDir)).toEqual(before);
+    expect(await fs.readdir(path.join(relocated, 'archive'))).toEqual([]);
+  });
+
   it('refuses a bound Record path conflict before entering the archive transaction', async () => {
     const name = 'archive-record-conflict';
     const changeDir = await writeSemanticArchiveFixture(name);

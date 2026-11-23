@@ -196,9 +196,20 @@ export async function recoverPendingCandidatePromotions(projectRootInput: string
   }
 }
 
-function validationError(prefix: string, validation: Awaited<ReturnType<typeof validateCandidateSnapshot>>): Error {
-  const detail = validation.result.diagnostics[0];
-  return new Error(`${prefix}${detail ? `: ${detail.code}: ${detail.message}` : '.'}`);
+function requireReviewedCandidate(
+  validation: Awaited<ReturnType<typeof validateCandidateSnapshot>>,
+  suppliedDigest: string,
+  validationPrefix: string,
+  digestContext = '',
+): void {
+  const { result, snapshot } = validation;
+  const detail = result.diagnostics.find(issue => issue.level === 'ERROR');
+  const messages: string[] = [];
+  if (snapshot.reviewDigest !== suppliedDigest && snapshot.digestEntries.length) {
+    messages.push(`Candidate review digest mismatch${digestContext}: expected ${suppliedDigest}, received ${snapshot.reviewDigest}.`);
+  }
+  if (!result.valid) messages.push(`${validationPrefix}${detail ? `: ${detail.code}: ${detail.message}` : '.'}`);
+  if (messages.length) throw new Error(messages.join('\n'));
 }
 
 export async function promoteCandidate(
@@ -209,10 +220,7 @@ export async function promoteCandidate(
   const projectRoot = path.resolve(projectRootInput);
   await recoverPendingCandidatePromotions(projectRoot);
   const initial = await validateCandidateSnapshot(projectRoot);
-  if (!initial.result.valid) throw validationError('Candidate validation failed', initial);
-  if (initial.snapshot.reviewDigest !== suppliedDigest) {
-    throw new Error(`Candidate review digest mismatch: expected ${suppliedDigest}, received ${initial.snapshot.reviewDigest}.`);
-  }
+  requireReviewedCandidate(initial, suppliedDigest, 'Candidate validation failed');
 
   const xirangRoot = path.join(projectRoot, XIRANG_DIR_NAME);
   const activeCandidate = path.join(xirangRoot, 'candidate');
@@ -233,10 +241,7 @@ export async function promoteCandidate(
     await fs.rename(activeCandidate, frozenCandidate);
     await setCandidateReadOnly(frozenCandidate);
     const frozen = await validateCandidateDirectory(projectRoot, frozenCandidate);
-    if (!frozen.result.valid) throw validationError('Candidate validation failed after snapshot', frozen);
-    if (frozen.snapshot.reviewDigest !== suppliedDigest) {
-      throw new Error(`Candidate review digest mismatch: expected ${suppliedDigest}, received ${frozen.snapshot.reviewDigest}.`);
-    }
+    requireReviewedCandidate(frozen, suppliedDigest, 'Candidate validation failed after snapshot');
 
     const previousTree = await readSemanticTree(projectRoot);
     const previousFormalFingerprint = semanticTreeFingerprint(previousTree);
@@ -280,10 +285,7 @@ export async function promoteCandidate(
         if (issue) throw new Error(`Post-write validation failed: ${issue.code}: ${issue.message}`);
 
         const current = await validateCandidateDirectory(projectRoot, frozenCandidate);
-        if (!current.result.valid) throw validationError('Candidate changed during promotion', current);
-        if (current.snapshot.reviewDigest !== suppliedDigest) {
-          throw new Error(`Candidate review digest mismatch during promotion: expected ${suppliedDigest}, received ${current.snapshot.reviewDigest}.`);
-        }
+        requireReviewedCandidate(current, suppliedDigest, 'Candidate changed during promotion', ' during promotion');
       },
     });
     promotionSucceeded = true;

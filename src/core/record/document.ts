@@ -145,7 +145,7 @@ export function normalizeRecordPayload(value: unknown): DesignRecordPayload {
   return { schemaVersion: 4, context: data.context, relatedIdentities, entries, structure };
 }
 
-function parseMetadata(data: Record<string, unknown>): DesignRecordMetadata {
+export function parseRecordMetadata(data: Record<string, unknown>): DesignRecordMetadata {
   if (data.entity === 'change-structural-definition') fail('UNSUPPORTED_RECORD_VERSION', 'Legacy structural records are unsupported; explicit user handling is required');
   exactKeys(data, ['entity', 'explorationId', 'slug', 'change', 'semanticModelFingerprint'], 'metadata');
   if (data.entity !== 'confirmed-design-record') fail('INVALID_METADATA', 'entity must be confirmed-design-record');
@@ -168,7 +168,7 @@ function parseBaseline(value: unknown): RelevantSemanticModelBaseline {
 export function parseDesignRecord(content: string): DesignRecordDocument {
   const frontmatter = splitFrontmatter(content);
   if (!frontmatter.ok) fail('MALFORMED_DOCUMENT', frontmatter.message);
-  const metadata = parseMetadata(frontmatter.data);
+  const metadata = parseRecordMetadata(frontmatter.data);
   const marker = `
 ${BASELINE_OPEN}
 `;
@@ -191,7 +191,7 @@ ${BASELINE_CLOSE}
 }
 
 export function renderDesignRecord(document: DesignRecordDocument): string {
-  const metadata = parseMetadata(document.metadata as unknown as Record<string, unknown>);
+  const metadata = parseRecordMetadata(document.metadata as unknown as Record<string, unknown>);
   const payload = normalizeRecordPayload(document.payload);
   const baseline = parseBaseline(document.baseline);
   if (metadata.change && payload.context !== 'change') fail('INVALID_METADATA', 'Only Change records can be bound');

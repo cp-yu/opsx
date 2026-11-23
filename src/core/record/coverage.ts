@@ -338,13 +338,14 @@ export async function readChangeRecordStatus(projectRoot: string, change: string
   const coverageDirectory = path.join(directory, 'records');
   const stat = await fs.lstat(coverageDirectory).catch((error: NodeJS.ErrnoException) => { if (error.code !== 'ENOENT') throw error; });
   if (stat && !stat.isDirectory()) gateFail('INVALID_CHANGE_PATH', `Coverage directory is not a regular directory: ${coverageDirectory}`);
+  const exactNames = new Set(stat ? await fs.readdir(coverageDirectory) : []);
   const results: ChangeRecordStatus[] = [];
   let fingerprint: string | undefined;
   let model: SemanticModel | undefined;
   for (const record of records) {
     const { filename, bytes } = record;
     const file = changeCoveragePath(directory, filename);
-    if (!stat || !await assertManagedFile(file, 'INVALID_CHANGE_PATH')) {
+    if (!exactNames.has(path.basename(file)) || !await assertManagedFile(file, 'INVALID_CHANGE_PATH')) {
       results.push({ filename, coverage: 'missing' });
       continue;
     }

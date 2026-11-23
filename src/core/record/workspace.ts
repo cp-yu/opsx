@@ -4,11 +4,10 @@ import path from 'node:path';
 import { splitFrontmatter } from '../model/frontmatter.js';
 import { canonicalJson } from '../semantic-diff.js';
 import { captureRelevantBaseline } from './baseline.js';
-import { normalizeRecordPayload, parseDesignRecord, renderDesignRecord } from './document.js';
+import { normalizeRecordPayload, parseDesignRecord, parseRecordMetadata, renderDesignRecord } from './document.js';
 import {
   assertChangeDirectory,
   assertContainedPath,
-  recordRoot,
   projectRelativePosix,
   validateRecordFilename,
 } from './paths.js';
@@ -18,6 +17,7 @@ import type { SemanticModel } from '../model/types.js';
 
 export type RecordWorkspaceErrorCode =
   | 'RECORD_NOT_FOUND'
+  | 'INVALID_RECORD_ROUTING'
   | 'RECORD_ALREADY_BOUND'
   | 'CONTEXT_MISMATCH'
   | 'EMPTY_PAYLOAD'
@@ -188,7 +188,12 @@ export async function listBoundRecords(projectRoot: string, change: string) {
   for (const filename of records.names) {
     const record = await readRecordFile(records.root, filename);
     const header = splitFrontmatter(record.bytes.toString('utf8'));
-    if (header.ok && header.data.entity === 'confirmed-design-record' && header.data.change === change) bound.push(record);
+    if (!header.ok) workspaceError('INVALID_RECORD_ROUTING', `${filename}: ${header.message}`);
+    try {
+      if (parseRecordMetadata(header.data).change === change) bound.push(record);
+    } catch (error) {
+      workspaceError('INVALID_RECORD_ROUTING', `${filename}: ${(error as Error).message}`);
+    }
   }
   return bound;
 }
@@ -254,9 +259,28 @@ export async function renameRecord(
 ): Promise<RecordWorkspaceRecord> {
   validateRecordFilename(filename);
   const current = await showRecord(projectRoot, explorationId);
-  const target = assertContainedPath(recordRoot(projectRoot), path.join(recordRoot(projectRoot), filename));
-  if (target !== current.absolutePath) {
-    if (await lstat(target)) workspaceError('MANAGED_PATH_CONFLICT', `Record already exists: ${filename}`);
+  if (filename === explorationId) return current;
+  const root = path.dirname(current.absolutePath);
+  const target = path.join(root, filename);
+  if (await lstat(target)) {
+    // On a case-insensitive filesystem the target may resolve to the source but is not a separate name.
+    const isCaseAlias = filename.toLowerCase() === explorationId.toLowerCase() && !(await fs.readdir(root)).includes(filename);
+    if (!isCaseAlias) workspaceError('MANAGED_PATH_CONFLICT', `Record already exists: ${filename}`);
+    const temporary = await fs.mkdtemp(path.join(root, '.record-rename-'));
+    const saved = path.join(temporary, explorationId);
+    try {
+      await fs.rename(current.absolutePath, saved);
+      try {
+        await fs.link(saved, target);
+      } catch (error) {
+        await restoreRecordFile(saved, current.absolutePath);
+        throw error;
+      }
+      await fs.unlink(saved);
+    } finally {
+      await fs.rmdir(temporary).catch(() => undefined);
+    }
+  } else {
     await fs.rename(current.absolutePath, target);
   }
   return showRecord(projectRoot, filename);
@@ -278,14 +302,47 @@ export async function bindRecord(projectRoot: string, filename: string, change: 
   await atomicWrite(record.absolutePath, renderDesignRecord(record.document));
 }
 
+/** Restore a captured revision without overwriting a concurrently published file. */
+async function restoreRecordFile(captured: string, active: string): Promise<void> {
+  try {
+    await fs.link(captured, active);
+    await fs.unlink(captured);
+  } catch (error) {
+    throw new Error(`Record retained at ${captured}; could not restore ${active}: ${(error as Error).message}`, { cause: error });
+  }
+}
+
 export async function removeRecordIfIdentical(projectRoot: string, filename: string, snapshot: Buffer): Promise<'removed' | 'changed' | 'missing'> {
   validateRecordFilename(filename);
   const root = await inspectRecordRoot(projectRoot);
   if (!root || !(await fs.readdir(root)).includes(filename)) return 'missing';
   const file = path.join(root, filename);
-  if (!await lstat(file)) return 'missing';
   await assertRegularFile(file);
-  if (!(await fs.readFile(file)).equals(snapshot)) return 'changed';
-  await fs.unlink(file);
-  return 'removed';
+  const temporary = await fs.mkdtemp(path.join(root, '.record-cleanup-'));
+  const captured = path.join(temporary, filename);
+  try {
+    try {
+      // Compare and delete the captured file, never a pathname an update can replace.
+      await fs.rename(file, captured);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 'missing';
+      throw error;
+    }
+    let identical: boolean;
+    try {
+      await assertRegularFile(captured);
+      identical = (await fs.readFile(captured)).equals(snapshot);
+    } catch (error) {
+      await restoreRecordFile(captured, file);
+      throw error;
+    }
+    if (!identical) {
+      await restoreRecordFile(captured, file);
+      return 'changed';
+    }
+    await fs.unlink(captured);
+    return (await fs.readdir(root)).includes(filename) ? 'changed' : 'removed';
+  } finally {
+    await fs.rmdir(temporary).catch(() => undefined);
+  }
 }

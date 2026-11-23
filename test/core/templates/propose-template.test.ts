@@ -34,6 +34,13 @@ describe('propose template post-validation flow', () => {
     expect(body).toContain('Artifact completion and CLI success do not establish semantic readiness');
   });
 
+  it('requires coverage reasons and distinguishes evidence while reviewing the draft, before the final report', () => {
+    const body = getXirangProposeSkillTemplate().instructions;
+    const review = body.slice(body.indexOf('## Drafting and user review'), body.indexOf('## Flow'));
+    expect(review).toMatch(/explain why each coverage exception/i);
+    expect(review).toMatch(/distinguish observed CLI results, Agent semantic judgments and still-missing evidence/i);
+  });
+
   it('checks authored decisions, executable dependencies and the basis of completion claims', () => {
     const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
 
