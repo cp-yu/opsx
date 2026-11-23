@@ -1,0 +1,1338 @@
+{
+  "schemaVersion": 2,
+  "filename": "propose-supplements-before-acceptance.md",
+  "sourceVersion": "34ca4cc8d0c02b4ed3ac981d75d4775bd3fe0106ec4bc2f9a8930461bad489b3",
+  "targetFingerprint": "8c7621a1664780b4dafc18b33387810b7de95e22cd61eb1581cb9c0af7af59d2",
+  "recordedAt": "2026-11-23T06:01:51.640Z",
+  "entries": [
+    {
+      "identity": "disclose-propose-additions-before-acceptance",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "展示完整草稿或修订版本时指出 Propose 自行补充",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "向用户展示完整草稿或修订版本供审阅时，Propose SHALL 在会话中主动指出该版本中 Propose 自行补充的内容及其依据和制品位置"
+        },
+        {
+          "detail": "不得等到结束总结才首次标出",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "Propose 结束总结报告制品、校验结果与就绪状态，不在此时首次披露判断所需的信息"
+        }
+      ]
+    },
+    {
+      "identity": "decision-relevant-review-brief",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "可查阅的 Change 不替代主动说明",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "可供查阅的制品不替代主动说明"
+        },
+        {
+          "detail": "区分已有确认与自行补充，不要求逐项审批",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "也不要求用户逐项审批"
+        },
+        {
+          "detail": "结束总结不首次披露判断信息",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "不在此时首次披露判断所需的信息"
+        }
+      ]
+    },
+    {
+      "identity": "decision-relevant-warnings-and-evidence",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "审阅时说明非阻塞警告与证据缺口",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "SHALL 同时指出影响用户判断的非阻塞警告、证据缺口与覆盖例外"
+        },
+        {
+          "detail": "区分 CLI 结果、Agent 判断与尚无证据",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "区分 CLI 实际验证结果、Agent 语义判断与尚无证据的部分"
+        },
+        {
+          "detail": "不阻塞不等于可以晚说",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "“不阻塞”不等于可以等到结束总结或进入 Apply 时才说"
+        },
+        {
+          "detail": "影响目标的未决问题先解决",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "影响目标行为、范围或实现方案的未决重大决策 SHALL 阻止 ready-for-apply 声明"
+        }
+      ]
+    },
+    {
+      "identity": "rereview-relative-to-last-seen-version",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "以上次审阅版本为基准说明实质变化",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "之后的审阅 SHALL 以用户上次审阅的版本为基准，只说明实质变化及其影响"
+        },
+        {
+          "detail": "包括连带改变的行为或验收结果",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "包括由用户要求的改动连带改变的行为或验收结果"
+        },
+        {
+          "detail": "只改超时也改变边界案例结果时两处都指出",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "再审时指出超时与该案例结果两处变化，不只说“已按反馈修改”"
+        }
+      ]
+    },
+    {
+      "identity": "disclose-coverage-exceptions",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "指出不适用与不影响目标的覆盖例外及理由",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "覆盖例外（已确认内容被判为不适用于本次 Change，或 pending 问题被判为不影响目标）及其理由"
+        },
+        {
+          "detail": "不以覆盖通过代替说明，不逐条复述正常项",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "不仅说“覆盖通过”，也不逐条复述正常覆盖项"
+        }
+      ]
+    },
+    {
+      "identity": "local-detail-disclosure-timing-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "披露放在实际审阅动作处并含补充、依据与位置",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "向用户展示完整草稿或修订版本供审阅时，Propose SHALL 在会话中主动指出该版本中 Propose 自行补充的内容及其依据和制品位置"
+        },
+        {
+          "detail": "不保留请求接受处的指令",
+          "location": {
+            "element": "propose",
+            "section": "完成 Formation 审查与确认"
+          },
+          "quote": "普通 Change SHALL NOT 设置用户接受整份 Change 的单独动作"
+        },
+        {
+          "detail": "已审补充只说明实质变化",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "只说明实质变化及其影响"
+        }
+      ]
+    },
+    {
+      "identity": "track-propose-authored-additions-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "跟踪编写或修订时自行补入的内容，不限于会话中出现的",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "跟踪对象是编写或修订时自行补入的内容，不限于已在会话中出现的内容，用户新确认的决定不混作自行补充"
+        },
+        {
+          "detail": "不建台账、不写来源或确认状态",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "不建立补充台账，也不向规范正文写入来源或确认状态"
+        }
+      ]
+    },
+    {
+      "identity": "review-disclosure-without-repetition",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "已审且未变的不重复",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "已审过且内容与影响均未变的事项不重复"
+        },
+        {
+          "detail": "写入 Change 未指出不算披露",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "写入 Change 而未向用户指出不算已披露"
+        }
+      ]
+    },
+    {
+      "identity": "propose-warning-disclosure-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "警告本身不阻塞",
+          "location": {
+            "element": "post-propose-validation",
+            "section": "收尾确定性校验门禁"
+          },
+          "quote": "警告本身 SHALL 不阻塞 Apply 就绪声明"
+        },
+        {
+          "detail": "说明警告对用户判断的影响且不重复未变警告",
+          "location": {
+            "element": "post-propose-validation",
+            "section": "收尾确定性校验门禁"
+          },
+          "quote": "SHALL 说明警告对用户判断的影响；已审过且影响未变的警告不重复说明"
+        }
+      ]
+    },
+    {
+      "identity": "report-no-additions-on-first-complete-draft-review",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "首次完整审阅简短说明无补充，不播报无新决策，不重复未变的无",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "首次审阅完整草稿时没有自行补充 SHALL 简短说明，不单独播报没有新决策，之后不重复未变的“无”"
+        }
+      ]
+    },
+    {
+      "identity": "remove-final-four-way-recap",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "结束总结不做四类复述",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "也不再按沿用确认、自行补充、新确认决策与未决事项复述"
+        },
+        {
+          "detail": "保留不以披露代替重大决策确认",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "披露不替代重大决策的事先确认"
+        }
+      ]
+    },
+    {
+      "identity": "ordinary-change-record-archived-with-change",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "绑定 Record 只在 Change 归档时离开活动记录",
+          "location": {
+            "element": "confirmed-design-record",
+            "section": "按 Change 绑定并随归档封存"
+          },
+          "quote": "绑定的 Record SHALL 只在其 Change 归档时离开活动记录"
+        },
+        {
+          "detail": "阶段切换不封存",
+          "location": {
+            "element": "confirmed-design-record",
+            "section": "按 Change 绑定并随归档封存"
+          },
+          "quote": "阶段切换不改变绑定或活动状态"
+        }
+      ]
+    },
+    {
+      "identity": "bind-records-at-propose-entry",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Propose 开始处理目标 Change 时绑定",
+          "location": {
+            "element": "confirmed-design-record",
+            "section": "按 Change 绑定并随归档封存"
+          },
+          "quote": "绑定由 Propose 在开始处理目标 Change 时建立"
+        },
+        {
+          "detail": "一个 Change 可绑定多份",
+          "location": {
+            "element": "confirmed-design-record",
+            "section": "按 Change 绑定并随归档封存"
+          },
+          "quote": "一个 Change MAY 绑定多份 Record"
+        },
+        {
+          "detail": "一份 Record 不跨 Change",
+          "location": {
+            "element": "confirmed-design-record",
+            "section": "按 Change 绑定并随归档封存"
+          },
+          "quote": "Change-context Record SHALL 至多绑定一个 Change"
+        },
+        {
+          "detail": "绑定只确定归属，记录仍可迭代",
+          "location": {
+            "element": "confirmed-design-record",
+            "section": "按 Change 绑定并随归档封存"
+          },
+          "quote": "绑定只确定归属，不表示接受、覆盖完成或封存；绑定后 Record 仍是活动记录"
+        }
+      ]
+    },
+    {
+      "identity": "candidate-copies-build-record-without-consume",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Build 直接复制 Record 为 Candidate 来源快照，无专门 CLI",
+          "location": {
+            "element": "semantic-model-build",
+            "section": "复制记录来源后确认精确 Candidate"
+          },
+          "quote": "不通过专门的 CLI 交接命令"
+        },
+        {
+          "detail": "不改变 Candidate 审阅、确认与提升生命周期",
+          "location": {
+            "element": "semantic-model-build",
+            "section": "复制记录来源后确认精确 Candidate"
+          },
+          "quote": "并对带来源的最终 Candidate 执行既有独立审查与用户 digest 确认"
+        }
+      ]
+    },
+    {
+      "identity": "clean-up-build-record-after-successful-promotion",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "复制时不删除，提升成功且字节一致才清理，否则保留",
+          "location": {
+            "element": "confirmed-design-record",
+            "section": "按 Change 绑定并随归档封存"
+          },
+          "quote": "活动 Record 仅在 Candidate 成功提升且其字节与已审快照完全一致时清理，提升失败或活动 Record 在复制后发生变化时保留"
+        },
+        {
+          "detail": "由提升自动完成，无需额外用户操作",
+          "location": {
+            "element": "candidate-commands",
+            "section": "Candidate promotion SHALL 保留 history 并原子替换 formal source"
+          },
+          "quote": "若覆盖结果所指的活动 Build Record 字节与已提升的来源快照完全一致，SHALL 删除该活动 Record"
+        }
+      ]
+    },
+    {
+      "identity": "free-stage-switching-without-acceptance-gate",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "可随时切换，无需上一阶段完成或接受",
+          "location": {
+            "element": "skill-generation",
+            "section": "Business Logic"
+          },
+          "quote": "用户 SHALL 可随时以自然语言切换到任一阶段，切换不要求当前阶段完成或其产出被接受"
+        },
+        {
+          "detail": "不设整单接受动作",
+          "location": {
+            "element": "propose",
+            "section": "完成 Formation 审查与确认"
+          },
+          "quote": "普通 Change SHALL NOT 设置用户接受整份 Change 的单独动作"
+        },
+        {
+          "detail": "确认设计不等于授权实施",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "随时切换阶段"
+          },
+          "quote": "用户只说“取消优先”：只记录设计确认，不自动开始实现"
+        },
+        {
+          "detail": "修订后受影响覆盖重新取得",
+          "location": {
+            "element": "propose",
+            "section": "保持绑定记录覆盖为当前版本"
+          },
+          "quote": "绑定记录或本 Change 的 Semantic Delta 变化后，SHALL 在展示该版本供审阅前重新检查并记录受影响记录的覆盖"
+        },
+        {
+          "detail": "未受影响且已审的不重复审阅",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "已审过且内容与影响均未变的事项不重复"
+        }
+      ]
+    },
+    {
+      "identity": "apply-requires-whole-change-readiness",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "以整个 Change 为单位开工",
+          "location": {
+            "element": "apply",
+            "section": "进入前确认绑定记录已落实"
+          },
+          "quote": "Apply SHALL 以整个 Change 为单位开工"
+        },
+        {
+          "detail": "不支持局部先做",
+          "location": {
+            "element": "apply",
+            "section": "进入前确认绑定记录已落实"
+          },
+          "quote": "不支持先实现已就绪的局部目标而其余目标继续设计"
+        }
+      ]
+    },
+    {
+      "identity": "propose-owns-record-realization-check",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Propose 每次更新 Change 后核对覆盖",
+          "location": {
+            "element": "design-record",
+            "section": "按原子细节检查覆盖"
+          },
+          "quote": "Propose SHALL 在每次更新 Change 后、向用户展示该版本前，对每份受影响的绑定 Record 完整重载并检查覆盖"
+        },
+        {
+          "detail": "Apply 中修改设计先更新记录再经 Propose，可连续完成",
+          "location": {
+            "element": "propose",
+            "section": "保持绑定记录覆盖为当前版本"
+          },
+          "quote": "Apply 中用户要求修改设计时，先更新记录，再由 Propose 更新受影响的 Change 并重新取得覆盖，然后才能继续 Apply；已明确的修改可由 Agent 连续完成"
+        }
+      ]
+    },
+    {
+      "identity": "apply-entry-cli-fingerprint-check",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "进入 Apply 由 CLI 报告覆盖状态，不重做验证",
+          "location": {
+            "element": "apply",
+            "section": "进入前确认绑定记录已落实"
+          },
+          "quote": "读取 CLI 报告的每份绑定记录覆盖状态，不重做覆盖检查"
+        },
+        {
+          "detail": "缺失或过期先回 Propose",
+          "location": {
+            "element": "apply",
+            "section": "进入前确认绑定记录已落实"
+          },
+          "quote": "覆盖缺失或过期时 SHALL 在实现前停止并返回 Propose"
+        },
+        {
+          "detail": "交给 Review 前不再核对",
+          "location": {
+            "element": "apply",
+            "section": "进入前确认绑定记录已落实"
+          },
+          "quote": "实现后、交给 Review 前不再重复该核对"
+        }
+      ]
+    },
+    {
+      "identity": "archive-no-record-realization-check",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Archive 不检查落实，只随 Change 封存",
+          "location": {
+            "element": "change-closure",
+            "section": "原样归档 Change 制品"
+          },
+          "quote": "Archive SHALL NOT 检查这些 Record 的覆盖或落实情况"
+        }
+      ]
+    },
+    {
+      "identity": "coverage-staleness-only-on-relevant-change",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Record 或本 Change Delta 变化使覆盖失效",
+          "location": {
+            "element": "design-record",
+            "section": "按原子细节检查覆盖"
+          },
+          "quote": "Change 的覆盖结果仅在 Record、本 Change 的 Semantic Delta 或相关范围的正式模型内容变化时失效"
+        },
+        {
+          "detail": "相关范围为关联对象与覆盖位置",
+          "location": {
+            "element": "design-record",
+            "section": "按原子细节检查覆盖"
+          },
+          "quote": "相关范围为 Record 关联的语义对象与覆盖结果指向的位置"
+        },
+        {
+          "detail": "无关归档不失效（日志格式例）",
+          "location": {
+            "element": "design-record",
+            "section": "按原子细节检查覆盖"
+          },
+          "quote": "另一个 Change 归档只改日志格式时覆盖仍有效"
+        },
+        {
+          "detail": "相关归档失效（重试上限例）",
+          "location": {
+            "element": "design-record",
+            "section": "按原子细节检查覆盖"
+          },
+          "quote": "的重试上限时覆盖失效"
+        },
+        {
+          "detail": "相关正式模型变化拦下回到讨论",
+          "location": {
+            "element": "apply",
+            "section": "进入前确认绑定记录已落实"
+          },
+          "quote": "相关范围发生 drift 时 SHALL 停止并先与用户解决设计"
+        },
+        {
+          "detail": "CLI 确定性判定，范围外不影响",
+          "location": {
+            "element": "design-record-operations",
+            "section": "判定覆盖结果是否仍对应当前状态"
+          },
+          "quote": "相关范围之外的正式模型变化 SHALL NOT 影响判定"
+        }
+      ]
+    },
+    {
+      "identity": "abandon-seals-bound-records",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "abandon 随 Change 封存，不放回，重做新建",
+          "location": {
+            "element": "confirmed-design-record",
+            "section": "按 Change 绑定并随归档封存"
+          },
+          "quote": "r1 随 C 原样封存，不再出现在活动记录中；之后重做需新建 Record"
+        },
+        {
+          "detail": "abandon 同样移动且不检查",
+          "location": {
+            "element": "change-archive",
+            "section": "Business Logic"
+          },
+          "quote": "三种模式 SHALL 在移动 Change 的同一次调用内，将绑定到该 Change 的每份活动 Record 原样移入该 Change 的归档目录"
+        }
+      ]
+    },
+    {
+      "identity": "quick-archive-trusts-record-realization",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "quick 不做落实或指纹验证",
+          "location": {
+            "element": "change-archive",
+            "section": "Business Logic"
+          },
+          "quote": "不检查这些 Record 的覆盖结果或落实情况"
+        },
+        {
+          "detail": "quick 豁免 Seal 含义不变",
+          "location": {
+            "element": "change-archive",
+            "section": "Business Logic"
+          },
+          "quote": "仅豁免 Seal，明确报告跳过，绝不声称 Quality 已通过"
+        }
+      ]
+    },
+    {
+      "identity": "apply-entry-check-includes-resume",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "首次与恢复都核对",
+          "location": {
+            "element": "apply",
+            "section": "进入前确认绑定记录已落实"
+          },
+          "quote": "每次进入 Apply，包括首次开始与中途暂停后恢复"
+        }
+      ]
+    },
+    {
+      "identity": "record-bind-and-status-cli-surface",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "bind 命令",
+          "location": {
+            "element": "design-record-operations",
+            "section": "绑定记录到 Change"
+          },
+          "quote": "xirang record bind <filename> --change \"<name>\""
+        },
+        {
+          "detail": "status 报告覆盖状态与相关范围变化",
+          "location": {
+            "element": "status-command",
+            "section": "报告绑定 Record 的覆盖状态"
+          },
+          "quote": "为该 Change 的每份绑定 Record 报告文件名、覆盖状态（current、stale 或 missing）以及相关范围是否发生 drift"
+        }
+      ]
+    },
+    {
+      "identity": "snack-does-not-bind-records",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Snack 不绑定、不覆盖",
+          "location": {
+            "element": "confirmed-design-record",
+            "section": "按 Change 绑定并随归档封存"
+          },
+          "quote": "Snack 不绑定 Record，也不承担其覆盖检查"
+        }
+      ]
+    },
+    {
+      "identity": "stage-switching-rule-in-common",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "规则只在 common 声明",
+          "location": {
+            "element": "skill-generation",
+            "section": "Business Logic"
+          },
+          "quote": "该规则只由 common 声明，阶段正文不重复"
+        },
+        {
+          "detail": "一次请求多阶段依序完成",
+          "location": {
+            "element": "skill-generation",
+            "section": "Business Logic"
+          },
+          "quote": "一次请求涵盖多个阶段时依序完成，不要求用户逐个调用 skill"
+        },
+        {
+          "detail": "不授权跳过门禁或自动推进",
+          "location": {
+            "element": "skill-generation",
+            "section": "Business Logic"
+          },
+          "quote": "识别或加载阶段不授权跳过门禁或自动进入下一阶段"
+        }
+      ]
+    },
+    {
+      "identity": "split-design-record-compilation-reference",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "拆为两份",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "Design Record 指导 SHALL 分为两份"
+        },
+        {
+          "detail": "编译规则只供 Propose 与 Build",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "只供 Propose 与 Build 载入，Explore 不载入"
+        },
+        {
+          "detail": "按用途载入",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Design Record 指导按用途载入"
+          },
+          "quote": "Explore 讨论设计并记录确认时只载入 xirang-design-record.md"
+        }
+      ]
+    },
+    {
+      "identity": "reference-reuse-rule-in-common",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "读取指令含义为具备完整当前内容",
+          "location": {
+            "element": "skill-generation",
+            "section": "Business Logic"
+          },
+          "quote": "skill 与 reference 中读取或加载 reference 的指令，含义为具备其完整当前内容，而不是重读；各入口不重复复用限定"
+        }
+      ]
+    },
+    {
+      "identity": "propose-prompt-edits-p1-p4-step12",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "权限：绑定与覆盖",
+          "location": {
+            "element": "propose-workflow",
+            "section": "Propose 创建完整 change 制品"
+          },
+          "quote": "允许将适用记录绑定到所选 Change 并经 record coverage 记录覆盖结果"
+        },
+        {
+          "detail": "不再要求接受或 consume",
+          "location": {
+            "element": "propose-workflow",
+            "section": "按复杂度组织交互审阅"
+          },
+          "quote": "Workflow SHALL NOT 请求用户接受整份 Change，也 SHALL NOT 冻结或移走记录"
+        },
+        {
+          "detail": "结束总结删除四类复述",
+          "location": {
+            "element": "propose-workflow",
+            "section": "Propose 状态输出保持收敛"
+          },
+          "quote": "SHALL NOT 按沿用确认、自行补充、新确认决策与未决事项四类复述"
+        },
+        {
+          "detail": "跟踪用于审阅披露",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "跟踪对象是编写或修订时自行补入的内容"
+        }
+      ]
+    },
+    {
+      "identity": "record-details-live-in-compilation-reference",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Record 选择、绑定、覆盖规则在 compilation reference",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "xirang-design-record-compilation.md 承载记录编译（写作规则、覆盖门禁、记录选择、绑定与交付）"
+        },
+        {
+          "detail": "阶段正文只保留触发与提醒",
+          "location": {
+            "element": "skill-generation",
+            "section": "Business Logic"
+          },
+          "quote": "完整规则仅在负责的 common/reference 维护，入口保留触发和必要提醒"
+        }
+      ]
+    },
+    {
+      "identity": "concise-review-disclosure-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "不重复已审内容",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "已审过且内容与影响均未变的事项不重复"
+        },
+        {
+          "detail": "不逐项列举正常项",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "也不逐条复述正常覆盖项"
+        }
+      ]
+    },
+    {
+      "identity": "propose-review-disclosure-final-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "审阅时指出自行补充、依据和位置，无则首次简短说明",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "首次审阅完整草稿时没有自行补充 SHALL 简短说明"
+        },
+        {
+          "detail": "之后只说明相对上次审阅的实质变化",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "之后的审阅 SHALL 以用户上次审阅的版本为基准"
+        },
+        {
+          "detail": "指出警告、证据缺口与覆盖例外",
+          "location": {
+            "element": "propose",
+            "section": "审阅时披露自行补充与影响判断的信息"
+          },
+          "quote": "非阻塞警告、证据缺口与覆盖例外"
+        }
+      ]
+    },
+    {
+      "identity": "propose-record-triggers-and-compilation-change-paragraph",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "选择已绑定及适用未绑定记录，排除绑定他处者",
+          "location": {
+            "element": "propose",
+            "section": "处理已确认设计记录"
+          },
+          "quote": "适用记录为已绑定到目标 Change 的记录及适用的未绑定 Change-context 记录；绑定到其他 Change 的记录不适用"
+        },
+        {
+          "detail": "确定 Change 后绑定",
+          "location": {
+            "element": "propose",
+            "section": "处理已确认设计记录"
+          },
+          "quote": "目标 Change 确定后 SHALL 经 xirang record bind <filename> --change \"<name>\" 绑定所选的未绑定记录"
+        },
+        {
+          "detail": "每次 Record 或 Delta 变化后重新提交覆盖",
+          "location": {
+            "element": "propose",
+            "section": "保持绑定记录覆盖为当前版本"
+          },
+          "quote": "绑定记录或本 Change 的 Semantic Delta 变化后，SHALL 在展示该版本供审阅前重新检查并记录受影响记录的覆盖"
+        },
+        {
+          "detail": "record list 输出绑定 Change",
+          "location": {
+            "element": "design-record-operations",
+            "section": "提供稳定 Record JSON Contract"
+          },
+          "quote": "list SHALL 返回以文件名为身份的索引、识别记录所需的 context 及已绑定的 Change 名"
+        },
+        {
+          "detail": "无记录跳过覆盖",
+          "location": {
+            "element": "propose",
+            "section": "保持绑定记录覆盖为当前版本"
+          },
+          "quote": "豁免或无记录时 SHALL 跳过覆盖记录"
+        }
+      ]
+    },
+    {
+      "identity": "apply-build-archive-prompt-edits",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Apply 每次进入读取 status 覆盖状态并分流",
+          "location": {
+            "element": "apply-workflow",
+            "section": "Apply 准备阶段按覆盖状态分流"
+          },
+          "quote": "每次进入时（含恢复）从 xirang status --change \"<name>\" --json 读取每份绑定记录的覆盖状态"
+        },
+        {
+          "detail": "Build 复制并由 candidate validate 检查",
+          "location": {
+            "element": "semantic-model-build",
+            "section": "复制记录来源后确认精确 Candidate"
+          },
+          "quote": "再以 xirang candidate validate 校验覆盖结果与该快照及 Candidate 对应、结构逐字段一致"
+        },
+        {
+          "detail": "Build 复制后记录变化重新覆盖并复制",
+          "location": {
+            "element": "semantic-model-build",
+            "section": "复制记录来源后确认精确 Candidate"
+          },
+          "quote": "复制后活动记录再变化时 SHALL 重新检查覆盖并重新复制"
+        },
+        {
+          "detail": "Build 提升后报告清理结果",
+          "location": {
+            "element": "semantic-model-build",
+            "section": "复制记录来源后确认精确 Candidate"
+          },
+          "quote": "Build 在提升后报告实际结果"
+        },
+        {
+          "detail": "无记录跳过覆盖与复制",
+          "location": {
+            "element": "semantic-model-build",
+            "section": "复制记录来源后确认精确 Candidate"
+          },
+          "quote": "豁免或无记录时 SHALL 跳过覆盖与复制"
+        },
+        {
+          "detail": "Archive 所有模式移动且不检查",
+          "location": {
+            "element": "change-closure",
+            "section": "原样归档 Change 制品"
+          },
+          "quote": "绑定到该 Change 的 Record SHALL 在默认交付、--quick 与 --abandon 中随 Change 一起原样封存并离开活动记录"
+        }
+      ]
+    }
+  ],
+  "baseline": [
+    {
+      "ref": {
+        "identity": "propose"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "propose",
+            "kind": "element",
+            "parent": "intent-first-path",
+            "title": "Propose",
+            "definition": "Propose 是 Intent-first Path 的收成阶段。它承接 Explore 形成的 Design Summary，以及存在时的已确认设计记录，按 Design Record 的写作规则将规范性确认内容（含用户确认的例子、数值、时序与例外）编译为完整 Semantic Delta，并以 Change Plan 解释意图、决策与实现路径。它在 Formation 内完成记录到目标语义的原子细节覆盖检查并经 CLI 门禁记录与交接、目标语义到任务的覆盖复核、必要审查与确认，使 Change 可进入实现；它不实现项目、不更新正式模型，也不关闭 Change。"
+          },
+          "sections": [
+            {
+              "name": "复用已确认 Design Summary",
+              "body": "Propose SHALL 承接并复用 Explore 形成的已确认 Design Summary，以完整文档化为主要职责，不静默重做设计。 存在确认记录时 SHALL 核对 Summary 所依赖的记录版本；受影响内容变化或冲突未决时，先调和和重新确认，不能直接沿用旧 Summary。\n\n- **Design Summary 已存在**\n\n  - Propose 接收完整 Summary\n  - Agent 忠实编译已确认决策",
+              "acceptanceCases": []
+            },
+            {
+              "name": "补足最低语义就绪条件",
+              "body": "缺少有效 Design Summary 时，Propose SHALL 通过项目证据与针对性提问主动建立对问题、期望结果、约束、影响范围、方案及验证方式的理解，不把用户提供的路线当成完整意图。SHALL 解决影响目标的重大缺口，包括 Definition、Contract 与结构范围上的未决 Semantic Delta 决策；已明确内容直接复用，不使用固定问卷。\n\n- **用户直接进入 Propose**：对话中没有完整 Summary，用户只说“加一个缓存。”时，先理解要解决的问题及路线是否为明确约束，再判断语义就绪，不直接猜定目标。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "查缺补漏与决策确认",
+              "body": "Propose SHALL 思考并与用户交互，组织实际 Change 草稿，提出想法并讨论成文时发现的问题。\n\nPropose SHALL 复用已确认决定及仍适用的证据，在推荐方案或认定方案就绪前，独立判断方案是否可行、能否在约束下达成预期结果。SHALL 主动获取缺失证据并检查其可靠性与适用性，不限定证据来源，并向用户表达自己的判断和关键理由。MAY 依据已确认意图和建模规则自主完成局部模型组织，并处理既定范围和方案内的细枝末节、案例组织与表达或推导修正；不得以合理补充为名自主大量扩写或替用户形成实质设计。补出的分支、默认值、错误结果及限制 SHALL 对照确认来源，不能静默改变承诺。\n\n改变已确认承诺或结构决定、扩大范围或涉及重大业务及架构权衡时，先说明缺口、选项与推荐理由，一次一问等待确认。小范围内容或方案调整可在 Propose 内讨论确认并继续，不因任何设计讨论或记录修订都切回 Explore。需要设计实验重新判断可行性、重选方向或大幅重做设计时，SHALL 返回 Explore 完成实验与设计调整，再继续 Propose。\n\n用户说“细枝末节的内容点的话，我觉得可以放权”时，Agent 可处理局部细节，但不能自行写很多实质内容；允许交互不等于无需确认。直接要求 Propose、不追问或 override 就绪建议都不提供缺失决策，无法确认时报告阻碍。\n\n- **局部组织存在多个合理方案**：方案均符合确认意图与框架约束，差异不构成实质权衡；Agent 比较后作出有依据的组织选择并提交审阅，不因答案不唯一或新增/重组层级自动暂停。\n- **变更取消职责**：移除某个 Element 同时意味着取消已确认承诺；Agent 在编写依赖该决定的目标内容前询问用户，不能以结构精简代替授权。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "编写完整 Semantic Delta",
+              "body": "Propose SHALL 以 Semantic Delta 表达 Change 的完整目标语义。\n\n- **目标设计已明确**\n\n  - Agent 编译目标状态\n  - Delta 完整表达新增、修改或移除的语义",
+              "acceptanceCases": []
+            },
+            {
+              "name": "编写完整 Change Plan",
+              "body": "Propose SHALL 以 Change Plan 分别解释意图与范围、关键方案决策、待完成目标及验证方向，而不以任务重新定义目标语义。`proposal.md` SHALL 表达动机、范围和语义来源影响；`design.md` SHALL 表达关键决策、理由和取舍，可保留用户确认的技术落点；`tasks.md` SHALL 用于与用户对齐实施目标和应验证的行为、边界及可观察结果。Propose SHALL NOT 预先猜测具体待修改的代码或测试文件、执行命令与一般技术实施顺序；用户明确要求的次序 SHALL 保留在 Plan 中。\n\n- **Change 需要审查与执行**\n  - Agent 形成 Plan\n  - Plan 提供职责清晰且不重复维护目标语义的三份文档",
+              "acceptanceCases": []
+            },
+            {
+              "name": "完成 Formation 审查与确认",
+              "body": "Propose SHALL 默认连续编写完整 Change 后集中交用户审阅，用户明确要求交互推进时才 SHALL 按一项机制及其目标、验证方向分段展示实际草稿，听取反馈并继续；不按制品、Element 数量或写作依赖机械设置审阅轮次。无论模式，遇到影响当前目标的重大缺口 SHALL 先说明选项与理由、等待用户裁决；批量模式不授予猜测决策的权力。\n\nFormation 内 SHALL 对照确认来源检查完整机制、制品一致性和适用边界/竞争序列，不以制品互相一致或 CLI 通过代替语义判断。新确认的决策及允许自主处理的可观察细节 SHALL 贯穿 Delta 与 Plan；推导内容不得写回为用户确认。影响当前目标的未决问题阻塞完成。\n\n- **默认批量**\n  - 用户未要求分段交互\n  - Propose SHALL 在决策齐备时形成完整 Change 再集中审阅\n\n- **用户要求交互**\n  - 用户明确希望边写边审\n  - Propose SHALL 按机制展示包含对应目标与验证方向的实际草稿，反馈后再推进\n\nPropose SHALL 检查支持实现预期结果的证据及关键假设；用户确认本身不证明可行性，方案失败本身不证明意图理解错误或目标不可实现。SHALL 区分事实判断、方案缺陷与意图理解缺口，按已确认依据修正可确定的错误，重大方案调整或目标与约束冲突按决策确认规则处理。\n\n草稿审阅 SHALL 呈现全部结构变化及其理由和语义影响，区分语义保留的组织调整与真正改变或移除承诺；用户确认不替代 Agent 对结构合理性和目标表达完整性的判断。该审阅不以逐 Element、逐层或逐 Section 审批为固定流程。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "完成时披露文档化补充",
+              "body": "Propose 完成汇报 SHALL 区分沿用的 Explore 确认或当前已确认输入、文档化时补出的内容及其依据和制品位置、Propose 内经用户确认的新决策，以及未决事项对就绪的影响；没有补充或新决策时 SHALL 明确说明。补充清单保留在会话，不新增永久台账或向规范正文混入确认过程状态。\n\n制品齐全与 CLI 校验通过 SHALL NOT 代替语义就绪判断；影响目标行为、范围或实现方案的未决重大决策 SHALL 阻止 ready-for-apply 声明；合理推导并披露的细节不因缺少单独确认而阻塞。完成报告 SHALL 区分实际 CLI 结果、Agent 语义检查发现与仍存在的证据缺口，以简明的检查发现及相关制品位置支持就绪结论；不得以制品数量、引用合法或依赖声明代替实际覆盖、机制与可执行性检查，也不要求输出完整自查过程或新增报告制品。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "不实现项目",
+              "body": "Propose SHALL NOT 实现项目。\n\n- **Change 已完整形成**\n\n  - Propose 到达出口\n  - 项目实现仍由后续 Apply 落实",
+              "acceptanceCases": []
+            },
+            {
+              "name": "不更新或关闭 Change 状态",
+              "body": "Propose SHALL NOT 将 Semantic Delta 同步到 Semantic Model，也 SHALL NOT 关闭 Change。\n\n- **Delta 校验通过**\n\n  - 完整 Change 可进入 Change Implementation\n  - 正式模型与活动 Change 状态保持未收束",
+              "acceptanceCases": []
+            },
+            {
+              "name": "遵循共享 Contract 语义",
+              "body": "Propose SHALL 按共享 Element Contract、Section 与 Acceptance Case 语义编写 Contract Delta，并以 Section 的独立演进边界确定 Entries。\n\n- **编写多个 Section 义务**\n\n  - 已确认设计包含可独立变化的规范承诺\n  - Propose 将其表达为独立 Section Entries，并仅以 Acceptance Cases 具体化各自宿主 Section\n\nPropose SHALL 在完整目标模型上下文中联合审视受影响 Elements 的 Declaration、Contract 与关系，并按共享写作规则调整表达。影响范围包含承接或细化原有语义的 Elements，不限于新增或删除的节点；不因此改写无关内容。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "编写完整 Definition 目标态",
+              "body": "Propose SHALL 为每个 ADDED 或 MODIFIED Element Declaration 编写完整目标态 Definition，SHALL NOT 以本次变化摘要、proposal 动机、design 实现方案或 Contract 义务代替 Definition；Contract-only Change SHALL NOT 顺带改写 Definition。\n\n- **已有确认边界**：复用 Design Summary 或记录中的确认依据，按建模规则完成完整目标 Definition。\n- **局部组织可确定**：有多个合适的表达或组织方案，但没有待用户裁决的实质选择；按本阶段的决策规则自主处理并提交审阅。\n- **存在实质决策缺口**：概念身份、职责边界或结构选择会改变已确认承诺或构成重大权衡；按本阶段决策规则处理，不猜测目标语义。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "处理已确认设计记录",
+              "body": "Propose SHALL 在入口读取共享 Design Record reference，通过 `xirang record list --json` 主动发现相关 Change-context 记录，不以 Summary 是否提及为前提。开始 Formation 时按共享 **Inputs and authority** 完整读取最新记录、状态与校验结果，核对 sourceVersion、上下文与 Summary；收尾覆盖验证前再次完整读取。编写相关部分确需核对时 MAY 使用 `record show <explorationId> --entry ... --json` 选择条目，不要求每段或每次局部更新前重读全文。\n\nPropose 与 Explore 共用记录。MAY 自主写入和维护 pending 问题、假设、建议；accepted、excluded 及既有确认的实质修改 SHALL 获用户允许，再经 CLI 局部更新，不将自行推导写成用户确认。有效上下文未发生变化时 SHALL 复用最近成功操作的 record-level `sourceVersion`、summary 和已知 identity；局部更新携带该版本，并检查返回的差异、summary 与新版本。版本冲突时重新加载当前记录并调和，不猜测或覆盖。\n\n完整 `record show/status/validate` SHALL 只用于阶段入口、恢复入口与收尾门禁。发生上下文压缩、会话切换、相关 Semantic Model drift 或无法确定当前记录状态时，重新建立完整依据。只编译已采纳且适用的规范内容，保留条件、数值、时序、例外与具体例子；结构部分编成匹配 Delta 或确认 no-op，不按实现关系重新派生。记录不是完整 Semantic Delta；说明材料按性质进入 Plan 或 provenance。\n\n无记录时 SHALL 核对用户明确豁免或本次无 normative 内容声明；未声明不得当作隐式豁免或默认已覆盖，先取得记录决策，不建立空记录。记录维护本身不要求返回 Explore；需要重新实验或方向重探时返回 Explore。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "验证确认内容到目标语义的覆盖",
+              "body": "Propose 收尾 SHALL 完整读取最新记录，按内容性质、决策状态及当前 Change 适用性执行共享覆盖检查。已采纳且需落实的规范内容逐项保留条件、例外、数值、时序及正反例，并给出具体位置与当前位置摘录；无落位或摘录只含泛化规则仍算未覆盖。既有语义满足可确认 no-op，不制造 Delta。\n\n影响当前 Change 的 pending 问题须解决，不能忽略后宣布就绪；不影响当前目标时记录理由。excluded 仅保留必要理由，informative 进入 Plan 或来源历史，不强写为 Contract 承诺。输出简明语义判断与未覆盖身份，不以位置存在或 CLI 通过证明语义完整；缺义务先补 Contract，缺决策先询问用户。豁免或无 normative 内容时显式声明无条目需覆盖。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "交接已确认设计来源",
+              "body": "存在记录时，完整 Change 通过确定性 validation 后，Propose SHALL 按共享规则区分性质、决策状态与适用性，对需落实的已采纳规范条目执行原子细节覆盖，并检查 pending 问题对就绪的影响，并通过 `xirang record coverage` 记录结果；CLI 拒绝时 SHALL 先把缺失细节补进目标 Contract 或 Delta，再重新检查并记录，不得以笼统描述代替逐项结果。Propose SHALL 在请求用户接受最终 Change 前完成 coverage，审阅期间保持记录活动；用户提出修改时 SHALL 调和适用的记录内容、Delta 与 Plan，重新校验并对最新目标记录 coverage。只有用户接受与当前 coverage 对应的最终 Change 后，Propose SHALL 通过 `xirang record consume` 向该 Change 交接。consume 复核来源版本、目标指纹与结构，不重复执行覆盖检查；覆盖过期、结构不一致或其他前置失败时保留来源且不声明 Formation 完成。豁免或无记录时 SHALL 跳过覆盖记录与消费，但仍须在用户接受最终 Change 后完成 Formation，同时保留已声明的记录决策，不建立空记录。来源快照与覆盖结果不参与 Expected Semantic Model。\n\n- **交接成功才完成 Formation**\n\n  - validation 通过、覆盖结果有效且结构比对一致，用户接受最终 Change\n  - consume 保存精确来源快照与覆盖结果并完成 Formation\n\n- **审阅期间再次修改**\n\n  - 已运行 coverage，用户审阅时确认补充或修订，Record 或 Delta 改变\n  - 保持活动 Record，重新校验并对最新来源与目标运行 coverage；接受后才 consume\n\n- **覆盖检查被拒绝**\n\n  - `xirang record coverage` 报告某条目的例子没有落位，或记录结构与目标不一致\n  - 补齐目标并重新检查、记录 coverage 后提交用户审阅，不提前 consume\n\n- **Consume 失败**\n\n  - `xirang record consume` 返回失败\n  - 保留来源且不声明 Formation 完成，按共享恢复协议处理\n\n- **豁免时跳过消费但保留决策**\n\n  - 来源已声明豁免\n  - 跳过覆盖记录与消费，用户接受最终 Change 后完成 Formation\n  - 保留该记录决策于 Formation 证据中，不建立空记录",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "propose-workflow"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "propose-workflow",
+            "kind": "element",
+            "parent": "propose",
+            "title": "Propose Workflow",
+            "definition": "Propose Workflow 定义 propose workflow 创建 change、分离 behavior/architecture source impact、生成完整制品并执行轻量验证的行为：semantic readiness 门禁、Design Summary 复用、制品定义先行写作、架构范围 reconcile、post-propose validation 一致性验证门禁与状态输出收敛。"
+          },
+          "sections": [
+            {
+              "name": "Propose 创建完整 change 制品",
+              "body": "系统 SHALL 提供 propose workflow，在不实施代码的前提下创建或更新 change，并生成 `proposal.md`、delta Contracts、`design.md`、`tasks.md` 与架构变化所需的结构目标制品。Workflow SHALL 在 semantic readiness 通过或用户明确 override 后才创建新 change，并 SHALL 将 graph 与 contract impacts 解释为同一 Semantic Model 的 module scopes。\n\n- **创建新 change**\n\n  - 用户明确要求创建 new change\n  - semantic readiness 已通过或用户已明确 override\n  - 派生 change ID 不存在\n  - workflow SHALL 执行 `xirang new change`\n  - SHALL 按 artifact dependency order 生成 apply 所需制品\n\n- **Readiness 未通过时不创建 change**\n\n  - semantic readiness 不完整且用户未 override\n  - SHALL 报告缺失项并停止\n  - SHALL NOT 创建 change directory\n\n- **更新 existing change**\n\n  - 用户明确要求更新 existing change\n  - SHALL 原地更新\n  - SHALL 合并现有 artifacts、当前输入、Design Summary、formal model 与 implementation evidence 判断 readiness\n\n- **Workflow stage 边界**\n\n  - 生成 propose skill\n  - 声明 PROPOSE 只写目标 Change 制品，禁止修改 implementation 或正式模型\n  - 允许通过 CLI 维护共享设计记录，pending 可主动维护，accepted、excluded 及确认内容的实质修改须用户允许；允许 record coverage 记录覆盖结果，并在版本、覆盖、结构及校验门禁通过后 record consume。除此之外不得任意写入 Change 目录外文件，不将记录权限视为正式实现权限\n\n- **New change ID 冲突**\n\n  - 用户要求 new change 且 ID 已存在\n  - SHALL 停止并要求另一个 ID\n  - SHALL NOT 覆盖或自动改名\n\n- **Identity 不明确且 ID 已存在**\n\n  - 用户意图未明确区分 update existing change 或 create new change\n  - 派生 ID 已存在\n  - SHALL 一次询问用户选择\n  - non-interactive mode SHALL fail fast\n\n- **等价 artifact 结果**\n\n  - 用户调用 propose\n  - change directory 与 planning artifact set SHALL 完整创建",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Propose smart routing",
+              "body": "Propose SHALL 优先复用 conversation 中已确认的 `Design Summary`，忠实文档化已确认设计。它 MAY 依据已确认意图和建模规则完成局部模型组织，并在既定范围内自主处理细枝末节、组织案例和目标及修正表达或推导错误，不得自主大量扩写实质设计；新发现的重大决策点 SHALL 先说明选项与推荐，再一次一问等待用户确认。小范围内容与方案调整可在 Propose 内交互确认并维护记录；需要重新设计实验判断可行性或大幅重做设计时返回 Explore；完成披露不能代替决策前确认。没有有效 Summary 时 SHALL 通过项目证据与针对性提问建立对问题、期望结果、约束、影响范围、方案和验证方式的理解，不把用户给出的路线视为完整意图；解决影响目标且需要用户裁决的缺口及未决 Source decisions 后判断 semantic readiness，不得使用输入长度或技术关键词评分。Readiness 与 override 结果 SHALL 只存在于对话状态，不得写入 artifacts。\n\nPropose SHALL 复用已确认决定及仍适用的证据，在推荐方案或认定方案就绪前，独立判断方案是否可行、能否在约束下达成预期结果。SHALL 主动获取缺失证据并检查其可靠性与适用性，不限定证据来源，并向用户表达自己的判断和关键理由。\n\n- **复用 Design Summary**\n  - conversation 包含已确认的 Design Summary\n  - Propose 说明正在复用，向 proposal、Delta、design 与 tasks 分发适用的确认内容\n  - SHALL NOT 重新执行字符数或 detail score 判断\n\n- **Semantic readiness 不完整**\n  - 必要设计依据缺失或影响目标的实质 Source decision 未决\n  - Propose 在对话中列出具体缺口；孤立决策可就地询问，大幅设计工作建议 Explore\n  - readiness 通过或被明确 override 前 SHALL NOT 创建 change 或写入制品\n  - 新决策确认前 SHALL NOT 将依赖它的内容写成确定方案\n\n- **用户显式 override**\n  - Propose 已报告 readiness 缺口且用户明确要求直接生成\n  - Propose 接受 override 但 SHALL NOT 猜测影响 behavior 或 architecture 的关键决策；必要确认无法取得时报告阻碍\n\n- **无 Summary 的最低就绪条件**\n  - 问题、期望结果、约束、影响范围、方案与验证方式均明确且不存在影响 Source 的未决决策\n  - Propose 说明就绪并继续，不因涉及多个 subsystem 就强制返回 Explore\n\n- **测试安排分发**\n  - 已确认测试策略含过时测试原因或一次性验证\n  - 过时原因写入 design；tasks 只记录对应目标与要验证的结果，包括删除后的缺失结果，不预定测试文件、动作或一次性命令\n  - Apply 在实施时判断具体测试更新、删除与一次性验证，不制造多余持久测试\n\n- **Routing decision 不污染 artifacts**\n  - Propose 报告 readiness、缺失项或 override\n  - 这些运行过程信息 SHALL 只保留在对话，不写入 Change 制品\n\n- **已有充分上下文**：复用已明确内容，继续成文，不为完成流程重复提问。\n\n可按已确认意图与框架规则完成的局部组织 SHALL NOT 作为独立的就绪阻塞；真正待裁决的承诺、范围或重大方案选择仍阻塞相关写入，显式 override 不提供缺失决策。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Proposal 分离 behavior 与 architecture source impact",
+              "body": "Proposal SHALL 保留 canonical `## Source Impact` 兼容结构，并分别声明 behavior source scope 与 architecture source scope。两部分 SHALL 明确属于同一个 Semantic Model；Element 的 Contract 由该 Element 的稳定 identity 定位（Section 全局寻址为 `<element identity>#<Section name>`），不存在独立 Spec ID 或 Contract 绑定 registry。\n\n- **Contract scope 使用 Element identity**\n\n  - Element Contract behavior 或 guarantee 变化\n  - Behavior Source SHALL 使用受影响 Element 的稳定 identity\n  - change-local delta SHALL 只为这些 Elements 在 change `elements/` 分区创建或修改对应单元\n\n- **Graph scope 使用 elementId**\n\n  - Metamodel、element、containment、definition、relationship 或 view 变化\n  - Architecture Source SHALL 使用稳定 identity 或明确的新 element identity\n  - exact graph operations SHALL 定义在四分区 Semantic Delta 中\n\n- **Source module 不变化**\n\n  - 某 module scope 确认不变\n  - 对应 section SHALL 写 `None`\n  - unresolved impact MUST NOT 表示为 `None`\n\n- **Proposal 分离 source impact**\n\n  - Agent 获取 proposal definition\n  - Behavior Source SHALL 使用 Element 稳定 identity\n  - Architecture Source SHALL 使用 stable element identities\n\n- **Optional contract 缺失不创建 Spec**\n\n  - optional element 没有 Contract\n  - propose MUST NOT 仅凭该状态创建 Contract 单元\n  - required element 缺失 contract SHALL 作为 source completeness gap 处理",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Propose 在架构 delta 前 reconcile architecture scope",
+              "body": "Contracts 与 `design.md` 完成后，propose SHALL 重新读取 proposal graph scope、design decisions、formal Semantic Model 与 implementation evidence，再生成结构目标。Workflow SHALL 在完整 Target Semantic Model 上联合检查 Element Declarations、Relationships 与 Element Contracts。\n\n- **Design 改变 graph scope**\n\n  - 已确认决定或允许自主完成的局部模型组织使结构影响及相关 Contract 归属与 proposal 初稿不同；写入 design 本身不构成确认\n  - SHALL 更新 proposal 中受影响的源范围，并同步调和 Delta 与 Plan\n  - exact target graph SHALL 写入 Semantic Delta\n\n- **无 graph change**\n\n  - Architecture Source 为 `None`\n  - SHALL 省略结构目标\n  - SHALL NOT 从 contract change 发明 graph operations\n\n- **指导生成 Semantic Delta**\n\n  - change 影响 Architecture semantics\n  - skill SHALL 指导在对应分区创建顶层 ADDED、MODIFIED、REMOVED sections\n  - SHALL 要求 MODIFIED entity 使用完整 target payload\n\n- **Binding 指向同一 delta 新 element**\n\n  - Contract 的宿主 Element 只存在于同一 delta 中新增\n  - propose SHALL 在 Target Semantic Model 上联合验证\n  - MUST NOT 将其误报为 formal model missing element\n\n- **Graph no-op**\n\n  - Architecture Source 为 None\n  - SHALL 省略 `metamodel/`、`relationships/` 与 `views/` delta 单元\n  - SHALL NOT 创建空 model 单元",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Propose 状态输出保持收敛",
+              "body": "Propose SHALL 默认只在 readiness、blocker 与 final summary 节点输出流程状态；用户要求交互模式时 SHALL 在按机制展示草稿的审阅节点与用户讨论，而不逐制品播报进度。需要用户决定时 SHALL 一次询问一个问题。\n\n- **Readiness 状态**\n  - Propose 完成 semantic readiness 判断\n  - SHALL 报告 Design Summary reuse、readiness 或具体 gap\n\n- **最终总结**\n  - Propose 完成 artifacts、validation 与 report generation\n  - SHALL 汇总 artifacts、errors/warnings、effective diff review 与 ready-for-apply 状态\n  - SHALL 区分沿用的确认、合理推导细节及依据和位置、Propose 内新确认决策与未决事项；无补充或新决策时明确说明\n  - SHALL 区分实际 CLI 结果、Agent 语义检查与证据缺口，不以制品数量或引用合法代替实际覆盖，不另建补充台账\n  - 影响目标或方案的未决决策 SHALL 阻塞 ready-for-apply\n\n- **Blocker 状态**\n  - identity、source decision、validation 或 effective diff 阻塞流程\n  - SHALL 报告必要 blocker，需用户决定时一次问一个问题",
+              "acceptanceCases": []
+            },
+            {
+              "name": "仅在 Propose 形成结构目标时应用拆分指导",
+              "body": "Propose Workflow SHALL 仅在形成或重组 hierarchy 时读取 normalized decomposition 指向的完整方法，并在框架约束内组织结构；已经确认的记录或 Summary 结构决定 SHALL 复用，不静默重做。局部组织与实质选择的处理 SHALL 使用本阶段的统一决策规则，不因记录部分确认、答案不唯一或 BF 逐层推进自动暂停。\n\n- **记录只确认部分结构**：保留已确认字段，对其余部分依据当前模型、意图和配置方法继续组织；需要改变确认决定或作出实质选择时，先请求用户裁决。\n- **Contract-only**：没有 hierarchy 形成或重组需求时，不加载分解方法，不因存在默认方法制造结构变化。\n- **指导不可读**：停止相关结构形成，不替换为另一个方法或从实现目录猜测目标。\n- **方法存在语义疑点**：按本阶段决策规则取证和判断；需要用户裁决时等待，不能以方法内的笼统逐层确认要求替代该判断。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Propose 按 TDD 闭环划分 Tasks",
+              "body": "Propose 生成 `tasks.md` 时 SHALL 按用户能审阅的目标行为而非代码文件、组件或规范条目数量组织任务；每个目标 SHALL 说明需要验证的行为、边界和预期可观察结果，并指向相应 Contract，而不复制完整规范或提前选择测试边界、动作、文件与命令。相关提示词、受管生成面及实现由 Apply 在同一目标下形成可验证闭环。Propose SHALL 对照已确认来源、目标 Contract 和任务目标/验证方向检查语义覆盖，不能仅核对引用存在；缺少目标行为时先修正 Contract。只有用户指定的实施次序 SHALL 排列为任务先后并在 design 或 proposal 至少一处说明；普通技术依赖由 Apply 在现场判断。\n\n- **跨组件目标**\n  - 多个实现面交付同一行为\n  - Propose SHALL 作为同一目标与验证方向呈现，不按文件类型拆分\n\n- **边界与例外**\n  - 目标 Contract 含适用条件、例外或时序\n  - Propose SHALL 确认任务的验证方向包含相应可观察结果，不为每个 Acceptance Case 机械建立 Check\n\n- **用户指定先后次序**\n  - 用户要求 A 完成后才能推进 B\n  - tasks SHALL 把 A 放在 B 前，design 或 proposal 至少一处说明依据；业务时序或数据状态约束 SHALL 由 Delta Contract 表达\n\n- **就绪复核**\n  - 目标语义已确定，Propose 准备声明可实施\n  - SHALL 检查每个待实现目标有可理解的任务与验证方向，未规定普通任务必须预先达成独立 GREEN 或列出全部实际依赖",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Propose 使用制品定义先行写作",
+              "body": "每个 artifact 写入前，workflow SHALL 读取 resolved definition，按 content boundaries 路由语义，再执行 artifact instruction 与 template。Delta Contracts SHALL 只包含 target-state 的 Sections 与 Acceptance Cases；Acceptance Case SHALL 描述特定条件下的可观察行为，SHALL NOT 规定实现结构、文档排版、说明性措辞、标题顺序或测试拆分，除非该精确表示本身就是可观察契约；完成 artifacts 后 SHALL 使用统一 change compiler 审阅 effective changes。\n\n- **Acceptance Case operations 通过 diff 审阅**\n\n  - Agent 已完成 delta Contracts、design、结构目标与 combined validation\n  - SHALL 通过 validate --change <name> --preview 显式请求并审阅 concise preview\n  - 非预期 operation SHALL 阻塞 ready-for-apply 并要求修正 source\n\n- **Sections 按 Behavior Source 生成**\n\n  - propose 创建 change-local Contracts\n  - SHALL 只消费 proposal Behavior Source 中的 Element identities\n  - SHALL 读取 Formal Contract 的 exact Section titles 后 author delta\n\n- **Specs boundary 不重复定义**\n\n  - workflow 生成 Contracts\n  - SHALL 按需读取共享制品 reference 中的 resolved definition 与 Element-owned Contract delta authoring 指导\n  - SHALL NOT 在 workflow template 维护竞争的 behavior boundary\n\n- **Acceptance Case 写行为而非排版**\n\n  - Propose 编写或修改 Acceptance Case\n  - Acceptance Case SHALL 描述条件与可观察结果\n  - SHALL NOT 把生成文档标题、段落顺序或完整例句当作行为，除非该精确 token 本身是对外协议",
+              "acceptanceCases": []
+            },
+            {
+              "name": "按复杂度组织交互审阅",
+              "body": "Workflow SHALL 默认引导 Propose 在材料决策齐备时连续编写完整 Change 后集中审阅；只有用户明确要求交互推进时 SHALL 按一项机制或一组相关 Elements 的实际草稿及其目标、验证方向分段审阅，反馈后继续。简单变更可只有一组，不按 Element 数量或 artifact 写作顺序机械停顿。两种模式下，新发现的重大缺口都 SHALL 及时提出并等待裁决，批量模式不授予 Agent 猜测未确认决策的权力。\n\nWorkflow SHALL 在最终校验后、请求用户接受 Change 前运行适用的 `record coverage`，并在审阅期间保持活动记录；用户反馈改变记录或目标时重新校验并记录覆盖结果。只有用户接受与当前覆盖结果对应的最终 Change 后，Workflow 才 SHALL 执行 `record consume` 并报告 Formation 完成；无记录时仍须等待用户接受，不将 CLI 通过视为接受。",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "element": "propose",
+        "section": "审阅时披露自行补充与影响判断的信息"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "propose",
+        "section": "完成 Formation 审查与确认"
+      },
+      "value": {
+        "name": "完成 Formation 审查与确认",
+        "body": "Propose SHALL 默认连续编写完整 Change 后集中交用户审阅，用户明确要求交互推进时才 SHALL 按一项机制及其目标、验证方向分段展示实际草稿，听取反馈并继续；不按制品、Element 数量或写作依赖机械设置审阅轮次。无论模式，遇到影响当前目标的重大缺口 SHALL 先说明选项与理由、等待用户裁决；批量模式不授予猜测决策的权力。\n\nFormation 内 SHALL 对照确认来源检查完整机制、制品一致性和适用边界/竞争序列，不以制品互相一致或 CLI 通过代替语义判断。新确认的决策及允许自主处理的可观察细节 SHALL 贯穿 Delta 与 Plan；推导内容不得写回为用户确认。影响当前目标的未决问题阻塞完成。\n\n- **默认批量**\n  - 用户未要求分段交互\n  - Propose SHALL 在决策齐备时形成完整 Change 再集中审阅\n\n- **用户要求交互**\n  - 用户明确希望边写边审\n  - Propose SHALL 按机制展示包含对应目标与验证方向的实际草稿，反馈后再推进\n\nPropose SHALL 检查支持实现预期结果的证据及关键假设；用户确认本身不证明可行性，方案失败本身不证明意图理解错误或目标不可实现。SHALL 区分事实判断、方案缺陷与意图理解缺口，按已确认依据修正可确定的错误，重大方案调整或目标与约束冲突按决策确认规则处理。\n\n草稿审阅 SHALL 呈现全部结构变化及其理由和语义影响，区分语义保留的组织调整与真正改变或移除承诺；用户确认不替代 Agent 对结构合理性和目标表达完整性的判断。该审阅不以逐 Element、逐层或逐 Section 审批为固定流程。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "post-propose-validation",
+        "section": "收尾确定性校验门禁"
+      },
+      "value": {
+        "name": "收尾确定性校验门禁",
+        "body": "Post-propose Validation SHALL 在计划一致性复核与用户裁决后的最终制品上执行确定性校验作为收尾门禁：对完整 change 执行联合验证、生效差异审阅与任务结构校验，由确定性操作承担；报错阻塞 Apply 就绪声明，最多修复一轮、复检一次，警告只披露。格式修复 SHALL 仅重述已有承诺，不得为了满足校验器而新增限制或行为；修复后 SHALL 重新核对受影响的语义结论。\n\n- **报错阻塞 Apply 就绪声明**\n\n  - 确定性校验返回报错\n  - SHALL 阻塞 Apply 就绪声明\n  - SHALL 最多修复一轮并复检一次\n\n- **修复后报错残留**\n\n  - 修复一轮并复检后仍有报错\n  - SHALL 保持阻塞并报告残留报错\n\n- **仅警告不阻塞**\n\n  - 确定性校验仅有警告且语义就绪已满足\n  - 警告本身 SHALL 不阻塞 Apply 就绪声明\n  - SHALL 在汇总中披露警告\n\nPropose 的工作流提示 SHALL 只引导只读预览，不调用归档或写入正式模型。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "confirmed-design-record",
+        "section": "按 Change 绑定并随归档封存"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "semantic-model-build",
+        "section": "复制记录来源后确认精确 Candidate"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "candidate-commands",
+        "section": "Candidate promotion SHALL 保留 history 并原子替换 formal source"
+      },
+      "value": {
+        "name": "Candidate promotion SHALL 保留 history 并原子替换 formal source",
+        "body": "Promotion 在替换 formal source 前 SHALL 创建包含 `build.md`、存在时的已确认设计来源快照与覆盖结果、promotion metadata 与完整 previous model 的 immutable `.xirang/history/builds/<build-id>/` entry，然后以一个可恢复 transaction 替换完整 formal 分区。\n\n- **Promotion 成功**\n\n  - digest 与 revalidation gates 通过\n  - history SHALL 包含完整 previous formal source 与 project-relative promotion metadata\n  - `.xirang/model/` SHALL 与 Candidate target 完全一致，包括删除 Candidate 中不存在的 stale formal files\n  - post-write formal validation SHALL 通过\n  - 只有所有前置步骤成功后才 SHALL 删除 active Candidate\n\n- **Backup 无法完成**\n\n  - 无法将完整 previous formal source 写入 history\n  - promotion SHALL 在替换 formal source 前失败\n  - SHALL NOT 留下 partial successful history entry\n\n- **Replacement 期间 promotion 失败**\n\n  - staging、directory replacement 或 post-write validation 失败\n  - transaction SHALL 恢复 previous formal model\n  - SHALL 保留 active Candidate\n  - SHALL 删除 incomplete transaction/history state\n\n- **History 保留**\n\n  - promotion 重复成功\n  - 息壤 SHALL 保留全部 build history entries，直到用户删除\n  - formal readers SHALL NOT 将 history 用作 runtime fallback semantic source\n\n- **来源只进入 history**\n\n  - 带确认记录来源的 Candidate 成功 promotion\n  - history 保留该精确来源与覆盖结果，formal target 仍仅由四个规范分区组成，不把二者作为运行时语义。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "skill-generation",
+        "section": "Business Logic"
+      },
+      "value": {
+        "name": "Business Logic",
+        "body": "Propose、Snack 及共享差量写作入口 SHALL 以 `semantic-delta` 标识完整 Semantic Delta，读取项目根 `.xirang/references/xirang-artifact-semantic-delta.md`，并通过 `config project --artifact semantic-delta` 取得适用规则。制品依赖及完成状态使用同一身份。\n\nSkill 交付 SHALL 联合组织公共入口、阶段动作和按需指导，使独立入口获得所需依据并保留适用工作边界。\n\n#### 入口、公共内容与复用\n\ncommon SHALL 交付英文 Philosophy，表达结构化人类意图、统一 Semantic Model、Change 的目标状态及 Plan 的辅助角色、关键语义决策完整性和 Agent 依意图落实项目。该定义片段不承载真实编译器管线、语法细则或阶段执行步骤，不受制品 proseLanguage 覆盖。\n\n用户只加载 common 并表达阶段意图时，Agent SHALL 读取相应阶段 skill；直接加载阶段时补齐缺失 common，保留已选阶段。阶段正文保留职责、动作、输入权威、停止/确认条件及输出交接，完整规则仅在负责的 common/reference 维护，入口保留触发和必要提醒。自然语言可用于进入后续阶段，不要求用户手动调用 skill；路由不取消适用门禁。\n\n同 Agent、同项目且指导仍有效可用时跨阶段复用；新 Agent、必要正文丢失或指导变化时取得所需内容。独立 Reviewer/Optimizer 从各自上下文判断公共依据是否可用，保留受托角色及权限，不重新选择用户阶段。主 Agent 已读不等于子 Agent 已读。\n\n#### 配置与模型读取\n\ncommon SHALL 直接包含配置使用规则和 `xirang config project --select context --json` 入口；加载后读取项目背景，同项目当前内容未变可复用，自行修改、换项目或上下文丢失后重读。不重解 raw YAML；proseLanguage/context、canonical tokens、附加且匹配的 rules 和按需 Apply/Archive 配置依各自作用域生效。\n\n用户请求修改配置时 SHALL 按需加载项目根 xirang-configuration-edit.md，取得授权范围、长期/本次、字段选择、内容保留、重读校验与简短报告规则；此入口不授予只读角色写权限。\n\n模型导航 SHALL 按有限 search 候选、outline 整体层级、impact 局部影响和显式 identities 的 query/query --contract 展开。读取仅涵盖当前决策需要的对象，完整 Declaration/Contract 不摘要、不截断、不从名字或代码猜测。不批量 query 全部 impact 结果；snapshot 保留给必要全局诊断，默认 onboarding 不使用它。整体理解丢失时先恢复 outline，具体语义缺失时查询其 identity。\n\nAgent 阅读优先请求范围完整且紧凑的文本，程序需精确字段时使用 JSON，不假定两者信息等价。扩大读取前说明具体问题，代码/测试先定位拥有行为的符号或用例，再读必要范围。并发只用于独立小查询，不输出过量原始嵌套 JSON。\n\n#### 分解与阶段工作\n\nBuild/Explore/Propose/Snack 仅在形成或重组 hierarchy 时，通过 `config project --select decomposition --json` 取得有效方法并完整读取；普通 Contract-only 工作不加载它。框架父子精化、同级 MECE、广度优先和用户授权纪律由 semantic-authoring 承载，项目方法决定具体分解维度；不要求每层机械等待确认。\n\n创建或修改项目方法时，common SHALL 路由到 decomposition-authoring 指导；方法是项目维护的独立 Markdown，通过 decomposition 选择。日常使用方法不预加载编写指南，不修改受管默认文件替代自定义方法。\n\nBuild SHALL 确定探索范围与权威依据，编写 build.md 和四分区 Candidate，使用 candidate validate 并经用户确认提升；不依赖内部 Agent 可用性。Apply 按目标模型、任务与当前代码实施；Propose/Apply 的 tasks 以 Goals、Contract、Verify 对齐，具体测试工作由 Apply 决定。适用工作身份按需读取测试质量和语义写作指导，复用有效内容。\n\nSnack SHALL 明确适用于已发生代码变化，可接收显式 Change 名或检测活动 Change。证据包括 conversation context、working-tree、staged、HEAD 及用户指定 commit/range；对照模型识别影响和 Contract 覆盖，按缺失、陈旧、不一致或已一致状态有条件地调和 proposal、design、Semantic Delta，不生成 tasks.md，已一致内容不重写。描述与正文均须表达此边界。\n\n#### 生成与验证\n\nskill 的 name、description、license、compatibility、metadata SHALL 写为合法 YAML 字符串，解析后保持模板值。源模板、工具投影与行为验证一致；不以自然语言全文、标题顺序或字节快照代替关键协议、门禁和禁止操作的验证。\n\n上下文优化 SHALL 先取消无必要调用和读取，再删无用回执与重复内容，再缩小范围，最后选择紧凑表示。相同任务目的和场景比较 stdout/stderr、文件读取及累计开销，未运行 tokenizer 不报告 token 节省；不把同量内容从 CLI 搬到文件当收益。行为比较控制模型和设置，覆盖重复及不同场景，检查产物、加载、暂停、返工、耗时与可得 token；必要语义或确认缺失属于回归。\n\n#### 阶段指导加载\n\nstageRules SHALL 为独立于 context 和 rules 的阶段名到字符串数组映射，仅支持 explore、propose、apply、archive、build、snack 六个键。每个阶段仅加载 stageRules.<当前阶段>，作为内置指导之外的附加要求；缺失或空数组不增加义务。离开阶段后不将其作为后续阶段规则执行，不声称清除会话记忆；规则本身不自动成为 Semantic Model 或设计制品，期间用户确认的设计决定正常交接。内部 Optimizer、Reviewer、Experimenter 不设阶段规则键，也不自动继承 stageRules.apply；协调者传入与受托任务相关的项目约束。\n\n每个阶段入口 SHALL 在选定阶段后通过 config project --select stageRules.<阶段> --json 获取有效数据，common 统一解释作用域；直接入口与 common 路由均遵守。仅因补齐 common 不重新选阶段，也不批量预读其他阶段规则。跨阶段切换重新选择当前阶段数据；同阶段、同项目且内容仍可用未变时复用，查询失败报告，不伪称已加载。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "skill-generation",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "随时切换阶段"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "propose",
+        "section": "保持绑定记录覆盖为当前版本"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "apply",
+        "section": "进入前确认绑定记录已落实"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "design-record",
+        "section": "按原子细节检查覆盖"
+      },
+      "value": {
+        "name": "按原子细节检查覆盖",
+        "body": "Build 与 Propose 在交接前 SHALL 完整重载最新记录，按 nature、decision 与对当前目标的适用性检查。accepted 且适用的 normative 条目须拆成条件、数值、例子、反例、时序、例外等原子细节，各给出目标模型中的具体位置及当前位置的原文摘录；未覆盖项阻塞交接。非当前目标的条目须说明不适用依据，不得靠不适用声明绕过已确认承诺。pending 条目须判断是否影响当前目标，影响则先解决，不能忽略后声明就绪；确实不影响时记录理由。excluded 及 informative 不强制编成 Contract，仅保留必要设计依据。\n\n目标为 Expected Semantic Model 或 active Candidate；位置精确到 Element Declaration、Section、Acceptance Case、Relationship、Element Kind、Relationship Kind 或 Authored View。现有正式语义已满足的细节可用 no-op 位置，不制造 Delta。摘录 SHALL 取自当前文件，不凭记忆改写。结构部分由 CLI 逐字段比对，不拆原子细节。CLI 内部绑定并校验来源内容及目标模型指纹、位置和摘录，不替代语义判断；覆盖结果记录后目标或记录变化须重查。\n\n- 条目含规则与“A、C 时 ABC、ACD 可以，AB 不行”，只落实规则而没有具体例子：例子未覆盖，阻塞交接，直到落入验收内容。\n- 将该例子指向只写“一个事件覆盖全部当前标签，另一个只覆盖部分”的泛化案例：仍未覆盖，不能用泛化摘录代替具体输入与结果。\n- 仅声明“已逐项核对”而没有逐项细节及位置：CLI 拒绝。\n- 用户已明确排除某实现方案：保留必要理由，不把排除方案强写成宿主 Contract 义务。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "change-closure",
+        "section": "原样归档 Change 制品"
+      },
+      "value": {
+        "name": "原样归档 Change 制品",
+        "body": "Archive SHALL 在适用门禁通过后原样移动 active Change directory，SHALL NOT 创建、重算、校验或覆盖任何 View presentation artifact。\n\n- **Change 不含持久化呈现结果**\n\n  - 一个通过归档门禁的 active Change 不含 View presentation artifact\n  - Archive 成功移动该 Change 且不创建额外呈现文件\n\n- **Change 含已有 legacy 文件**\n\n  - 一个通过归档门禁的 active Change 含已有 legacy presentation file\n  - Archive 随目录移动该文件并保持其内容字节不变",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "design-record-operations",
+        "section": "判定覆盖结果是否仍对应当前状态"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "change-archive",
+        "section": "Business Logic"
+      },
+      "value": {
+        "name": "Business Logic",
+        "body": "可直接指定 Change，也可在交互终端选择活动目录（排除归档）。非交互调用 SHALL 显式指定 Change 名；需要确认时还须提供 `--yes`。缺少所需输入时返回诊断，不写入模型或归档。CLI SHALL 区分三种模式：\n\n- 默认检查有效的 Quality Seal；`--quick` 仅豁免 Seal，明确报告跳过，绝不声称 Quality 已通过。两者均校验 Delta、完整目标模型和写入前基线，在同一次调用内应用待写模型单元并将 Change 原样移至 `.xirang/changes/archive/YYYY-MM-DD-<change>/`。没有模型写入时仅封存。正常交付工作流对未完成制品列出警告并要求确认；任务有未勾选目标时提示继续，默认不继续，`--yes` 可显式继续。没有任务文件或全部完成时不触发未完成任务询问。\n- `--abandon` 不检查 Seal、制品完成度或 Delta 合法性，不应用 Delta，不回退或合并实现。对任意实现进度均可封存，包括有提交、任务已勾选或制品不完整。有目标已勾选时先提示 `tasks.md` 的 `## Goals` 中可核实的已勾选目标数/目标总数，不据此推断 Apply 阶段或代码完成度；没有可用进度仍须确认。放弃默认询问一次，拒绝或回车不作改动；`--yes` 跳过询问，不隐藏进度。将活动目录原样移至 `.xirang/changes/archive/abandoned/YYYY-MM-DD-<change>/`；不补写状态文件，不进入交付后的 Git 流程。\n- 返回实际归档位置和必要诊断，不输出虚构的验证结果。活动目录不存在且已有归档可定位时只返回该路径，不再次应用、不再次触发 Git 交接。Windows、macOS、Linux 上按路径组件构造两个目的目录，保留文件字节和链接类型；在 POSIX 上还保留目录项和链接目标的原始字节以及目录权限。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "design-record-operations",
+        "section": "绑定记录到 Change"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "status-command",
+        "section": "报告绑定 Record 的覆盖状态"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "references-home",
+        "section": "Business Logic"
+      },
+      "value": {
+        "name": "Business Logic",
+        "body": "四分区差量的 Definition、Guidance、Template SHALL 从 schema 中的 semantic-delta 制品投影到项目根 `.xirang/references/xirang-artifact-semantic-delta.md`，文件名与工作面入口一致，Windows、macOS、Linux 上均可按项目根定位。\n\n内置 reference SHALL 唯一物化于项目根 .xirang/references/，文件使用显式登记的 xirang-<name>.md 名称；各工具 skill 目录不保存副本。生成入口标明 project-root file，以项目根解析路径。内容与规范生成源一致，同一完整规则只在一个位置维护。\n\n同步 SHALL 逐文件覆盖清单内的受管文件，不做目录级删除；清理只作用于显式登记及受管依据可确认的对象，不按名称模式猜测所有权。用户修改的受管文件按源模板重新交付，自定义方法和模板使用独立文件。\n\n完整专项指导 SHALL 覆盖模型导航、语义写作及业务规格、结构分解及方法编写、测试质量、配置修改、Design Record、Quality 与恢复。共享语义写作指导规定当前状态、Declaration/Contract 边界、Section/Acceptance Case 与源意图忠实性；质量协作指导规定证据、角色委派、意见、Seal 与恢复。common 直接承载基本配置使用规则，用户修改请求按需读取 xirang-configuration-edit.md。\n\n默认结构分解指导 SHALL 可通过默认 decomposition 值解析读取，按领域概念、能力或用户目标形成任意深度结构，区分有语义边界的 Perspective 与仅呈现的 View，使用类型化 Relationships 表达跨视角联系，在 Kind 不足时扩展元模型；不限制 C4 或固定层数。用户显式项目方法优先，框架身份、父子精化、MECE、广度优先与确认纪律由共享语义写作/工作流承担。本项目方法保留 semantic-objects/realization 及 realization-process/collaboration-structure 维度，项目专属划分不成为所有项目默认要求。\n\n指导 SHALL 按实际工作需要读取，当前有效可用时复用，换项目、正文丢失或指导变化时重读；common 不预加载全部 references。业务规格写作前加载完整标准，Apply 仅消费 Contract 时不额外加载 4+N 编写规则。\n\nGit 提交模板 SHALL 支持 git.commitMessage.boundary/archive/merge 的用户路径覆盖，路径为项目根相对 POSIX 字符串。已配置时读取用户文件，否则分别读取 xirang-boundary-commit-message.md、xirang-archive-commit-message.md、xirang-merge-summary-message.md；Agent 生成相应提交前读取对应模板，不在主 skill 内联完整格式，不以 archive CLI 的推荐文字替代读取。boundary 模板说明 subject、Why、Changes、Implementation footer 及信息来源；archive 模板说明 subject/Why/Changes；merge 模板说明 merge/squash 汇总格式。Windows、macOS、Linux 的物理定位使用平台路径解析，声明路径保持 POSIX 记法。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "references-home",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "Design Record 指导按用途载入"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "propose-workflow",
+        "section": "Propose 创建完整 change 制品"
+      },
+      "value": {
+        "name": "Propose 创建完整 change 制品",
+        "body": "系统 SHALL 提供 propose workflow，在不实施代码的前提下创建或更新 change，并生成 `proposal.md`、delta Contracts、`design.md`、`tasks.md` 与架构变化所需的结构目标制品。Workflow SHALL 在 semantic readiness 通过或用户明确 override 后才创建新 change，并 SHALL 将 graph 与 contract impacts 解释为同一 Semantic Model 的 module scopes。\n\n- **创建新 change**\n\n  - 用户明确要求创建 new change\n  - semantic readiness 已通过或用户已明确 override\n  - 派生 change ID 不存在\n  - workflow SHALL 执行 `xirang new change`\n  - SHALL 按 artifact dependency order 生成 apply 所需制品\n\n- **Readiness 未通过时不创建 change**\n\n  - semantic readiness 不完整且用户未 override\n  - SHALL 报告缺失项并停止\n  - SHALL NOT 创建 change directory\n\n- **更新 existing change**\n\n  - 用户明确要求更新 existing change\n  - SHALL 原地更新\n  - SHALL 合并现有 artifacts、当前输入、Design Summary、formal model 与 implementation evidence 判断 readiness\n\n- **Workflow stage 边界**\n\n  - 生成 propose skill\n  - 声明 PROPOSE 只写目标 Change 制品，禁止修改 implementation 或正式模型\n  - 允许通过 CLI 维护共享设计记录，pending 可主动维护，accepted、excluded 及确认内容的实质修改须用户允许；允许 record coverage 记录覆盖结果，并在版本、覆盖、结构及校验门禁通过后 record consume。除此之外不得任意写入 Change 目录外文件，不将记录权限视为正式实现权限\n\n- **New change ID 冲突**\n\n  - 用户要求 new change 且 ID 已存在\n  - SHALL 停止并要求另一个 ID\n  - SHALL NOT 覆盖或自动改名\n\n- **Identity 不明确且 ID 已存在**\n\n  - 用户意图未明确区分 update existing change 或 create new change\n  - 派生 ID 已存在\n  - SHALL 一次询问用户选择\n  - non-interactive mode SHALL fail fast\n\n- **等价 artifact 结果**\n\n  - 用户调用 propose\n  - change directory 与 planning artifact set SHALL 完整创建",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "propose-workflow",
+        "section": "按复杂度组织交互审阅"
+      },
+      "value": {
+        "name": "按复杂度组织交互审阅",
+        "body": "Workflow SHALL 默认引导 Propose 在材料决策齐备时连续编写完整 Change 后集中审阅；只有用户明确要求交互推进时 SHALL 按一项机制或一组相关 Elements 的实际草稿及其目标、验证方向分段审阅，反馈后继续。简单变更可只有一组，不按 Element 数量或 artifact 写作顺序机械停顿。两种模式下，新发现的重大缺口都 SHALL 及时提出并等待裁决，批量模式不授予 Agent 猜测未确认决策的权力。\n\nWorkflow SHALL 在最终校验后、请求用户接受 Change 前运行适用的 `record coverage`，并在审阅期间保持活动记录；用户反馈改变记录或目标时重新校验并记录覆盖结果。只有用户接受与当前覆盖结果对应的最终 Change 后，Workflow 才 SHALL 执行 `record consume` 并报告 Formation 完成；无记录时仍须等待用户接受，不将 CLI 通过视为接受。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "propose-workflow",
+        "section": "Propose 状态输出保持收敛"
+      },
+      "value": {
+        "name": "Propose 状态输出保持收敛",
+        "body": "Propose SHALL 默认只在 readiness、blocker 与 final summary 节点输出流程状态；用户要求交互模式时 SHALL 在按机制展示草稿的审阅节点与用户讨论，而不逐制品播报进度。需要用户决定时 SHALL 一次询问一个问题。\n\n- **Readiness 状态**\n  - Propose 完成 semantic readiness 判断\n  - SHALL 报告 Design Summary reuse、readiness 或具体 gap\n\n- **最终总结**\n  - Propose 完成 artifacts、validation 与 report generation\n  - SHALL 汇总 artifacts、errors/warnings、effective diff review 与 ready-for-apply 状态\n  - SHALL 区分沿用的确认、合理推导细节及依据和位置、Propose 内新确认决策与未决事项；无补充或新决策时明确说明\n  - SHALL 区分实际 CLI 结果、Agent 语义检查与证据缺口，不以制品数量或引用合法代替实际覆盖，不另建补充台账\n  - 影响目标或方案的未决决策 SHALL 阻塞 ready-for-apply\n\n- **Blocker 状态**\n  - identity、source decision、validation 或 effective diff 阻塞流程\n  - SHALL 报告必要 blocker，需用户决定时一次问一个问题",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "propose",
+        "section": "处理已确认设计记录"
+      },
+      "value": {
+        "name": "处理已确认设计记录",
+        "body": "Propose SHALL 在入口读取共享 Design Record reference，通过 `xirang record list --json` 主动发现相关 Change-context 记录，不以 Summary 是否提及为前提。开始 Formation 时按共享 **Inputs and authority** 完整读取最新记录、状态与校验结果，核对 sourceVersion、上下文与 Summary；收尾覆盖验证前再次完整读取。编写相关部分确需核对时 MAY 使用 `record show <explorationId> --entry ... --json` 选择条目，不要求每段或每次局部更新前重读全文。\n\nPropose 与 Explore 共用记录。MAY 自主写入和维护 pending 问题、假设、建议；accepted、excluded 及既有确认的实质修改 SHALL 获用户允许，再经 CLI 局部更新，不将自行推导写成用户确认。有效上下文未发生变化时 SHALL 复用最近成功操作的 record-level `sourceVersion`、summary 和已知 identity；局部更新携带该版本，并检查返回的差异、summary 与新版本。版本冲突时重新加载当前记录并调和，不猜测或覆盖。\n\n完整 `record show/status/validate` SHALL 只用于阶段入口、恢复入口与收尾门禁。发生上下文压缩、会话切换、相关 Semantic Model drift 或无法确定当前记录状态时，重新建立完整依据。只编译已采纳且适用的规范内容，保留条件、数值、时序、例外与具体例子；结构部分编成匹配 Delta 或确认 no-op，不按实现关系重新派生。记录不是完整 Semantic Delta；说明材料按性质进入 Plan 或 provenance。\n\n无记录时 SHALL 核对用户明确豁免或本次无 normative 内容声明；未声明不得当作隐式豁免或默认已覆盖，先取得记录决策，不建立空记录。记录维护本身不要求返回 Explore；需要重新实验或方向重探时返回 Explore。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "design-record-operations",
+        "section": "提供稳定 Record JSON Contract"
+      },
+      "value": {
+        "name": "提供稳定 Record JSON Contract",
+        "body": "Record 命令 SHALL 遵循 CLI 的结果与诊断通道：查询返回所请求的数据，无必要结果的成功操作静默，--json 不生成通用 envelope。普通输出 SHALL 不暴露内部内容指纹、重复摘要或完整 baseline。\n\n- list SHALL 返回以文件名为身份的索引及识别记录所需的 context，不返回条目正文或 baseline；空列表仍返回有效查询结果。\n- create 在生成文件名时 SHALL 返回该名称；rename 的目标名称由调用方给出，成功无额外结果时静默。\n- show SHALL 返回请求范围的完整当前内容；status SHALL 返回当前上下文状态与实际变化，validate SHALL 只报告问题；成功且无问题的 validate 静默。\n- update 默认成功静默；显式 --diff 返回本次差异。coverage、consume 与 discard 成功且无必要结果时静默。\n- 相关 drift SHALL 作为具体诊断报告，validate/consume 的相关门禁失败时非零退出；JSON 诊断在 stderr，不回显整个记录。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "apply-workflow",
+        "section": "Apply 准备阶段按覆盖状态分流"
+      },
+      "value": null
+    }
+  ]
+}

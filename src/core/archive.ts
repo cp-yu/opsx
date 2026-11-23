@@ -13,6 +13,7 @@ import { QualityEngineError, readQualitySeal } from './quality/engine.js';
 import { formatQualityGateFailure } from './quality/state.js';
 import { selectActiveChange } from './change-utils.js';
 import { validateChangeName } from '../utils/change-utils.js';
+import { listBoundRecords } from './record/workspace.js';
 import { isInteractive } from '../utils/interactive.js';
 
 export interface ArchiveMoveFileSystem {
@@ -61,12 +62,23 @@ function childPath(directory: ArchivePath, name: ArchivePath): ArchivePath {
   return Buffer.concat([Buffer.from(directory), posixPathSeparator, Buffer.from(name)]);
 }
 
+async function assertRecordDestinations(changeDir: string, files: string[]): Promise<boolean> {
+  const directory = path.join(changeDir, 'records');
+  const stat = await statIfPresent(directory);
+  if (stat && !stat.isDirectory()) throw new Error(`Archive Record destination is not a regular directory: ${directory}`);
+  for (const file of files) {
+    const target = path.join(directory, path.basename(file));
+    if (await statIfPresent(target)) throw new Error(`Archive Record destination conflict: ${target}`);
+  }
+  return !!stat;
+}
+
 /** Install under the archive lock; the source is exclusive until this transaction completes. */
 export async function moveDirectory(
   src: string,
   dest: string,
   overrides: Partial<ArchiveMoveFileSystem> = {},
-  options: { apply?: (install: () => Promise<void>) => Promise<void>; json?: boolean } = {},
+  options: { apply?: (install: () => Promise<void>) => Promise<void>; json?: boolean; boundRecords?: string[] } = {},
 ): Promise<void> {
   const filesystem = { ...fs, ...overrides };
   const windows = process.platform === 'win32';
@@ -105,6 +117,8 @@ export async function moveDirectory(
   let reserved = false;
   let sourceRoot: string | undefined;
   let captured: string | undefined;
+  let createdRecords: string | undefined;
+  const movedRecords: Array<{ from: string; to: string }> = [];
   try {
     await filesystem.mkdir(dest, windows ? undefined : 0o700).catch((error: NodeJS.ErrnoException) => {
       if (error.code === 'EEXIST') throw new Error(`Archive '${path.basename(dest)}' already exists.`);
@@ -117,6 +131,20 @@ export async function moveDirectory(
       const local = path.join(sourceRoot, path.basename(src));
       await filesystem.rename(src, local);
       captured = local;
+      const records = options.boundRecords ?? [];
+      if (records.length) {
+        const directory = path.join(captured, 'records');
+        if (!await assertRecordDestinations(captured, records)) {
+          await filesystem.mkdir(directory);
+          createdRecords = directory;
+        }
+        for (const from of records) {
+          if (!(await statIfPresent(from))?.isFile()) throw new Error(`Archive Record source is not a regular file: ${from}`);
+          const to = path.join(directory, path.basename(from));
+          await filesystem.rename(from, to);
+          movedRecords.push({ from, to });
+        }
+      }
       await copyContents(captured, dest, (await fs.lstat(captured)).mode);
       await filesystem.rmdir(pending);
     };
@@ -125,7 +153,15 @@ export async function moveDirectory(
   } catch (error) {
     const failures: unknown[] = [];
     if (captured) {
+      for (const { from, to } of movedRecords.reverse()) {
+        try {
+          if (await statIfPresent(from)) throw new Error(`Archive Record rollback destination conflict: ${from}`);
+          await filesystem.rename(to, from);
+        } catch (rollbackError) { failures.push(rollbackError); }
+      }
+      if (createdRecords && !failures.length) await filesystem.rmdir(createdRecords).catch(error => failures.push(error));
       try {
+        if (failures.length) throw new Error('Could not restore bound Record files');
         await filesystem.rename(captured, src);
         captured = undefined;
       } catch (rollbackError) {
@@ -312,6 +348,8 @@ export class ArchiveCommand {
           throw new Error(`Active Change '${changeName}' changed before archiving; verify and retry.`);
         }
         await ensureUnoccupied();
+        const boundRecords = (await listBoundRecords(projectRoot, changeName!)).map(record => record.absolutePath);
+        if (boundRecords.length) await assertRecordDestinations(changeDir, boundRecords);
         const created: string[] = [];
         try {
           for (const directory of historyParents) {
@@ -319,7 +357,7 @@ export class ArchiveCommand {
             await fs.mkdir(directory);
             created.push(directory);
           }
-          await moveDirectory(changeDir, archivePath, this.filesystem, { ...installOptions, json: options.json });
+          await moveDirectory(changeDir, archivePath, this.filesystem, { ...installOptions, json: options.json, boundRecords });
         } catch (error) {
           const failures: unknown[] = [];
           for (const directory of created.reverse()) {

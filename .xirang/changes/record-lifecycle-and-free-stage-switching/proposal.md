@@ -24,6 +24,8 @@ None
 
 #### Modified Specs
 
+- `intent-first-path`、`change-formation`：阶段切换与实现授权彼此独立，完整 Change 不要求另行接受。
+- `explore`：核对记录是否完整保存意图，不承担记录到 Delta 的覆盖。
 - `confirmed-design-record`: Record 按 Change 绑定、随 Archive 封存，Build 快照与提升后清理；指纹由覆盖与状态核对计算。
 - `design-record`: 覆盖检查时机改为每次更新 Change 后，覆盖指纹按相关范围失效。
 - `design-record-operations`: 新增 bind 与覆盖状态判定、按 Record 分别保存覆盖结果、list 报告绑定，移除 consume。
@@ -50,6 +52,7 @@ None
 
 #### Modified Elements
 
+- `intent-first-path`：明确无固定阶段切换顺序，但完整 Change 与明确实施授权仍是开工前提。
 - `design-record-operations`: 集合从“覆盖记录和交接”调整为“覆盖记录、Change 绑定与覆盖状态核对”。
 - `status-command`: 查询范围增加绑定 Record 覆盖状态。
 - `propose`: Definition 不再以 CLI 交接作为 Formation 组成。

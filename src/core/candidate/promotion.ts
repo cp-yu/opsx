@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
+import { removeRecordIfIdentical } from '../record/workspace.js';
 import { RECORD_COVERAGE_FILE, RECORD_SOURCE_FILE } from '../record/paths.js';
 import { XIRANG_DIR_NAME } from '../config.js';
 import { compareUtf8Bytes } from './canonical.js';
@@ -39,6 +40,7 @@ export interface CandidatePromotionResult {
   reviewDigest: string;
   historyPath: string;
   files: string[];
+  record?: { filename: string; status: 'removed' | 'changed' | 'missing' | 'retained'; reason?: string };
 }
 
 interface CandidatePromotionMarker {
@@ -240,6 +242,8 @@ export async function promoteCandidate(
     const previousFormalFingerprint = semanticTreeFingerprint(previousTree);
     const targetTree = snapshotTargetTree(frozen.snapshot);
     const manifest = buildManifest(previousTree, targetTree);
+    const recordSource = frozen.snapshot.files.find(file => file.path === RECORD_SOURCE_FILE)?.bytes;
+    const recordCoverage = frozen.snapshot.files.find(file => file.path === RECORD_COVERAGE_FILE)?.bytes;
     await stageCandidateTarget(stagingRoot, frozen.snapshot);
     history = await reserveCandidateHistory(
       projectRoot,
@@ -247,8 +251,8 @@ export async function promoteCandidate(
       buildBytes(frozen.snapshot),
       promotedAt,
       plannedHistoryPath,
-      frozen.snapshot.files.find(file => file.path === RECORD_SOURCE_FILE)?.bytes,
-      frozen.snapshot.files.find(file => file.path === RECORD_COVERAGE_FILE)?.bytes,
+      recordSource,
+      recordCoverage,
     );
     await history.finalize({
       schemaVersion: 1,
@@ -284,10 +288,22 @@ export async function promoteCandidate(
     });
     promotionSucceeded = true;
 
+    let record: CandidatePromotionResult['record'];
+    if (recordSource && recordCoverage) {
+      // Frozen Candidate validation already checked the coverage filename and source bytes.
+      const { filename } = JSON.parse(recordCoverage.toString('utf8')) as { filename: string };
+      try {
+        record = { filename, status: await removeRecordIfIdentical(projectRoot, filename, recordSource) };
+      } catch (error) {
+        record = { filename, status: 'retained', reason: (error as Error).message };
+      }
+    }
+
     return {
       reviewDigest: suppliedDigest,
       historyPath: history.relativePath,
       files: manifest.map(entry => entry.path),
+      ...(record ? { record } : {}),
     };
   } catch (error) {
     try {

@@ -78,3 +78,60 @@ export function classifyBaselineDrift(
     changed, current,
   };
 }
+
+export type CoverageLocation =
+  | { element: string; section?: string; acceptanceCase?: string }
+  | { relationship: { source: string; kind: string; target: string } }
+  | { elementKind: string }
+  | { relationshipKind: string }
+  | { view: string };
+
+type CoverageRef = CoverageLocation | { identity: string };
+export type CoverageBaseline = Array<{ ref: CoverageRef; value: unknown }>;
+
+function readCoverageRef(model: SemanticModel, ref: CoverageRef): { identity: string; value: unknown } {
+  if ('identity' in ref) {
+    const { identity } = ref;
+    return { identity, value: [
+      model.elements.find(item => item.declaration.identity === identity),
+      model.elementKinds.find(item => item.identity === identity),
+      model.relationshipKinds.find(item => item.identity === identity),
+      model.views.find(item => item.identity === identity),
+    ].map(item => item ?? null) };
+  }
+  if ('element' in ref) {
+    const element = model.elements.find(item => item.declaration.identity === ref.element);
+    if (!ref.section) return { identity: ref.element, value: element?.declaration ?? null };
+    const section = element?.sections.find(item => item.name === ref.section);
+    const identity = `${ref.element}#${ref.section}`;
+    if (!ref.acceptanceCase) return { identity, value: section ?? null };
+    return { identity: `${identity}#${ref.acceptanceCase}`, value: section?.acceptanceCases.find(item => item.name === ref.acceptanceCase) ?? null };
+  }
+  if ('relationship' in ref) {
+    const identity = relationshipIdentity(ref.relationship);
+    return { identity, value: model.relationships.some(item => relationshipIdentity(item) === identity) };
+  }
+  if ('elementKind' in ref) return { identity: ref.elementKind, value: model.elementKinds.find(item => item.identity === ref.elementKind) ?? null };
+  if ('relationshipKind' in ref) return { identity: ref.relationshipKind, value: model.relationshipKinds.find(item => item.identity === ref.relationshipKind) ?? null };
+  return { identity: ref.view, value: model.views.find(item => item.identity === ref.view) ?? null };
+}
+
+/** Coverage watches direct references, not the traversal used to review Record context. */
+export function captureCoverageBaseline(model: SemanticModel, payload: DesignRecordPayload, locations: CoverageLocation[]): CoverageBaseline {
+  const refs: CoverageRef[] = [
+    ...payload.relatedIdentities.map(identity => ({ identity })),
+    ...payload.structure.elements.map(({ identity }) => ({ element: identity })),
+    ...payload.structure.relationships.map(({ source, kind, target }) => ({ relationship: { source, kind, target } })),
+    ...payload.structure.elementKinds.map(({ identity }) => ({ elementKind: identity })),
+    ...payload.structure.relationshipKinds.map(({ identity }) => ({ relationshipKind: identity })),
+    ...locations,
+  ];
+  return [...new Map(refs.map(ref => [canonicalJson(ref), ref])).values()].map(ref => ({ ref, value: normalized(readCoverageRef(model, ref).value) }));
+}
+
+export function changedCoverageIdentities(model: SemanticModel, baseline: CoverageBaseline): string[] {
+  return [...new Set(baseline.flatMap(({ ref, value }) => {
+    const current = readCoverageRef(model, ref);
+    return canonicalJson(value) === canonicalJson(normalized(current.value)) ? [] : [current.identity];
+  }))].sort(compareUtf8Bytes);
+}

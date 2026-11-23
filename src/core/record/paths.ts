@@ -1,3 +1,5 @@
+import { promises as fs } from 'node:fs';
+import { validateChangeName } from '../../utils/change-utils.js';
 import path from 'node:path';
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -47,3 +49,30 @@ export function projectRelativePosix(
 
 export const RECORD_SOURCE_FILE = 'record-source.md';
 export const RECORD_COVERAGE_FILE = 'record-coverage.json';
+
+export async function assertRegularDirectories(directories: string[], code: string, label: string): Promise<void> {
+  for (const directory of directories) {
+    const stat = await fs.lstat(directory).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return undefined;
+      throw error;
+    });
+    if (!stat || stat.isSymbolicLink() || !stat.isDirectory()) throw Object.assign(new Error(`${label} ancestor is not a regular directory: ${directory}`), { code });
+  }
+}
+
+export async function assertChangeDirectory(projectRoot: string, changeName: string): Promise<string> {
+  const validation = validateChangeName(changeName);
+  if (!validation.valid || changeName === 'archive') throw Object.assign(new Error(validation.error ?? 'The archive is not an active Change'), { code: 'INVALID_CHANGE_NAME' });
+  const root = path.resolve(projectRoot);
+  const changesRoot = path.join(root, '.xirang', 'changes');
+  const changeDir = path.resolve(changesRoot, changeName);
+  const relative = path.relative(changesRoot, changeDir);
+  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw Object.assign(new Error(`Invalid Change path: ${changeName}`), { code: 'INVALID_CHANGE_PATH' });
+  await assertRegularDirectories([root, path.join(root, '.xirang'), changesRoot, changeDir], 'INVALID_CHANGE_PATH', 'Managed Change');
+  return changeDir;
+}
+
+
+export function changeCoveragePath(directory: string, filename: string): string {
+  return path.join(directory, 'records', `${validateRecordFilename(filename).slice(0, -3)}.coverage.json`);
+}

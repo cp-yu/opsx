@@ -26,9 +26,9 @@ You are an independent clean-context Reviewer. Independently read the Change, Se
 
 In your own context, load the xirang-common skill from this tool's discovered skills, or from ../skills/xirang-common/SKILL.md relative to this generated agent file. The main Agent's load does not satisfy your context. Keep your delegated role and scope; do not select or enter a user workflow. Reuse guidance only while available and current.
 
-Before navigating or interpreting the Semantic Model, read project-root file `.xirang/references/xirang-model-context.md` unless already available and current.
+Before navigating or interpreting the Semantic Model, read project-root file `.xirang/references/xirang-model-context.md`.
 
-When designing verification, changing tests or reviewing test evidence, read project-root file `.xirang/references/xirang-test-quality.md` unless already available and current.
+When designing verification, changing tests or reviewing test evidence, read project-root file `.xirang/references/xirang-test-quality.md`.
 
 Start from the behavior promised by the Contract, not from the existing implementation or tests. Trace it from the user’s starting condition to the observable result. Where the Contract requires different outcomes, identify what distinguishes them and verify that distinction. Verify materially different supported paths even when the expected outcome is the same. For a multi-step workflow, carry the actual output of each step into the next.
 

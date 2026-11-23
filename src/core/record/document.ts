@@ -1,4 +1,5 @@
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { validateChangeName } from '../../utils/change-utils.js';
 import { renderScalar, splitFrontmatter } from '../model/frontmatter.js';
 import { validateExplorationId, validateRecordSlug } from './paths.js';
 import type { DesignRecordDocument, DesignRecordMetadata, DesignRecordPayload, RecordEntry, RecordStructure, RelevantSemanticModelBaseline } from './types.js';
@@ -146,12 +147,13 @@ export function normalizeRecordPayload(value: unknown): DesignRecordPayload {
 
 function parseMetadata(data: Record<string, unknown>): DesignRecordMetadata {
   if (data.entity === 'change-structural-definition') fail('UNSUPPORTED_RECORD_VERSION', 'Legacy structural records are unsupported; explicit user handling is required');
-  exactKeys(data, ['entity', 'explorationId', 'slug', 'semanticModelFingerprint'], 'metadata');
+  exactKeys(data, ['entity', 'explorationId', 'slug', 'change', 'semanticModelFingerprint'], 'metadata');
   if (data.entity !== 'confirmed-design-record') fail('INVALID_METADATA', 'entity must be confirmed-design-record');
   if (data.explorationId !== undefined) validateExplorationId(String(data.explorationId));
   if (data.slug !== undefined) validateRecordSlug(String(data.slug));
   if (typeof data.semanticModelFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(data.semanticModelFingerprint)) fail('INVALID_METADATA', 'semanticModelFingerprint must be a SHA-256 digest');
-  return { entity: 'confirmed-design-record', ...(data.explorationId ? { explorationId: String(data.explorationId) } : {}), ...(data.slug ? { slug: String(data.slug) } : {}), semanticModelFingerprint: data.semanticModelFingerprint };
+  if (data.change !== undefined && (typeof data.change !== 'string' || data.change === 'archive' || !validateChangeName(data.change).valid)) fail('INVALID_METADATA', 'change must name an active Change');
+  return { entity: 'confirmed-design-record', ...(data.change !== undefined ? { change: data.change } : {}), ...(data.explorationId ? { explorationId: String(data.explorationId) } : {}), ...(data.slug ? { slug: String(data.slug) } : {}), semanticModelFingerprint: data.semanticModelFingerprint };
 }
 
 function parseBaseline(value: unknown): RelevantSemanticModelBaseline {
@@ -179,6 +181,7 @@ ${BASELINE_CLOSE}
     const baseline = parseBaseline(parseYaml(frontmatter.body.slice(markerIndex + marker.length, -(`
 ${BASELINE_CLOSE}
 `.length))));
+    if (metadata.change && payload.context !== 'change') fail('INVALID_METADATA', 'Only Change records can be bound');
     if (payload.context === 'change' && baseline.modelState === 'absent') fail('INVALID_BASELINE', 'Change record requires a formal model');
     return { metadata, payload, baseline };
   } catch (error) {
@@ -191,11 +194,13 @@ export function renderDesignRecord(document: DesignRecordDocument): string {
   const metadata = parseMetadata(document.metadata as unknown as Record<string, unknown>);
   const payload = normalizeRecordPayload(document.payload);
   const baseline = parseBaseline(document.baseline);
+  if (metadata.change && payload.context !== 'change') fail('INVALID_METADATA', 'Only Change records can be bound');
   if (payload.context === 'change' && baseline.modelState === 'absent') fail('INVALID_BASELINE', 'Change record requires a formal model');
   return [
     '---', `entity: ${metadata.entity}`,
     ...(metadata.explorationId ? [`explorationId: ${renderScalar(metadata.explorationId)}`] : []),
     ...(metadata.slug ? [`slug: ${renderScalar(metadata.slug)}`] : []),
+    ...(metadata.change ? [`change: ${renderScalar(metadata.change)}`] : []),
     `semanticModelFingerprint: ${renderScalar(metadata.semanticModelFingerprint)}`, '---',
     stringifyYaml(payload, { lineWidth: 0 }).trimEnd(), BASELINE_OPEN,
     stringifyYaml(baseline, { lineWidth: 0 }).trimEnd(), BASELINE_CLOSE, '',

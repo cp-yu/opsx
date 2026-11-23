@@ -6,6 +6,7 @@ import {
 } from '../../core/artifact-graph/index.js';
 import { FileSystemUtils } from '../../utils/file-system.js';
 import { validateTaskStructure } from '../../core/parsers/task-structure.js';
+import { readChangeRecordStatus, type ChangeRecordStatus } from '../../core/record/coverage.js';
 import { readQualityCompletion } from '../../core/quality/state.js';
 import { validateChangeExists, validateSchemaExists, getAvailableChanges, getStatusIndicator } from './shared.js';
 
@@ -17,6 +18,7 @@ export interface WorkflowStatus extends ChangeStatus {
   }>;
   state: 'blocked' | 'ready' | 'needs_review' | 'needs_optimize' | 'all_done';
   goals: { total: number; completed: number; remaining: number };
+  records?: ChangeRecordStatus[];
   gaps: Array<{ path: string; message: string }>;
 }
 
@@ -58,6 +60,8 @@ export async function loadWorkflowStatus(projectRoot: string, changeName: string
     result.gaps.push(...quality.gaps.map(message => ({ path: '.quality.json', message })));
     if (quality.diagnostic) result.gaps.push({ path: '.quality.json', message: quality.diagnostic });
   }
+  const records = await readChangeRecordStatus(outputRoot, changeName);
+  if (records.length) result.records = records;
   return result;
 }
 
@@ -83,5 +87,6 @@ export function printStatusText(status: WorkflowStatus): void {
     for (const output of artifact.outputs ?? []) console.log(`  ${output}`);
     if (artifact.completionMarker) console.log(`  ${artifact.completionMarker.path}: ${artifact.completionMarker.present ? 'present' : 'missing'}`);
   }
+  for (const record of status.records ?? []) console.log(`Record ${record.filename}: ${record.coverage}${record.drift ? ` (relevant drift: ${record.drift.join(', ')})` : ''}`);
   for (const gap of status.gaps) console.log(`${gap.path}: ${gap.message}`);
 }

@@ -2,8 +2,8 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { recordCoverage } from '../../../src/core/record/coverage.js';
-import { createRecord, updateRecord } from '../../../src/core/record/workspace.js';
+import { readChangeRecordStatus, recordCoverage } from '../../../src/core/record/coverage.js';
+import { bindRecord, createRecord, discardRecord, renameRecord, showRecord, updateRecord } from '../../../src/core/record/workspace.js';
 import { readRecordSemanticContext } from '../../../src/core/record/validator.js';
 import { initializeCandidate } from '../../../src/core/candidate/workspace.js';
 import { elementUnit, minimalModel, writeChangeDelta, writeModel, writeProjectModel } from '../../helpers/model-fixture.js';
@@ -27,7 +27,9 @@ async function changeSetup(extraEntries: import('../../../src/core/record/types.
     'elements/select.md': `---\noperation: ADDED\n${elementUnit({ identity: 'select', parent: 'root', sections }).slice(4)}`,
   });
   const record = await createRecord(root, 'sample.md', { schemaVersion: 4, context: 'change', entries: [...entries, ...extraEntries] }, await readRecordSemanticContext(root, 'change'));
-  return { root, changeDir, record, id: path.basename(record.path) };
+  const id = path.basename(record.path);
+  await bindRecord(root, id, 'sample');
+  return { root, changeDir, record: await showRecord(root, id), id };
 }
 
 const covered = {
@@ -41,18 +43,57 @@ const covered = {
 };
 
 describe('记录覆盖检查结果', () => {
+  it('绑定不能转移，重复绑定不改字节，rename 和 discard 以当前文件名管理归属', async () => {
+    const { root, id, record } = await changeSetup();
+    await writeChangeDelta(root, 'other', { 'proposal.md': 'Another change' });
+    await bindRecord(root, id, 'sample');
+    expect((await showRecord(root, id)).bytes).toEqual(record.bytes);
+    await expect(bindRecord(root, id, 'other')).rejects.toMatchObject({ code: 'RECORD_ALREADY_BOUND' });
+    await expect(recordCoverage(root, id, { change: 'other' }, covered)).rejects.toMatchObject({ code: 'RECORD_NOT_BOUND' });
+    await renameRecord(root, id, 'renamed.md');
+    expect(await readChangeRecordStatus(root, 'sample')).toEqual([{ filename: 'renamed.md', coverage: 'missing' }]);
+    await discardRecord(root, 'renamed.md');
+    expect(await readChangeRecordStatus(root, 'sample')).toEqual([]);
+  });
+
+  it('每份覆盖独立：Record 改动、相关正式位置改动和 Delta 改动分别报告', async () => {
+    const { root, changeDir, id } = await changeSetup();
+    const context = await readRecordSemanticContext(root, 'change');
+    await createRecord(root, 'second.md', { schemaVersion: 4, context: 'change', entries: [entries[0]] }, context);
+    await expect(bindRecord(root, 'second.md', 'absent')).rejects.toMatchObject({ code: 'INVALID_CHANGE_PATH' });
+    await expect(recordCoverage(root, 'second.md', { change: 'sample' }, covered)).rejects.toMatchObject({ code: 'RECORD_NOT_BOUND' });
+    await bindRecord(root, 'second.md', 'sample');
+    await recordCoverage(root, id, { change: 'sample' }, covered);
+    await recordCoverage(root, 'second.md', { change: 'sample' }, { entries: [covered.entries[0]] });
+    const statuses = () => readChangeRecordStatus(root, 'sample');
+    const current = [{ filename: id, coverage: 'current' }, { filename: 'second.md', coverage: 'current' }];
+    await fs.writeFile(path.join(changeDir, 'tasks.md'), 'Plan-only changes');
+    await expect(statuses()).resolves.toEqual(current);
+    const formal = path.join(root, '.xirang', 'model', 'elements', 'kept.md');
+    const before = await fs.readFile(formal, 'utf8');
+    await fs.writeFile(formal, before + '\n### Section: Unrelated\n\nUnrelated text.\n');
+    await expect(statuses()).resolves.toEqual(current);
+    await fs.writeFile(formal, before.replace('最多 5 本', '最多 7 本'));
+    await expect(statuses()).resolves.toEqual([{ ...current[0], drift: ['kept#限额'] }, current[1]]);
+    await updateRecord(root, 'second.md', { entries: { upsert: [{ ...entries[0], content: 'Revised wording' }] } }, context);
+    await expect(statuses()).resolves.toEqual([{ ...current[0], drift: ['kept#限额'] }, { ...current[1], coverage: 'stale' }]);
+    const delta = path.join(changeDir, 'elements', 'select.md');
+    await fs.appendFile(delta, '\nA change to the intended section.\n');
+    expect((await statuses()).map(r => r.coverage)).toEqual(['stale', 'stale']);
+  });
+
   it('全部有效时写入绑定来源版本与目标指纹的覆盖结果，并接受既有语义作为 no-op 位置', async () => {
     const { root, changeDir, record, id } = await changeSetup();
     const result = await recordCoverage(root, id, { change: 'sample' }, covered);
-    expect(result).toMatchObject({ path: '.xirang/changes/sample/record-coverage.json', sourceVersion: record.sourceVersion, targetFingerprint: expect.stringMatching(/^[a-f0-9]{64}$/) });
-    const saved = JSON.parse(await fs.readFile(path.join(changeDir, 'record-coverage.json'), 'utf8'));
-    expect(saved).toMatchObject({ schemaVersion: 1, filename: id, sourceVersion: record.sourceVersion, targetFingerprint: result.targetFingerprint, entries: covered.entries });
+    expect(result).toMatchObject({ path: '.xirang/changes/sample/records/sample.coverage.json', sourceVersion: record.sourceVersion, targetFingerprint: expect.stringMatching(/^[a-f0-9]{64}$/) });
+    const saved = JSON.parse(await fs.readFile(path.join(changeDir, 'records', 'sample.coverage.json'), 'utf8'));
+    expect(saved).toMatchObject({ schemaVersion: 2, filename: id, sourceVersion: record.sourceVersion, targetFingerprint: result.targetFingerprint, entries: covered.entries });
   });
 
   it('Change 结构不一致时拒绝覆盖且不替换已有结果，修正后可重新覆盖', async () => {
     const { root, changeDir, record, id } = await changeSetup();
     await recordCoverage(root, id, { change: 'sample' }, covered);
-    const destination = path.join(changeDir, 'record-coverage.json');
+    const destination = path.join(changeDir, 'records', 'sample.coverage.json');
     const before = await fs.readFile(destination);
     const context = await readRecordSemanticContext(root, 'change');
     const updated = await updateRecord(root, id, {
@@ -81,14 +122,14 @@ describe('记录覆盖检查结果', () => {
     ] };
     const before = structuredClone(input);
     await recordCoverage(root, id, { change: 'sample' }, input);
-    expect(JSON.parse(await fs.readFile(path.join(changeDir, 'record-coverage.json'), 'utf8')).entries).toEqual(input.entries);
+    expect(JSON.parse(await fs.readFile(path.join(changeDir, 'records', 'sample.coverage.json'), 'utf8')).entries).toEqual(input.entries);
     expect(input).toEqual(before);
   });
 
   it('按细节顺序保留格式、未覆盖、位置与摘录诊断且不覆盖已有结果', async () => {
     const { root, changeDir, record, id } = await changeSetup();
     await recordCoverage(root, id, { change: 'sample' }, covered);
-    const destination = path.join(changeDir, 'record-coverage.json');
+    const destination = path.join(changeDir, 'records', 'sample.coverage.json');
     const before = await fs.readFile(destination);
     await expect(recordCoverage(root, id, { change: 'sample' }, {
       entries: [covered.entries[0], { identity: 'limit', result: 'covered', details: [
@@ -122,7 +163,7 @@ describe('记录覆盖检查结果', () => {
     await expect(recordCoverage(root, id, { change: 'sample' }, input)).rejects.toMatchObject({
       code: 'INVALID_COVERAGE', diagnostics: expect.arrayContaining([expect.objectContaining({ code, identity })]),
     });
-    await expect(fs.access(path.join(changeDir, 'record-coverage.json'))).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(fs.access(path.join(changeDir, 'records', 'sample.coverage.json'))).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
   it.each([
@@ -151,10 +192,10 @@ describe('记录覆盖检查结果', () => {
     await expect(recordCoverage(root, id, { change: 'sample' }, { entries: input.entries.slice(0, -1) }))
       .rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'COVERAGE_ENTRY_MISSING', identity: 'question' })] });
     await recordCoverage(root, id, { change: 'sample' }, input);
-    expect(JSON.parse(await fs.readFile(path.join(changeDir, 'record-coverage.json'), 'utf8')).entries).toEqual(input.entries);
+    expect(JSON.parse(await fs.readFile(path.join(changeDir, 'records', 'sample.coverage.json'), 'utf8')).entries).toEqual(input.entries);
     const updated = await updateRecord(root, id, { entries: { upsert: [{ identity: 'question', nature: 'informative', decision: 'pending', content: '变更后的问题' }] } }, await readRecordSemanticContext(root, 'change'));
     await recordCoverage(root, id, { change: 'sample' }, input);
-    expect(JSON.parse(await fs.readFile(path.join(changeDir, 'record-coverage.json'), 'utf8')).sourceVersion).toBe(updated.record.sourceVersion);
+    expect(JSON.parse(await fs.readFile(path.join(changeDir, 'records', 'sample.coverage.json'), 'utf8')).sourceVersion).toBe(updated.record.sourceVersion);
     expect(updated.record.sourceVersion).not.toBe(record.sourceVersion);
   });
 
@@ -172,6 +213,8 @@ describe('记录覆盖检查结果', () => {
     const record = await createRecord(root, 'build.md', { schemaVersion: 4, context: 'build', entries: [entries[1]] }, await readRecordSemanticContext(root, 'build'));
     await initializeCandidate(root, { kind: 'clean' });
     await writeModel(path.join(root, '.xirang', 'candidate'), minimalModel({ elements: [{ identity: 'kept', kind: 'capability', parent: 'root', sections: '## Specification\n\n### Section: 限额\n\n最多 5 本。\n' }] }));
+    await writeChangeDelta(root, 'sample', { 'proposal.md': 'An active Change.' });
+    await expect(bindRecord(root, 'build.md', 'sample')).rejects.toMatchObject({ code: 'CONTEXT_MISMATCH' });
     const input = { entries: [covered.entries[1]] };
     const result = await recordCoverage(root, path.basename(record.path), { candidate: true }, input);
     expect(result.path).toBe('.xirang/candidate/record-coverage.json');

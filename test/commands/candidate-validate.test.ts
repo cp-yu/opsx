@@ -90,7 +90,7 @@ describe('Candidate validation', () => {
 
   it('validates optional Build provenance read-only and binds exact source bytes to digest', async () => {
     const { record, sourcePath, coveragePath, coverage } = await provenance();
-    // Coverage precedes source copying during consume.
+    // Coverage can be recorded before Build copies the active record.
     expect((await validateCandidate(root)).valid).toBe(true);
     await fs.writeFile(sourcePath, record.bytes);
     const tree = await readTree(root);
@@ -102,17 +102,29 @@ describe('Candidate validation', () => {
     expect(await readTree(root)).toEqual(tree);
     await fs.writeFile(coveragePath, JSON.stringify({ ...coverage, recordedAt: '2030-01-01T00:00:00.000Z' }) + '\n');
     expect((await validateCandidate(root)).reviewDigest).not.toBe(first.reviewDigest);
-    // Historical locations, quotes and target fingerprints do not constrain later model edits.
+    // Validation must not issue a promotion digest for stale or missing coverage.
     const unit = path.join(candidate, 'elements', 'project.root.md');
     await fs.writeFile(unit, (await fs.readFile(unit, 'utf8')).replace('Candidate validation test project.', 'Revised project definition.'));
-    expect((await validateCandidate(root)).valid).toBe(true);
+    const stale = await validateCandidate(root);
+    expect(stale.reviewDigest).toBeUndefined();
+    expect(stale.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringMatching(/changed/i) }));
     await fs.rm(coveragePath);
     const sourceOnly = await validateCandidate(root);
-    expect(sourceOnly.valid).toBe(true);
-    await fs.writeFile(sourcePath, record.bytes.toString('utf8').replace('confirmed exception', 'confirmed timing'));
-    const changed = await validateCandidate(root);
-    expect(changed.valid).toBe(true);
-    expect(changed.reviewDigest).not.toBe(sourceOnly.reviewDigest);
+    expect(sourceOnly.reviewDigest).toBeUndefined();
+    expect(sourceOnly.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringMatching(/required/i) }));
+  });
+
+  it('reports confirmed structure differences even with a fresh Candidate fingerprint', async () => {
+    const record = await createRecord(root, 'structure.md', {
+      schemaVersion: 4, context: 'build', structure: { elements: [{ identity: 'project.root', title: 'Confirmed title' }] },
+    }, await readRecordSemanticContext(root, 'build'));
+    await recordCoverage(root, 'structure.md', { candidate: true }, { entries: [] });
+    await fs.writeFile(path.join(candidate, 'record-source.md'), record.bytes);
+    const before = await readTree(root);
+    const result = await validateCandidate(root);
+    expect(result.reviewDigest).toBeUndefined();
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringContaining('project.root.title') }));
+    expect(await readTree(root)).toEqual(before);
   });
 
   it.each([

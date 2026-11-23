@@ -17,17 +17,17 @@ Read this stage's additional guidance with `xirang config project --select stage
 
 A business-specification Contract defines the target project's functional behavior, constraints and observable acceptance outcomes. Before exploring or authoring an Element Contract, assess whether it serves this purpose. If so, or if its Kind already declares `contractFormat: business-specification`, read project-root file `.xirang/references/xirang-business-specification-standard.md`.
 
-When designing verification, changing tests or reviewing test evidence, read project-root file `.xirang/references/xirang-test-quality.md` unless already available and current.
+When designing verification, changing tests or reviewing test evidence, read project-root file `.xirang/references/xirang-test-quality.md`.
 
 ## Load and navigate
 
-Read `.xirang/references/xirang-explore-supperpowers-style.md` before exploring unless already available and current; it owns the design loop, question/confirmation discipline, experiments and Summary review.
+Read `.xirang/references/xirang-explore-supperpowers-style.md` before exploring; it owns the design loop, question/confirmation discipline, experiments and Summary review.
 
 Start with `xirang list --json` and `xirang record list --json`. Read relevant active Change artifacts completely. Ground code claims in current project evidence.
 
-Before navigating or interpreting the Semantic Model, read project-root file `.xirang/references/xirang-model-context.md` unless already available and current.
+Before navigating or interpreting the Semantic Model, read project-root file `.xirang/references/xirang-model-context.md`.
 
-Before exploring or writing an Element Declaration or Contract, read project-root file `.xirang/references/xirang-semantic-authoring.md` unless already available and current.
+Before exploring or writing an Element Declaration or Contract, read project-root file `.xirang/references/xirang-semantic-authoring.md`.
 
 Before forming or reorganizing a hierarchy, run `xirang config project --select decomposition --json`, read the normalized `decomposition` path from its output, and read that complete guidance file. Stop structural work if it is unavailable; do not substitute another method. Contract-only work does not trigger this step.
 
@@ -45,7 +45,7 @@ The shared protocol owns nature/decision states, user authority, complete and se
 
 Follow the design loop in the required reference. Delegate necessary practical questions to `xirang-experimenter` with the question, constraints and decision background, allowing independent experiment design and an appropriate location (workspace, temporary directory, copy or worktree). Finish necessary experiments before confirming dependent design. Maintain current design through the record rather than rewriting complete Change drafts.
 
-After the reference's self-review and record gates, present the conversation-only Design Summary for review and stop. Once accepted, the user may request Propose in natural language or invoke `/skill:xirang-propose <change-name>`; load its skill only after that request. Do not offer to start implementation.
+After the reference's self-review and record gates, present the conversation-only Design Summary for review and stop. Do not offer to start implementation.
 
 ### Existing Change capture
 

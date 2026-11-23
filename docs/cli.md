@@ -742,10 +742,13 @@ xirang record create design.md --from payload.json --json
 xirang record show design.md --entry A --entry C --json
 xirang record update design.md --from patch.json --json
 xirang record update design.md --from patch.json --diff --json
+xirang record bind design.md --change example --json
 xirang record coverage design.md --change example --from coverage.json --json
-xirang record consume design.md --change example --json
+xirang status --change example --json
 ```
 
-Updates and handoff writes are silent; `--diff` explicitly returns this update's differences. Coverage keeps the active source. Consume internally compares source bytes, target-model fingerprint and confirmed structure, saves the exact source bytes, validates, and then deletes the source. Failures preserve it. Callers do not supply versions or hashes.
+Binding sets ownership only: a Change can have several active Records, and each Record can belong to only one Change. `record list --json` includes `change` for bound Records. Updates, binding and coverage are silent on success; `record update --diff` returns the current update’s differences. Callers do not supply versions or hashes.
 
-Candidate validation returns the necessary `reviewDigest` by default. Add `candidate validate --details --json` for comparison and inventory, or `candidate status --details --json` for inventory and history statistics. Promotion keeps the exact-digest gate and returns its history location.
+`status --change example --json` includes `records` only if the Change has bound Records. Each entry has `filename`, `coverage` (`current`, `stale` or `missing`), and `drift` (changed semantic identities) when relevant formal content has changed. Editing only the Change Plan or unrelated formal content does not invalidate coverage. This output is independent of `--no-quality` and does not change artifact readiness. All Archive modes move bound Records into the archive without checking coverage. There is no compatibility command for the removed `record consume`.
+
+For Build, record coverage against the active Candidate, then copy the exact Record bytes to the Candidate’s `record-source.md`. Candidate validation checks the copied source, coverage freshness and recorded structure. It returns the necessary `reviewDigest` by default. Add `candidate validate --details --json` for comparison and inventory, or `candidate status --details --json` for inventory and history statistics. Promotion retains the reviewed provenance in history and deletes the active Record only when its bytes still match. `candidate promote --json` reports `historyPath` and, when provenance was promoted, the cleanup status under `record`.

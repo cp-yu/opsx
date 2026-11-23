@@ -17,7 +17,7 @@ Read this stage's additional guidance with `xirang config project --select stage
 
 A business-specification Contract defines the target project's functional behavior, constraints and observable acceptance outcomes. Before exploring or authoring an Element Contract, assess whether it serves this purpose. If so, or if its Kind already declares `contractFormat: business-specification`, read project-root file `.xirang/references/xirang-business-specification-standard.md`.
 
-Before exploring or writing an Element Declaration or Contract, read project-root file `.xirang/references/xirang-semantic-authoring.md` unless already available and current.
+Before exploring or writing an Element Declaration or Contract, read project-root file `.xirang/references/xirang-semantic-authoring.md`.
 
 Before forming or reorganizing a hierarchy, run `xirang config project --select decomposition --json`, read the normalized `decomposition` path from its output, and read that complete guidance file. Stop structural work if it is unavailable; do not substitute another method. Contract-only work does not trigger this step.
 
@@ -38,7 +38,7 @@ Use each artifact reference in Definition, Guidance, Template order. Keep static
    - In update mode, use the explicitly named change. If the user explicitly asks to update the current change without naming it, run `xirang list --json` and reuse the single active change; if multiple or none exist, ask which existing change to target.
    - Before updating, read the current proposal, design, and Delta units; classify each as **missing**, **stale**, **inconsistent**, or **current** and preserve unrelated human-authored content.
 2. Load the shared Xirang Semantic Model context.
-Before navigating or interpreting the Semantic Model, read project-root file `.xirang/references/xirang-model-context.md` unless already available and current.
+Before navigating or interpreting the Semantic Model, read project-root file `.xirang/references/xirang-model-context.md`.
 3. Collect code-change evidence from conversation context plus `git diff --cached`, `git diff HEAD`, other available working-tree/staged diffs, and user-selected commit/range diffs. `git diff` is one evidence source among several and MUST NOT be treated as the only valid source. Treat natural-language commit/range selectors as agent-parsed evidence selectors, not Xirang CLI flags. Mark conflicts or uncertainty `[REVIEW NEEDED]`.
 4. Map changed symbols/files to current Semantic Model context.
    - Use Element `identity` values, refinement, Element Contracts, and relationships.
@@ -71,7 +71,7 @@ Before navigating or interpreting the Semantic Model, read project-root file `.x
    - Read `.xirang/references/xirang-artifact-design.md` (Definition, Guidance, Template), then query current authoring configuration with `xirang config project --artifact design --select proseLanguage --select context --select rules --json`.
    - Preserve Context, Goals / Non-Goals, Decisions, and Risks / Trade-offs. Mark inferred content `[INFERRED FROM CODE]` and unresolved decisions `[REVIEW NEEDED]`.
 11. Reconcile the structural Delta units only after structural impact is resolved. Leave those partitions empty when the structure is confirmed unchanged; author validated Entries otherwise.
-   Before writing Semantic Delta units, read project-root file `.xirang/references/xirang-artifact-semantic-delta.md` (Definition, Guidance, Template) unless already available and current.
+   Before writing Semantic Delta units, read project-root file `.xirang/references/xirang-artifact-semantic-delta.md` (Definition, Guidance, Template).
    - Distinguish Section Entries in an Element unit body from the Declaration Entry in its frontmatter.
 12. Do NOT generate `tasks.md` (code is already implemented).
 13. Run `xirang validate --change "<name>" --preview --json` and review the effective-diff entries against implementation evidence before completion. On ERROR/WARNING, repair once from artifact guidance, rerun the command, review the final preview, and report the final result.

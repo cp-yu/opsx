@@ -40,31 +40,27 @@ describe('built Record CLI workflow', () => {
     expect(run(root, ['record', 'create', filename, '--from', payload, '--json'])).toBeUndefined();
     const source = path.join(root, '.xirang/records', filename);
     const bytes = await fs.readFile(source);
-    for (const target of [[], ['--candidate', '--change', 'ambiguous']]) {
-      expect(run(root, ['record', 'consume', filename, ...target, '--json'], 1).code).toBe('INVALID_CONSUME_TARGET');
-    }
     run(root, ['candidate', 'init', '--from', 'clean', '--json']);
-    expect(run(root, ['record', 'consume', filename, '--candidate', '--json'], 1).code).toBe('COVERAGE_MISSING');
     const coverage = await input(root, 'coverage.json', { entries: [
       { identity: 'future', result: 'pending', affectsTarget: false, reason: 'Independent future work' },
       { identity: 'scope', result: 'covered', details: [{ detail: 'root scope', location: { elementKind: 'project' } }] },
     ] });
     expect(run(root, ['record', 'coverage', filename, '--candidate', '--from', coverage, '--json'])).toBeUndefined();
     expect(await fs.readFile(source)).toEqual(bytes);
-    expect(run(root, ['record', 'consume', filename, '--candidate', '--json'])).toBeUndefined();
-    await expect(fs.access(source)).rejects.toMatchObject({ code: 'ENOENT' });
+    await fs.copyFile(source, path.join(root, '.xirang', 'candidate', 'record-source.md'));
     const validation = run(root, ['candidate', 'validate', '--json']);
     expect(Object.keys(validation)).toEqual(['reviewDigest']);
     const details = run(root, ['candidate', 'validate', '--details', '--json']);
     expect(details.reviewDigest).toBe(validation.reviewDigest);
     expect(details.comparison.baseline).toBe('absent');
     const promotion = run(root, ['candidate', 'promote', '--digest', validation.reviewDigest, '--json']);
+    expect(promotion.record).toEqual({ filename, status: 'removed' });
     expect(await fs.readFile(path.join(root, promotion.historyPath, 'record-source.md'))).toEqual(bytes);
     await expect(fs.access(path.join(root, promotion.historyPath, 'record-coverage.json'))).resolves.toBeUndefined();
     expect(run(root, ['record', 'list', '--json'])).toEqual({ records: [] });
   });
 
-  it('queries drift as data, rebases with partial CLI updates and consumes an explicit Change', async () => {
+  it('queries drift as data, rebases with partial CLI updates and keeps the bound Record active through status', async () => {
     const root = await workspace();
     await writeProjectModel(root, minimalModel());
     const filename = 'root-scope.md';
@@ -83,19 +79,23 @@ describe('built Record CLI workflow', () => {
       'elements/root.md': `---\noperation: MODIFIED\n${elementUnit({ identity: 'root', kind: 'project', parent: null, title: 'Root', definition: 'Target root definition.' }).slice(4)}`,
     });
     const coverage = await input(root, 'coverage.json', { entries: [{ identity: 'boundary', result: 'covered', details: [{ detail: 'boundary', location: { element: 'root' }, quote: 'Target root definition.' }] }] });
-    const bytes = await fs.readFile(path.join(root, '.xirang/records', filename));
+    run(root, ['record', 'bind', filename, '--change', 'root-change', '--json']);
+    expect(run(root, ['record', 'list', '--json'])).toEqual({ records: [{ filename, context: 'change', change: 'root-change' }] });
+    const status = () => run(root, ['status', '--change', 'root-change', '--no-quality', '--json']);
+    const before = status();
+    expect(before.records).toEqual([{ filename, coverage: 'missing' }]);
     run(root, ['record', 'coverage', filename, '--change', 'root-change', '--from', coverage, '--json']);
-    run(root, ['record', 'consume', filename, '--change', 'root-change', '--json']);
-    expect(await fs.readFile(path.join(root, '.xirang/changes/root-change/record-source.md'))).toEqual(bytes);
-    expect(run(root, ['record', 'list', '--json'])).toEqual({ records: [] });
+    expect(status()).toEqual({ ...before, records: [{ filename, coverage: 'current' }] });
     expect(run(root, ['validate', '--change', 'root-change', '--json'])).toBeUndefined();
   });
 
   it('preserves unsupported records and rejects retired commands', async () => {
     const root = await workspace();
-    const legacy = spawnSync(process.execPath, [cli, 'framing', 'list', '--json'], { cwd: root, encoding: 'utf8' });
-    expect(legacy.status).not.toBe(0);
-    expect(legacy.stderr).toMatch(/unknown command/i);
+    for (const args of [['framing', 'list'], ['record', 'consume', 'design.md', '--candidate']]) {
+      const legacy = spawnSync(process.execPath, [cli, ...args], { cwd: root, encoding: 'utf8' });
+      expect(legacy.status).not.toBe(0);
+      expect(legacy.stderr).toMatch(/unknown command/i);
+    }
     const records = path.join(root, '.xirang/records');
     await fs.mkdir(records, { recursive: true });
     const file = path.join(records, 'old.md');

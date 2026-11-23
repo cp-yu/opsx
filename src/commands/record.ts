@@ -3,12 +3,11 @@ import path from 'node:path';
 import type { Command } from 'commander';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { classifyBaselineDrift } from '../core/record/baseline.js';
-import { consumeRecord } from '../core/record/consume.js';
 import { recordCoverage, RecordGateError, type RecordTarget } from '../core/record/coverage.js';
 import { normalizeRecordPayload } from '../core/record/document.js';
 import { compareStructure, RecordStructureError, validateRecordStructure } from '../core/record/structure.js';
 import { readRecordSemanticContext } from '../core/record/validator.js';
-import { createRecord, discardRecord, listRecords, renameRecord, showRecord, updateRecord } from '../core/record/workspace.js';
+import { bindRecord, createRecord, discardRecord, listRecords, renameRecord, showRecord, updateRecord } from '../core/record/workspace.js';
 
 type Options = { json?: boolean; from?: string; entry?: string[]; diff?: boolean; details?: boolean; change?: string; candidate?: boolean };
 
@@ -52,7 +51,7 @@ export function registerRecordCommand(program: Command): void {
       await createRecord(process.cwd(), filename, payload, context);
     }));
   record.command('list').option('--json', 'Output as JSON')
-    .action((options: Options) => execute(options, async () => ({ records: (await listRecords(process.cwd())).map(r => ({ filename: path.basename(r.path), context: r.document.payload.context })) })));
+    .action((options: Options) => execute(options, async () => ({ records: (await listRecords(process.cwd())).map(r => ({ filename: path.basename(r.path), context: r.document.payload.context, ...(r.document.metadata.change ? { change: r.document.metadata.change } : {}) })) })));
   record.command('show <filename>').option('--entry <identity>', 'Select complete entries (repeatable)', (value: string, previous: string[]) => [...previous, value], []).option('--json', 'Output as JSON')
     .action((filename: string, options: Options) => execute(options, async () => {
       const r = await showRecord(process.cwd(), filename);
@@ -93,8 +92,6 @@ export function registerRecordCommand(program: Command): void {
     .action((filename: string, options: Options) => execute(options, async () => {
       await recordCoverage(process.cwd(), filename, { change: options.change, candidate: options.candidate } as RecordTarget, await readInput(options.from));
     }));
-  record.command('consume <filename>').option('--change <name>', 'Explicit target Change').option('--candidate', 'Active Candidate').option('--json', 'Output as JSON')
-    .action((filename: string, options: Options) => execute(options, async () => {
-      await consumeRecord(process.cwd(), filename, { change: options.change, candidate: options.candidate } as RecordTarget);
-    }));
+  record.command('bind <filename>').requiredOption('--change <name>', 'Explicit active Change').option('--json', 'Output as JSON')
+    .action((filename: string, options: Options) => execute(options, () => bindRecord(process.cwd(), filename, options.change!)));
 }

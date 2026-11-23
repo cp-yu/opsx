@@ -57,7 +57,7 @@ jobs:
           test/core/update.test.ts
           test/core/record/paths.test.ts
           test/core/record/workspace.test.ts
-          test/core/record/consume.test.ts
+          test/core/record/coverage.test.ts
           test/integration/record-workflow.test.ts
           test/commands/candidate-init.test.ts
           test/commands/candidate-validate.test.ts

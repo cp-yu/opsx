@@ -1,10 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { splitFrontmatter } from '../model/frontmatter.js';
 import { canonicalJson } from '../semantic-diff.js';
 import { captureRelevantBaseline } from './baseline.js';
 import { normalizeRecordPayload, parseDesignRecord, renderDesignRecord } from './document.js';
 import {
+  assertChangeDirectory,
   assertContainedPath,
   recordRoot,
   projectRelativePosix,
@@ -16,6 +18,8 @@ import type { SemanticModel } from '../model/types.js';
 
 export type RecordWorkspaceErrorCode =
   | 'RECORD_NOT_FOUND'
+  | 'RECORD_ALREADY_BOUND'
+  | 'CONTEXT_MISMATCH'
   | 'EMPTY_PAYLOAD'
   | 'UNSAFE_MANAGED_PATH'
   | 'MANAGED_PATH_CONFLICT'
@@ -132,11 +136,14 @@ async function assertRegularFile(target: string): Promise<void> {
   }
 }
 
-async function readRecord(projectRoot: string, changesRoot: string, filename: string): Promise<RecordWorkspaceRecord> {
-  validateRecordFilename(filename);
-  const absolutePath = assertContainedPath(changesRoot, path.join(changesRoot, filename));
+async function readRecordFile(root: string, filename: string) {
+  const absolutePath = path.join(root, validateRecordFilename(filename));
   await assertRegularFile(absolutePath);
-  const bytes = await fs.readFile(absolutePath);
+  return { filename, absolutePath, bytes: await fs.readFile(absolutePath) };
+}
+
+async function readRecord(projectRoot: string, changesRoot: string, filename: string): Promise<RecordWorkspaceRecord> {
+  const { absolutePath, bytes } = await readRecordFile(changesRoot, filename);
   const document = parseDesignRecord(bytes.toString('utf8'));
   return { path: projectRelativePosix(projectRoot, absolutePath), absolutePath, bytes, document, sourceVersion: createHash('sha256').update(bytes).digest('hex') };
 }
@@ -161,19 +168,29 @@ export async function listRecords(projectRoot: string): Promise<RecordWorkspaceR
       workspaceError('UNSUPPORTED_RECORD_VERSION', 'Legacy structural records require explicit user handling; no files were migrated or deleted');
     }
   }
-  const changesRoot = await inspectRecordRoot(projectRoot);
-  if (!changesRoot) return [];
-  const entries = await fs.readdir(changesRoot, { withFileTypes: true });
-  const records: RecordWorkspaceRecord[] = [];
-  for (const entry of entries) {
-    if (!entry.name.endsWith('.md')) continue;
-    if (entry.isSymbolicLink() || !entry.isFile()) {
-      workspaceError('UNSAFE_MANAGED_PATH', `Managed path is not a regular file: ${entry.name}`);
-    }
-    records.push(await readRecord(path.resolve(projectRoot), changesRoot, entry.name));
+  const records = await activeRecordNames(projectRoot);
+  if (!records) return [];
+  return Promise.all(records.names.map(filename => readRecord(projectRoot, records.root, filename)));
+}
+
+async function activeRecordNames(projectRoot: string) {
+  const root = await inspectRecordRoot(projectRoot);
+  if (!root) return undefined;
+  const names = (await fs.readdir(root)).filter(name => name.endsWith('.md')).sort((a, b) => a.localeCompare(b));
+  return { root, names };
+}
+
+/** Binding is routing metadata. Status and Archive do not validate the Record payload. */
+export async function listBoundRecords(projectRoot: string, change: string) {
+  const records = await activeRecordNames(projectRoot);
+  if (!records) return [];
+  const bound: Array<Awaited<ReturnType<typeof readRecordFile>>> = [];
+  for (const filename of records.names) {
+    const record = await readRecordFile(records.root, filename);
+    const header = splitFrontmatter(record.bytes.toString('utf8'));
+    if (header.ok && header.data.entity === 'confirmed-design-record' && header.data.change === change) bound.push(record);
   }
-  records.sort((a, b) => a.path.localeCompare(b.path));
-  return records;
+  return bound;
 }
 
 export async function showRecord(projectRoot: string, filename: string): Promise<RecordWorkspaceRecord> {
@@ -248,4 +265,27 @@ export async function renameRecord(
 export async function discardRecord(projectRoot: string, explorationId: string): Promise<void> {
   const current = await showRecord(projectRoot, explorationId);
   await fs.rm(current.absolutePath);
+}
+
+export async function bindRecord(projectRoot: string, filename: string, change: string): Promise<void> {
+  await assertChangeDirectory(projectRoot, change);
+  const record = await showRecord(projectRoot, filename);
+  if (record.document.payload.context !== 'change') workspaceError('CONTEXT_MISMATCH', 'Only Change records can be bound to a Change');
+  const bound = record.document.metadata.change;
+  if (bound === change) return;
+  if (bound) workspaceError('RECORD_ALREADY_BOUND', `${filename} is already bound to ${bound}`);
+  record.document.metadata.change = change;
+  await atomicWrite(record.absolutePath, renderDesignRecord(record.document));
+}
+
+export async function removeRecordIfIdentical(projectRoot: string, filename: string, snapshot: Buffer): Promise<'removed' | 'changed' | 'missing'> {
+  validateRecordFilename(filename);
+  const root = await inspectRecordRoot(projectRoot);
+  if (!root) return 'missing';
+  const file = path.join(root, filename);
+  if (!await lstat(file)) return 'missing';
+  await assertRegularFile(file);
+  if (!(await fs.readFile(file)).equals(snapshot)) return 'changed';
+  await fs.unlink(file);
+  return 'removed';
 }

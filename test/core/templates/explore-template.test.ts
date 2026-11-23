@@ -36,15 +36,14 @@ describe('explore template integration', () => {
       expect(skill.referenceFiles).toContainEqual(expect.objectContaining({ path: `references/${name}.md`, content: expect.any(String) }));
     }
     expect(template).toContain('`xirang-experimenter`');
-    expect(template).toContain('/xirang:propose <change-name>');
-    expect(reference).toContain('request Propose in natural language');
+    expect(template).not.toContain('Once accepted');
     expect(reference).not.toContain('/xirang:propose');
     expect(reference).not.toContain('$xirang-propose');
   });
 
   it('preserves the formal implementation and handoff prohibitions', () => {
     expect(template).toContain('Do not implement the formal Change, write the formal model or generated work surfaces, or author complete Change artifacts.');
-    expect(reference).toContain('After the user accepts the Summary');
+    expect(reference).not.toContain('After the user accepts the Summary');
     expect(reference).toContain('User agreement is required to exclude or defer in-scope behavior.');
     expect(reference).toMatch(/experimental success is evidence, not user adoption/i);
     expect(template).toContain('only the user permits accepted/excluded decisions and substantive revisions of confirmed content or structure');

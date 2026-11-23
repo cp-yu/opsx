@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { parseDesignRecord } from '../record/document.js';
-import { validateCoverageSnapshot } from '../record/coverage.js';
+import { validateCandidateRecordCoverage, validateCoverageSnapshot } from '../record/coverage.js';
 import { RECORD_COVERAGE_FILE, RECORD_SOURCE_FILE } from '../record/paths.js';
 import { XIRANG_DIR_NAME } from '../config.js';
 import { MODEL_DIR_NAME, modelRoot } from '../model/paths.js';
@@ -14,7 +14,7 @@ import {
 } from '../semantic-diff.js';
 import { parseSemanticModelFiles, readModelTree } from '../model/parser.js';
 import { validateSemanticModel } from '../model/validator.js';
-import { PARTITIONS, type Partition } from '../model/types.js';
+import { PARTITIONS, type Partition, type SemanticModel } from '../model/types.js';
 import { computeCandidateDigest, type CandidateDigestEntry } from './digest.js';
 import { compareUtf8Bytes, inspectCanonicalText, type CanonicalTextIssue } from './canonical.js';
 
@@ -271,7 +271,7 @@ function validateMetadata(files: CandidateSnapshotFile[], diagnostics: ChangeDia
   }
 }
 
-function validateRecordProvenance(files: CandidateSnapshotFile[], diagnostics: ChangeDiagnostic[]): void {
+function validateRecordProvenance(files: CandidateSnapshotFile[], model: SemanticModel, diagnostics: ChangeDiagnostic[]): void {
   const source = files.find(file => file.path === RECORD_SOURCE_FILE);
   let document: ReturnType<typeof parseDesignRecord> | undefined;
   if (source) {
@@ -283,10 +283,15 @@ function validateRecordProvenance(files: CandidateSnapshotFile[], diagnostics: C
     }
   }
   const coverage = files.find(file => file.path === RECORD_COVERAGE_FILE);
+  if (source && !coverage) diagnostics.push(diagnostic('CANDIDATE_RECORD_COVERAGE', RECORD_COVERAGE_FILE, 'Coverage is required for record-source.md.'));
   if (coverage) {
     try {
-      const issues = validateCoverageSnapshot(JSON.parse(coverage.bytes.toString('utf8')), source && document ? { bytes: source.bytes, document } : undefined);
-      for (const issue of issues) diagnostics.push(diagnostic('CANDIDATE_RECORD_COVERAGE', RECORD_COVERAGE_FILE, issue.message));
+      const input: unknown = JSON.parse(coverage.bytes.toString('utf8'));
+      const issues = source && document
+        ? validateCandidateRecordCoverage(input, { bytes: source.bytes, document }, model)
+        : validateCoverageSnapshot(input);
+      for (const issue of issues) diagnostics.push(diagnostic('CANDIDATE_RECORD_COVERAGE', RECORD_COVERAGE_FILE,
+        issue.field ? `${issue.identity}.${issue.field}: ${issue.message}` : issue.message));
     } catch (error) {
       diagnostics.push(diagnostic('CANDIDATE_RECORD_COVERAGE', RECORD_COVERAGE_FILE, (error as Error).message));
     }
@@ -335,11 +340,11 @@ export async function validateCandidateDirectory(
   validateLayout(files, diagnostics);
   validateText(files, diagnostics);
   validateMetadata(files, diagnostics);
-  validateRecordProvenance(files, diagnostics);
   const entries = digestEntries(files);
   const reviewDigest = computeCandidateDigest(entries);
 
   const candidateModel = parseCandidateSemanticModel(files);
+  validateRecordProvenance(files, candidateModel.model, diagnostics);
   if (files.some(file => isPartitionFile(file.path))) {
     try {
       diagnostics.push(...[

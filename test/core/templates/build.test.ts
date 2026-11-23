@@ -7,25 +7,25 @@ import {
 import { getBuildSkillTemplate } from '../../../src/core/templates/workflows/build.js';
 
 describe('xirang-build workflow', () => {
-  it('records atomic coverage and consumes the Build source before final validation, independent review, and exact-digest promotion', () => {
+  it('records atomic coverage and copies the Build source before final validation, independent review, and exact-digest promotion', () => {
     const instructions = withCommonGuidance(getBuildSkillTemplate()).instructions;
     const coverage = instructions.indexOf('xirang record coverage <filename> --candidate --from <file> --json');
-    const consume = instructions.indexOf('xirang record consume <filename> --candidate --json');
+    const copy = instructions.indexOf('copy the exact active record bytes');
+    expect(instructions).not.toContain('xirang record consume');
     expect(coverage).toBeGreaterThan(-1);
-    expect(consume).toBeGreaterThan(coverage);
-    const finalValidation = instructions.indexOf('xirang candidate validate --details --json', consume);
+    expect(copy).toBeGreaterThan(coverage);
+    const finalValidation = instructions.indexOf('xirang candidate validate --details --json', copy);
     const review = instructions.indexOf('generic read-only subagent with a clean context');
-    expect(finalValidation).toBeGreaterThan(consume);
+    expect(finalValidation).toBeGreaterThan(copy);
     expect(finalValidation).toBeLessThan(review);
     expect(instructions).toContain('actual Formal comparison and diff, or the explicit unavailable reason');
-    expect(instructions.indexOf('generic read-only subagent with a clean context')).toBeGreaterThan(consume);
-    expect(instructions.indexOf('xirang candidate promote --digest')).toBeGreaterThan(consume);
-    expect(instructions).toContain('Do not reuse a pre-handoff digest');
+    expect(instructions.indexOf('generic read-only subagent with a clean context')).toBeGreaterThan(copy);
+    expect(instructions.indexOf('xirang candidate promote --digest')).toBeGreaterThan(copy);
+    expect(instructions).toContain('Do not reuse a pre-copy digest');
     expect(instructions).toContain('record-source.md');
     expect(instructions).toContain('record-coverage.json');
-    expect(instructions).toContain('**Writing rules**');
     expect(instructions).toContain('shared **Coverage gate** to current record → complete Candidate');
-    expect(instructions).toContain('shared **Output and handoff** success and failure checks');
+    expect(instructions).toContain('xirang-design-record-compilation.md');
     expect(instructions).not.toMatch(/framing/i);
   });
 

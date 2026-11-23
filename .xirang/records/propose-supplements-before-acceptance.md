@@ -1,5 +1,6 @@
 ---
 entity: confirmed-design-record
+change: record-lifecycle-and-free-stage-switching
 semanticModelFingerprint: b8f56318991619d878eedc2bf645fc67726aac08bcd38302f90b537728864327
 ---
 schemaVersion: 4
