@@ -56,7 +56,7 @@ CLI 对活动 Record 的写操作（包含归档移动与 Candidate 成功后的
 
 CLI SHALL 拒绝未知条目、缺失必需结果、空细节、未覆盖细节、无理由的不适用/不影响声明、仍影响目标的 pending 结果，以及与 nature 或 decision 不一致的结果类型。Agent 判断适用性与理由是否成立，CLI 不推断自然语言语义或用户授权。
 
-位置在 Expected Semantic Model 或 Candidate 中须真实存在，可为 Element Declaration、Section、Acceptance Case、Relationship、Element Kind、Relationship Kind、Authored View。Element 位置须附当前原文摘录，匹配可忽略空白与解析出的 Markdown 强调或行内代码定界符，标识符与代码内容中的字面标点须保留。摘录仍须含实际内容且匹配 Declaration 的 title/definition、Section（含案例）或案例名称/正文；其余实体按 identity 校验。对 named Change，CLI SHALL 在写入 coverage 前将记录结构逐字段与 Expected Semantic Model 比对；结构对象缺失、已确认字段不一致或 `removed: true` 对象仍存在时拒绝并报告差异。Candidate 的结构比对由 `xirang candidate validate` 执行。
+位置在 Expected Semantic Model 或 Candidate 中须真实存在，可为 Element Declaration、Section、Acceptance Case、Relationship、Element Kind、Relationship Kind、Authored View。Element 位置须附当前原文摘录，匹配可忽略空白及 GFM 识别的 Markdown 强调或行内代码定界符。链接地址、标识符与代码内容中的字面标点须保留；逐字截取行内代码内容时允许省略外部反引号。摘录仍须含实际内容且匹配 Declaration 的 title/definition、Section（含案例）或案例名称/正文；其余实体按 identity 校验。对 named Change，CLI SHALL 在写入 coverage 前将记录结构逐字段与 Expected Semantic Model 比对；结构对象缺失、已确认字段不一致或 `removed: true` 对象仍存在时拒绝并报告差异。Candidate 的结构比对由 `xirang candidate validate` 执行。
 
 全部通过才由 CLI 自动计算指纹，连同检查结果写入覆盖结果；调用方 SHALL 不抄传或提供 sourceVersion。named Change 的覆盖结果 SHALL 绑定 Record 内容 hash、本 Change Semantic Delta 的指纹，以及相关范围在当前正式模型中的内容；相关范围为 Record 关联的语义对象（结构对象与显式关联 identity）与覆盖结果指向的位置。active Candidate 的覆盖结果 SHALL 绑定 Record 内容 hash 与 Candidate 四分区单元精确路径及字节的指纹，写入符合 Candidate NFC 规则的 JSON；用转义保留非 NFC 字符串的原始解码值，不修改已校验的摘录或来源 Record 字节。指纹不使用递增修订号，不纳入 proposal.md、design.md 或 tasks.md 内容。同一 Change 中每份 Record 的覆盖结果 SHALL 分别保存，记录一份不替换或失效另一份。coverage SHALL 保留活动 Record，不复制、移动或删除来源。任何失败返回诊断，不写入或替换已有结果。
 

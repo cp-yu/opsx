@@ -429,14 +429,15 @@ describe('记录覆盖检查结果', () => {
     const { root, changeDir, id } = await changeSetup();
     const unit = path.join(changeDir, 'elements', 'select.md');
     await fs.writeFile(unit, (await fs.readFile(unit, 'utf8')).replace('候选必须覆盖全部标签。',
-      '候选必须覆盖全部标签。\n\nSet MAX_RETRIES=3 and `a*b` and `a`*literal.'));
+      '候选必须覆盖全部标签。\n\nSet MAX_RETRIES=3 and `a*b` and `a`*literal. See https://example.com/_alpha_/path. Use `a*b*c`.'));
     const entriesWithQuote = (quote: string) => ({ entries: [covered.entries[0], { ...covered.entries[1], details: [
       ...covered.entries[1].details, { detail: 'literal symbols', location: { element: 'select', section: '选择候选' }, quote },
     ] }] });
     await recordCoverage(root, id, { change: 'sample' }, entriesWithQuote('**Set** `MAX_RETRIES=3` and `a*b` and `a`*literal.'));
+    await recordCoverage(root, id, { change: 'sample' }, entriesWithQuote('a*b*c'));
     const receipt = path.join(changeDir, 'records', 'sample.coverage.json');
     const before = await fs.readFile(receipt);
-    for (const quote of ['Set MAXRETRIES=3', 'and `ab` and', 'and aliteral.']) {
+    for (const quote of ['Set MAXRETRIES=3', 'and `ab` and', 'and aliteral.', 'https://example.com/alpha/path', 'Use abc.']) {
       await expect(recordCoverage(root, id, { change: 'sample' }, entriesWithQuote(quote))).rejects.toMatchObject({
         diagnostics: [expect.objectContaining({ code: 'COVERAGE_QUOTE_NOT_FOUND' })],
       });

@@ -11,7 +11,7 @@ definition: Candidate Commands 定义 `xirang candidate` 命令面的生命周�
 
 ### Section: Candidate validation SHALL 确定性且只读
 
-`xirang candidate validate` SHALL 在不写入任何 workspace file 的情况下，对 `build.md`、覆盖结果 `record-coverage.json` 与四个 Candidate 分区执行 canonical representation 校验，对 Candidate 模型执行 Semantic Closure validation；即使四分区没有文件也要检查，缺 Project Root 不返回 digest。`record-source.md` SHALL 按原始 UTF-8 Record 格式校验并保留精确字节，允许 Record 接受的换行。来源快照路径不允许符号链接或非普通文件；在写入 Candidate 覆盖结果与复制快照前即拒绝这种路径，以免之后校验才发现。`record-source.md` 和 `record-coverage.json` 均须为普通文件，必须成对存在或都不存在。覆盖记录成功后、复制来源前的中间状态可以存在，但没有来源快照就不返回 review digest，也不能提升。两份制品俱全时 SHALL 校验覆盖结果对应该快照的精确字节与当前 Candidate 四分区单元的精确路径及字节，并将快照的已确认结构逐字段与 Candidate 比对；结构对象缺失、已确认字段不一致或 `removed: true` 对象仍存在时报告差异。valid result SHALL 包含绑定精确 reviewed bytes 的 SHA-256 `reviewDigest`。其输入涵盖 `candidate.yaml`、`build.md`、四分区的 Candidate 单元及存在的来源和覆盖文件，绑定文件路径及原始字节；Formal 对比与差异输出不参与。
+`xirang candidate validate` SHALL 在不写入任何 workspace file 的情况下，对 `build.md`、覆盖结果 `record-coverage.json` 与四个 Candidate 分区执行 canonical representation 校验，对 Candidate 模型执行 Semantic Closure validation；即使四分区没有文件也要检查，缺 Project Root 不返回 digest。`record-source.md` SHALL 按原始 UTF-8 Record 格式校验并保留精确字节，允许 Record 接受的换行。Candidate 与其受管理祖先（含 `.xirang`）须为真实目录。校验在读取这些路径下的内容前拒绝符号链接；提升在进入恢复或写入前同样拒绝链接形式的 `.xirang`。来源快照路径不允许符号链接或非普通文件；在写入 Candidate 覆盖结果与复制快照前即拒绝这种路径，以免之后校验才发现。`record-source.md` 和 `record-coverage.json` 均须为普通文件，必须成对存在或都不存在。覆盖记录成功后、复制来源前的中间状态可以存在，但没有来源快照就不返回 review digest，也不能提升。两份制品俱全时 SHALL 校验覆盖结果对应该快照的精确字节与当前 Candidate 四分区单元的精确路径及字节，并将快照的已确认结构逐字段与 Candidate 比对；结构对象缺失、已确认字段不一致或 `removed: true` 对象仍存在时报告差异。valid result SHALL 包含绑定精确 reviewed bytes 的 SHA-256 `reviewDigest`。其输入涵盖 `candidate.yaml`、`build.md`、四分区的 Candidate 单元及存在的来源和覆盖文件，绑定文件路径及原始字节；Formal 对比与差异输出不参与。
 
 - **覆盖凭据没有来源快照**
 

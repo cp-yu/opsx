@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { removeRecordIfIdentical } from '../record/workspace.js';
-import { RECORD_COVERAGE_FILE, RECORD_SOURCE_FILE } from '../record/paths.js';
+import { assertRegularDirectories, RECORD_COVERAGE_FILE, RECORD_SOURCE_FILE } from '../record/paths.js';
 import { XIRANG_DIR_NAME } from '../config.js';
 import { compareUtf8Bytes } from './canonical.js';
 import {
@@ -186,6 +186,7 @@ async function recoverCandidatePromotion(projectRoot: string, stagingRoot: strin
 export async function recoverPendingCandidatePromotions(projectRootInput: string): Promise<void> {
   const projectRoot = path.resolve(projectRootInput);
   const xirangRoot = path.join(projectRoot, XIRANG_DIR_NAME);
+  if (!await assertRegularDirectories([projectRoot, xirangRoot], 'INVALID_CANDIDATE_PATH', 'Candidate', true)) return;
   const entries = await fs.readdir(xirangRoot, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT') return [];
     throw error;

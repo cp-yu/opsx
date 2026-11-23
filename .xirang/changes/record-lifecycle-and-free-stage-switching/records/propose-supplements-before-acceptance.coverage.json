@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "filename": "propose-supplements-before-acceptance.md",
   "sourceVersion": "5e9b9884fec92270b57a78c48012c626cde6fd691d94e4cd13d545f7f6cba110",
-  "targetFingerprint": "f94db23104748f0d0a5b26f96155ce0fcf5c06da30bd1a372dfa29e5f9520762",
-  "recordedAt": "2026-11-23T12:24:32.445Z",
+  "targetFingerprint": "013c406804c4def83adf556b1622222dacf6df5e6d0a9e6861d96a60bbbf9023",
+  "recordedAt": "2026-11-23T12:53:01.267Z",
   "entries": [
     {
       "identity": "disclose-propose-additions-before-acceptance",
@@ -1368,5 +1368,5 @@
       }
     }
   ],
-  "checksum": "50c88d6047e7f3a4707b8442521dc624b8822b02f4e3a6669b8420ec7e6fa3aa"
+  "checksum": "78b78ba4f256f0264425dac7fe9c3244f60cfb5d96cb323278dee528ea23612a"
 }

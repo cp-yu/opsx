@@ -34,7 +34,7 @@
 
 Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change 四分区 Semantic Delta 文件路径和原始字节的稳定指纹（不读取 proposal/design/tasks，不依赖正式模型）；相关范围在当前正式模型中的内容快照。相关范围包括 Record 明示关联的 identity、结构对象和覆盖明细指向的准确位置：Section 或 Acceptance Case 不扩大为其宿主 Element 的全部内容。复用基准快照的规范化比较，但不沿父级、Kinds 或关系扩展关联范围。
 
-判定：校验和覆盖 Change 凭据的全部字段，忽略 JSON 排版；校验和与条目、位置和范围的完整性分别检查。凭据缺项、缺必要相关范围、校验和、Record hash 或 Delta 指纹不一致 → `stale`；无结果 → `missing`；否则 `current`。相关范围快照与当前正式模型不同 → 另报 drift 及变化 identity。Candidate 覆盖收据以 NFC 写入，非 NFC 字符串以 JSON 转义保留解码值，不改动原始 Record。摘录比对只忽略空白和语法识别出的强调或行内代码定界符，保留字面标点。Candidate 覆盖绑定 Record hash 及 Candidate 四分区单元的精确路径与字节，不把相同解析语义等同于相同覆盖证据。
+判定：校验和覆盖 Change 凭据的全部字段，忽略 JSON 排版；校验和与条目、位置和范围的完整性分别检查。凭据缺项、缺必要相关范围、校验和、Record hash 或 Delta 指纹不一致 → `stale`；无结果 → `missing`；否则 `current`。相关范围快照与当前正式模型不同 → 另报 drift 及变化 identity。Candidate 覆盖收据以 NFC 写入，非 NFC 字符串以 JSON 转义保留解码值，不改动原始 Record。摘录允许逐字命中；排版比较采用与 Contract 一致的 GFM，保留链接、代码与标识符中的字面标点。Candidate 覆盖绑定 Record hash 及 Candidate 四分区单元的精确路径与字节，不把相同解析语义等同于相同覆盖证据。
 
 备选“只比较整个目标模型指纹”会因任何无关归档失效，正是本次要消除的误报，被放弃。
 
@@ -50,7 +50,7 @@ Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change �
 
 ### D6 移除 consume，职责迁移
 
-删除 `record consume` 命令、`src/core/record/consume.ts` 及其测试，不保留别名。原由 consume 承担的两项 Candidate 保证迁入 `xirang candidate validate`：覆盖结果与 `record-source.md` 字节及当前 Candidate 指纹对应（复用 `validateCoverageSnapshot` 与指纹计算），以及快照结构逐字段比对（复用结构比较）。来源采用 Record 的 UTF-8 格式规则，保留包括 CRLF 在内的来源字节。来源和覆盖必须同时存在或同时缺省，任一占用路径的目录均无效。只有覆盖的中间状态可以等待复制，无法获得 review digest。最终确认前及提升前在 Build 工作面重新逐字节比较活动来源与快照；直接 CLI 提升仍以经审阅的快照为准。空 Candidate 不跳过语义闭合；`candidate.yaml` 的原始字节也参与 review digest，覆盖仍只绑定 Candidate 四分区；Build 的新版本无论由谁编辑或是否包含 Record，都须重新独立审查并确认新摘要。`candidate promote` 在全部成功后按 `record-coverage.json` 中的文件名定位活动 Record，在 Record 共用写锁内比对当前字节并仅删除完全一致的版本。记录 Candidate 覆盖前及 Agent 复制前均拒绝不安全的来源快照目的路径；复制以独占临时文件和重命名完成，不穿透链接。创建、修改、绑定、改名、丢弃、覆盖与归档移动共用项目内 Record 写锁；竞争时明确拒绝、可重试，提升后无法获得清理锁则报告保留。释放锁出错只报告独立警告，操作结果或原失败原因不受影响。外部编辑器或其他非 CLI 进程的并发写入不受保证。在结果中报告删除、保留或原记录缺失。
+删除 `record consume` 命令、`src/core/record/consume.ts` 及其测试，不保留别名。原由 consume 承担的两项 Candidate 保证迁入 `xirang candidate validate`：覆盖结果与 `record-source.md` 字节及当前 Candidate 指纹对应（复用 `validateCoverageSnapshot` 与指纹计算），以及快照结构逐字段比对（复用结构比较）。来源采用 Record 的 UTF-8 格式规则，保留包括 CRLF 在内的来源字节。来源和覆盖必须同时存在或同时缺省，任一占用路径的目录均无效。只有覆盖的中间状态可以等待复制，无法获得 review digest。最终确认前及提升前在 Build 工作面重新逐字节比较活动来源与快照；直接 CLI 提升仍以经审阅的快照为准。空 Candidate 不跳过语义闭合；`candidate.yaml` 的原始字节也参与 review digest，覆盖仍只绑定 Candidate 四分区；Build 的新版本无论由谁编辑或是否包含 Record，都须重新独立审查并确认新摘要。`candidate promote` 在全部成功后按 `record-coverage.json` 中的文件名定位活动 Record，在 Record 共用写锁内比对当前字节并仅删除完全一致的版本。Candidate 校验和提升恢复前也检查受管理目录，拒绝链接形式的 `.xirang`。记录 Candidate 覆盖前及 Agent 复制前均拒绝不安全的来源快照目的路径；复制以独占临时文件和重命名完成，不穿透链接。创建、修改、绑定、改名、丢弃、覆盖与归档移动共用项目内 Record 写锁；竞争时明确拒绝、可重试，提升后无法获得清理锁则报告保留。释放锁出错只报告独立警告，操作结果或原失败原因不受影响。外部编辑器或其他非 CLI 进程的并发写入不受保证。在结果中报告删除、保留或原记录缺失。
 
 ### D7 Archive 事务
 

@@ -48,20 +48,16 @@ export function projectRelativePosix(
 export const RECORD_SOURCE_FILE = 'record-source.md';
 export const RECORD_COVERAGE_FILE = 'record-coverage.json';
 
-async function checkRegularDirectories(directories: string[], code: string, label: string, allowMissing = false): Promise<boolean> {
+export async function assertRegularDirectories(directories: string[], code: string, label: string, allowMissing = false): Promise<boolean> {
   for (const directory of directories) {
     const stat = await fs.lstat(directory).catch((error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT') return undefined;
       throw error;
     });
     if (!stat && allowMissing) return false;
-    if (!stat?.isDirectory()) throw Object.assign(new Error(`${label} ancestor is not a regular directory: ${directory}`), { code });
+    if (!stat?.isDirectory()) throw Object.assign(new Error(`${label} ancestor is not a regular directory: ${directory}`), { code, path: directory });
   }
   return true;
-}
-
-export async function assertRegularDirectories(directories: string[], code: string, label: string): Promise<void> {
-  await checkRegularDirectories(directories, code, label);
 }
 
 export function assertChangeDirectory(projectRoot: string, changeName: string): Promise<string>;
@@ -74,7 +70,7 @@ export async function assertChangeDirectory(projectRoot: string, changeName: str
   const changeDir = path.resolve(changesRoot, changeName);
   const relative = path.relative(changesRoot, changeDir);
   if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw Object.assign(new Error(`Invalid Change path: ${changeName}`), { code: 'INVALID_CHANGE_PATH' });
-  if (await checkRegularDirectories([root, path.join(root, '.xirang'), changesRoot, changeDir], 'INVALID_CHANGE_PATH', 'Managed Change', allowMissing)) return changeDir;
+  if (await assertRegularDirectories([root, path.join(root, '.xirang'), changesRoot, changeDir], 'INVALID_CHANGE_PATH', 'Managed Change', allowMissing)) return changeDir;
 }
 
 

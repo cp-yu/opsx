@@ -135,12 +135,15 @@ describe('Candidate validation', () => {
     await expect(fs.stat(path.join(root, '.xirang', 'history', 'builds'))).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
-  it('rejects an altered literal identifier at Candidate coverage and revalidation gates', async () => {
+  it.each([
+    ['Set MAX_RETRIES=3.', 'Set MAXRETRIES=3.'],
+    ['See https://example.com/_alpha_/path.', 'See https://example.com/alpha/path.'],
+  ])('rejects an alteration of %s at Candidate coverage and revalidation gates', async (original, altered) => {
     const unit = path.join(candidate, 'elements', 'project.root.md');
-    await fs.writeFile(unit, (await fs.readFile(unit, 'utf8')).replace('Candidate validation test project.', 'Candidate validation test project. Set MAX_RETRIES=3.'));
+    await fs.writeFile(unit, (await fs.readFile(unit, 'utf8')).replace('Candidate validation test project.', `Candidate validation test project. ${original}`));
     const { record, sourcePath, coveragePath, coverage } = await provenance();
     const before = await fs.readFile(coveragePath);
-    coverage.entries[0].details[0].quote = 'Set MAXRETRIES=3.';
+    coverage.entries[0].details[0].quote = altered;
     await expect(recordCoverage(root, 'source.md', { candidate: true }, { entries: coverage.entries })).rejects.toMatchObject({
       diagnostics: [expect.objectContaining({ code: 'COVERAGE_QUOTE_NOT_FOUND' })],
     });
@@ -149,7 +152,33 @@ describe('Candidate validation', () => {
     await fs.writeFile(coveragePath, JSON.stringify(coverage) + '\n');
     const validation = await validateCandidate(root);
     expect(validation.reviewDigest).toBeUndefined();
-    expect(validation.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringContaining('MAXRETRIES') }));
+    expect(validation.diagnostics).toContainEqual(expect.objectContaining({ code: 'CANDIDATE_RECORD_COVERAGE', message: expect.stringContaining(altered) }));
+  });
+
+  it.skipIf(process.platform === 'win32')('rejects a linked workspace before reading or recovering Candidate state', async () => {
+    const { record, sourcePath } = await provenance();
+    await fs.writeFile(sourcePath, record.bytes);
+    const { reviewDigest } = await validateCandidate(root);
+    expect(reviewDigest).toBeDefined();
+    const pending = path.join(root, '.xirang', '.candidate-promotion-untouched');
+    await fs.mkdir(pending);
+    await fs.writeFile(path.join(pending, 'sentinel'), 'Leave recovery alone.');
+    const before = await readTree(root);
+    const alias = await fs.mkdtemp(path.join(os.tmpdir(), 'xirang-candidate-alias-'));
+    try {
+      await fs.symlink(path.join(root, '.xirang'), path.join(alias, '.xirang'), 'dir');
+      const validation = await runCLI(['candidate', 'validate', '--json'], { cwd: alias });
+      expect(validation.exitCode).toBe(1);
+      expect(validation.stdout).toBe('');
+      expect(JSON.parse(validation.stderr)).toMatchObject({ diagnostics: [expect.objectContaining({ code: 'INVALID_CANDIDATE_PATH', path: '.xirang' })] });
+      const promotion = await runCLI(['candidate', 'promote', '--digest', reviewDigest!, '--json'], { cwd: alias });
+      expect(promotion.exitCode).toBe(1);
+      expect(promotion.stdout).toBe('');
+      expect(JSON.parse(promotion.stderr)).toMatchObject({ message: expect.stringMatching(/Candidate.*\.xirang/) });
+      expect(await readTree(root)).toEqual(before);
+    } finally {
+      await fs.rm(alias, { recursive: true, force: true });
+    }
   });
 
   it('validates optional Build provenance read-only and binds exact source bytes to digest', async () => {

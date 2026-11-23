@@ -3,7 +3,7 @@ import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { parseDesignRecord } from '../record/document.js';
 import { validateCandidateRecordCoverage } from '../record/coverage.js';
-import { RECORD_COVERAGE_FILE, RECORD_SOURCE_FILE } from '../record/paths.js';
+import { assertContainedPath, assertRegularDirectories, RECORD_COVERAGE_FILE, RECORD_SOURCE_FILE } from '../record/paths.js';
 import { XIRANG_DIR_NAME } from '../config.js';
 import { MODEL_DIR_NAME, modelRoot } from '../model/paths.js';
 import {
@@ -330,10 +330,32 @@ export async function validateCandidateDirectory(
   const projectRoot = path.resolve(projectRootInput);
   const candidateRoot = path.resolve(candidateRootInput);
   const diagnostics: ChangeDiagnostic[] = [];
-  const rootStat = await fs.lstat(candidateRoot).catch((error: NodeJS.ErrnoException) => {
+  const xirangRoot = path.join(projectRoot, XIRANG_DIR_NAME);
+  assertContainedPath(xirangRoot, candidateRoot);
+  const ancestors = [projectRoot, xirangRoot];
+  const parent = path.relative(xirangRoot, path.dirname(candidateRoot));
+  if (parent) {
+    for (const component of parent.split(path.sep)) ancestors.push(path.join(ancestors.at(-1)!, component));
+  }
+  let readable = false;
+  try {
+    readable = await assertRegularDirectories(ancestors, 'INVALID_CANDIDATE_PATH', 'Candidate', true);
+  } catch (error) {
+    const issue = error as NodeJS.ErrnoException;
+    if (issue.code !== 'INVALID_CANDIDATE_PATH') throw error;
+    diagnostics.push(diagnostic(issue.code, path.relative(projectRoot, issue.path!) || '.', issue.message));
+    return {
+      result: {
+        valid: false, diagnostics, inventory: { files: [], partitions: { metamodel: [], elements: [], relationships: [], views: [] }, bytes: 0 },
+        comparison: { baseline: 'absent', diff: 'unavailable', reason: 'formal-model-absent' },
+      },
+      snapshot: { root: candidateRoot, files: [], reviewDigest: computeCandidateDigest([]) },
+    };
+  }
+  const rootStat = readable ? await fs.lstat(candidateRoot).catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT') return null;
     throw error;
-  });
+  }) : null;
   if (!rootStat?.isDirectory() || rootStat.isSymbolicLink()) {
     diagnostics.push(diagnostic('CANDIDATE_NOT_FOUND', '.', 'Active .xirang/candidate directory not found.'));
   }

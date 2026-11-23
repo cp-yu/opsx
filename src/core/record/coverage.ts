@@ -2,6 +2,7 @@ import { isUtf8 } from 'node:buffer';
 import { createHash, randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { compileChangeDelta, readFormalSemanticModel } from '../change-compiler.js';
@@ -113,7 +114,7 @@ function locationText(model: SemanticModel, location: { element: string; section
   return found && `${found.name}\n${found.body}`;
 }
 
-const markdown = unified().use(remarkParse);
+const markdown = unified().use(remarkParse).use(remarkGfm);
 type MarkdownNode = ReturnType<typeof markdown.parse>['children'][number];
 
 /** Keep authored characters, omitting only parsed emphasis/code-span delimiters and whitespace. */
@@ -139,6 +140,14 @@ function comparableText(value: string): string {
     return literal;
   });
   return `${retained.join('')}${value.slice(offset)}`.replace(/\s+/g, '');
+}
+
+function matchesExcerpt(target: string, quote: string, formattedQuote: string): boolean {
+  // An excerpt can start inside inline code; parsing it alone cannot recover that context.
+  const literal = quote.replace(/\s+/g, '');
+  if (target.replace(/\s+/g, '').includes(literal)) return true;
+  const formattedTarget = comparableText(target);
+  return formattedTarget.includes(literal) || formattedTarget.includes(formattedQuote);
 }
 
 function resolves(model: SemanticModel, location: Exclude<CoverageLocation, { element: string }>): boolean {
@@ -220,7 +229,7 @@ function checkCoverage(payload: DesignRecordPayload | undefined, model: Semantic
         const resolved = 'element' in location ? text !== undefined : resolves(model, location);
         if (!resolved) {
           report('COVERAGE_LOCATION_UNRESOLVED', identity, `Detail "${detail.detail}" points to a location absent from the target: ${canonicalJson(detail.location)}`);
-        } else if (elementLocation && !comparableText(text!).includes(quote)) {
+        } else if (elementLocation && !matchesExcerpt(text!, detail.quote as string, quote)) {
           report('COVERAGE_QUOTE_NOT_FOUND', identity, `Detail "${detail.detail}" quote does not appear at ${canonicalJson(detail.location)}: ${String(detail.quote)}`);
         }
       }

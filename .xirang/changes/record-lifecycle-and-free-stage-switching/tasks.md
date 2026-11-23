@@ -125,3 +125,5 @@
 - [x] [code_fix] Candidate 校验与提升拒绝占用来源或覆盖文件路径的目录。
 - [x] [code_fix] Candidate 仅在来源及覆盖成对存在且有效，或都不存在时才有资格获得 review digest。
 - [x] [code_fix] Change 与 Candidate 摘录比对保留字面标点，合法 Markdown 排版仍可匹配。
+- [x] [code_fix] Change 与 Candidate 摘录保留 GFM 链接字面标点，接受精确截取的行内代码内容。
+- [x] [code_fix] Candidate CLI 读取和提升恢复前拒绝链接形式的受管理工作区，保持被链接目录的状态。
