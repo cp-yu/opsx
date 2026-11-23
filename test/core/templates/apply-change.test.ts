@@ -59,6 +59,13 @@ describe('apply change workflow template', () => {
     expect(handoff).toContain('rerun the Worktree status check against the verified bound Record set');
   });
 
+  it('checks tracked Record bytes even if Git reports no staged diff', () => {
+    const handoff = applyReference('references/apply-step-2-worktree-isolation.md');
+    expect(handoff).toContain('including a tracked Record with no staged diff');
+    expect(handoff).toContain('use the existing HEAD blob when there is no new commit');
+    expect(handoff).toContain('The byte and status checks are required even when no commit is needed');
+  });
+
   it('queries the Semantic Model by identity before implementation', () => {
     const instructions = getApplyChangeSkillTemplate().instructions;
     expect(instructions).toContain('xirang arch impact <identity> --depth 2 --json');

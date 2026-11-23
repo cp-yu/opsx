@@ -60,7 +60,6 @@ export interface CandidateSnapshotFile {
 export interface CandidateSnapshot {
   root: string;
   files: CandidateSnapshotFile[];
-  digestEntries: CandidateDigestEntry[];
   reviewDigest: string;
 }
 
@@ -400,7 +399,7 @@ export async function validateCandidateDirectory(
     ])) as Record<Partition, string[]>,
     bytes: files.reduce((total, file) => total + file.bytes.length, 0),
   };
-  const snapshot: CandidateSnapshot = { root: candidateRoot, files, digestEntries: entries, reviewDigest };
+  const snapshot: CandidateSnapshot = { root: candidateRoot, files, reviewDigest };
   return {
     result: {
       valid,

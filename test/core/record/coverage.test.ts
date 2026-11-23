@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { canonicalJson } from '../../../src/core/semantic-diff.js';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -41,6 +43,12 @@ const covered = {
     { identity: 'limit', result: 'covered', details: [{ detail: '最多 5 本', location: { element: 'kept', section: '限额' }, quote: '最多  5 本' }] },
   ],
 };
+
+function withRecomputedChecksum(receipt: Record<string, unknown>): string {
+  const { checksum: _previous, ...fields } = receipt;
+  const checksum = createHash('sha256').update(canonicalJson(fields)).digest('hex');
+  return JSON.stringify({ ...fields, checksum });
+}
 
 describe('记录覆盖检查结果', () => {
   it('绑定不能转移，重复绑定不改字节，rename 和 discard 以当前文件名管理归属', async () => {
@@ -151,13 +159,21 @@ describe('记录覆盖检查结果', () => {
     const { root, id } = await changeSetup();
     const result = await recordCoverage(root, id, { change: 'sample' }, covered);
     const receipt = path.join(root, result.path);
-    const { entries, baseline, ...header } = JSON.parse(await fs.readFile(receipt, 'utf8'));
+    const saved = JSON.parse(await fs.readFile(receipt, 'utf8'));
     const status = () => readChangeRecordStatus(root, 'sample');
-    await fs.writeFile(receipt, JSON.stringify({ ...header, baseline }));
-    await expect(status()).resolves.toEqual([{ filename: id, coverage: 'stale' }]);
+    await fs.writeFile(receipt, withRecomputedChecksum(saved));
+    await expect(status()).resolves.toEqual([{ filename: id, coverage: 'current' }]);
+    const { entries, ...withoutEntries } = saved;
+    const incompleteBaseline = saved.baseline.filter(({ ref }: { ref: { element?: string } }) => ref.element !== 'kept');
+    for (const receiptWithoutDisposition of [withoutEntries, { ...saved, entries: [entries[0]], baseline: incompleteBaseline }]) {
+      await fs.writeFile(receipt, withRecomputedChecksum(receiptWithoutDisposition));
+      await expect(status()).resolves.toEqual([{ filename: id, coverage: 'stale' }]);
+    }
     const formal = path.join(root, '.xirang', 'model', 'elements', 'kept.md');
     await fs.writeFile(formal, (await fs.readFile(formal, 'utf8')).replace('最多 5 本', '最多 7 本'));
-    await fs.writeFile(receipt, JSON.stringify({ ...header, entries, baseline: [] }));
+    await fs.writeFile(receipt, withRecomputedChecksum(saved));
+    await expect(status()).resolves.toEqual([{ filename: id, coverage: 'current', drift: ['kept#限额'] }]);
+    await fs.writeFile(receipt, withRecomputedChecksum({ ...saved, baseline: incompleteBaseline }));
     await expect(status()).resolves.toEqual([{ filename: id, coverage: 'stale' }]);
   });
 
@@ -176,7 +192,7 @@ describe('记录覆盖检查结果', () => {
     const saved = JSON.parse(original);
     for (const value of [42, { name: '限额', body: 42, acceptanceCases: [] }, { name: 'different', body: 'text', acceptanceCases: [] }]) {
       saved.baseline.find((item: { ref: { element?: string } }) => item.ref.element === 'kept').value = value;
-      await fs.writeFile(receipt, JSON.stringify(saved));
+      await fs.writeFile(receipt, withRecomputedChecksum(saved));
       await expect(status()).resolves.toEqual([{ filename: id, coverage: 'stale' }]);
     }
   });

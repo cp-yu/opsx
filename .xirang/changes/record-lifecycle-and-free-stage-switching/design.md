@@ -34,7 +34,7 @@
 
 Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change 四分区 Semantic Delta 文件路径和原始字节的稳定指纹（不读取 proposal/design/tasks，不依赖正式模型）；相关范围在当前正式模型中的内容快照。相关范围包括 Record 明示关联的 identity、结构对象和覆盖明细指向的准确位置：Section 或 Acceptance Case 不扩大为其宿主 Element 的全部内容。复用基准快照的规范化比较，但不沿父级、Kinds 或关系扩展关联范围。
 
-判定：校验和覆盖 Change 凭据的全部字段，忽略 JSON 排版；凭据缺项、缺必要相关范围、校验和、Record hash 或 Delta 指纹不一致 → `stale`；无结果 → `missing`；否则 `current`。相关范围快照与当前正式模型不同 → 另报 drift 及变化 identity。Candidate 覆盖绑定 Record hash 及 Candidate 四分区单元的精确路径与字节，不把相同解析语义等同于相同覆盖证据。
+判定：校验和覆盖 Change 凭据的全部字段，忽略 JSON 排版；校验和与条目、位置和范围的完整性分别检查。凭据缺项、缺必要相关范围、校验和、Record hash 或 Delta 指纹不一致 → `stale`；无结果 → `missing`；否则 `current`。相关范围快照与当前正式模型不同 → 另报 drift 及变化 identity。Candidate 覆盖收据以 NFC 写入，不改动原始 Record。Candidate 覆盖绑定 Record hash 及 Candidate 四分区单元的精确路径与字节，不把相同解析语义等同于相同覆盖证据。
 
 备选“只比较整个目标模型指纹”会因任何无关归档失效，正是本次要消除的误报，被放弃。
 
@@ -60,8 +60,8 @@ Archive 在现有交付/放弃事务中加入绑定 Record 的移动：写入前
 
 - 新增 reference `xirang-design-record-compilation.md`（Writing rules、Coverage gate、Output and handoff），原 `xirang-design-record.md` 去掉这三节及开头“owns … writing rules, the coverage gate, and handoff”；common 按需加载表新增编译 Record 的触发行。
 - common Stage entry 段与 Load and reuse 段按确认原文修改；删除 guidance-loading 五个入口片段、Explore 风格参考入口的 “unless already available and current”，以及 Apply Step 1 的 “Reuse current guidance;”；Explore 正文不再自定义 Record protocol 的复用条件。
-- Explore 两处收尾、Propose（权限表、入口、Step 2/4/11/12、披露与审阅段、WARNING 句）、Apply Step 1、Build（入口、Step 1、coverage/copy/validate 子项、Step 15）、Archive（Quick 说明后一句）按确认原文修改。Snack 不变。
-- Apply Worktree 隔离将源 status 列出的 `.xirang/records/` 活动绑定文件纳入字节级传递与状态比对，源清理与实现开始前停止不完整的传递。适用的跟踪旧路径删除与替代路径在清理前提交至 Worktree，保留原 `baseCommit`；提交的 blob、检出字节与提交后 `status` 仍须与已核验的 Record 一致。
+- Explore 两处收尾、Propose（权限表、入口、Step 2/4/11/12、披露与审阅段、WARNING 句）、Apply Step 1、Build（入口、Step 1、coverage/copy/validate 子项、Step 15）、Archive（Quick 说明后一句）按确认原文修改。Propose 在起草或审阅期间新增适用记录时立即绑定，完整版本收尾重新发现来源；Snack 不变。
+- Apply Worktree 隔离将源 status 列出的 `.xirang/records/` 活动绑定文件纳入字节级传递与状态比对，源清理与实现开始前停止不完整的传递。适用的跟踪旧路径删除与替代路径在清理前提交至 Worktree，保留原 `baseCommit`；提交的 blob、检出字节与 `status` 仍须与已核验的 Record 一致；无暂存差异时仍核对现有 HEAD blob。
 - 生成面经 `xirang update` 投影，源模板为唯一维护位置。
 
 ### D9 文档

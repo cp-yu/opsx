@@ -311,6 +311,16 @@ describe('propose template post-validation flow', () => {
     expect(body).not.toMatch(/record consume|accept the final Change|framing|Change Structural Definition/i);
   });
 
+  it('binds the first Record created after target selection and rechecks discovery at closing', () => {
+    const body = getXirangProposeSkillTemplate().instructions;
+    expect(body).toContain('including the first Record created during drafting or review');
+    expect(body).toContain('bind the newly applicable Record to the selected Change before continuing');
+    const closing = body.slice(body.indexOf('10. Run the closing'), body.indexOf('12. Finish'));
+    expect(closing).toContain('rerun `xirang record list --json`');
+    expect(closing).toContain('Do not reuse an entry-time no-Record decision if a Record now applies');
+    expect(closing.indexOf('rerun `xirang record list --json`')).toBeLessThan(closing.indexOf('After combined validation succeeds'));
+  });
+
   it('pauses for feedback between interactive groups without waiving the complete Change gate', () => {
     const body = getXirangProposeSkillTemplate().instructions;
     expect(body).toContain('wait for feedback before drafting the next group');

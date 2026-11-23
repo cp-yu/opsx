@@ -120,6 +120,20 @@ describe('Candidate promotion', () => {
     expect(await exists(path.join(root, '.xirang', 'history', 'builds'))).toBe(false);
   });
 
+  it('reports digest mismatch when all reviewed files disappear but Candidate metadata remains', async () => {
+    const reviewed = await validateCandidate(root);
+    const before = await readFormalTree(root);
+    await fs.unlink(path.join(candidate, 'build.md'));
+    for (const partition of SEMANTIC_PARTITIONS) {
+      const directory = path.join(candidate, partition);
+      for (const name of await fs.readdir(directory)) await fs.rm(path.join(directory, name), { recursive: true });
+    }
+    await expect(promoteCandidate(root, reviewed.reviewDigest!)).rejects.toThrow(/digest mismatch[\s\S]*CANDIDATE_FILE_MISSING/i);
+    expect(await readFormalTree(root)).toEqual(before);
+    expect(await exists(path.join(candidate, 'candidate.yaml'))).toBe(true);
+    expect(await exists(path.join(root, '.xirang', 'history', 'builds'))).toBe(false);
+  });
+
   it.each(['changed', 'missing'] as const)('promotes the reviewed snapshot without removing an active Record that is %s', async status => {
     const record = await writeProvenance(root, candidate);
     const reviewed = await validateCandidate(root);

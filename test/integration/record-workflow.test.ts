@@ -43,10 +43,14 @@ describe('built Record CLI workflow', () => {
     const bytes = await fs.readFile(source);
     run(root, ['candidate', 'init', '--from', 'clean', '--json']);
     const coverage = await input(root, 'coverage.json', { entries: [
-      { identity: 'future', result: 'pending', affectsTarget: false, reason: 'Independent future work' },
-      { identity: 'scope', result: 'covered', details: [{ detail: 'root scope', location: { elementKind: 'project' } }] },
+      { identity: 'future', result: 'pending', affectsTarget: false, reason: 'Independent future work at cafe\u0301' },
+      { identity: 'scope', result: 'covered', details: [{ detail: 'scope of cafe\u0301', location: { elementKind: 'project' } }] },
     ] });
     expect(run(root, ['record', 'coverage', filename, '--candidate', '--from', coverage, '--json'])).toBeUndefined();
+    const receipt = await fs.readFile(path.join(root, '.xirang/candidate/record-coverage.json'), 'utf8');
+    expect(receipt).toContain('scope of café');
+    expect(receipt).toContain('Independent future work at café');
+    expect(receipt).toBe(receipt.normalize('NFC'));
     expect(await fs.readFile(source)).toEqual(bytes);
     await fs.copyFile(source, path.join(root, '.xirang', 'candidate', 'record-source.md'));
     const validation = run(root, ['candidate', 'validate', '--json']);
@@ -261,6 +265,30 @@ describe('built Record CLI workflow', () => {
     expect(await fs.readFile(path.join(root, file))).toEqual(expected);
     expect(git('cat-file', 'blob', oid)).toEqual(Buffer.from('Record snapshot\n'));
     expect(git('cat-file', '--filters', `--path=${file}`, oid)).not.toEqual(expected);
+  });
+
+  it('exposes a raw Record mismatch hidden by an empty staged diff', async () => {
+    const root = await workspace();
+    const git = (...args: string[]) => {
+      const result = spawnSync('git', args, { cwd: root });
+      expect(result.status, result.stderr.toString()).toBe(0);
+      return result.stdout;
+    };
+    git('init');
+    const file = '.xirang/records/tracked.md';
+    const expected = Buffer.from('Record snapshot\r\n');
+    await fs.mkdir(path.join(root, '.xirang/records'), { recursive: true });
+    await fs.writeFile(path.join(root, '.gitattributes'), '* text=auto eol=lf\n');
+    await fs.writeFile(path.join(root, file), 'Record snapshot\n');
+    git('add', '--', '.gitattributes', file);
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Tracked LF');
+    await fs.writeFile(path.join(root, file), expected);
+    git('add', '--', file);
+    expect(git('diff', '--cached', '--name-only').toString()).toBe('');
+    const head = git('rev-parse', `HEAD:${file}`).toString().trim();
+    expect(git('rev-parse', `:${file}`).toString().trim()).toBe(head);
+    expect(git('cat-file', '--filters', `--path=${file}`, head)).not.toEqual(expected);
+    expect(await fs.readFile(path.join(root, file))).toEqual(expected);
   });
 
   it('preserves unsupported records and rejects retired commands', async () => {

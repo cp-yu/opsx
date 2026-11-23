@@ -205,7 +205,7 @@ function requireReviewedCandidate(
   const { result, snapshot } = validation;
   const detail = result.diagnostics.find(issue => issue.level === 'ERROR');
   const messages: string[] = [];
-  if (snapshot.reviewDigest !== suppliedDigest && snapshot.digestEntries.length) {
+  if (snapshot.reviewDigest !== suppliedDigest) {
     messages.push(`Candidate review digest mismatch${digestContext}: expected ${suppliedDigest}, received ${snapshot.reviewDigest}.`);
   }
   if (!result.valid) messages.push(`${validationPrefix}${detail ? `: ${detail.code}: ${detail.message}` : '.'}`);

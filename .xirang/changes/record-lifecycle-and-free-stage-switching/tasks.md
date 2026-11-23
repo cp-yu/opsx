@@ -102,3 +102,8 @@
 - [x] [code_fix] Archive 核对 Git 有效检出字节及合并后的实际归档副本，再宣布交付或清理 Worktree。
 - [x] [code_fix] Apply 工作树提交校验暂存、提交与检出字节并复查覆盖，失败保留源。
 - [x] [code_fix] Build 在最终确认前和提升前重新比较活动 Record 字节，变化时重新覆盖、审查与确认。
+- [x] [code_fix] Tracked Record 没有 Git 暂存差异时仍核对 HEAD blob、检出字节及覆盖。
+- [x] [code_fix] Propose 中途创建的首份适用记录在完整版本审阅前绑定并覆盖。
+- [x] [code_fix] Candidate 覆盖成功写入 NFC 凭据，不改动原始 Record。
+- [x] [code_fix] Candidate 全部已审文件删除时，提升同时报告 digest 不符和校验错误。
+- [x] [code_fix] 覆盖回归独立锁定校验和匹配时缺条目或缺相关快照的拒绝路径。

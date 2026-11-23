@@ -91,3 +91,8 @@ Promotion 在替换 formal source 前 SHALL 创建包含 `build.md`、存在时�
 
   - 用户在复制后修订了活动 Build Record
   - promotion 成功但保留该 Record，并报告其与快照不同。
+
+- **全部已审文件被删除**
+
+  - Candidate 目录仍在，仅留下未纳入 digest 的元数据
+  - 使用旧摘要请求提升时，同时报告 digest 不符与 Candidate 不完整，不写入正式模型或历史。

@@ -282,7 +282,9 @@ export async function recordCoverage(
       schemaVersion: baseline ? 2 : 1, filename: explorationId, sourceVersion, targetFingerprint: current.fingerprint, recordedAt: new Date().toISOString(), entries,
       ...(baseline ? { baseline } : {}),
     };
-    const content = `${JSON.stringify(baseline ? { ...receipt, checksum: receiptChecksum(receipt) } : receipt, null, 2)}\n`;
+    const json = JSON.stringify(baseline ? { ...receipt, checksum: receiptChecksum(receipt) } : receipt, null, 2);
+    // Candidate-owned JSON follows the same NFC rule as the units it references.
+    const content = `${baseline ? json : json.normalize('NFC')}\n`;
     const temporary = path.join(path.dirname(destination), `.record-coverage-${process.pid}-${randomBytes(4).toString('hex')}.tmp`);
     try {
       await fs.writeFile(temporary, content, { encoding: 'utf8', flag: 'wx' });
