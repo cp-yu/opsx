@@ -64,7 +64,10 @@ describe('apply change workflow template', () => {
   it('checks tracked Record bytes even if Git reports no staged diff', () => {
     const handoff = applyReference('references/apply-step-2-worktree-isolation.md');
     expect(handoff).toContain('including a tracked Record with no staged diff');
-    expect(handoff).toContain('use the existing HEAD blob when there is no new commit');
+    expect(handoff).toContain('use the actual checkpoint commit, or existing HEAD if no commit is needed');
+    expect(handoff).toContain('use the intended staged tree (`git write-tree`)');
+    expect(handoff).toContain('`git checkout-index -- <Record-paths>`');
+    expect(handoff).toContain('Do not use live working-tree attributes or the real index');
     expect(handoff).toContain('The byte and status checks are required even when no commit is needed');
   });
 

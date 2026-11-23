@@ -380,16 +380,16 @@ describe('Candidate validation', () => {
     expect(unavailable.reviewDigest).toBe(available.reviewDigest);
   });
 
-  it('excludes candidate metadata from the review digest', async () => {
+  it('changes the review digest for a valid edit to the Candidate baseline', async () => {
     const before = await validateCandidate(root);
     const metadataPath = path.join(candidate, 'candidate.yaml');
     const metadata = await fs.readFile(metadataPath, 'utf8');
-    await fs.writeFile(metadataPath, metadata.replace(/createdAt: .+/, 'createdAt: 2030-01-01T00:00:00.000Z'));
+    await fs.writeFile(metadataPath, metadata.replace('kind: current', 'kind: clean').replace('reference: .xirang', 'reference: null'));
 
     const after = await validateCandidate(root);
 
     expect(after.valid).toBe(true);
-    expect(after.reviewDigest).toBe(before.reviewDigest);
+    expect(after.reviewDigest).not.toBe(before.reviewDigest);
   });
 
   it('rejects malformed or non-canonical lifecycle metadata', async () => {

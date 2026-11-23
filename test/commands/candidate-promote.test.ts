@@ -105,12 +105,15 @@ describe('Candidate promotion', () => {
     }
   });
 
-  it.each(['build.md', 'record-source.md'])('rejects stale %s bytes without changing formal source or history', async (file) => {
+  it.each(['build.md', 'candidate.yaml', 'record-source.md'])('rejects stale %s bytes without changing formal source or history', async (file) => {
     const record = file === 'record-source.md' ? await writeProvenance(root, candidate) : undefined;
     const validation = await validateCandidate(root);
     const before = await readFormalTree(root);
     const original = await fs.readFile(path.join(candidate, file), 'utf8');
-    await fs.writeFile(path.join(candidate, file), file === 'build.md' ? 'changed section\n' : original.replace('Preserve', 'Retain'));
+    const edited = file === 'build.md' ? 'changed section\n'
+      : file === 'candidate.yaml' ? original.replace(/createdAt: .+/, 'createdAt: 2030-01-01T00:00:00.000Z')
+      : original.replace('Preserve', 'Retain');
+    await fs.writeFile(path.join(candidate, file), edited);
 
     await expect(promoteCandidate(root, validation.reviewDigest!)).rejects.toThrow(record ? /digest mismatch[\s\S]*CANDIDATE_RECORD_COVERAGE/i : /digest mismatch/i);
     if (record) expect(await fs.readFile(record.absolutePath)).toEqual(record.bytes);
@@ -120,7 +123,7 @@ describe('Candidate promotion', () => {
     expect(await exists(path.join(root, '.xirang', 'history', 'builds'))).toBe(false);
   });
 
-  it('reports digest mismatch when all reviewed files disappear but Candidate metadata remains', async () => {
+  it('reports digest mismatch when the model and build notes disappear but Candidate metadata remains', async () => {
     const reviewed = await validateCandidate(root);
     const before = await readFormalTree(root);
     await fs.unlink(path.join(candidate, 'build.md'));
@@ -202,10 +205,12 @@ describe('Candidate promotion', () => {
     expect(await exists(candidate)).toBe(true);
   });
 
-  it.each(['build.md', 'record-source.md'])('rolls back after post-write digest revalidation detects concurrent %s changes', async (file) => {
+  it.each(['build.md', 'candidate.yaml', 'record-source.md'])('rolls back after post-write digest revalidation detects concurrent %s changes', async (file) => {
     const record = file === 'record-source.md' ? await writeProvenance(root, candidate) : undefined;
     const original = await fs.readFile(path.join(candidate, file), 'utf8');
-    const modified = file === 'build.md' ? 'concurrent change\n' : original.replace('Preserve', 'Retain');
+    const modified = file === 'build.md' ? 'concurrent change\n'
+      : file === 'candidate.yaml' ? original.replace(/createdAt: .+/, 'createdAt: 2030-01-01T00:00:00.000Z')
+      : original.replace('Preserve', 'Retain');
     const validation = await validateCandidate(root);
     const before = await readFormalTree(root);
 

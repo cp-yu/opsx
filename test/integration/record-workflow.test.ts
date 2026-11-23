@@ -263,26 +263,48 @@ describe('built Record CLI workflow', () => {
     git('worktree', 'remove', destination);
   });
 
-  it('detects Record checkout conversion even when the archived blob matches the snapshot', async () => {
+  it.each([
+    '.xirang/records/transferred.md',
+    '.xirang/changes/archive/2020-01-01-sample/records/snapshot.md',
+  ])('checks the proposed and committed trees rather than live attributes for %s', async file => {
     const root = await workspace();
-    const git = (...args: string[]) => {
-      const result = spawnSync('git', args, { cwd: root });
+    const destination = await workspace();
+    const git = (cwd: string, args: string[], env = process.env) => {
+      const result = spawnSync('git', args, { cwd, env });
       expect(result.status, result.stderr.toString()).toBe(0);
       return result.stdout;
     };
-    git('init');
-    const archive = '.xirang/changes/archive';
-    const change = `${archive}/2020-01-01-sample`;
-    const file = `${change}/records/snapshot.md`;
-    const expected = Buffer.from('Record snapshot\n');
-    await fs.mkdir(path.join(root, change, 'records'), { recursive: true });
-    await fs.writeFile(path.join(root, archive, '.gitattributes'), '**/records/*.md -text -filter -ident -working-tree-encoding\n');
-    await fs.writeFile(path.join(root, change, '.gitattributes'), 'records/*.md text eol=crlf\n');
-    await fs.writeFile(path.join(root, file), expected);
-    git('add', '--', archive);
-    const oid = git('rev-parse', `:${file}`).toString().trim();
-    expect(git('cat-file', 'blob', oid)).toEqual(expected);
-    expect(git('cat-file', '--filters', `--path=${file}`, oid)).toEqual(Buffer.from('Record snapshot\r\n'));
+    git(root, ['init']);
+    git(root, ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--allow-empty', '-m', 'Initialize']);
+    git(root, ['worktree', 'add', '-b', 'delivery', destination]);
+    const record = path.join(destination, file);
+    const attributes = path.join(path.dirname(record), '.gitattributes');
+    const lf = Buffer.from('Record snapshot\n');
+    const crlf = Buffer.from('Record snapshot\r\n');
+    await fs.mkdir(path.dirname(record), { recursive: true });
+    await fs.writeFile(attributes, '*.md text eol=crlf\n');
+    await fs.writeFile(record, lf);
+    git(destination, ['add', '--', file, path.relative(destination, attributes)]);
+    const proposed = git(destination, ['write-tree']).toString().trim();
+    git(destination, ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Record checkpoint']);
+    // The unstaged attributes hide the conversion from checks against the live Worktree.
+    await fs.writeFile(attributes, '*.md -text\n');
+    const oid = git(destination, ['rev-parse', `HEAD:${file}`]).toString().trim();
+    expect(git(destination, ['cat-file', 'blob', oid])).toEqual(lf);
+    expect(git(destination, ['cat-file', '--filters', `--path=${file}`, oid])).toEqual(lf);
+    expect(await fs.readFile(record)).toEqual(lf);
+    const gitDir = git(destination, ['rev-parse', '--absolute-git-dir']).toString().trim();
+    for (const tree of [proposed, 'HEAD']) {
+      const temp = await workspace();
+      const scratch = path.join(temp, 'checkout');
+      await fs.mkdir(scratch);
+      const env = { ...process.env, GIT_DIR: gitDir, GIT_WORK_TREE: scratch, GIT_INDEX_FILE: path.join(temp, 'index') };
+      git(scratch, ['read-tree', tree], env);
+      git(scratch, ['checkout-index', '--', file], env);
+      expect(await fs.readFile(path.join(scratch, file))).toEqual(crlf);
+    }
+    expect(await fs.readFile(record)).toEqual(lf);
+    expect(git(destination, ['diff', '--cached', '--name-only']).toString()).toBe('');
   });
 
   it('detects a staged Record that differs from verified CRLF transfer bytes', async () => {

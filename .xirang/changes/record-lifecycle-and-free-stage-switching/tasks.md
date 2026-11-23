@@ -115,3 +115,7 @@
 - [x] [artifact_fix] 明确用户授权丢弃是绑定 Record 在归档前移出活动集合的例外。
 - [x] [code_fix] 用实际 CLI 文本输出验证绑定记录覆盖与相关 drift。
 - [x] [code_fix] 验证 default、quick、abandon 均不输出覆盖警告，包括已过期、损坏和缺失的凭据。
+- [x] [code_fix] Apply 与 Archive 用相应待提交树及实际提交树的属性校验 Record 检出字节，不读现场属性。
+- [x] [code_fix] Candidate 元数据改动使旧 digest 失效，Build 重新独立审查并确认。
+- [x] [artifact_fix] 对齐确定性操作与 Record 契约的显式丢弃例外。
+- [x] [artifact_fix] 移除 Explore、Propose 相关 Contract 对公开记录版本的依赖。

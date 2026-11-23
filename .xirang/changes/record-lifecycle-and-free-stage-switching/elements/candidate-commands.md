@@ -11,7 +11,7 @@ definition: Candidate Commands 定义 `xirang candidate` 命令面的生命周�
 
 ### Section: Candidate validation SHALL 确定性且只读
 
-`xirang candidate validate` SHALL 在不写入任何 workspace file 的情况下，对 `build.md`、覆盖结果 `record-coverage.json` 与四个 Candidate 分区执行 canonical representation 校验，对 Candidate 模型执行 Semantic Closure validation；即使四分区没有文件也要检查，缺 Project Root 不返回 digest。`record-source.md` SHALL 按原始 UTF-8 Record 格式校验并保留精确字节，允许 Record 接受的换行。存在来源快照时 SHALL 同时校验覆盖结果对应该快照的精确字节与当前 Candidate 四分区单元的精确路径及字节，并将快照的已确认结构逐字段与 Candidate 比对；结构对象缺失、已确认字段不一致或 `removed: true` 对象仍存在时报告差异。valid result SHALL 包含绑定精确 reviewed bytes 的 SHA-256 `reviewDigest`。
+`xirang candidate validate` SHALL 在不写入任何 workspace file 的情况下，对 `build.md`、覆盖结果 `record-coverage.json` 与四个 Candidate 分区执行 canonical representation 校验，对 Candidate 模型执行 Semantic Closure validation；即使四分区没有文件也要检查，缺 Project Root 不返回 digest。`record-source.md` SHALL 按原始 UTF-8 Record 格式校验并保留精确字节，允许 Record 接受的换行。存在来源快照时 SHALL 同时校验覆盖结果对应该快照的精确字节与当前 Candidate 四分区单元的精确路径及字节，并将快照的已确认结构逐字段与 Candidate 比对；结构对象缺失、已确认字段不一致或 `removed: true` 对象仍存在时报告差异。valid result SHALL 包含绑定精确 reviewed bytes 的 SHA-256 `reviewDigest`。其输入涵盖 `candidate.yaml`、`build.md`、四分区的 Candidate 单元及存在的来源和覆盖文件，绑定文件路径及原始字节；Formal 对比与差异输出不参与。
 
 - **Valid Candidate 生成 review digest**
 
@@ -94,5 +94,5 @@ Promotion 在替换 formal source 前 SHALL 创建包含 `build.md`、存在时�
 
 - **全部已审文件被删除**
 
-  - Candidate 目录仍在，仅留下未纳入 digest 的元数据
+  - Candidate 目录仍在，仅留下 `candidate.yaml`
   - 使用旧摘要请求提升时，同时报告 digest 不符与 Candidate 不完整，不写入正式模型或历史。

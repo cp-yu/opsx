@@ -9,6 +9,21 @@ definition: Semantic Model Build 是 Realization 推进过程中构建或重建 
 
 ## MODIFIED Sections
 
+### Section: 确定性校验后执行独立语义审查
+
+完整 Candidate 通过 `candidate validate` 后，Semantic Model Build SHALL 启动一个新的 read-only clean-context 通用 subagent，要求其自行读取 `candidate.yaml`、`build.md`、四分区、权威来源、必要证据与 validation 结果并审查授权完整性和语义正确性。
+
+- **Candidate 结构有效**
+
+  - deterministic validation 没有 ERROR
+  - Build 在向用户呈现 digest 前执行独立 semantic review
+
+- **可选 subagent 加速探索**
+
+  - 并行探索有助于 Agent 理解用户批准的项目范围
+  - Agent MAY 使用 task-specific prompts 调用 subagents
+  - Candidate validation 与 promotion SHALL NOT 依赖 subagent availability 或固定 subagent role
+
 ### Section: 复用确认记录形成 Candidate
 
 Semantic Model Build SHALL 使用统一中间设计记录格式及共享写作、确认权和覆盖规则，实例与 Change 记录隔离。用户确认即授权记录，只报告局部变更；记录容纳当前设计及显式决策状态，不将旧格式或 pending 当作确认。

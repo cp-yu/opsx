@@ -15,7 +15,7 @@ import {
 import { parseSemanticModelFiles, readModelTree } from '../model/parser.js';
 import { validateSemanticModel } from '../model/validator.js';
 import { PARTITIONS, type Partition, type SemanticModel } from '../model/types.js';
-import { computeCandidateDigest, type CandidateDigestEntry } from './digest.js';
+import { computeCandidateDigest } from './digest.js';
 import { compareUtf8Bytes, inspectCanonicalText, type CanonicalTextIssue } from './canonical.js';
 
 const ROOT_FILES = new Set(['candidate.yaml', 'build.md']);
@@ -307,12 +307,6 @@ function validateRecordProvenance(files: CandidateSnapshotFile[], model: Semanti
   }
 }
 
-function digestEntries(files: CandidateSnapshotFile[]): CandidateDigestEntry[] {
-  return files
-    .filter(file => file.path === 'build.md' || RECORD_FILES.has(file.path) || isPartitionFile(file.path))
-    .map(file => ({ path: file.path, bytes: file.bytes }));
-}
-
 function parseCandidateSemanticModel(files: CandidateSnapshotFile[]) {
   return parseSemanticModelFiles(
     files.filter(file => isPartitionFile(file.path)).map(file => [file.path, file.bytes.toString('utf8')] as const),
@@ -349,8 +343,9 @@ export async function validateCandidateDirectory(
   validateLayout(files, diagnostics);
   validateText(files, diagnostics);
   validateMetadata(files, diagnostics);
-  const entries = digestEntries(files);
-  const reviewDigest = computeCandidateDigest(entries);
+  const reviewDigest = computeCandidateDigest(files.filter(file =>
+    ROOT_FILES.has(file.path) || RECORD_FILES.has(file.path) || isPartitionFile(file.path),
+  ));
 
   const candidateModel = parseCandidateSemanticModel(files);
   validateRecordProvenance(files, candidateModel.model, diagnostics);

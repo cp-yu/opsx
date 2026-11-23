@@ -247,6 +247,7 @@ describe('xirang-build 2026-08-03 rebuild lessons', () => {
 
     expect(promoteIndex).toBeGreaterThanOrEqual(0);
     expect(skill.instructions).toContain('Any Candidate edit, by the user or the Agent, invalidates the prior independent review and digest confirmation');
+    expect(skill.instructions).toContain('When the digest differs from the reviewed version or a Candidate edit is known');
     expect(skill.instructions).toContain('repeat Step 12 with a fresh reviewer before asking for confirmation');
     expect(skill.instructions).not.toMatch(/may be promoted directly/i);
     expect(skill.instructions).toContain('multiple review rounds and re-validation as the expected flow');
