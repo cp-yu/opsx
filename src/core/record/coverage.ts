@@ -215,6 +215,12 @@ function receiptChecksum(receipt: object): string {
   return createHash('sha256').update(canonicalJson(receipt)).digest('hex');
 }
 
+/** Escape non-NFC JSON strings without altering the evidence checked against the target. */
+function canonicalCandidateReceipt(json: string): string {
+  return json.replace(/"(?:[^"\\]|\\[\s\S])*"/g, token => token === token.normalize('NFC') ? token
+    : token.replace(/[^\x00-\x7f]/g, codeUnit => `\\u${codeUnit.charCodeAt(0).toString(16).padStart(4, '0')}`));
+}
+
 function validReceiptFields(data: Record<string, unknown>): data is Record<string, unknown> & { filename: string; sourceVersion: string; targetFingerprint: string; recordedAt: string } {
   return nonEmpty(data.filename)
     && [data.sourceVersion, data.targetFingerprint].every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value))
@@ -283,8 +289,7 @@ export async function recordCoverage(
       ...(baseline ? { baseline } : {}),
     };
     const json = JSON.stringify(baseline ? { ...receipt, checksum: receiptChecksum(receipt) } : receipt, null, 2);
-    // Candidate-owned JSON follows the same NFC rule as the units it references.
-    const content = `${baseline ? json : json.normalize('NFC')}\n`;
+    const content = `${baseline ? json : canonicalCandidateReceipt(json)}\n`;
     const temporary = path.join(path.dirname(destination), `.record-coverage-${process.pid}-${randomBytes(4).toString('hex')}.tmp`);
     try {
       await fs.writeFile(temporary, content, { encoding: 'utf8', flag: 'wx' });

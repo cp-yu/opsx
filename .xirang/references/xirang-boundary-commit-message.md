@@ -32,5 +32,4 @@ Rules:
 - List all files from the diff; if a file is not mentioned in archived artifacts, state that explicitly.
 - The `<base>` is the prior change boundary (prior archive/boundary commit); the agent infers it from git history.
 - The `Implementation:` footer lists the effective diff range and the commits carrying that diff (including `wip: opt-*` checkpoint commits and any just-created normal implementation commit).
-- Use `git commit -F -` to pass the message.
-- Always create this commit with `git commit --allow-empty`; it may be intentionally empty when all implementation diff is carried by checkpoint commits.
+- Use `git commit --only --allow-empty -F -` with no paths. The boundary records the completed implementation without taking staged changes from the existing index.

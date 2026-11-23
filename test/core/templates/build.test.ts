@@ -241,13 +241,14 @@ describe('xirang-build 2026-08-03 rebuild lessons', () => {
     expect(skill.instructions).toContain('does not resurrect retired vocabulary or recorded exclusions');
   });
 
-  it('treats a user-modified digest as approval but an Agent-modified digest as review-invalidating', () => {
+  it('requires independent review and exact digest confirmation for user and Agent revisions', () => {
     const skill = withCommonGuidance(getBuildSkillTemplate());
     const promoteIndex = skill.instructions.indexOf('xirang candidate promote --digest');
 
     expect(promoteIndex).toBeGreaterThanOrEqual(0);
-    expect(skill.instructions).toContain('a change made by the user is user approval of the current content and MAY be promoted directly');
-    expect(skill.instructions).toContain('a change made by the Agent invalidates the review');
+    expect(skill.instructions).toContain('Any Candidate edit, by the user or the Agent, invalidates the prior independent review and digest confirmation');
+    expect(skill.instructions).toContain('repeat Step 12 with a fresh reviewer before asking for confirmation');
+    expect(skill.instructions).not.toMatch(/may be promoted directly/i);
     expect(skill.instructions).toContain('multiple review rounds and re-validation as the expected flow');
   });
 });

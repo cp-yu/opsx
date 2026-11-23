@@ -128,7 +128,7 @@ describe('Candidate promotion', () => {
       const directory = path.join(candidate, partition);
       for (const name of await fs.readdir(directory)) await fs.rm(path.join(directory, name), { recursive: true });
     }
-    await expect(promoteCandidate(root, reviewed.reviewDigest!)).rejects.toThrow(/digest mismatch[\s\S]*CANDIDATE_FILE_MISSING/i);
+    await expect(promoteCandidate(root, reviewed.reviewDigest!)).rejects.toThrow(/digest mismatch[\s\S]*MISSING_PROJECT_ROOT/i);
     expect(await readFormalTree(root)).toEqual(before);
     expect(await exists(path.join(candidate, 'candidate.yaml'))).toBe(true);
     expect(await exists(path.join(root, '.xirang', 'history', 'builds'))).toBe(false);

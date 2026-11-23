@@ -34,7 +34,7 @@
 
 Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change 四分区 Semantic Delta 文件路径和原始字节的稳定指纹（不读取 proposal/design/tasks，不依赖正式模型）；相关范围在当前正式模型中的内容快照。相关范围包括 Record 明示关联的 identity、结构对象和覆盖明细指向的准确位置：Section 或 Acceptance Case 不扩大为其宿主 Element 的全部内容。复用基准快照的规范化比较，但不沿父级、Kinds 或关系扩展关联范围。
 
-判定：校验和覆盖 Change 凭据的全部字段，忽略 JSON 排版；校验和与条目、位置和范围的完整性分别检查。凭据缺项、缺必要相关范围、校验和、Record hash 或 Delta 指纹不一致 → `stale`；无结果 → `missing`；否则 `current`。相关范围快照与当前正式模型不同 → 另报 drift 及变化 identity。Candidate 覆盖收据以 NFC 写入，不改动原始 Record。Candidate 覆盖绑定 Record hash 及 Candidate 四分区单元的精确路径与字节，不把相同解析语义等同于相同覆盖证据。
+判定：校验和覆盖 Change 凭据的全部字段，忽略 JSON 排版；校验和与条目、位置和范围的完整性分别检查。凭据缺项、缺必要相关范围、校验和、Record hash 或 Delta 指纹不一致 → `stale`；无结果 → `missing`；否则 `current`。相关范围快照与当前正式模型不同 → 另报 drift 及变化 identity。Candidate 覆盖收据以 NFC 写入，非 NFC 字符串以 JSON 转义保留解码值，不改动原始 Record。Candidate 覆盖绑定 Record hash 及 Candidate 四分区单元的精确路径与字节，不把相同解析语义等同于相同覆盖证据。
 
 备选“只比较整个目标模型指纹”会因任何无关归档失效，正是本次要消除的误报，被放弃。
 
@@ -50,11 +50,11 @@ Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change �
 
 ### D6 移除 consume，职责迁移
 
-删除 `record consume` 命令、`src/core/record/consume.ts` 及其测试，不保留别名。原由 consume 承担的两项 Candidate 保证迁入 `xirang candidate validate`：覆盖结果与 `record-source.md` 字节及当前 Candidate 指纹对应（复用 `validateCoverageSnapshot` 与指纹计算），以及快照结构逐字段比对（复用结构比较）。来源采用 Record 的 UTF-8 格式规则，保留包括 CRLF 在内的来源字节。最终确认前及提升前在 Build 工作面重新逐字节比较活动来源与快照；直接 CLI 提升仍以经审阅的快照为准。`candidate promote` 在全部成功后按 `record-coverage.json` 中的文件名定位活动 Record，在 Record 共用写锁内比对当前字节并仅删除完全一致的版本。创建、修改、绑定、改名、丢弃、覆盖与归档移动共用项目内 Record 写锁；竞争时明确拒绝、可重试，提升后无法获得清理锁则报告保留。释放锁出错只报告独立警告，操作结果或原失败原因不受影响。外部编辑器或其他非 CLI 进程的并发写入不受保证。在结果中报告删除、保留或原记录缺失。
+删除 `record consume` 命令、`src/core/record/consume.ts` 及其测试，不保留别名。原由 consume 承担的两项 Candidate 保证迁入 `xirang candidate validate`：覆盖结果与 `record-source.md` 字节及当前 Candidate 指纹对应（复用 `validateCoverageSnapshot` 与指纹计算），以及快照结构逐字段比对（复用结构比较）。来源采用 Record 的 UTF-8 格式规则，保留包括 CRLF 在内的来源字节。最终确认前及提升前在 Build 工作面重新逐字节比较活动来源与快照；直接 CLI 提升仍以经审阅的快照为准。空 Candidate 不跳过语义闭合；Build 的新版本无论由谁编辑或是否包含 Record，都须重新独立审查并确认新摘要。`candidate promote` 在全部成功后按 `record-coverage.json` 中的文件名定位活动 Record，在 Record 共用写锁内比对当前字节并仅删除完全一致的版本。创建、修改、绑定、改名、丢弃、覆盖与归档移动共用项目内 Record 写锁；竞争时明确拒绝、可重试，提升后无法获得清理锁则报告保留。释放锁出错只报告独立警告，操作结果或原失败原因不受影响。外部编辑器或其他非 CLI 进程的并发写入不受保证。在结果中报告删除、保留或原记录缺失。
 
 ### D7 Archive 事务
 
-Archive 在现有交付/放弃事务中加入绑定 Record 的移动：写入前完成路径与冲突检查；移动失败时与模型写入、Change 移动一并撤回；`--quick`、`--abandon` 同样移动且不检查覆盖。路由只解码并校验 frontmatter，无效 UTF-8 头部拒绝，正文原样留档。新归档结果提供已移动文件名 `movedRecords`，默认及 quick 的 Agent Git 交接据此同一提交纳入副本及跟踪的活动路径删除；交付前另按最近跟踪路由识别当前 Change 已删除的旧路径。归档父目录属性关闭 Record 的内容过滤，暂存与提交中核对精确 blob，并验证有效 Git 属性的检出字节；合并后验证接收工作区的实际字节，不一致不报告交付完成。放弃不交接。
+Archive 在现有交付/放弃事务中加入绑定 Record 的移动：写入前完成路径与冲突检查；移动失败时与模型写入、Change 移动一并撤回；`--quick`、`--abandon` 同样移动且不检查覆盖。路由只解码并校验 frontmatter，无效 UTF-8 头部拒绝，正文原样留档。新归档结果提供已移动文件名 `movedRecords`，默认及 quick 的 Agent Git 交接据此同一提交纳入副本及跟踪的活动路径删除；交付前另按最近跟踪路由识别当前 Change 已删除的旧路径。残余实现用限定路径提交，semantic boundary 不消费已存在的暂存内容，已暂存的相关删除保留给归档提交。归档父目录属性关闭 Record 的内容过滤，暂存与提交中核对精确 blob，并验证有效 Git 属性的检出字节；合并后验证接收工作区的实际字节，不一致不报告交付完成。放弃不交接。
 
 ### D8 工作面
 

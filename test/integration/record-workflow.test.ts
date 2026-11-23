@@ -42,14 +42,17 @@ describe('built Record CLI workflow', () => {
     if (eol === 'CRLF') await fs.writeFile(source, (await fs.readFile(source, 'utf8')).replaceAll('\n', '\r\n'));
     const bytes = await fs.readFile(source);
     run(root, ['candidate', 'init', '--from', 'clean', '--json']);
+    const definition = path.join(root, '.xirang/candidate/elements/project.root.md');
+    await fs.writeFile(definition, (await fs.readFile(definition, 'utf8')).replace(/^definition:.*$/m, 'definition: "Cafe\\u0301"'));
+    expect(run(root, ['candidate', 'validate', '--json']).reviewDigest).toBeDefined();
+    const quote = 'Cafe\u0301';
     const coverage = await input(root, 'coverage.json', { entries: [
-      { identity: 'future', result: 'pending', affectsTarget: false, reason: 'Independent future work at cafe\u0301' },
-      { identity: 'scope', result: 'covered', details: [{ detail: 'scope of cafe\u0301', location: { elementKind: 'project' } }] },
+      { identity: 'future', result: 'pending', affectsTarget: false, reason: 'Independent future work at cafe\u0301: a \"quoted\" emoji ☕️ and slash \\.' },
+      { identity: 'scope', result: 'covered', details: [{ detail: 'scope of cafe\u0301', location: { element: 'project.root' }, quote }] },
     ] });
     expect(run(root, ['record', 'coverage', filename, '--candidate', '--from', coverage, '--json'])).toBeUndefined();
     const receipt = await fs.readFile(path.join(root, '.xirang/candidate/record-coverage.json'), 'utf8');
-    expect(receipt).toContain('scope of café');
-    expect(receipt).toContain('Independent future work at café');
+    expect(JSON.parse(receipt).entries).toEqual(JSON.parse(await fs.readFile(coverage, 'utf8')).entries);
     expect(receipt).toBe(receipt.normalize('NFC'));
     expect(await fs.readFile(source)).toEqual(bytes);
     await fs.copyFile(source, path.join(root, '.xirang', 'candidate', 'record-source.md'));
@@ -185,6 +188,7 @@ describe('built Record CLI workflow', () => {
       // A deleted tracked Record without this binding must not hitchhike in the archive commit.
       await fs.unlink(path.join(destination, relative(keep)));
     }
+    if (mode === 'renamed-after') git('-C', destination, 'add', '-u', '--', relative(originalName));
     const earlier = new Set([
       ...git('-C', destination, 'diff', 'HEAD', '--no-renames', '--diff-filter=D', '--name-only', '--', '.xirang/records/').trim().split('\n'),
       ...git('-C', destination, 'ls-files', '--deleted', '--', '.xirang/records/').trim().split('\n'),
@@ -201,13 +205,20 @@ describe('built Record CLI workflow', () => {
     expect(JSON.parse(archive.stderr)).toMatchObject({ code: 'QUALITY_SKIPPED' });
     const result = JSON.parse(archive.stdout);
     expect(result.movedRecords).toEqual([renamedName, ignored]);
+    git('-C', destination, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--only', '--allow-empty', '-m', 'Semantic boundary');
+    expect(git('-C', destination, 'diff', '--name-only', 'HEAD^', 'HEAD')).toBe('');
+    if (mode === 'renamed-after') {
+      expect(git('-C', destination, 'diff', '--cached', '--name-only').trim()).toBe(relative(originalName).split(path.sep).join('/'));
+    }
     const tracked = spawnSync('git', ['ls-files', '-z', '--', ...result.movedRecords.map(relative)], { cwd: destination, encoding: 'utf8' });
     expect(tracked.status, tracked.stderr).toBe(0);
     const recordDeletions = tracked.stdout.split('\0').filter(Boolean);
     expect(recordDeletions).toEqual(mode === 'renamed-after' ? [] : [relative(filename).split(path.sep).join('/')]);
     const attr = path.join('.xirang', 'changes', 'archive', '.gitattributes');
     await fs.writeFile(path.join(destination, attr), '**/records/*.md -text -filter -ident -working-tree-encoding\n');
-    git('-C', destination, 'add', '-A', '--', result.archive, attr, '.xirang/model', targetChange, ...new Set([...recordDeletions, ...earlierBound]));
+    const alreadyStaged = new Set(git('-C', destination, 'diff', '--cached', '--no-renames', '--diff-filter=D', '--name-only').trim().split('\n').filter(Boolean));
+    const unstagedDeletions = [...new Set([...recordDeletions, ...earlierBound])].filter(file => !alreadyStaged.has(file));
+    git('-C', destination, 'add', '-A', '--', result.archive, attr, '.xirang/model', targetChange, ...unstagedDeletions);
     const archivedPaths = [...bytes.keys()].map(file => path.posix.join(result.archive.split(path.sep).join('/'), 'records', file));
     const rawIds = archivedPaths.map(file => git('-C', destination, 'hash-object', '--no-filters', '--', file).trim());
     expect(archivedPaths.map(file => git('-C', destination, 'rev-parse', `:${file}`).trim())).toEqual(rawIds);
@@ -217,6 +228,8 @@ describe('built Record CLI workflow', () => {
     }
     git('-C', destination, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Archive with Record deletion');
     expect(archivedPaths.map(file => git('-C', destination, 'rev-parse', `HEAD:${file}`).trim())).toEqual(rawIds);
+    const deletions = git('-C', destination, 'diff', 'HEAD^', 'HEAD', '--no-renames', '--diff-filter=D', '--name-only', '--', '.xirang/records/').trim().split('\n').filter(Boolean);
+    expect(deletions).toEqual([...new Set([...recordDeletions, ...earlierBound])]);
     // The fixture’s active Change directory and tool inputs started untracked; leave them outside the merge.
     await fs.rm(changeDir, { recursive: true });
     git('merge', '--ff-only', 'change-worktree');

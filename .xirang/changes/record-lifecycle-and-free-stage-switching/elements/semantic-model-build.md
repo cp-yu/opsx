@@ -25,7 +25,7 @@ Semantic Model Build SHALL 使用统一中间设计记录格式及共享写作�
 
 ### Section: 复制记录来源后确认精确 Candidate
 
-Build SHALL 在覆盖结果经 CLI 记录后，将活动记录的精确字节复制为 active Candidate 的 `record-source.md`，不通过专门的 CLI 交接命令；合法的 UTF-8 来源使用 CRLF 时也原样复制；再以 `xirang candidate validate` 校验覆盖结果与该快照及 Candidate 对应、结构逐字段一致，并对带来源的最终 Candidate 执行既有独立审查与用户 digest 确认。请求最终确认前及确认后、调用提升前，Build SHALL 以覆盖中的文件名将当前活动 Record 与来源快照逐字节比较；缺失、不可读或不一致 SHALL 阻止提升，按当前来源重新取得适用覆盖、复制、确定性校验、独立审查与确认。复制后活动记录再变化时 SHALL 重新检查覆盖并重新复制。源或目标变化使受影响覆盖与确认失效。活动记录在复制时保留；仅当 Candidate 成功提升且活动记录与已提升快照字节一致时清理，否则保留，Build 在提升后报告实际结果。豁免或无记录时 SHALL 跳过覆盖与复制并在 promotion readiness 前核对已声明的记录决策，SHALL NOT 跳过确定性校验或独立语义审查本身。来源快照与覆盖结果 SHALL 进入 history 而不进入正式模型。
+Build SHALL 在覆盖结果经 CLI 记录后，将活动记录的精确字节复制为 active Candidate 的 `record-source.md`，不通过专门的 CLI 交接命令；合法的 UTF-8 来源使用 CRLF 时也原样复制；再以 `xirang candidate validate` 校验覆盖结果与该快照及 Candidate 对应、结构逐字段一致，并对带来源的最终 Candidate 执行既有独立审查与用户 digest 确认。请求最终确认前及确认后、调用提升前，Build SHALL 以覆盖中的文件名将当前活动 Record 与来源快照逐字节比较；缺失、不可读或不一致 SHALL 阻止提升，按当前来源重新取得适用覆盖、复制、确定性校验、独立审查与确认。复制后活动记录再变化时 SHALL 重新检查覆盖并重新复制。用户或 Agent 对 Candidate 的修订均使之前的独立审查和摘要确认失效；无 Record 时也适用，用户编辑不替代确认。源或目标变化使受影响覆盖与确认失效。活动记录在复制时保留；仅当 Candidate 成功提升且活动记录与已提升快照字节一致时清理，否则保留，Build 在提升后报告实际结果。豁免或无记录时 SHALL 跳过覆盖与复制并在 promotion readiness 前核对已声明的记录决策，SHALL NOT 跳过确定性校验或独立语义审查本身。来源快照与覆盖结果 SHALL 进入 history 而不进入正式模型。
 
 - **确认最终带来源版本**
 

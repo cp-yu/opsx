@@ -100,6 +100,14 @@ describe('archive change workflow template', () => {
     expect(git.body.indexOf('check the actual receiving checkout')).toBeLessThan(git.body.indexOf('git worktree remove'));
   });
 
+  it('keeps pre-staged Record deletions out of the implementation and empty boundary commits', () => {
+    const [, , , , , git] = archiveStages();
+    expect(git.body).toContain('`git commit --only -F - -- <implementation-paths>`');
+    expect(git.body).toContain('`git commit --only --allow-empty -F -`');
+    expect(git.body).toContain('do not consume the existing index for the boundary');
+    expect(git.body).toContain('stop if the index includes any non-archive changes');
+  });
+
   it('retains apply isolation metadata before CLI move and owns safe cleanup', () => {
     const instructions = getArchiveChangeSkillTemplate().instructions;
     const readIndex = instructions.indexOf('read `.apply-isolation.json` before running the archive CLI');

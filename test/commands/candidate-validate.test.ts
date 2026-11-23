@@ -46,6 +46,17 @@ describe('Candidate validation', () => {
     await fs.rm(root, { recursive: true, force: true });
   });
 
+  it('rejects an empty model even with complete Candidate scaffolding', async () => {
+    for (const partition of ['elements', 'metamodel', 'relationships', 'views']) {
+      const directory = path.join(candidate, partition);
+      for (const file of await fs.readdir(directory)) await fs.rm(path.join(directory, file), { recursive: true });
+    }
+    const result = await validateCandidate(root);
+    expect(result.valid).toBe(false);
+    expect(result.reviewDigest).toBeUndefined();
+    expect(result.diagnostics.map(issue => issue.code)).toEqual(['MISSING_PROJECT_ROOT']);
+  });
+
   it('returns a deterministic digest and formal diff for a valid Candidate', async () => {
     const first = await validateCandidate(root);
     const second = await validateCandidate(root);

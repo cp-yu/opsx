@@ -107,3 +107,7 @@
 - [x] [code_fix] Candidate 覆盖成功写入 NFC 凭据，不改动原始 Record。
 - [x] [code_fix] Candidate 全部已审文件删除时，提升同时报告 digest 不符和校验错误。
 - [x] [code_fix] 覆盖回归独立锁定校验和匹配时缺条目或缺相关快照的拒绝路径。
+- [x] [code_fix] Candidate NFC JSON 保留解码值，包括与目标实际匹配的摘录。
+- [x] [code_fix] 已暂存的 Record 旧路径删除只随归档副本提交，不进入实现或 semantic boundary。
+- [x] [code_fix] 候选工作区有完整脚手架但四分区为空时报告缺 Project Root，不给 digest。
+- [x] [code_fix] Build 中无论用户或 Agent 修改 Candidate，都须独立复审并确认新 digest，无 Record 也不例外。

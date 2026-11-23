@@ -354,7 +354,7 @@ export async function validateCandidateDirectory(
 
   const candidateModel = parseCandidateSemanticModel(files);
   validateRecordProvenance(files, candidateModel.model, diagnostics);
-  if (files.some(file => isPartitionFile(file.path))) {
+  if (rootStat?.isDirectory()) {
     try {
       diagnostics.push(...[
         ...candidateModel.diagnostics,
