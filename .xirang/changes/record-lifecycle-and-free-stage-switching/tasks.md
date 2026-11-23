@@ -1,0 +1,65 @@
+## Goals
+
+- [ ] G1: 提供 Record 与 Change 的绑定命令，并在列表中报告归属
+  - Contract: `design-record-operations` / Section "绑定记录到 Change"
+  - Verify: 首次绑定成功且 `record list` 显示所属 Change；重复绑定同一 Change 无变化；绑定到另一 Change、目标不存在或 Record 为 build context 时拒绝且不写入；rename 后绑定保留；Windows 路径下行为一致。
+
+- [ ] G2: 按绑定 Record 分别记录覆盖，并按相关范围绑定指纹
+  - Contract: `design-record-operations` / Section "记录覆盖检查结果"
+  - Verify: 同一 Change 先后记录 r1、r2 的覆盖后两份结果并存；未绑定或绑定到其他 Change 的 Record 被拒绝；只改 tasks.md 不使覆盖失效；结构不一致时拒绝且不替换已有结果。
+
+- [ ] G3: status 报告每份绑定 Record 的覆盖状态与相关 drift
+  - Contract: `status-command` / Section "报告绑定 Record 的覆盖状态"
+  - Verify: Record 或 Delta 变化后对应 Record 报告 stale、其余仍为 current，未记录时为 missing；其他 Change 归档修改无关 Element 不报 drift，修改覆盖位置所在 Section 时报 drift 及该 identity；无绑定时不输出记录项；`ready` 语义与 `--no-quality` 行为不变。
+
+- [ ] G4: 移除 consume 命令
+  - Contract: `design-record-operations` / Section "管理统一确认记录生命周期"
+  - Verify: `xirang record consume` 为未知命令且不转发；其余 record 命令与帮助不再提及 consume；已绑定 Record 仍可 update，discard 后不再属于任何 Change。
+
+- [ ] G5: candidate validate 检查来源快照的覆盖新鲜度与结构
+  - Contract: `candidate-commands` / Section "Candidate validation SHALL 确定性且只读"
+  - Verify: 快照与覆盖对应时返回 digest；快照或 Candidate 单元在覆盖后改变时报告覆盖过期并失败；快照结构字段与 Candidate 不一致时逐项报告并失败；校验不写入任何文件。
+
+- [ ] G6: candidate promote 成功后按字节一致性清理活动 Build Record
+  - Contract: `candidate-commands` / Section "Candidate promotion SHALL 保留 history 并原子替换 formal source"
+  - Verify: 活动 Record 与已提升快照字节一致时提升后被删除；复制后被修订、缺失或提升失败时保留并报告；history 仍保存快照与覆盖结果。
+
+- [ ] G7: 三种归档模式随 Change 封存绑定 Record
+  - Contract: `change-archive` / Section "Business Logic"
+  - Verify: 默认、`--quick`、`--abandon` 归档后绑定 Record 位于归档目录且不在活动列表中，覆盖过期不阻止或提示，未绑定 Record 不受影响；Record 移动失败时撤回模型写入与 Change 移动；Record 路径冲突或 symlink 在写入前拒绝；Windows 路径下保留字节。
+
+- [ ] G8: Propose 工作面绑定 Record 并保持覆盖为当前版本，不再要求整单接受
+  - Contract: `propose` / Section "保持绑定记录覆盖为当前版本"
+  - Verify: 生成的 propose skill 与 compilation reference 含 `xirang record bind <filename> --change "<name>"`、每次更新后重新记录覆盖的门禁，且不再出现等待用户接受最终 Change 或 `record consume`；权限表、入口、Step 2/4/11 与确认原文一致。
+
+- [ ] G9: Propose 审阅时披露自行补充与影响判断的信息
+  - Contract: `propose` / Section "审阅时披露自行补充与影响判断的信息"
+  - Verify: 生成的 propose skill 在审阅段包含确认的三句披露指令与合并后的 Track 句、WARNING 句；结束总结不再要求四类复述或“无补充”声明。
+
+- [ ] G10: Apply 每次进入时按覆盖状态分流
+  - Contract: `apply-workflow` / Section "Apply 准备阶段按覆盖状态分流"
+  - Verify: 生成的 Apply 准备 reference 含每次进入（含恢复）读取覆盖状态、missing/stale 回 Propose、相关 drift 先解决设计的门禁，并删除 “Reuse current guidance;”；不在交给 Review 前追加核对。
+
+- [ ] G11: Build 用复制替代 consume 并在提升后报告清理结果
+  - Contract: `semantic-model-build` / Section "复制记录来源后确认精确 Candidate"
+  - Verify: 生成的 build skill 入口载入两份 Design Record reference，Step 1、覆盖/复制/校验子项与 Step 15 与确认原文一致，且不再出现 `record consume`。
+
+- [ ] G12: common 统一声明随时切换阶段与 reference 复用含义
+  - Contract: `skill-generation` / Section "Business Logic"
+  - Verify: 生成的 common 含确认的 Stage entry 段与 Load and reuse 新句；Explore 两处收尾不再出现“accepts the Summary”；guidance-loading 入口与 Explore 风格参考入口不再带 “unless already available and current”；各阶段不重复切换规则。
+
+- [ ] G13: Design Record 指导拆为维护与编译两份 reference
+  - Contract: `references-home` / Section "Business Logic"
+  - Verify: `xirang update` 后存在 `xirang-design-record-compilation.md`，含 Writing rules、Coverage gate、Output and handoff（按确认修订）；`xirang-design-record.md` 不再含这三节；common 按需加载表含编译 Record 的触发行；文件名唯一且工具中立。
+
+- [ ] G14: Archive 工作面声明随 Change 移走绑定 Record 且不检查覆盖
+  - Contract: `change-closure` / Section "原样归档 Change 制品"
+  - Verify: 生成的 archive skill 在 Quick 说明后含 “Every mode moves bound records with the Change; do not check record coverage.”。
+
+- [ ] G15: 文档与项目定义反映新的 Record 生命周期
+  - Contract: `confirmed-design-record` / Section "按 Change 绑定并随归档封存"
+  - Verify: `docs/cli.md` 不再给出 consume 用法并说明 bind 与 status 记录字段；`AGENTS.md` 中涉及 consume、接受最终 Change 与交接快照的描述改为绑定、随 Archive 封存与 Build 复制。
+
+- [ ] G16: 本 Change 的设计记录按新生命周期绑定并记录覆盖
+  - Contract: `confirmed-design-record` / Section "按 Change 绑定并随归档封存"
+  - Verify: `propose-supplements-before-acceptance.md` 绑定到本 Change，按新布局记录覆盖，`xirang status --change record-lifecycle-and-free-stage-switching` 报告其为 current。
