@@ -91,24 +91,9 @@ Project Build Role SHALL 在委托 clean-context semantic review 时，要求 su
 
 ### Section: 区分用户与 Agent 修改后的 promotion 处理
 
-Project Build Role SHALL 在 promotion 前重跑 `candidate validate --json` 并呈现新 digest。若 digest 自上次审查后变化：由用户手动修改的视为用户对当前内容认可，可直接 promote；由 Agent 修改的使 review 结论失效，需重新审查。
+Project Build Role SHALL 在 promotion 前重跑 `candidate validate --json` 并核对之前独立审查的 digest。无论谁修改 Candidate，已知修改或 digest 不同均 SHALL 使原审查及用户确认失效；Agent 须重新发起 clean-context review，再请求用户确认新的 review digest。用户手动编辑不构成确认；此规则不依赖是否有 Record。多次 review 和重新验证是预期流程。
 
-- **用户手动修改后 digest 变化**
+- **用户修改 Candidate 元数据**
 
-  - 用户直接在 Candidate 中编辑文件
-  - 重新 validate 后 digest 与上次审查不同
-  - Agent SHALL 视为用户已认可当前内容
-  - 可不经重新审查直接 promote
-
-- **Agent 修改后 digest 变化**
-
-  - Agent 因修正 review finding 或用户要求修改 Candidate
-  - 重新 validate 后 digest 与上次审查不同
-  - Agent SHALL 启动新的 clean-context review
-  - SHALL NOT 跳过审查直接 promote
-
-- **用户介入通常意味着返修**
-
-  - 用户参与 Build 过程中手动修改或要求更改
-  - Agent SHALL 将多次 review 轮次与重新验证视为预期流程
-  - SHALL NOT 视为失败
+  - 用户修改已审 Candidate 的 `candidate.yaml`，其他 Candidate 文件不变
+  - 重新验证产生不同 digest；须重新独立审查并取得用户对该 digest 的确认才可提升。

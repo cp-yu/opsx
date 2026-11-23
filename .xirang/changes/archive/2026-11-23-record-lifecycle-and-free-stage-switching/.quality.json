@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "record-lifecycle-and-free-stage-switching",
-  "revision": 16,
+  "revision": 19,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -211,8 +211,38 @@
         "CRITICAL — Direct Candidate validation and promotion follow a symlinked managed ancestor. Candidate provenance must obey the managed-path and no-symlink rules (.xirang/changes/record-lifecycle-and-free-stage-switching/elements/candidate-commands.md:12–25). In a disposable project whose `.xirang` linked to another workspace containing valid Build provenance, `candidate validate --json` issued a digest and `candidate promote` used it to write history and remove the Candidate in the linked workspace. Only the final Record cleanup rejected the ancestor. `lstat` on `.xirang/candidate` checks the leaf, not `.xirang`; promotion also enters recovery before its first validation. The cbe14d2b9 and a6780ae21 corrections protect coverage and the snapshot/receipt leaves, but not these direct CLI paths (src/core/record/coverage.ts:49–53,298–306; src/core/candidate/validator.ts:326–346,415–421; src/core/candidate/promotion.ts:186–196,215–244,293–301; src/core/record/workspace.ts:117–126; test/commands/candidate-validate.test.ts:103–112,538–546; test/integration/record-workflow.test.ts:76–103)."
       ],
       "recordedRevision": 16
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "1bde08270cb0224451d68a25369cf405a5db877c",
+      "result": "PASS",
+      "summary": "Reviewed the complete cumulative Change and all four semantic-delta partitions (metamodel, elements, relationships, views). Record binding/coverage/status behavior, Candidate validation and promotion, Archive transaction handling, workflow templates, and documentation are coherent with the Contract. Verification passed across 165 test files (2,790 tests) and lint; HEAD remained unchanged.",
+      "findings": [],
+      "recordedRevision": 17
     }
   ],
-  "opt": null,
-  "seal": null
+  "opt": {
+    "disposition": "delivered",
+    "opinions": [
+      {
+        "opinionId": "495f2aee-c6d8-4c6e-b5cd-0d64878a489f",
+        "baseCommit": "1bde08270cb0224451d68a25369cf405a5db877c",
+        "resultCommit": "1bde08270cb0224451d68a25369cf405a5db877c",
+        "summary": "只读 Optimization inspection 未发现值得授权的行为保持优化组；现有实现已避免主要重复工作，进一步索引或重构的收益缺乏负载证据，保留当前实现。",
+        "findings": [
+          "Change status 已复用 Delta fingerprint 与 formal model；Candidate validation 的线性扫描属于有界且正确性敏感的校验路径。",
+          "相关 baseline 对每个可达 identity 扫描关系，但当前模型仅有 8 个 relationship 文件，没有工作负载证据支持新增索引复杂度。",
+          "未独立确认 correctness defect；最新 full-change Review 对 1bde08270 通过。"
+        ],
+        "recordedRevision": 18
+      }
+    ]
+  },
+  "seal": {
+    "commit": "1bde08270cb0224451d68a25369cf405a5db877c",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "pnpm lint; pnpm exec tsc --noEmit; pnpm build; pnpm test (165 files, 2790 passed, 2 skipped); focused lifecycle and Candidate/Record coverage suites",
+    "assessment": "Latest independent full-change Review PASS is bound to this commit. Optimization inspection ran read-only, delivered no retained changes, and recorded no worthwhile behavior-preserving optimization. The bound Record coverage is current and all 16 Change goals are complete. The intentionally retained untracked .xirang/records/apply-review-convergence.md is outside this Change and is not included in the delivery commit."
+  }
 }

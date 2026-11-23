@@ -56,3 +56,47 @@ Apply 阶段在所有 task 完成且 Seal 通过后，SHALL 显式输出下一�
   - 普通实现的 Review 或 Seal 失败产生 Required Corrections
   - recovery 完成
   - 修改后的 Change 状态 SHALL 重新接受 Change-level Review
+
+### Section: Apply 准备阶段按覆盖状态分流
+
+`xirang-apply-change` 的准备步骤 SHALL 在每次进入时（含恢复）从 `xirang status --change "<name>" --json` 读取每份绑定记录的覆盖状态，并在任何实现编辑前分流：覆盖为 missing 或 stale 时停止并返回 Propose；报告相关 drift 时停止并先与用户解决设计；全部为 current 且无相关 drift 时继续。模板 SHALL 指示用户在 Apply 中要求的设计修改先更新记录，再由 Propose 更新 Change 与覆盖，然后重新进入 Apply。模板 SHALL NOT 在 Apply 内重做覆盖检查，也 SHALL NOT 在交给 Review 前追加该核对。
+
+- **恢复时覆盖过期**
+
+  - 恢复 Apply，status 报告某绑定记录为 stale
+  - 模板停止在实现前，指示回到 Propose
+
+- **覆盖均为当前**
+
+  - status 报告全部绑定记录为 current 且无相关 drift
+  - 模板继续既有准备与实现流程
+
+### Section: Worktree 隔离保留绑定记录
+
+首次选择 Worktree 隔离时，SHALL 将源工作区 status 列出的每份绑定 Record 纳入 Change 传递集合，不依赖 Git 是否将其列为变更或忽略。只复制属于目标 Change 的活动 Records。SHA-256 与状态验证 SHALL 覆盖这些文件；清理源工作区或开始实现前，重新查询源与 Worktree，逐项比较与源快照中的绑定文件名、覆盖及 drift 状态。不同则停止；目标没有 `records` 字段只表示空集合，不等于已验证。根据 Git 识别基准提交或源暂存区已跟踪、目前不存在的旧路径时，SHALL 优先用源暂存区对应条目的绑定判定归属，仅在没有该暂存条目时回查基准提交。确认为本 Change 的旧路径删除 SHALL 纳入传递与校验；可能相关但无法确立归属时先向用户询问。适用的 Record 路径变更 SHALL 在清理源或开始实施前提交至 Worktree，并确认旧路径已从提交树移除、参与提交的 Record 的暂存及提交 blob 和分别按待提交树与实际提交树属性得到的检出字节均与已核验来源一致，不使用当前工作区属性替代，提交后重新核对 Worktree 绑定集合、覆盖及 drift。若 Git 过滤使已跟踪路径没有暂存差异，仍以现有 HEAD blob 核对原始和检出字节；即使不需新提交也执行上述状态核对。不符时保留源工作区，不继续实施。`baseCommit` 保持原值；只在确认有可提交的 Record 路径变更时提交，排除在源工作区被忽略的未跟踪 Record 和无关改动；即使目标工作区未忽略这些 Record，也只复制并核对工作区字节，不暂存、不提交。按源基准、暂存条目、工作区字节及忽略状态建立快照，清理前再次核对。验证完成后，将本次已安全传递且在源基准或暂存区跟踪的路径在源暂存区与工作区恢复到源 HEAD（只在源暂存区的新增也须清理，目标已无的路径不必在 Worktree 重复暂存删除）。与源 HEAD 已一致的条目不修改；源基准和暂存区均无条目的文件，只删除已安全传递且未变的工作区副本。
+
+- **仅传递 Change 制品而漏传 Record**
+
+  - 源有一份已绑定且 current 的 Record，Worktree 只有 Change 制品及其覆盖凭据
+  - 两边的绑定集合不同，停止，不清理源也不开始实现；复制该 Record 后重新检查。
+
+
+- **隔离前已改名的跟踪 Record**
+
+  - 源 HEAD 跟踪绑定的 `old.md`，隔离前用户改为 `new.md` 并重新记录覆盖
+  - Worktree 传递 `new.md` 与 `old.md` 的删除，验证绑定集合后在源清理前提交路径变化。归档并合并后两个名称均不出现在活动目录，归档保存 `new.md` 原始字节。
+
+- **隔离前改名、原绑定仅存在于暂存区**
+
+  - 源 HEAD 跟踪未绑定的 `old.md`；用户暂存 C 的绑定后将其改为 `new.md` 并重新记录覆盖
+  - Worktree 根据源暂存区的绑定确定旧路径归属，即使绑定状态差异不能暴露残留的 `old.md`，也传递并提交它的删除；源清理恢复其暂存区与工作区到原 HEAD，归档并合并后两个名称均不活动。
+
+- **源暂存区中的新增 Record**
+
+  - 源 HEAD 不含 `r.md`，源暂存区及工作区都有该绑定 Record
+  - Worktree 提交并核对 `r.md` 后，源暂存区和工作区中的 `r.md` 均被移除；归档与合并后没有活动副本。
+
+- **仅源工作区忽略的 Record**
+
+  - 绑定 Record 被源 `.gitignore` 的未提交改动忽略，Worktree 的基准并不忽略它
+  - 原始字节仍传递并核对，但任何实施提交都不暂存该 Record，也不携带无关的 `.gitignore` 改动。

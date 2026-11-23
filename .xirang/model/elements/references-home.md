@@ -21,7 +21,7 @@ definition: 共享 Reference 交付是息壤完整专项指导的项目级交付
 
 同步 SHALL 逐文件覆盖清单内的受管文件，不做目录级删除；清理只作用于显式登记及受管依据可确认的对象，不按名称模式猜测所有权。用户修改的受管文件按源模板重新交付，自定义方法和模板使用独立文件。
 
-完整专项指导 SHALL 覆盖模型导航、语义写作及业务规格、结构分解及方法编写、测试质量、配置修改、Design Record、Quality 与恢复。共享语义写作指导规定当前状态、Declaration/Contract 边界、Section/Acceptance Case 与源意图忠实性；质量协作指导规定证据、角色委派、意见、Seal 与恢复。common 直接承载基本配置使用规则，用户修改请求按需读取 xirang-configuration-edit.md。
+完整专项指导 SHALL 覆盖模型导航、语义写作及业务规格、结构分解及方法编写、测试质量、配置修改、Design Record、Quality 与恢复。Design Record 指导 SHALL 分为两份：xirang-design-record.md 承载记录维护（输入与权威、面向用户呈现、确认即记录、条目写入标准、写入协议、记录决策与 Summary 门禁），供 Explore、Propose、Build 使用；xirang-design-record-compilation.md 承载记录编译（写作规则、覆盖门禁、记录选择、绑定与交付），只供 Propose 与 Build 载入，Explore 不载入。共享语义写作指导规定当前状态、Declaration/Contract 边界、Section/Acceptance Case 与源意图忠实性；质量协作指导规定证据、角色委派、意见、Seal 与恢复。common 直接承载基本配置使用规则，用户修改请求按需读取 xirang-configuration-edit.md。
 
 默认结构分解指导 SHALL 可通过默认 decomposition 值解析读取，按领域概念、能力或用户目标形成任意深度结构，区分有语义边界的 Perspective 与仅呈现的 View，使用类型化 Relationships 表达跨视角联系，在 Kind 不足时扩展元模型；不限制 C4 或固定层数。用户显式项目方法优先，框架身份、父子精化、MECE、广度优先与确认纪律由共享语义写作/工作流承担。本项目方法保留 semantic-objects/realization 及 realization-process/collaboration-structure 维度，项目专属划分不成为所有项目默认要求。
 
@@ -66,3 +66,7 @@ git.commitMessage.archive: .xirang/references/my-boundary.md 指向合法用户�
 #### Acceptance Case: 跨平台与非法路径
 
 Windows/POSIX 均能按项目根定位同一 reference；commitMessage 为绝对路径或含 .. 时省略覆盖并用内置路由，不影响其他合法配置。
+
+#### Acceptance Case: Design Record 指导按用途载入
+
+Explore 讨论设计并记录确认时只载入 xirang-design-record.md，不取得写作规则、覆盖门禁或绑定规则；Propose 发现 Change-context 记录时另载入 xirang-design-record-compilation.md；Build 编译记录前载入两份。
