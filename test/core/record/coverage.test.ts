@@ -160,6 +160,26 @@ describe('记录覆盖检查结果', () => {
     }
   });
 
+  it('结构正确但被改写的摘录、位置或基准不得作为当前覆盖或 drift 证据', async () => {
+    const { root, id } = await changeSetup();
+    const receipt = path.join(root, (await recordCoverage(root, id, { change: 'sample' }, covered)).path);
+    const original = await fs.readFile(receipt, 'utf8');
+    const status = () => readChangeRecordStatus(root, 'sample');
+    await fs.writeFile(receipt, JSON.stringify(JSON.parse(original)));
+    await expect(status()).resolves.toEqual([{ filename: id, coverage: 'current' }]);
+    const wrongQuote = JSON.parse(original);
+    wrongQuote.entries[1].details[0].quote = 'This text does not appear in the target.';
+    const wrongLocation = JSON.parse(original);
+    wrongLocation.entries[1].details[0].location = { element: '!not an identity' };
+    wrongLocation.baseline[2] = { ref: wrongLocation.entries[1].details[0].location, value: null };
+    const wrongBaseline = JSON.parse(original);
+    wrongBaseline.baseline[2].value.body = 'This is not the captured content.';
+    for (const broken of [wrongQuote, wrongLocation, wrongBaseline]) {
+      await fs.writeFile(receipt, JSON.stringify(broken));
+      await expect(status()).resolves.toEqual([{ filename: id, coverage: 'stale' }]);
+    }
+  });
+
   it('装饰字符并非摘录，失败不覆盖已有 Change 凭据', async () => {
     const { root, id } = await changeSetup();
     const result = await recordCoverage(root, id, { change: 'sample' }, covered);

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "record-lifecycle-and-free-stage-switching",
-  "revision": 6,
+  "revision": 7,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -87,6 +87,18 @@
         "CRITICAL — Explore still gives its own, weaker rule for reusing loaded guidance. The target Contract centralizes reuse conditions in common and requires fresh guidance after it changes (.xirang/changes/record-lifecycle-and-free-stage-switching/elements/skill-generation.md:18–24,98–100). The generated Explore skill explicitly says to reuse the loaded Record protocol unless context is lost or the content is unavailable; a superseded copy can be both available and remembered. Common correctly requires current content (src/core/templates/workflows/explore.ts:167–171; .pi/skills/xirang-explore/SKILL.md:38–42; .pi/skills/xirang-common/SKILL.md:43–47). D8 removed the listed entry-point qualifiers, but left this competing rule in the same workflow."
       ],
       "recordedRevision": 6
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "4ae0e2a17140a165cd7ebc3aeb628b8d0bf01056",
+      "result": "FAIL",
+      "summary": "审查了累计 Change 的完整性、正确性、一致性和整洁性。HEAD 与工作区未变。三个阻断项分别涉及损坏的覆盖凭据、Build 原样复制，以及 Worktree 交付后的 Record 清理。",
+      "findings": [
+        "CRITICAL — Change status 将无效覆盖凭据判为 `current`。契约要求凭据有效且可查证，否则报告 `stale`（`.xirang/changes/record-lifecycle-and-free-stage-switching/elements/design-record-operations.md:53–61,101–124`）。用最终提交的文件做内存验证，只把一处摘录改成目标中不存在的文字，status 仍报 `current`，而相同内容提交给 `record coverage` 会被拒绝为 `COVERAGE_QUOTE_NOT_FOUND`；把位置改成语法上不可能的 identity 并附上 `null` 基准，同样报 `current`。`src/core/record/coverage.ts:88–99,192–201,333–360,395–403` 只在提供模型时核对位置和摘录，status 没有其他机制确认凭据写入后未损坏。Candidate 校验会重新核对位置和摘录（同文件 312–321 行），不受此缺口影响；Archive 则按契约不检查覆盖。`ee18d9142` 修复了坏编码、空摘录和快照形状，但 `test/core/record/coverage.test.ts:129–172` 未覆盖语法完整、实际无效的凭据。",
+        "CRITICAL — Build 的原样复制流程不能接住 Record CLI 接受的 CRLF 来源。契约要求先记录覆盖，再复制活动 Record 的精确字节并验证（`.xirang/changes/record-lifecycle-and-free-stage-switching/elements/semantic-model-build.md:26–43`；`.pi/skills/xirang-build/SKILL.md:55–59`）。在内存中将同一有效 Build Record 分别以 LF 和 CRLF 走完覆盖写入、原样复制和 Candidate 校验：两种覆盖写入均成功，LF 得到 digest，CRLF 却仅因 `record-source.md` 的 `LINE_ENDING_LF` 被拒绝。Record 解析允许该换行，而 Candidate 对复制件无条件施加全局规范化要求（`src/core/record/document.ts:168–186`、`src/core/model/frontmatter.ts:26–43`、`src/core/candidate/validator.ts:221–225,343–353`、`src/core/candidate/canonical.ts:19–31`）。重新取得覆盖并原样复制仍会失败；只改快照又会破坏字节绑定。需明确并实现有效来源、规范化与原样复制之间的一致规则。现有主流程测试只使用 CLI 生成的 LF 来源（`test/commands/candidate-validate.test.ts:92–115`）。",
+        "CRITICAL — Worktree 交付未处理源 HEAD 中已跟踪、隔离前已改名的绑定 Record。契约要求合并后只留归档副本，且不需强制清理 Worktree（`.xirang/changes/record-lifecycle-and-free-stage-switching/elements/change-archive.md:72–79`）。若源 HEAD 跟踪已绑定的 `old.md`，用户在隔离前将它改为 `new.md` 并重取覆盖，传递必须在 Worktree 复制新文件并重现旧路径删除，才能通过绑定集合比对；随后源清理又按指令从 HEAD 恢复 `old.md`（`.xirang/references/xirang-apply-step-2-worktree-isolation.md:6–13`）。Archive 只报告实际移动的 `new.md`，交接只按该清单暂存活动路径删除，不会把尚未提交的旧路径删除带入合并（`src/core/archive.ts:353–365`、`.pi/skills/xirang-archive-change/SKILL.md:38–44`）。因此按必需步骤交付可能在原分支留下仍绑定的 `old.md`，并因 Worktree 的同一待提交删除而无法正常移除。`4ae0e2a17` 修复了文件名不变的跟踪路径；集成测试从 HEAD 已跟踪最终文件名开始，只验证了该路径与忽略文件，没有覆盖改名随传递和交付的结果（`test/integration/record-workflow.test.ts:117–169`）。"
+      ],
+      "recordedRevision": 7
     }
   ],
   "opt": null,

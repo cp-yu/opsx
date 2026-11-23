@@ -210,6 +210,11 @@ function checkCoverage(payload: DesignRecordPayload | undefined, model: Semantic
   return { entries, diagnostics };
 }
 
+/** Detect accidental edits or incomplete writes without replaying coverage against a drifting model. */
+function receiptChecksum(receipt: object): string {
+  return createHash('sha256').update(canonicalJson(receipt)).digest('hex');
+}
+
 function validReceiptFields(data: Record<string, unknown>): data is Record<string, unknown> & { filename: string; sourceVersion: string; targetFingerprint: string; recordedAt: string } {
   return nonEmpty(data.filename)
     && [data.sourceVersion, data.targetFingerprint].every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value))
@@ -273,10 +278,11 @@ export async function recordCoverage(
     const destination = baseline ? changeCoveragePath(current.directory, explorationId) : path.join(current.directory, RECORD_COVERAGE_FILE);
     if (baseline) await ensureCoverageDirectory(path.dirname(destination));
     await assertManagedFile(destination, target.candidate ? 'INVALID_CANDIDATE_PATH' : 'INVALID_CHANGE_PATH');
-    const content = `${JSON.stringify({
+    const receipt = {
       schemaVersion: baseline ? 2 : 1, filename: explorationId, sourceVersion, targetFingerprint: current.fingerprint, recordedAt: new Date().toISOString(), entries,
       ...(baseline ? { baseline } : {}),
-    }, null, 2)}\n`;
+    };
+    const content = `${JSON.stringify(baseline ? { ...receipt, checksum: receiptChecksum(receipt) } : receipt, null, 2)}\n`;
     const temporary = path.join(path.dirname(destination), `.record-coverage-${process.pid}-${randomBytes(4).toString('hex')}.tmp`);
     try {
       await fs.writeFile(temporary, content, { encoding: 'utf8', flag: 'wx' });
@@ -332,8 +338,10 @@ function coverageLocations(entries: CoverageEntry[]): CoverageLocation[] {
 
 function readChangeReceipt(input: unknown, filename: string, source: Buffer) {
   const saved = object(input);
-  if (!saved || Object.keys(saved).sort().join(',') !== 'baseline,entries,filename,recordedAt,schemaVersion,sourceVersion,targetFingerprint'
+  if (!saved || Object.keys(saved).sort().join(',') !== 'baseline,checksum,entries,filename,recordedAt,schemaVersion,sourceVersion,targetFingerprint'
     || saved.schemaVersion !== 2 || saved.filename !== filename || !validReceiptFields(saved)) return;
+  const { checksum, ...receipt } = saved;
+  if (typeof checksum !== 'string' || checksum !== receiptChecksum(receipt)) return;
   const baseline = saved.baseline;
   if (!Array.isArray(baseline) || !baseline.every(item => {
     const pair = object(item);

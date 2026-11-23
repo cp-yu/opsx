@@ -93,3 +93,6 @@
 - [x] [code_fix] status 和所有 Archive 模式拒绝无效 UTF-8 路由头，Archive 不解码正文或覆盖凭据。
 - [x] [code_fix] rename/discard 尚未发布时，活动 Record 的覆盖仍向并发 status 可见；后续失效失败撤回维护动作。
 - [x] [code_fix] Explore 不定义第二份已加载指导的复用条件。
+- [x] [code_fix] 状态校验已记录凭据的内容完整性，能识别格式正确的损坏。
+- [x] [code_fix] 有效的 CRLF Build Record 原样复制后可验证与提升，历史保留原始字节。
+- [x] [code_fix] Worktree 隔离提交已验证的 Record 路径变更，交付后清除隔离前改名的跟踪旧路径。

@@ -220,7 +220,11 @@ function validateLayout(files: CandidateSnapshotFile[], diagnostics: ChangeDiagn
 
 function validateText(files: CandidateSnapshotFile[], diagnostics: ChangeDiagnostic[]): void {
   for (const file of files) {
-    for (const issue of inspectCanonicalText(file.bytes)) diagnostics.push(canonicalDiagnostic(issue, file.path, file.bytes));
+    for (const issue of inspectCanonicalText(file.bytes)) {
+      // The source is the exact Record snapshot, not a Candidate unit to normalize.
+      if (file.path === RECORD_SOURCE_FILE && issue !== 'utf8') continue;
+      diagnostics.push(canonicalDiagnostic(issue, file.path, file.bytes));
+    }
   }
 }
 

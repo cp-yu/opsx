@@ -48,6 +48,12 @@ describe('apply change workflow template', () => {
     expect(handoff).toContain(stopOnMismatch);
     expect(handoff.indexOf(stopOnMismatch)).toBeGreaterThan(handoff.indexOf('compare the exact bound filenames'));
     expect(handoff.indexOf(stopOnMismatch)).toBeLessThan(handoff.indexOf('clean only transferred'));
+    const checkpoint = 'commit the transferred Record path changes';
+    expect(handoff).toContain(checkpoint);
+    expect(handoff).toContain('include obsolete tracked paths as deletions');
+    expect(handoff.indexOf(checkpoint)).toBeGreaterThan(handoff.indexOf(stopOnMismatch));
+    expect(handoff.indexOf(checkpoint)).toBeLessThan(handoff.indexOf('clean only transferred'));
+    expect(handoff).toContain('Keep the original `baseCommit` unchanged');
   });
 
   it('queries the Semantic Model by identity before implementation', () => {

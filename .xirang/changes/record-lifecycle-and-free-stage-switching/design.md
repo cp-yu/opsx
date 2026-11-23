@@ -34,7 +34,7 @@
 
 Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change 四分区 Semantic Delta 文件路径和原始字节的稳定指纹（不读取 proposal/design/tasks，不依赖正式模型）；相关范围在当前正式模型中的内容快照。相关范围包括 Record 明示关联的 identity、结构对象和覆盖明细指向的准确位置：Section 或 Acceptance Case 不扩大为其宿主 Element 的全部内容。复用基准快照的规范化比较，但不沿父级、Kinds 或关系扩展关联范围。
 
-判定：凭据缺项、缺必要相关范围、Record hash 或 Delta 指纹不一致 → `stale`；无结果 → `missing`；否则 `current`。相关范围快照与当前正式模型不同 → 另报 drift 及变化 identity。Candidate 覆盖绑定 Record hash 及 Candidate 四分区单元的精确路径与字节，不把相同解析语义等同于相同覆盖证据。
+判定：校验和覆盖 Change 凭据的全部字段，忽略 JSON 排版；凭据缺项、缺必要相关范围、校验和、Record hash 或 Delta 指纹不一致 → `stale`；无结果 → `missing`；否则 `current`。相关范围快照与当前正式模型不同 → 另报 drift 及变化 identity。Candidate 覆盖绑定 Record hash 及 Candidate 四分区单元的精确路径与字节，不把相同解析语义等同于相同覆盖证据。
 
 备选“只比较整个目标模型指纹”会因任何无关归档失效，正是本次要消除的误报，被放弃。
 
@@ -50,7 +50,7 @@ Change 覆盖结果内部保存三项：Record 原始字节 hash；本 Change �
 
 ### D6 移除 consume，职责迁移
 
-删除 `record consume` 命令、`src/core/record/consume.ts` 及其测试，不保留别名。原由 consume 承担的两项 Candidate 保证迁入 `xirang candidate validate`：覆盖结果与 `record-source.md` 字节及当前 Candidate 指纹对应（复用 `validateCoverageSnapshot` 与指纹计算），以及快照结构逐字段比对（复用结构比较）。`candidate promote` 在全部成功后按 `record-coverage.json` 中的文件名定位活动 Record，在 Record 共用写锁内比对当前字节并仅删除完全一致的版本。创建、修改、绑定、改名、丢弃、覆盖与归档移动共用项目内 Record 写锁；竞争时明确拒绝、可重试，提升后无法获得清理锁则报告保留。外部编辑器或其他非 CLI 进程的并发写入不受保证。在结果中报告删除、保留或原记录缺失。
+删除 `record consume` 命令、`src/core/record/consume.ts` 及其测试，不保留别名。原由 consume 承担的两项 Candidate 保证迁入 `xirang candidate validate`：覆盖结果与 `record-source.md` 字节及当前 Candidate 指纹对应（复用 `validateCoverageSnapshot` 与指纹计算），以及快照结构逐字段比对（复用结构比较）。来源采用 Record 的 UTF-8 格式规则，保留包括 CRLF 在内的来源字节。`candidate promote` 在全部成功后按 `record-coverage.json` 中的文件名定位活动 Record，在 Record 共用写锁内比对当前字节并仅删除完全一致的版本。创建、修改、绑定、改名、丢弃、覆盖与归档移动共用项目内 Record 写锁；竞争时明确拒绝、可重试，提升后无法获得清理锁则报告保留。外部编辑器或其他非 CLI 进程的并发写入不受保证。在结果中报告删除、保留或原记录缺失。
 
 ### D7 Archive 事务
 
@@ -61,7 +61,7 @@ Archive 在现有交付/放弃事务中加入绑定 Record 的移动：写入前
 - 新增 reference `xirang-design-record-compilation.md`（Writing rules、Coverage gate、Output and handoff），原 `xirang-design-record.md` 去掉这三节及开头“owns … writing rules, the coverage gate, and handoff”；common 按需加载表新增编译 Record 的触发行。
 - common Stage entry 段与 Load and reuse 段按确认原文修改；删除 guidance-loading 五个入口片段、Explore 风格参考入口的 “unless already available and current”，以及 Apply Step 1 的 “Reuse current guidance;”；Explore 正文不再自定义 Record protocol 的复用条件。
 - Explore 两处收尾、Propose（权限表、入口、Step 2/4/11/12、披露与审阅段、WARNING 句）、Apply Step 1、Build（入口、Step 1、coverage/copy/validate 子项、Step 15）、Archive（Quick 说明后一句）按确认原文修改。Snack 不变。
-- Apply Worktree 隔离将源 status 列出的 `.xirang/records/` 活动绑定文件纳入字节级传递与状态比对，源清理与实现开始前停止不完整的传递。
+- Apply Worktree 隔离将源 status 列出的 `.xirang/records/` 活动绑定文件纳入字节级传递与状态比对，源清理与实现开始前停止不完整的传递。适用的跟踪旧路径删除与替代路径在清理前提交至 Worktree，保留原 `baseCommit`。
 - 生成面经 `xirang update` 投影，源模板为唯一维护位置。
 
 ### D9 文档

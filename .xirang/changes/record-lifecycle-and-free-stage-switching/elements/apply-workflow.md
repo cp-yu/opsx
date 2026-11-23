@@ -25,9 +25,15 @@ definition: Apply Workflow 定义 `xirang-apply-change` 如何处理 Apply 的�
 
 ### Section: Worktree 隔离保留绑定记录
 
-首次选择 Worktree 隔离时，SHALL 将源工作区 status 列出的每份绑定 Record 纳入 Change 传递集合，不依赖 Git 是否将其列为变更或忽略。只复制属于目标 Change 的活动 Records。SHA-256 与状态验证 SHALL 覆盖这些文件；清理源工作区或开始实现前，重新查询源与 Worktree，逐项比较与源快照中的绑定文件名、覆盖及 drift 状态。不同则停止；目标没有 `records` 字段只表示空集合，不等于已验证。既有源清理规则不删除与源 HEAD 一致的文件。
+首次选择 Worktree 隔离时，SHALL 将源工作区 status 列出的每份绑定 Record 纳入 Change 传递集合，不依赖 Git 是否将其列为变更或忽略。只复制属于目标 Change 的活动 Records。SHA-256 与状态验证 SHALL 覆盖这些文件；清理源工作区或开始实现前，重新查询源与 Worktree，逐项比较与源快照中的绑定文件名、覆盖及 drift 状态。不同则停止；目标没有 `records` 字段只表示空集合，不等于已验证。根据 Git 与基准归属证据识别属于本 Change 的旧跟踪路径时，SHALL 将其删除纳入传递与校验。适用的 Record 路径变更 SHALL 在清理源或开始实施前提交至 Worktree，并确认旧路径已从提交树移除。`baseCommit` 保持原值；只在确认有可提交的 Record 路径变更时提交，排除忽略的未跟踪路径和无关改动。既有源清理规则保留与源 HEAD 一致的文件。
 
 - **仅传递 Change 制品而漏传 Record**
 
   - 源有一份已绑定且 current 的 Record，Worktree 只有 Change 制品及其覆盖凭据
   - 两边的绑定集合不同，停止，不清理源也不开始实现；复制该 Record 后重新检查。
+
+
+- **隔离前已改名的跟踪 Record**
+
+  - 源 HEAD 跟踪绑定的 `old.md`，隔离前用户改为 `new.md` 并重新记录覆盖
+  - Worktree 传递 `new.md` 与 `old.md` 的删除，验证绑定集合后在源清理前提交路径变化。归档并合并后两个名称均不出现在活动目录，归档保存 `new.md` 原始字节。

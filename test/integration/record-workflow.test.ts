@@ -30,7 +30,7 @@ async function input(root: string, name: string, data: unknown) {
 }
 
 describe('built Record CLI workflow', () => {
-  it('hands an initial Build source to the Candidate and preserves exact source bytes through promotion', async () => {
+  it.each(['LF', 'CRLF'] as const)('promotes exact Build source bytes with %s and retains them in history', async eol => {
     const root = await workspace();
     const payload = await input(root, 'payload.json', { schemaVersion: 4, context: 'build', entries: [
       { identity: 'scope', nature: 'normative', decision: 'accepted', content: 'A confirmed project root scope.' },
@@ -39,6 +39,7 @@ describe('built Record CLI workflow', () => {
     const filename = 'initial-build.md';
     expect(run(root, ['record', 'create', filename, '--from', payload, '--json'])).toBeUndefined();
     const source = path.join(root, '.xirang/records', filename);
+    if (eol === 'CRLF') await fs.writeFile(source, (await fs.readFile(source, 'utf8')).replaceAll('\n', '\r\n'));
     const bytes = await fs.readFile(source);
     run(root, ['candidate', 'init', '--from', 'clean', '--json']);
     const coverage = await input(root, 'coverage.json', { entries: [
@@ -98,7 +99,7 @@ describe('built Record CLI workflow', () => {
     expect(run(root, ['validate', '--change', 'root-change', '--json'])).toBeUndefined();
   });
 
-  it('delivers an initially tracked bound Record through Worktree archive, merge and cleanup', async () => {
+  it.each(['unchanged', 'renamed'] as const)('delivers an initially tracked bound Record (%s) through Worktree archive, merge and cleanup', async mode => {
     const root = await workspace();
     const destination = await workspace();
     const git = (...args: string[]) => {
@@ -114,7 +115,8 @@ describe('built Record CLI workflow', () => {
       'proposal.md': '## Why\n\nThe confirmed root definition becomes canonical.\n\n## What Changes\n\n- Update root scope.\n',
       'elements/root.md': `---\noperation: MODIFIED\n${elementUnit({ identity: 'root', kind: 'project', parent: null, definition: 'A confirmed boundary.' }).slice(4)}`,
     });
-    const filename = 'handoff.md';
+    const originalName = 'handoff.md';
+    const filename = mode === 'renamed' ? 'handoff-new.md' : originalName;
     const ignored = 'ignored.md';
     const keep = 'unrelated.md';
     const payload = await input(root, 'payload.json', { schemaVersion: 4, context: 'change', entries: [
@@ -123,7 +125,7 @@ describe('built Record CLI workflow', () => {
     const coverage = await input(root, 'coverage.json', { entries: [{ identity: 'boundary', result: 'covered', details: [
       { detail: 'boundary', location: { element: 'root' }, quote: 'A confirmed boundary.' },
     ] }] });
-    for (const file of [filename, ignored, keep]) {
+    for (const file of [originalName, ignored, keep]) {
       run(root, ['record', 'create', file, '--from', payload, '--json']);
       if (file !== keep) {
         run(root, ['record', 'bind', file, '--change', change, '--json']);
@@ -131,24 +133,38 @@ describe('built Record CLI workflow', () => {
       }
     }
     const status = (directory: string) => run(directory, ['status', '--change', change, '--no-quality', '--json']).records;
-    const expected = status(root);
-    expect(expected).toEqual([filename, ignored].map(filename => ({ filename, coverage: 'current' })));
     const relative = (file: string) => path.join('.xirang', 'records', file);
     await fs.writeFile(path.join(root, '.gitignore'), `${relative(ignored).split(path.sep).join('/')}\n`);
-    git('add', '--', '.gitignore', relative(filename), relative(keep));
+    git('add', '--', '.gitignore', relative(originalName), relative(keep));
     git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Tracked Record');
+    if (mode === 'renamed') {
+      run(root, ['record', 'rename', originalName, filename, '--json']);
+      run(root, ['record', 'coverage', filename, '--change', change, '--from', coverage, '--json']);
+    }
+    const expected = status(root);
+    expect(expected).toEqual([filename, ignored].map(filename => ({ filename, coverage: 'current' })));
     git('worktree', 'add', '-b', 'change-worktree', destination);
     const targetChange = path.join(destination, '.xirang', 'changes', change);
     await fs.cp(changeDir, targetChange, { recursive: true });
-    expect(status(destination)).toEqual([{ filename, coverage: 'current' }]);
+    expect(status(destination)).not.toEqual(expected);
     const bytes = new Map<string, Buffer>();
     for (const file of [filename, ignored]) bytes.set(file, await fs.readFile(path.join(root, relative(file))));
+    if (mode === 'renamed') {
+      await fs.unlink(path.join(destination, relative(originalName)));
+      await fs.copyFile(path.join(root, relative(filename)), path.join(destination, relative(filename)));
+    }
     await fs.copyFile(path.join(root, relative(ignored)), path.join(destination, relative(ignored)));
     for (const [file, content] of bytes) expect(await fs.readFile(path.join(destination, relative(file)))).toEqual(content);
     expect(status(destination)).toEqual(expected);
+    const movedNames = mode === 'renamed' ? [relative(originalName), relative(filename)] : [];
+    git('-C', destination, 'add', '-A', '--', targetChange, ...movedNames);
+    git('-C', destination, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Apply transfer checkpoint');
     await fs.unlink(path.join(root, relative(ignored)));
-    git('-C', destination, 'add', '--', targetChange);
-    git('-C', destination, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Apply baseline');
+    if (mode === 'renamed') {
+      await fs.unlink(path.join(root, relative(filename)));
+      git('restore', '--source=HEAD', '--', relative(originalName));
+      expect(run(root, ['record', 'list', '--json']).records).toContainEqual({ filename: originalName, context: 'change', change });
+    }
 
     const archive = spawnSync(process.execPath, [cli, 'archive', change, '--quick', '--yes', '--json'], { cwd: destination, encoding: 'utf8' });
     expect(archive.status, archive.stderr).toBe(0);

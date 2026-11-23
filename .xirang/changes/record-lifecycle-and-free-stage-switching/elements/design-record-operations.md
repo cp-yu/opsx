@@ -100,7 +100,7 @@ CLI SHALL 拒绝未知条目、缺失必需结果、空细节、未覆盖细节�
 
 ### Section: 判定覆盖结果是否仍对应当前状态
 
-CLI SHALL 为 Change 的每份绑定 Record 确定性判定覆盖状态，供 `xirang status --change` 报告，不要求 Agent 重做覆盖检查。覆盖状态 SHALL 区分：current（完整覆盖结果及相关范围有据可查，且 Record 内容 hash 与本 Change Semantic Delta 文件路径及原始字节指纹均匹配）、stale（凭据无效、相关范围基准缺失或任一指纹不匹配）与 missing（尚无覆盖结果）。相关范围在当前正式模型中的内容与覆盖时不同 SHALL 另行报告为相关 drift，并列出发生变化的 identity；相关范围之外的正式模型变化 SHALL NOT 影响判定。判定只读，不修改 Record、覆盖结果或 Change。读取绑定路由 SHALL 拒绝无效 UTF-8 的头部，不将替换字符后的头部当成有效路由。
+CLI SHALL 为 Change 的每份绑定 Record 确定性判定覆盖状态，供 `xirang status --change` 报告，不要求 Agent 重做覆盖检查。覆盖状态 SHALL 区分：current（完整覆盖结果及相关范围的校验和匹配，且 Record 内容 hash 与本 Change Semantic Delta 文件路径及原始字节指纹均匹配）、stale（凭据无效、相关范围基准缺失或任一指纹不匹配）与 missing（尚无覆盖结果）。相关范围在当前正式模型中的内容与覆盖时不同 SHALL 另行报告为相关 drift，并列出发生变化的 identity；相关范围之外的正式模型变化 SHALL NOT 影响判定。CLI 写入时 SHALL 记录覆盖结果和相关范围快照的整体校验和；读取时核对该证据，忽略 JSON 排版差异，校验和不匹配报告 stale。判定只读，不修改 Record、覆盖结果或 Change。读取绑定路由 SHALL 拒绝无效 UTF-8 的头部，不将替换字符后的头部当成有效路由。
 
 - **只改 tasks.md**
 
@@ -122,3 +122,9 @@ CLI SHALL 为 Change 的每份绑定 Record 确定性判定覆盖状态，供 `x
 
   - 已记录覆盖后，凭据含无效 UTF-8、缺少覆盖结果、缺少必要的相关范围快照、快照值与其引用类型不匹配，或 Delta 文件被改为无效 UTF-8
   - status 报告 stale；无效 Delta 不得用于记录新的覆盖结果。
+
+
+- **已记录凭据的内容被改写**
+
+  - 正式模型、Delta 和来源未变，凭据中的摘录、位置或快照内容被改写
+  - status 报告 stale。仅改变 JSON 排版时覆盖仍为 current。
