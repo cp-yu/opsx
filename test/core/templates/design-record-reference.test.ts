@@ -93,6 +93,13 @@ describe('Design Record reference projection', () => {
     expect(template.instructions).not.toContain('xirang-design-record-compilation.md');
   });
 
+  it('guards the Candidate snapshot before copying and never follows destination links', () => {
+    const handoff = compilation.slice(compilation.indexOf('## Output and handoff'));
+    expect(handoff).toContain('Before copying, use `lstat` on the Candidate ancestors and on `record-source.md`');
+    expect(handoff).toContain('Reject symlinks (including dangling links) and non-regular files');
+    expect(handoff).toContain('an exclusively created temporary file in the verified Candidate directory and rename it into place');
+  });
+
   it('uses only the new vocabulary and stays tool-neutral', () => {
     expect(reference).not.toMatch(/framing|Definition Framing/i);
     expect(reference).not.toMatch(/\/xirang:|\$xirang-|\.pi\/skills|\.claude\/skills|\.codex\/skills/);

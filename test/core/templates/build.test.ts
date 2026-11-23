@@ -14,6 +14,7 @@ describe('xirang-build workflow', () => {
     expect(instructions).not.toContain('xirang record consume');
     expect(coverage).toBeGreaterThan(-1);
     expect(copy).toBeGreaterThan(coverage);
+    expect(instructions).toContain('required pre-copy path check on both fresh and resumed Candidates');
     const finalValidation = instructions.indexOf('xirang candidate validate --details --json', copy);
     const review = instructions.indexOf('generic read-only subagent with a clean context');
     expect(finalValidation).toBeGreaterThan(copy);

@@ -8,7 +8,7 @@ import { archiveSnapshotFingerprint } from '../model/transaction.js';
 import { relationshipIdentity, type ModelDiagnostic, type SemanticModel } from '../model/types.js';
 import { computeCandidateDigest, type CandidateDigestEntry } from '../candidate/digest.js';
 import { canonicalJson } from '../semantic-diff.js';
-import { assertChangeDirectory, assertRegularDirectories, projectRelativePosix, RECORD_COVERAGE_FILE, changeCoveragePath, validateRecordFilename } from './paths.js';
+import { assertChangeDirectory, assertRegularDirectories, projectRelativePosix, RECORD_COVERAGE_FILE, RECORD_SOURCE_FILE, changeCoveragePath, validateRecordFilename } from './paths.js';
 import { compareStructure, refLabel } from './structure.js';
 import { parseDesignRecord } from './document.js';
 import type { DerivedStructureObject, DesignRecordDocument, DesignRecordPayload, RecordStructure } from './types.js';
@@ -277,6 +277,9 @@ export async function recordCoverage(
     const source = await loadSource(projectRoot, explorationId, target);
     const sourceVersion = source.sourceVersion;
     const current = await readTargetModel(projectRoot, target);
+    if (target.candidate) {
+      await assertManagedFile(path.join(current.directory, RECORD_SOURCE_FILE), 'INVALID_CANDIDATE_PATH');
+    }
     const { entries, diagnostics } = checkCoverage(source.document.payload, current.model, input);
     if (diagnostics.length) gateFail('INVALID_COVERAGE', 'Coverage result is incomplete or does not resolve against the target', diagnostics);
     if (target.change !== undefined) assertStructureMatches(source.document.payload.structure, current.model);

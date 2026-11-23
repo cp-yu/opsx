@@ -119,3 +119,6 @@
 - [x] [code_fix] Candidate 元数据改动使旧 digest 失效，Build 重新独立审查并确认。
 - [x] [artifact_fix] 对齐确定性操作与 Record 契约的显式丢弃例外。
 - [x] [artifact_fix] 移除 Explore、Propose 相关 Contract 对公开记录版本的依赖。
+- [x] [code_fix] 恢复 Build 时在更新覆盖或复制前拒绝不安全的来源快照路径。
+- [x] [code_fix] 安全传递源暂存新增或随后改名的绑定 Record，并清除旧源索引项与工作副本。
+- [x] [code_fix] 保留源端忽略分类，只传递源端忽略且未跟踪 Record 的工作区字节，不纳入 Checkpoint。

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "record-lifecycle-and-free-stage-switching",
-  "revision": 13,
+  "revision": 14,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -176,6 +176,18 @@
         "CRITICAL — The Expected Semantic Model still instructs Explore and Propose to use a public Record version that the CLI does not provide. The Change puts fingerprints inside coverage and status checks and says callers do not copy or pass versions (the Change's elements/confirmed-design-record.md:12–16 and elements/design-record-operations.md:53–61). Yet the compiled target retains the requirement that the CLI provide `sourceVersion` for the Design Summary and that Explore and Propose reuse it, including for Propose's partial updates (.xirang/model/elements/design-exploration.md:46–50; .xirang/model/elements/explore-role.md:31–35; .xirang/model/elements/propose-role.md:57–61). `record show`, `record status`, and `record update --diff` expose no such value (src/commands/record.ts:53–86). This is an inherited inconsistency left unresolved by the lifecycle rewrite, not a reason to reintroduce a public hash."
       ],
       "recordedRevision": 13
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "934f2e3fd302ee302d2c74d34d98db25518eb0af",
+      "result": "FAIL",
+      "summary": "Reviewed Completeness, Correctness, Coherence, and Cleanliness across the cumulative Change. Build loses the pre-copy path guard when resuming a Candidate, and Apply does not fully preserve source Git state during Worktree transfer. HEAD remained unchanged.",
+      "findings": [
+        "CRITICAL — Resumed Build can write through an existing `record-source.md` symlink before rejecting it. The Candidate Contract requires the copied Record to obey the no-symlink rule (`.xirang/changes/record-lifecycle-and-free-stage-switching/elements/candidate-commands.md:14–20`). A fresh Candidate gets preliminary validation, but the resumed-Candidate path deliberately renews coverage and copies the snapshot before final validation (`src/core/templates/workflows/build.ts:52–56`; `.xirang/references/xirang-design-record-compilation.md:40`). Coverage checks its own output path, not the snapshot destination (`src/core/record/coverage.ts:256–262,273–296`). The validator rejects links only when it inspects the Candidate afterward (`src/core/candidate/validator.ts:160–172`). This is a regression in the replacement for `consume`: the removed command checked the snapshot destination before writing. The Build tests verify coverage → copy → validation order on ordinary paths, and the validator test checks a link during validation; neither detects a write through an existing snapshot link before rejection (`test/core/templates/build.test.ts:9–29`; `test/commands/candidate-validate.test.ts:488–496`).",
+        "CRITICAL — Apply can leave a newly staged bound Record behind in the source checkout. The Worktree Contract requires safely transferred tracked paths to be restored to source HEAD in both the index and working copy (`.xirang/changes/record-lifecycle-and-free-stage-switching/elements/apply-workflow.md:26–28`). If the user stages a new bound Record before Apply, that path is tracked in the source index but absent from HEAD. The transfer can copy, verify, and commit it, but the cleanup instructions cover only tracked modifications and deletions or untracked files, leaving the staged addition without a cleanup rule (`src/core/templates/workflows/apply-change.ts:70–76`; `.xirang/references/xirang-apply-step-2-worktree-isolation.md:9–12`). That can leave an active duplicate in the source checkout and cause a later merge to stop or leave the staged Record behind. Commit `f1a71b6d0` corrected index lookup for renames of HEAD-tracked paths, not this index-only starting state. All four integration modes either commit the original Record before isolation or use an ignored untracked Record (`test/integration/record-workflow.test.ts:118–120,149–175,192–201`).",
+        "CRITICAL — The Worktree checkpoint does not preserve the source's ignore classification. The Contract excludes ignored untracked Records from the checkpoint even though they must be transferred and verified (`.xirang/changes/record-lifecycle-and-free-stage-switching/elements/apply-workflow.md:26–28`). The workflow creates the destination from HEAD without carrying unrelated dirty files, then selects checkpoint paths by staging eligibility without capturing whether each Record was ignored in the source (`src/core/templates/workflows/apply-change.ts:70–76`). A Record ignored by a source-only `.gitignore` change can therefore become stageable in the new Worktree; identical bytes and coverage would not detect that unauthorized checkpoint inclusion. The integration fixture commits its ignore rule before creating the Worktree, making source and destination agree by construction (`test/integration/record-workflow.test.ts:156–175,180–194`). A committed-tree search for `git check-ignore`, `unstaged.*gitignore`, and `uncommitted.*gitignore` in the Apply template and its two relevant tests returned no matches."
+      ],
+      "recordedRevision": 14
     }
   ],
   "opt": null,
