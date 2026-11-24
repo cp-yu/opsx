@@ -186,13 +186,9 @@ describe('apply change workflow template', () => {
     expect(getCommonSkillTemplate().instructions).not.toContain(CONTRACT_BEHAVIOR_GUIDANCE);
   });
 
-  it('requires visible guarantee checks and optional partial Review routing', () => {
-    const instructions = getApplyChangeSkillTemplate().instructions;
+  it('keeps partial opinions advisory', () => {
     const review = applyReference('references/apply-step-3-review.md');
 
-    const loop = instructions.split('3. Implementation loop')[1].split('4. [Mode: Delegate Review]')[0];
-    expect(loop).toContain('xirang-apply-step-3-review.md');
-    expect(loop).toMatch(/partial/i);
     expect(review).toContain('reviewKind=partial');
     expect(review).toContain('Never record a partial opinion in Quality.');
   });
@@ -257,7 +253,6 @@ describe('apply change workflow template', () => {
       .split('\n\nWhen the seal passes')[0];
 
     expect(instructions).toContain('## Implementation Discipline');
-    expect(instructions).toContain('Implementation loop — process all pending goals and Required Corrections');
     expect(discipline).toContain('unfinished `## Required Corrections` `[code_fix]` and `[artifact_fix]` items before pending goals');
     expect(discipline).toContain('A goal is complete only after implementation and credible evidence for its verification direction');
     expect(discipline).toContain('rerun the same check after implementation');

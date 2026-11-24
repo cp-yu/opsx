@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 1,
+  "revision": 2,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -20,6 +20,21 @@
         "CRITICAL [agent-prompt-guidance / 从契约出发的行为检查: G7 配对试验区分独立发现、已验证修复和无关改动] — 早期历史组区分了发现与修复，也交代了无关改动；最后四轮配对试验只给出 Apply 命中、Reviewer 新增命中、合计和成本。无法据此判断第四轮 Apply 的两项发现有几项验证修复，或四轮是否审过无关改动。“未合入项目”不是“试验提交没有无关改动”。应按已有证据报告结果，未知就标为未核实，不需要重跑或证明 80%。见 `.xirang/changes/apply-review-convergence/design.md:139-141`、`.xirang/changes/apply-review-convergence/verification/g7-replay-report.md:39-50,56-69`；对后者第 56–69 行检索 `已验证|verified repair|unrelated|无关改动|修复数` 无结果。"
       ],
       "recordedRevision": 1
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "d32d5d5b9e5a5ca2e85b89354b8a21a1a868d8f8",
+      "result": "FAIL",
+      "summary": "已审查完整累计 Change 的 Completeness、Correctness、Coherence 和 Cleanliness。共享片段已进入 Apply 与 Reviewer，两个意见 schema 除 reviewKind 外同形，正式 Quality schema 拒绝 partial。G7 已分别报告发现、已验证修复、未裁定项和费用，并说明 7/9 的观察结果无法证明稳定改善。剩余阻塞集中在 partial 的送审范围、委派隔离、检出前提、重复失守处理和测试有效性。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [apply-quality-integration / Business Logic: 已完成目标可以在其余目标实施前独立送审] — G1/G2 可独立验证、G3/G4 尚未实现时，契约要求自查 G1/G2 建立或影响的保证。生成的 Apply 却先为整个 Change 建清单，再要求每次委派前用同一清单验证累计 Change、修完每个问题；partial 入口直接调用这项自查。只要 G3 仍有尚未兑现的独立承诺，执行者就要在提前送审和完成全量自查之间违背一条指令。应明确当次送审所取的保证范围，同时保留完整的进场清单。见 `.pi/skills/xirang-apply-change/SKILL.md:46-48,59-61`、`.xirang/references/xirang-apply-step-3-review.md:10-17`、`.xirang/changes/apply-review-convergence/elements/apply-quality-integration.md:16-18,48-52`。Recurs: 315b91d813a96380d6e54960302606a13a28873e。上轮指出的实施循环入口和 FAIL 后续路由已修复，但同一提前审查路径上的自查前提仍冲突。",
+        "CRITICAL [design D3: 所有 Reviewer 委派都不传 Apply 的自查清单] — Step 3 把“只提供这些字段”限定在 full-change。partial 只要求传目标，incremental 与 supplemental 只说明审查范围。把清单附在这些委派中仍符合派发方指令，Reviewer 一旦收到清单便已接触上游判断。Reviewer 端的独立评估要求无法撤回已传入的上下文。见 `.xirang/references/xirang-apply-step-3-review.md:4-10,16-19`、`.pi/agents/xirang-reviewer.md:13-15,37-43`、`.xirang/changes/apply-review-convergence/design.md:25-28`。检索 `git grep -niE '(do not|never|without|omit|exclude|must not).{0,90}(checklist|guarantee list|self.check list)' HEAD -- .pi/skills/xirang-apply-change .xirang/references/xirang-apply-step-3-review.md` 无结果。",
+        "CRITICAL [apply-quality-integration / Business Logic: 提前审查的独立检出能从受审提交取得隔离元数据] — 首次建立 current-branch 或 branch 隔离时，Step 2 要求把 `.apply-isolation.json` 写到磁盘。若主 Agent 随后只提交已完成目标的文件，元数据仍可留在原检出的工作区。Step 3 直接从该提交创建 detached worktree，Reviewer 在其中读不到必需的 baseCommit，只能返回委派错误。worktree 隔离也在其转移 checkpoint 之后才写这份元数据。本次 Change 的首个实现提交确实包含该文件，但提示词没有为后续新 Change 建立同一前提。见 `src/core/templates/workflows/apply-change.ts:57-62,74-77,85-88,103-106`、`.pi/agents/xirang-reviewer.md:19-27`、`.xirang/changes/apply-review-convergence/design.md:27-29`。",
+        "CRITICAL [recovery-protocol / 修正后承诺再次失守: 再次修改前解释上次实现和验证为何失守] — 如果 Apply 在自己的修后验证中再次发现同一问题，此时还没有 Reviewer FAIL。生成的重复失守条目要求重列情况和重新评估方法，却允许直接进入修改而不解释上次实现与验证为何放过了该案例。Step 3 的四类漏检归因仅在收到 FAIL 时触发，覆盖不到这个入口。见 `.pi/skills/xirang-apply-change/SKILL.md:50-52,59-61`、`.xirang/references/xirang-apply-step-3-review.md:12-14`、`.xirang/changes/apply-review-convergence/elements/recovery-protocol.md:12-17`。检索 `git grep -niE 'prior implementation|earlier implementation|previous (implementation|verification)' HEAD -- .pi/skills/xirang-apply-change/SKILL.md .xirang/references/xirang-apply-step-3-review.md` 无结果。",
+        "CRITICAL [design D8: 保留提前审查行为的改写不应破坏持久测试] — 新增的路由测试用两个带序号的英文标题切割提示词。对提交内容做内存验证时，只把 `3. Implementation loop` 改成 `3. Implement pending goals` 就触发 TypeError；反过来，把循环指令改成明确禁止提前 partial Review，保留 reference 路径和 partial 一词，四个断言仍全部成立。测试既锁定了允许调整的标题，又未保护它声称检查的行为。见 `test/core/templates/apply-change.test.ts:189-197`、`.xirang/changes/apply-review-convergence/design.md:125-129`。Recurs: 315b91d813a96380d6e54960302606a13a28873e。上轮的解释性整句断言已删除，新断言仍绑定标题措辞。",
+        "WARNING [reviewer / 交付结构化 Review 结论: Reviewer 的角色描述与 partial 委派一致] — Delta 的 Reviewer Declaration 仍把委派列为 full-change、incremental 或 supplemental，同一单元的 Contract 和生成的 agent 描述已经支持第四类 partial。归档后，默认的 `arch query reviewer` 只投影 Declaration，使用这个入口的读者会看到不完整的角色范围。见 `.xirang/changes/apply-review-convergence/elements/reviewer.md:3-7,12-20`、`.pi/agents/xirang-reviewer.md:2-6`、`src/commands/arch/query.ts:53-64`。"
+      ],
+      "recordedRevision": 2
     }
   ],
   "opt": null,

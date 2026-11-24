@@ -26,7 +26,7 @@
 2. **清单在对话中可见，不写入文件。** Apply 每次送审前按保证展示清单并自查修补。已否决：把清单写入 `tasks.md` 或 `design.md`（违反 `tasks.md` 不写测试动作的规则，且文档膨胀）。
 3. **Reviewer 保持完全独立。** Reviewer 的 `Recurs:` 只引用 Quality 已记录的意见；partial 的发现由主 Agent 在对话中按受审提交及其送审清单追踪。委派中不传清单，Reviewer 也不核对清单；漏检原因由 Apply 收到 FAIL 后对照自己的清单说明。已否决：把清单交给 Reviewer 在独立检查后核对（会先入为主，且 Reviewer 本来就独立核实证据）。
 4. **finding 标注到具体保证。** 格式为 `<严重性> [<Element> / <Section>: <具体保证>]` 或 `[design D<n>: <具体保证>]`。已否决：只标到 Element + Section（一个 Section 常含多项保证）；标到 Acceptance Case（并非每项保证都有案例）。
-5. **提前审查用新的 `partial`，不写入 Quality。** 复用 `incremental` 会与 Opt 后的审查混淆；写入 Quality 时，Quality 引擎会要求 Seal 前每种已记录 reviewKind 的最新意见均为 PASS，早期 FAIL 会扭曲门禁。审查检出用 `git worktree add --detach`；`.apply-isolation.json` 被 Git 跟踪，因此检出中可读到 `baseCommit`。
+5. **提前审查用新的 `partial`，不写入 Quality。** 复用 `incremental` 会与 Opt 后的审查混淆；写入 Quality 时，Quality 引擎会要求 Seal 前每种已记录 reviewKind 的最新意见均为 PASS，早期 FAIL 会扭曲门禁。审查检出用 `git worktree add --detach`；先核对受审提交树中含有当前有效的 `.apply-isolation.json`，独立检出由此取得 `baseCommit`。
 6. **提前审查建议写在 `design.md` Risks。** `tasks.md` 解析器要求每个目标下只有一行 `Contract` 和一行 `Verify`；`Verify` 只承载行为、边界与可观察结果，混入审查安排会混淆概念。
 7. **按层去重。** 保证检查标准的机制只在 `agent-prompt-guidance` 中完整表述；`review`、`reviewer` 与 `reviewer-protocol` 引用它，不再分别复述“从用户起点核对”“核查未点名的受影响路径”。重复失守的处理集中在 `recovery-protocol`；`apply` 与 `apply-quality-integration` 只说明过程与结果。finding 格式与 `Recurs` 标记只在 `reviewer-protocol` 中给出格式。
 8. **措辞权限。** 下列片段保留为最初确认的基线，而非逐字验收条件。后续试验获准在已确认的范围和承诺内调整措辞。Apply 进场时独立列出承诺的条件、入口和预期结果，修前、修后和交审时核对同一清单；Reviewer 独立从受托 Contract 确定范围，区分违约与证据缺口。
