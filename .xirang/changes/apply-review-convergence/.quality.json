@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 24,
+  "revision": 25,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -276,6 +276,17 @@
         "CRITICAL [design D8: 保持 partial 派发行为的措辞与排版调整应通过持久测试] — 我把历史读取说明中的 “in both the implementation and detached checkouts” 改为 “once in the implementation checkout and once in the detached checkout”。CLI 命令和两段判定代码均未变化，第 282 行的断言却由真变假。另一次仅将输入判定代码块移入 Markdown 引用，代码保持原样，第 213 行的选择器就找不到它。两种情况都会在执行行为用例前误报。见 .xirang/changes/apply-review-convergence/design.md:125–129、.xirang/references/xirang-apply-step-3-review.md:18–36、test/core/templates/apply-change.test.ts:210–215、279–287。Recurs: f73554d9f757a0494a36335aa4c5272858f9f5d5。原来的固定短语依赖已移除，相邻历史检查保留了同类依赖，新的输入检查又依赖代码块位于文档顶层。"
       ],
       "recordedRevision": 24
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "e3a1781c6b474fa92c27f4c26712e478833e088b",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查 G1–G7 和全部九个 Delta 单元，审查前后 HEAD 一致。两项阻塞问题均位于 partial Review 的回归验证。G7 已分别报告发现与验证修复，最高观察值为 7/9，并披露了缺少匹配旧版实测的局限（.xirang/changes/apply-review-convergence/verification/g7-replay-report.md:58–71）。",
+      "findings": [
+        "CRITICAL [design D5: 受审提交须能复现自查入口实际读取的内容] — Step 3 明确要求按检出后入口可见的内容比较。专项测试的提交侧却直接读取原始 Git blob，普通文件夹具均使用无换行的 `reviewed`，无法检出两种读取方式的差别。我用同一已提交文件验证：原始 blob 为 46,142 字节，启用 CRLF 检出转换后为 46,447 字节。以原始 LF 内容作为自查快照，测试采用的读取方式得到 `continue`，使用检出后的字节则得到 `recheck-or-defer`。模板还要求保留符号链接目标和 gitlink 提交 ID，但测试的工作区读取器只产生普通文件模式，并用 `readFileSync` 跟随链接。这是已复现的测试证据缺口；生成指令本身已要求按实际入口判断。见 .xirang/references/xirang-apply-step-3-review.md:18–39、test/core/templates/apply-change.test.ts:222–239、251–291。`git grep -nE 'readlink|160000|--filters|git.?link|autocrlf|eol=crlf' HEAD -- test/core/templates/apply-change.test.ts test/helpers/markdown-script.ts` 无匹配。Recurs: b04a70f8b53c36d5fa8868e9499184e12fc8cd76。上次修正补上了自查时点和可执行位，同一复现保证仍缺少对检出转换的保护。",
+        "CRITICAL [design D8: 保持 partial 派发行为的等义改写应能通过持久测试] — 我仅将生成的历史比较片段中的局部变量 `implementationReviews` 一致改名为 `sourceReviews`。执行改写前后的代码，双侧空历史均得到 `launch`，单侧多一条 FAIL 均得到 `defer`。当前测试却在执行这些用例前抛出 `Missing decision for /\\bimplementationReviews\\b/`，因为它用局部变量名定位代码块。见 .xirang/references/xirang-apply-step-3-review.md:43–55、test/core/templates/apply-change.test.ts:297–319、test/helpers/markdown-script.ts:6–20、.xirang/changes/apply-review-convergence/design.md:125–129。Recurs: b0794c46075983caa1c2af6263ddbf25053a6e9c。此前正式意见记录过同一变量改名案例，本次提交重新引入了这项依赖。"
+      ],
+      "recordedRevision": 25
     }
   ],
   "opt": null,

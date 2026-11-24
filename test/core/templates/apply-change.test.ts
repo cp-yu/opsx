@@ -1,8 +1,7 @@
-import { execFileSync } from 'node:child_process';
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { chmodSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { partialReviewFixture } from '../../helpers/partial-review-inputs.js';
 import { markdownScript } from '../../helpers/markdown-script.js';
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
 import { describe, expect, it } from 'vitest';
@@ -207,51 +206,9 @@ describe('apply change workflow template', () => {
 
   it('allows partial review only when the selected commit reproduces the group inputs', () => {
     const review = applyReference('references/apply-step-3-review.md');
-    const captureInputs = markdownScript(review, /\breadGroupInputs\b/);
-    const compareInputs = markdownScript(review, /\breadTreeInputs\b/);
-    const cwd = mkdtempSync(join(tmpdir(), 'xirang-review-inputs-'));
-    const git = (...args: string[]) => execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
-    const changeDir = '.xirang/changes/example';
-    const modelPaths = ['.xirang/model/elements/goal.md'];
-    const evidencePaths = ['src/evidence.ts'];
-    const files = [
-      ...['.apply-isolation.json', 'proposal.md', 'design.md', 'tasks.md', 'metamodel/kind.yaml',
-        'elements/goal.md', 'relationships/edge.yaml', 'views/view.yaml'].map(name => `${changeDir}/${name}`),
-      ...modelPaths, ...evidencePaths,
-    ];
-    const nulPaths = (bytes: Buffer) => bytes.toString().split('\0').filter(Boolean);
-    const readTreeInputs = (tree: string, paths: string[]) => {
-      const entries = nulPaths(git('ls-tree', '-rz', tree, '--', ...paths));
-      return new Map(entries.map(entry => {
-        const tab = entry.indexOf('\t');
-        const [mode, , oid] = entry.slice(0, tab).split(' ');
-        return [entry.slice(tab + 1), { mode, bytes: git('cat-file', 'blob', oid) }];
-      }));
-    };
-    const readGroupInputs = (paths: string[], options: { includeUntracked: boolean }) => {
-      const names = nulPaths(git('ls-files', '-z', '--cached', ...(options.includeUntracked ? ['--others'] : []), '--', ...paths));
-      const deleted = new Set(nulPaths(git('ls-files', '-z', '--deleted', '--', ...paths)));
-      return new Map(names.filter(name => !deleted.has(name)).map(name => {
-        const path = join(cwd, name);
-        const mode = process.platform !== 'win32' && (lstatSync(path).mode & 0o100) ? '100755' : '100644';
-        return [name, { mode, bytes: readFileSync(path) }];
-      }));
-    };
-    const capture = (tasksApplicable = true) => captureInputs.runInNewContext({
-      changeDir, modelPaths, evidencePaths, tasksApplicable, readGroupInputs,
-    });
-    const decide = (reviewCommit: string, groupCheck: unknown) => compareInputs.runInNewContext({
-      groupCheck, reviewCommit, readTreeInputs, git: (...args: string[]) => git(...args).toString().trim(), isDeepStrictEqual,
-    });
+    const { cwd, git, capture, decide, files, changeDir, evidencePaths, initialize, cleanup } = partialReviewFixture(review);
     try {
-      git('init', '-q');
-      git('config', 'user.name', 'fixture');
-      git('config', 'user.email', 'fixture@example.invalid');
-      git('config', 'commit.gpgSign', 'false');
-      for (const name of files) {
-        mkdirSync(dirname(join(cwd, name)), { recursive: true });
-        writeFileSync(join(cwd, name), 'reviewed');
-      }
+      initialize();
       git('add', '.');
       git('commit', '-qm', 'selected group');
       const selected = git('rev-parse', 'HEAD').toString().trim();
@@ -290,14 +247,60 @@ describe('apply change workflow template', () => {
       git('commit', '-qm', 'change only the executable bit');
       expect(decide(git('rev-parse', 'HEAD').toString().trim(), revisedCheck)).toBe('recheck-or-defer');
     } finally {
-      rmSync(cwd, { recursive: true, force: true });
+      cleanup();
+    }
+  }, 30_000);
+
+  it('compares checked-out bytes, symlink targets and gitlink commits used by the group', () => {
+    const review = applyReference('references/apply-step-3-review.md');
+    const { cwd, git, capture, decide, changeDir, evidencePaths, initialize, cleanup } = partialReviewFixture(review);
+    try {
+      initialize();
+      const design = `${changeDir}/design.md`;
+      writeFileSync(join(cwd, '.gitattributes'), 'design.md text eol=crlf\n');
+      writeFileSync(join(cwd, design), 'checked\n');
+      const submodule = 'dependency';
+      const sub = (...args: string[]) => git('-C', submodule, ...args);
+      git('init', '-q', submodule);
+      sub('config', 'user.name', 'fixture');
+      sub('config', 'user.email', 'fixture@example.invalid');
+      sub('config', 'commit.gpgSign', 'false');
+      sub('commit', '--allow-empty', '-qm', 'first dependency');
+      evidencePaths.push(submodule);
+      if (process.platform !== 'win32') {
+        for (const target of ['a', 'b']) writeFileSync(join(cwd, target), 'same bytes');
+        symlinkSync('a', join(cwd, 'entry'));
+        evidencePaths.push('entry');
+      }
+      git('add', '.');
+      git('commit', '-qm', 'review inputs');
+      const selected = git('rev-parse', 'HEAD').toString().trim();
+      expect(git('show', `${selected}:${design}`).toString()).toBe('checked\n');
+      writeFileSync(join(cwd, '.gitattributes'), 'design.md -text\n');
+      expect(decide(selected, capture()), 'LF group input, CRLF review checkout').toBe('recheck-or-defer');
+      writeFileSync(join(cwd, design), 'checked\r\n');
+      expect(decide(selected, capture()), 'matching checkout bytes').toBe('continue');
+      if (process.platform !== 'win32') {
+        rmSync(join(cwd, 'entry'));
+        symlinkSync('b', join(cwd, 'entry'));
+        expect(decide(selected, capture()), 'different link target with identical target bytes').toBe('recheck-or-defer');
+        rmSync(join(cwd, 'entry'));
+        symlinkSync('a', join(cwd, 'entry'));
+      }
+      sub('commit', '--allow-empty', '-qm', 'second dependency');
+      expect(decide(selected, capture()), 'gitlink advanced without changing its files').toBe('recheck-or-defer');
+      git('add', '--', submodule);
+      git('commit', '-qm', 'review updated dependency');
+      expect(decide(git('rev-parse', 'HEAD').toString().trim(), capture())).toBe('continue');
+    } finally {
+      cleanup();
     }
   }, 30_000);
 
   it('gates partial dispatch on matching formal opinions from both checkouts', () => {
     const review = applyReference('references/apply-step-3-review.md');
 
-    const script = markdownScript(review, /\bimplementationReviews\b/);
+    const script = markdownScript(review, /\brunXirang\b/);
     const implementationRoot = resolve('implementation');
     const detachedRoot = resolve('detached-review');
     const otherRoot = resolve('another-review');
