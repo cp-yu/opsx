@@ -75,7 +75,6 @@ describe('xirang reviewer skill content', () => {
     expect(instructions).toContain('Full-change Review assesses the entire Change');
     expect(instructions).toContain('Incremental Review assesses the assigned cumulative post-Opt changes');
     expect(instructions).toContain('Supplemental Review assesses the repair of a pre-existing Change defect');
-    expect(instructions).toContain('Accept only reviewKind=full-change, incremental, supplemental or partial');
     expect(instructions).toContain('it is advisory and is never recorded in Quality');
     expect(instructions).toContain('Review only the assigned quality dimensions');
     expect(instructions).toContain('do not claim unassigned dimensions were reviewed');
@@ -94,7 +93,7 @@ describe('xirang reviewer skill content', () => {
     expect(schema).toBeDefined();
     const parsedSchema = JSON.parse(schema!);
     expect(parsedSchema.required).toEqual(['reviewKind', 'commit', 'result', 'summary', 'findings']);
-    expect(parsedSchema.properties.reviewKind.enum).toEqual(['full-change', 'incremental', 'supplemental']);
+    expect(new Set(parsedSchema.properties.reviewKind.enum)).toEqual(new Set(['full-change', 'incremental', 'supplemental']));
     expect(parsedSchema.properties).not.toHaveProperty('reviewId');
     expect(parsedSchema.properties).not.toHaveProperty('scope');
     expect(instructions).toContain('must not be persisted as FAIL');
@@ -110,6 +109,10 @@ describe('xirang reviewer skill content', () => {
     };
     const detached = { ...recorded, currentBranch: null, projectRoot: 'review-root' };
 
+    for (const reviewKind of ['unknown', '', undefined]) {
+      expect(eligibility.runInNewContext({ ...recorded, reviewKind })).toBe(false);
+      expect(eligibility.runInNewContext({ ...detached, reviewKind })).toBe(false);
+    }
     expect(eligibility.runInNewContext(recorded)).toBe(true);
     expect(eligibility.runInNewContext({ ...recorded, baseToHeadExit: 1 })).toBe(true);
     expect(eligibility.runInNewContext(detached)).toBe(true);

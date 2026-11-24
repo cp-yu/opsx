@@ -1,5 +1,5 @@
-import { chmodSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { chmodSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { partialReviewFixture } from '../../helpers/partial-review-inputs.js';
 import { markdownScript } from '../../helpers/markdown-script.js';
@@ -260,13 +260,20 @@ describe('apply change workflow template', () => {
       writeFileSync(join(cwd, '.gitattributes'), 'design.md text eol=crlf\n');
       writeFileSync(join(cwd, design), 'checked\n');
       const submodule = 'dependency';
-      const sub = (...args: string[]) => git('-C', submodule, ...args);
-      git('init', '-q', submodule);
+      const origin = join(dirname(cwd), 'dependency-source');
+      const sub = (...args: string[]) => git('-C', origin, ...args);
+      git('init', '-q', origin);
       sub('config', 'user.name', 'fixture');
       sub('config', 'user.email', 'fixture@example.invalid');
       sub('config', 'commit.gpgSign', 'false');
-      sub('commit', '--allow-empty', '-qm', 'first dependency');
-      evidencePaths.push(submodule);
+      writeFileSync(join(origin, 'entry.txt'), 'dependency input');
+      sub('add', '.');
+      sub('commit', '-qm', 'first dependency');
+      git('-c', 'protocol.file.allow=always', 'submodule', 'add', '--quiet', origin, submodule);
+      const initializeDependency = (checkout: string) => {
+        git('-C', checkout, '-c', 'protocol.file.allow=always', 'submodule', 'update', '--init', '--', submodule);
+        expect(readFileSync(join(checkout, submodule, 'entry.txt'), 'utf8')).toBe('dependency input');
+      };
       if (process.platform !== 'win32') {
         for (const target of ['a', 'b']) writeFileSync(join(cwd, target), 'same bytes');
         symlinkSync('a', join(cwd, 'entry'));
@@ -287,11 +294,26 @@ describe('apply change workflow template', () => {
         rmSync(join(cwd, 'entry'));
         symlinkSync('a', join(cwd, 'entry'));
       }
+      const empty = 'empty-input';
+      mkdirSync(join(cwd, empty));
+      evidencePaths.push(empty);
+      expect(decide(selected, capture()), 'empty directory absent from review checkout').toBe('recheck-or-defer');
+      evidencePaths.pop();
+      expect(readFileSync(join(cwd, submodule, 'entry.txt'), 'utf8')).toBe('dependency input');
+      evidencePaths.push(`${submodule}/entry.txt`);
+      expect(decide(selected, capture()), 'file inside an uninitialized submodule').toBe('recheck-or-defer');
+      expect(decide(selected, capture(), initializeDependency)).toBe('continue');
+      evidencePaths.pop();
+      evidencePaths.push(submodule);
+      expect(decide(selected, capture()), 'submodule directory without its checked contents').toBe('defer');
+      expect(decide(selected, capture(), initializeDependency)).toBe('continue');
       sub('commit', '--allow-empty', '-qm', 'second dependency');
-      expect(decide(selected, capture()), 'gitlink advanced without changing its files').toBe('recheck-or-defer');
+      git('-C', submodule, 'fetch', '--quiet', 'origin');
+      git('-C', submodule, 'checkout', '--quiet', '--detach', 'FETCH_HEAD');
+      expect(decide(selected, capture(), initializeDependency), 'gitlink advanced without changing its files').toBe('recheck-or-defer');
       git('add', '--', submodule);
       git('commit', '-qm', 'review updated dependency');
-      expect(decide(git('rev-parse', 'HEAD').toString().trim(), capture())).toBe('continue');
+      expect(decide(git('rev-parse', 'HEAD').toString().trim(), capture(), initializeDependency)).toBe('continue');
     } finally {
       cleanup();
     }

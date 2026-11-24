@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { markdownScript } from './markdown-script.js';
 
@@ -13,52 +13,58 @@ export function partialReviewFixture(review: string) {
   mkdirSync(cwd);
   const git = (...args: string[]) => execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
   const nulPaths = (bytes: Buffer) => bytes.toString().split('\0').filter(Boolean);
-  const indexed = (dir: string, paths: string[]) => {
-    const entries = nulPaths(git('-C', dir, 'ls-files', '--stage', '-z', '--', ...paths));
-    return new Map(entries.map(entry => {
-      const tab = entry.indexOf('\t');
-      const [mode, oid] = entry.slice(0, tab).split(' ');
-      return [entry.slice(tab + 1), { mode, oid }];
-    }));
-  };
-  const readGroupInputs = (paths: string[], options: { includeUntracked: boolean }) => {
-    const tracked = indexed(cwd, paths);
-    const names = new Set(tracked.keys());
-    if (options.includeUntracked) {
-      for (const name of nulPaths(git('ls-files', '-z', '--others', '--', ...paths))) names.add(name);
+  const readInputs = (dir: string, paths: string[], includeUntracked: boolean) => {
+    const inputs = new Map<string, { mode: string; bytes?: Buffer }>();
+    // Resolve Git metadata in the enclosing checkout, including for a path inside a submodule.
+    const modesByDirectory = new Map<string, Map<string, string>>();
+    function trackedMode(path: string) {
+      const parent = dirname(path);
+      let modes = modesByDirectory.get(parent);
+      if (!modes) {
+        const entries = nulPaths(git('-C', parent, 'ls-files', '--stage', '-z'));
+        modes = new Map(entries.map(entry => [entry.slice(entry.indexOf('\t') + 1), entry.split(' ', 1)[0]]));
+        modesByDirectory.set(parent, modes);
+      }
+      return modes.get(basename(path));
     }
-    const inputs = new Map<string, { mode: string; bytes: Buffer }>();
-    for (const name of names) {
-      const path = join(cwd, name);
+    function visit(name: string) {
+      if (inputs.has(name)) return;
+      const path = join(dir, name);
       const stat = lstatSync(path, { throwIfNoEntry: false });
-      if (!stat) continue;
-      if (tracked.get(name)?.mode === '160000' && stat.isDirectory()) {
-        if (git('-C', path, 'rev-parse', '--show-prefix').toString().trim() || git('-C', path, 'status', '--porcelain').length) {
-          throw new Error(`Cannot reproduce submodule ${name}`);
+      if (!stat) return;
+      if (stat.isDirectory()) {
+        if (trackedMode(path) === '160000') {
+          if (!lstatSync(join(path, '.git'), { throwIfNoEntry: false }) || git('-C', path, 'status', '--porcelain').length) {
+            throw new Error(`Cannot reproduce submodule ${name}`);
+          }
+          inputs.set(name, { mode: '160000', bytes: git('-C', path, 'rev-parse', 'HEAD') });
+        } else {
+          inputs.set(name, { mode: 'directory' });
         }
-        inputs.set(name, { mode: '160000', bytes: git('-C', path, 'rev-parse', 'HEAD') });
-      } else if (stat.isSymbolicLink()) {
-        inputs.set(name, { mode: '120000', bytes: readlinkSync(path, { encoding: 'buffer' }) });
-      } else if (stat.isFile()) {
-        const executable = process.platform === 'win32' ? tracked.get(name)?.mode === '100755' : Boolean(stat.mode & 0o100);
-        inputs.set(name, { mode: executable ? '100755' : '100644', bytes: readFileSync(path) });
-      } else {
-        throw new Error(`Unsupported input ${name}`);
+        for (const child of readdirSync(path)) {
+          if (child !== '.git') visit(`${name}/${child}`);
+        }
+      } else if (includeUntracked || trackedMode(path)) {
+        if (stat.isSymbolicLink()) {
+          inputs.set(name, { mode: '120000', bytes: readlinkSync(path, { encoding: 'buffer' }) });
+        } else if (stat.isFile()) {
+          const executable = process.platform === 'win32' ? trackedMode(path) === '100755' : Boolean(stat.mode & 0o100);
+          inputs.set(name, { mode: executable ? '100755' : '100644', bytes: readFileSync(path) });
+        } else {
+          throw new Error(`Unsupported input ${name}`);
+        }
       }
     }
+    for (const name of paths) visit(name);
     return inputs;
   };
-  const readTreeInputs = (tree: string, paths: string[]) => {
+  const readGroupInputs = (paths: string[], options: { includeUntracked: boolean }) => readInputs(cwd, paths, options.includeUntracked);
+  const readTreeInputs = (tree: string, paths: string[], prepare?: (checkout: string) => void) => {
     const checkout = mkdtempSync(join(root, 'review-'));
-    // Use the selected tree's attributes and index, even when live attributes differ.
     git('worktree', 'add', '--quiet', '--detach', '--no-checkout', checkout, 'HEAD');
     git('-C', checkout, 'read-tree', '--reset', '-u', tree);
-    return new Map([...indexed(checkout, paths)].map(([name, { mode, oid }]) => {
-      const path = join(checkout, name);
-      if (mode === '160000') return [name, { mode, bytes: Buffer.from(oid + '\n') }];
-      const bytes = mode === '120000' ? readlinkSync(path, { encoding: 'buffer' }) : readFileSync(path);
-      return [name, { mode, bytes }];
-    }));
+    prepare?.(checkout);
+    return readInputs(checkout, paths, true);
   };
   const changeDir = '.xirang/changes/example';
   const modelPaths = ['.xirang/model/elements/goal.md'];
@@ -81,8 +87,9 @@ export function partialReviewFixture(review: string) {
   const capture = (tasksApplicable = true) => captureInputs.runInNewContext({
     changeDir, modelPaths, evidencePaths, tasksApplicable, readGroupInputs,
   });
-  const decide = (reviewCommit: string, groupCheck: unknown) => compareInputs.runInNewContext({
-    groupCheck, reviewCommit, readTreeInputs, git: (...args: string[]) => git(...args).toString().trim(), isDeepStrictEqual,
+  const decide = (reviewCommit: string, groupCheck: unknown, prepare?: (checkout: string) => void) => compareInputs.runInNewContext({
+    groupCheck, reviewCommit, readTreeInputs: (tree: string, paths: string[]) => readTreeInputs(tree, paths, prepare),
+    git: (...args: string[]) => git(...args).toString().trim(), isDeepStrictEqual,
   });
   const cleanup = () => rmSync(root, { recursive: true, force: true });
   return { cwd, git, capture, decide, files, changeDir, evidencePaths, initialize, cleanup };

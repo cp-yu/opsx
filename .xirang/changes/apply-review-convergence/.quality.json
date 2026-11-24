@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 25,
+  "revision": 26,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -287,6 +287,17 @@
         "CRITICAL [design D8: 保持 partial 派发行为的等义改写应能通过持久测试] — 我仅将生成的历史比较片段中的局部变量 `implementationReviews` 一致改名为 `sourceReviews`。执行改写前后的代码，双侧空历史均得到 `launch`，单侧多一条 FAIL 均得到 `defer`。当前测试却在执行这些用例前抛出 `Missing decision for /\\bimplementationReviews\\b/`，因为它用局部变量名定位代码块。见 .xirang/references/xirang-apply-step-3-review.md:43–55、test/core/templates/apply-change.test.ts:297–319、test/helpers/markdown-script.ts:6–20、.xirang/changes/apply-review-convergence/design.md:125–129。Recurs: b0794c46075983caa1c2af6263ddbf25053a6e9c。此前正式意见记录过同一变量改名案例，本次提交重新引入了这项依赖。"
       ],
       "recordedRevision": 25
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "663c7ee3ede680893b61a6aefc92875d65446034",
+      "result": "FAIL",
+      "summary": "已审查完整累计 Change 的四个质量维度，审查期间 HEAD 未变化。四个专项测试文件的 47 项测试全部通过。独立复核发现两项阻塞问题：partial 派发测试会接受实际检出无法复现的输入，Reviewer 模板测试会拒绝行为等价的措辞调整。",
+      "findings": [
+        "CRITICAL [design D5: partial 受审检出须能复现自查入口实际使用的输入] — 在临时 Git 仓库中，我分别将一个空目录、一个包含已提交文件的子模块、以及该子模块内的具体文件列为自查输入。三个入口在实施检出中均可见，在按 Step 3 创建的 detached 检出中均不可见，但提交中的比较逻辑三次都返回 `continue`。生成指引已要求无法复现时延后。缺口在验证侧：夹具通过父仓库的 `git ls-files` 枚举输入，会漏掉空目录和子模块内部路径；选中子模块本身时又只比较 gitlink 的提交 ID。应验证用户入口在实际检出的可见结果，或在无法验证时得到 `defer`。见 `.xirang/references/xirang-apply-step-3-review.md:16–41`、`test/helpers/partial-review-inputs.ts:16–60`、`test/core/templates/apply-change.test.ts:254–295`。Recurs: e3a1781c6b474fa92c27f4c26712e478833e088b。此前修正覆盖了检出换行转换、链接目标和 gitlink ID，仍遗漏目录存在性及子模块内容的可用性。",
+        "CRITICAL [design D8: 保持 Reviewer 输入行为的措辞调整应通过持久测试] — 我在内存中只交换 Reviewer 说明里 `partial` 与 `supplemental` 的列举顺序。改写前后接受的四种 reviewKind 相同，检出判定式及输出 schema 完全相同，两处测试断言却都从真变假。测试可以核对所接受的类别集合，并沿用已有的检出行为用例，无需约束英文枚举顺序。见 `.pi/agents/xirang-reviewer.md:19–37`、`test/core/templates/reviewer-template.test.ts:26–36`、`test/skills/reviewer-skill-content.test.ts:72–81,103–129`、`.xirang/changes/apply-review-convergence/design.md:125–129`。Recurs: e3a1781c6b474fa92c27f4c26712e478833e088b。此前发现的局部变量名依赖已修正；这两处既有断言仍将等义改写判为失败。"
+      ],
+      "recordedRevision": 26
     }
   ],
   "opt": null,
