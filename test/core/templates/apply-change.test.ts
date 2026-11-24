@@ -207,12 +207,17 @@ describe('apply change workflow template', () => {
   });
 
   it('requires the reviewed commit to reproduce the group inputs before partial dispatch', () => {
-    const review = applyReference('references/apply-step-3-review.md').replace(/\s+/g, ' ');
+    const review = applyReference('references/apply-step-3-review.md');
+    // design.md also informs risk selection. Check the inputs of the commit comparison itself.
+    const comparison = review.split(/\n\s*\n/)
+      .map(paragraph => paragraph.replace(/\s+/g, ' '))
+      .find(paragraph => paragraph.includes('intended commit tree'));
+    expect(comparison).toBeDefined();
     for (const input of [
-      'intended commit tree', 'current isolation record', 'proposal.md', 'design.md', 'tasks.md when applicable',
+      'current isolation record', 'proposal.md', 'design.md', 'tasks.md when applicable',
       'complete Semantic Delta (all four partitions)', 'formal model', 'other committed evidence',
     ]) {
-      expect(review).toContain(input);
+      expect(comparison).toContain(input);
     }
     expect(review).toContain('Include untracked review inputs when forming the path set');
     expect(review).toContain('Check both path membership and contents, including new, changed and removed files');
