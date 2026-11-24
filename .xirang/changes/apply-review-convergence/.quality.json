@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 2,
+  "revision": 3,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -35,6 +35,19 @@
         "WARNING [reviewer / 交付结构化 Review 结论: Reviewer 的角色描述与 partial 委派一致] — Delta 的 Reviewer Declaration 仍把委派列为 full-change、incremental 或 supplemental，同一单元的 Contract 和生成的 agent 描述已经支持第四类 partial。归档后，默认的 `arch query reviewer` 只投影 Declaration，使用这个入口的读者会看到不完整的角色范围。见 `.xirang/changes/apply-review-convergence/elements/reviewer.md:3-7,12-20`、`.pi/agents/xirang-reviewer.md:2-6`、`src/commands/arch/query.ts:53-64`。"
       ],
       "recordedRevision": 2
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "c743b2fe02750c18ec921c4246ec7a64a464eda8",
+      "result": "FAIL",
+      "summary": "已审查完整累计 Change 的 Completeness、Correctness、Coherence 和 Cleanliness。共享检查片段、partial 意见结构及 G7 对实测局限的说明均有提交证据。仍有四项阻塞，涉及审查意见记录类别、分支隔离下的差异范围、proposal 与 Delta 的一致性，以及一项会误报的持久测试。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [apply-quality-integration / Business Logic: 正式意见按实际受审类别记录] — Step 3 在说明规则适用于每种 reviewKind 后，要求同一提交的必需维度收齐时一律记录 `reviewKind: full-change`。例如仅完成基线遗漏缺陷修复的 supplemental 审查，照此汇总即可把它记成 full-change PASS。Quality 接受这个字段值，无法从摘要恢复真实审查范围。应把该汇总指令限定于实际的 full-change 委派，其他正式意见保留原类别。见 `.xirang/references/xirang-apply-step-3-review.md:4-12,19`、`.xirang/references/xirang-apply-step-4-optimization.md:14-16`、`src/core/quality/command-schema.ts:6-14`。",
+        "CRITICAL [reviewer / 独立取得 Review 证据: 对比不可变基线和受审 HEAD 的两棵提交树] — 分支隔离允许用户确认后切换到已存在的分支，baseCommit 在切换前取得，因此普通 full-change 审查的 HEAD 可能落后于基线。目标 Contract 要求直接比较两棵树，生成的 Reviewer 和持久测试却指定三点差异，Git 会从共同祖先开始比较。用本仓库两个现有提交复核，`git diff c743b2fe0...d32d5d5b9 --name-only` 返回空，`git diff c743b2fe0 d32d5d5b9 --name-only` 列出 9 个文件，包括 Apply 模板和 Reviewer Delta。这会漏掉有效委派中应检查的文件。本次实际 checkout 的基线是 HEAD 的祖先，此问题未影响本次取证。见 `.xirang/changes/apply-review-convergence/elements/reviewer.md:13-16`、`.xirang/references/xirang-apply-step-2-branch-isolation.md:6-11`、`.pi/agents/xirang-reviewer.md:19-27`、`test/core/templates/reviewer-template.test.ts:63-70`。",
+        "CRITICAL [propose-workflow / Proposal 分离 behavior 与 architecture source impact: Definition 发生变化时声明受影响的 Element] — 上轮指出的 Reviewer 角色描述现已补上 partial，Delta 也明确写了 `operation: MODIFIED`。但 proposal 的 Architecture Source 仍把 Modified Elements 列为 `None`。按 proposal 核对范围的人会得出没有 Declaration 修改的结论，而目标模型会归档一项 Reviewer 职责范围修改。应在 Modified Elements 声明 `reviewer`，保留其已有的 Behavior Source 项。见 `.xirang/changes/apply-review-convergence/proposal.md:29-42`、`.xirang/changes/apply-review-convergence/elements/reviewer.md:2-8`、`.xirang/model/elements/propose-workflow.md:98-118`。",
+        "CRITICAL [design D8: 保留 partial 输入校验行为的措辞调整不得触发测试失败] — 祖先校验测试用解释性开头 `For a partial assignment` 截取待测文本。我仅在内存中把首句调换语序，保留两个祖先条件和全部拒绝指令，`indexOf` 即返回 -1，测试只取得最后一个字符，四项断言失去输入。可直接在完整 prompt 上检查受保护的门禁，去掉对开头措辞的依赖。见 `test/skills/reviewer-skill-content.test.ts:65-73`、`.pi/agents/xirang-reviewer.md:23-26`、`.xirang/changes/apply-review-convergence/design.md:125-129`。Recurs: d32d5d5b9e5a5ca2e85b89354b8a21a1a868d8f8。上轮发现的 Apply 标题切片已移除，同一保证在 Reviewer 测试中仍失守。"
+      ],
+      "recordedRevision": 3
     }
   ],
   "opt": null,

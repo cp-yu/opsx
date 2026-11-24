@@ -23,7 +23,7 @@ describe('xirang reviewer skill content', () => {
   it('uses diffs for navigation and committed HEAD contents as evidence', () => {
     const instructions = getReviewerSubagentTemplate().prompt;
 
-    expect(instructions).toContain('git diff <baseCommit>...HEAD --name-only');
+    expect(instructions).toContain('git diff <baseCommit> HEAD --name-only');
     expect(instructions).toContain('git status --short');
     expect(instructions).toContain('Do not read uncommitted worktree contents as implementation evidence');
     expect(instructions).toContain('final committed file paths and line ranges');
@@ -64,12 +64,11 @@ describe('xirang reviewer skill content', () => {
 
   it('requires valid ancestry for partial detached checkouts and fails closed', () => {
     const instructions = getReviewerSubagentTemplate().prompt;
-    const partialInput = instructions.slice(instructions.indexOf('For a partial assignment'));
 
-    expect(partialInput).toMatch(/in addition to the recorded isolation checkout, accept a detached checkout/i);
-    expect(partialInput).toContain('HEAD descends from baseCommit');
-    expect(partialInput).toContain('is an ancestor of the recorded branchName');
-    expect(partialInput).toContain('If either ancestry condition fails, report a delegation error and return no Review opinion.');
+    expect(instructions).toMatch(/in addition to the recorded isolation checkout, accept a detached checkout/i);
+    expect(instructions).toContain('HEAD descends from baseCommit');
+    expect(instructions).toContain('is an ancestor of the recorded branchName');
+    expect(instructions).toContain('If either ancestry condition fails, report a delegation error and return no Review opinion.');
   });
 
   it('keeps generated Codex and Claude Reviewer prompt bodies equivalent', () => {

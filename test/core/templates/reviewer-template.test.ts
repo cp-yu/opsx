@@ -64,7 +64,7 @@ describe('reviewer subagent template', () => {
     const prompt = getReviewerSubagentTemplate().prompt;
 
     expect(prompt).toContain('baseCommit');
-    expect(prompt).toContain('git diff <baseCommit>...HEAD --name-only');
+    expect(prompt).toContain('git diff <baseCommit> HEAD --name-only');
     expect(prompt).toContain('git status --short');
     expect(prompt).toContain('Do not read uncommitted worktree contents as implementation evidence');
     expect(prompt).not.toContain('git diff <originalBranch>...HEAD');

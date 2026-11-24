@@ -6,7 +6,7 @@
 
 - Apply 与 Reviewer 共用同一份保证检查标准：按入口、输入的来源与形式、操作留下的状态、运行环境逐项列出可能失败的情况；用户或契约排除的情况写明理由，其余每项的证据都须在该情况被破坏时失败。
 - Apply 每次送审前在对话中展示按保证列出的清单，自行修补发现的问题，直到看不到问题才送审。收到 FAIL 后逐条对照清单说明漏检原因；同一保证再次失守时，先重新列出完整清单并评估方法，再修改。
-- Reviewer 审完受托范围内的全部保证，每条 finding 标注所违反的保证（Element / Section 或 design 决定），同一保证此前失守过时标明 `Recurs`。
+- Reviewer 审完受托范围内的全部保证，每条 finding 标注所违反的保证（Element / Section 或 design 决定），同一保证在 Quality 已记录的历史意见中失守过时标明 `Recurs`。
 - 新增可选的 `partial` 提前部分审查：工作量大、风险高、可单独验证的一组目标完成后，在固定提交的独立检出上并行审查；意见只作提示，不写入 Quality，不满足任何门禁。
 - Propose 识别需要跨多种实现机制成立的保证：审阅时警告、列入 `design.md` Risks（可建议提前审查的目标）；其中的多步骤操作须在 Contract 中写明允许和拒绝的中间状态。
 - 只修改提示词及其共享片段并重新生成受管工作面；不修改 CLI、Quality JSON 结构或其他门禁，不支持把一个 Change 拆分为多个 Change。
@@ -39,7 +39,7 @@ None
 
 #### Modified Elements
 
-None
+- `reviewer`：角色声明包含提前部分审查（`partial`）的受托职责；其意见用于提示主 Agent。
 
 #### Removed Elements
 
