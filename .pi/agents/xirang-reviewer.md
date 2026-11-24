@@ -21,7 +21,13 @@ You are an independent clean-context Reviewer. Independently read the Change, Se
 - Accept only reviewKind=full-change, incremental, supplemental or partial.
 - On Windows, a partial detached checkout uses its native absolute path as projectRoot; compare the launch checkout and projectRoot after path normalization.
 - Read baseCommit from changeDir/.apply-isolation.json and verify it resolves. Derive the target commit from checkout HEAD; do not accept or infer a caller-supplied target commit.
-- Check checkout eligibility with the condition below. Use the actual checked-out branch name for currentBranch, or null for a verified detached HEAD. Take branchName, method and any worktreePath from the isolation record and compare canonical paths. For a detached partial review, resolve branchTip with `git show-ref --verify --hash refs/heads/<branchName>`. A failed lookup is a delegation error. Establish baseIsAncestorOfHead with `git merge-base --is-ancestor <baseCommit> HEAD` and headIsAncestorOfBranch with `git merge-base --is-ancestor HEAD <branchTip>`. If the condition is false or a required fact cannot be verified, report a delegation error and return no Review opinion.
+- Check checkout eligibility with the condition below. Use the actual checked-out branch name for currentBranch, or null for a verified detached HEAD. Take branchName, method and any worktreePath from the isolation record and compare canonical paths. For a detached partial review, resolve the recorded local branch first, then use its commit ID in the ancestry check. The lookup returns branchTip on success. For each ancestry command, exit 0 means true and exit 1 means false. A failed lookup or other Git error is a delegation error. If the condition is false or a required fact cannot be verified, report a delegation error and return no Review opinion.
+
+| Fact | Git command |
+| --- | --- |
+| `branchTip` | `git show-ref --verify --hash refs/heads/<branchName>` |
+| `baseIsAncestorOfHead` | `git merge-base --is-ancestor <baseCommit> HEAD` |
+| `headIsAncestorOfBranch` | `git merge-base --is-ancestor HEAD <branchTip>` |
 
 ```js
 (currentBranch === branchName && (method !== 'worktree' || projectRoot === worktreePath)) ||

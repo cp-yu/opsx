@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 15,
+  "revision": 16,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -177,6 +177,16 @@
         "CRITICAL [project-config-loading / Business Logic: 新写的自然语言结果说明与总结遵循有效 proseLanguage] — `xirang config project --select proseLanguage --json` 返回 `中文`。G7 新增报告中，对桌面推演、六次实测、排除样本、成本和结论局限的说明均以普通英文句子撰写，直到补充试验部分才改用中文。前述段落是本次向读者交付的结果分析，可以在保留运行 ID、模型名、原始诊断和数值的同时用中文表述。见 `.xirang/changes/apply-review-convergence/verification/g7-replay-report.md:5–7,25–37,39–56,58–73`、`.xirang/config.yaml:50`、`.xirang/model/elements/project-config-loading.md:30–38`。"
       ],
       "recordedRevision": 15
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "a219216dcf6a54131e87dcf00b6a1bd09d9f4fb2",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查累计变更。发现一项阻断问题：Reviewer 当前使用的两条 Git 祖先检查命令正确，但保护这些检查的测试仍会因等义改写而失败。G7 报告已区分独立发现、已验证修复和未裁定项，并披露缺少匹配旧版实测的局限（verification/g7-replay-report.md:58–71）。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [design D8: 保持检出校验行为的提示词改写不得破坏持久测试] — 我在内存中对已提交的 Reviewer 提示词作了等义改写：将两处“以命令确定变量”改为“运行命令以确定变量”。两条 Git 命令、操作数、各自对应的祖先关系和拒绝条件均保持不变。实际运行提交中的 `reviewerGitCommands` 后，第二条命令被错误地分给 `baseIsAncestorOfHead`，`headIsAncestorOfBranch` 则从结果消失，导致测试在执行 Git 前就会失败。原因是提取器只将变量名与其后出现的命令配对。见 `test/skills/reviewer-skill-content.test.ts:13–29,122–129`、`.pi/agents/xirang-reviewer.md:23–29`、`.xirang/changes/apply-review-convergence/design.md:31–32,125–129`。Recurs: d5a5251e0feade31d003f48d29586f8e028ed3ff。上轮修正解决了换行限制，仍保留了对解释性语序的依赖。"
+      ],
+      "recordedRevision": 16
     }
   ],
   "opt": null,

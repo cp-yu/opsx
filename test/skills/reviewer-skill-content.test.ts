@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Script } from 'node:vm';
+import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { describe, expect, it } from 'vitest';
@@ -11,21 +12,23 @@ import { generateSubagentContent } from '../../src/core/shared/subagent-generati
 import { getReviewerSubagentTemplate } from '../../src/core/templates/workflows/reviewer.js';
 
 function reviewerGitCommands(prompt: string) {
-  const tree = unified().use(remarkParse).parse(prompt);
+  const tree = unified().use(remarkParse).use(remarkGfm).parse(prompt);
+  function cellText(node: (typeof tree.children)[number]): string {
+    if ('value' in node) return node.value;
+    return 'children' in node ? node.children.map(cellText).join('') : '';
+  }
   const commands = new Map<string, string>();
-  let fact: string | undefined;
-  function visit(node: typeof tree | (typeof tree.children)[number]) {
-    if (node.type === 'inlineCode' && node.value.startsWith('git ')) {
-      if (fact) commands.set(fact, node.value.slice(4));
-      fact = undefined;
-    } else if (node.type === 'text' || node.type === 'inlineCode') {
-      const names = node.value.match(/\b(branchTip|baseIsAncestorOfHead|headIsAncestorOfBranch)\b/g);
-      if (names) fact = names[names.length - 1];
-    } else if ('children' in node) {
-      node.children.forEach(visit);
+  for (const table of tree.children.filter(node => node.type === 'table')) {
+    for (const row of table.children) {
+      const cells = row.children.map(cell => cellText(cell).trim());
+      const command = cells.find(value => value.startsWith('git '));
+      const fact = cells.find(value => ['branchTip', 'baseIsAncestorOfHead', 'headIsAncestorOfBranch'].includes(value));
+      if (fact && command) {
+        expect(commands.has(fact)).toBe(false);
+        commands.set(fact, command.slice(4));
+      }
     }
   }
-  visit(tree);
   return commands;
 }
 
