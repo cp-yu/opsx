@@ -4,7 +4,7 @@
 
 `2026-11-21-align-apply-review-correction-quality` 已在 Apply skill、Step 3 reference 与 Reviewer 中写入“从契约出发”“找出未点名的受影响路径”“同一承诺再次失守先重新评估”等规则。该 Change 的验证明确没有证明漏报减少。这些规则存在却未被执行：它们只给出抽象原则，没有要求可检查的产出；“同一承诺”也依赖模型临场判断，而 finding 总以新的具体路径出现。
 
-已确认的设计记录为 `apply-review-convergence.md`。
+已确认的设计记录为 `apply-review-convergence.md` 与 `apply-review-omission-coverage.md`。
 
 ## Goals / Non-Goals
 
@@ -29,7 +29,7 @@
 5. **提前审查用新的 `partial`，不写入 Quality。** 复用 `incremental` 会与 Opt 后的审查混淆；写入 Quality 时，Quality 引擎会要求 Seal 前每种已记录 reviewKind 的最新意见均为 PASS，早期 FAIL 会扭曲门禁。审查检出用 `git worktree add --detach`；`.apply-isolation.json` 被 Git 跟踪，因此检出中可读到 `baseCommit`。
 6. **提前审查建议写在 `design.md` Risks。** `tasks.md` 解析器要求每个目标下只有一行 `Contract` 和一行 `Verify`；`Verify` 只承载行为、边界与可观察结果，混入审查安排会混淆概念。
 7. **按层去重。** 保证检查标准的机制只在 `agent-prompt-guidance` 中完整表述；`review`、`reviewer` 与 `reviewer-protocol` 引用它，不再分别复述“从用户起点核对”“核查未点名的受影响路径”。重复失守的处理集中在 `recovery-protocol`；`apply` 与 `apply-quality-integration` 只说明过程与结果。finding 格式与 `Recurs` 标记只在 `reviewer-protocol` 中给出格式。
-8. **措辞权限。** 下面的提示词主体已与用户逐条确认，Apply 直接复用；Apply 发现还需修改的地方或为适应实现调整细节时，可自主修改，但不改变已确认的主体。
+8. **措辞权限。** 下列片段保留为最初确认的基线，而非逐字验收条件。后续试验获准在已确认的范围和承诺内调整措辞。Apply 进场时独立列出承诺的条件、入口和预期结果，修前、修后和交审时核对同一清单；Reviewer 独立从受托 Contract 确定范围，区分违约与证据缺口。
 
 ## 供 Apply 复用的提示词
 
@@ -130,13 +130,15 @@ partial 审查检出由 `git worktree add --detach` 建立。Windows 与 POSIX �
 
 ## One-time Verification
 
-用 `record-lifecycle-and-free-stage-switching` 的真实提交做对照回放：旧版与新版指导分别放入隔离 worktree，模型、设置与输入相同，不泄露后续轮次的意见。模型使用 `(llmgw) gpt-6.2-sol`，thinking 级别 high。
+原计划（仅作证据缺口的参照）：用 `record-lifecycle-and-free-stage-switching` 的真实提交做对照回放：旧版与新版指导分别放入隔离 worktree，模型、设置与输入相同，不泄露后续轮次的意见。模型使用 `(llmgw) gpt-6.2-sol`，thinking 级别 high。
 
 - **Reviewer**：从第 14 轮提交 `934f2e3fd` 出发，以第 14、15、16 轮的阻断项为隐藏答案，看一轮找出多少、标注格式是否正确、有无误报。
 - **Apply**：从第 13 轮提交 `f1a71b6d0` 及当轮意见出发，以第 14 至 16 轮的问题为隐藏答案，看送审前是否列出清单、能否自行发现并修补后续问题、有无无关改动。
 - **泛化**：另选一个未参与本设计、具有明确行为边界的 Change，以其后续审查意见为隐藏答案。
 
 每个场景、每个版本至少运行 2 到 3 次。分别比较已知缺陷的发现、误报、无关改动与成本，不以轮数论成败；未观察到改善就如实报告，不以“对照已执行”冒充有效。测试模型不可用时报告证据缺口，不换用其他模型冒充结果。
+
+当前验收：不重跑旧版或历史组。保留已有新版实测及其与桌面推演的区别；补充盲测按一次 Apply 加一次独立 Reviewer 对修后提交的发现去重，发现和已验证修复分列。80% 是期望而非收束门槛。以报告列明结果、未裁定项、无关改动、已知成本，以及无法匹配旧版和推断改善的局限结束 G7。本轮允许在已保存基线上调整提示词措辞，不改变 CLI；Propose/CLI 的后续设计另开 Change。
 
 ## Risks / Trade-offs
 

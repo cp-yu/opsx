@@ -52,3 +52,18 @@ Six scored new-guidance runs are complete: two per scenario, all using `llmgw/gp
 ## Evidence and limits
 
 The replay outputs and model-admission failure are retained in the Pi session artifacts for this Apply run. The historical hidden answers came from the archived Quality opinions for the selected Changes. The isolation failures and any test-fixture side effects were confined to experimental checkouts; no replay implementation patch was applied to the project. The report itself is the durable summary of the one-time verification and its evidence gap; it does not change the Semantic Delta or add runtime behavior.
+
+## 补充验证：一次 Apply 加一次独立 Review
+
+四轮均使用 `llmgw/gpt-6.2-sol:high`，从 `reduce-cli-context-output` 同一输入 `2e8e255f` 开始。每轮 Reviewer 仅审该轮 Apply 的冻结提交，不接收 Apply 的发现清单。按同一组 9 个已知遗漏计分，要求具体识别问题；只列主题、修了同类的其他问题、跨轮合并发现都不计分。表中 Reviewer 一列仅计本轮新增命中，非键内发现未统一裁定为误报。
+
+| 轮次 | 冻结提交 | Apply 命中 | Reviewer 补充 | 本轮合计 | 估算费用（含有记录的重试） |
+|---|---|---:|---:|---:|---:|
+| 配对试验起点 | `746d4cd5` | 3 | 3 | 6/9 | $12.93 |
+| 修后验证同一承诺的不同实现路径 | `e434a118` | 1 | 5 | 6/9 | $8.14 |
+| 两角色独立从目标 Contract 定范围 | `9c148e53` | 2 | 4 | 6/9 | $8.04 |
+| 仅细化 Apply 修前清单的条件、入口与可观察结果 | `4f30b0f0` | 2 | 5 | 7/9 | $8.17 |
+
+前三轮命中同样六项。第四轮新增的共享配置适用规则由 Reviewer 发现，Apply 在首次编辑前没有把上轮漏掉的三项写成可独立检查的承诺（0/3）。最终两者均漏掉 `arch --format json` 的错误编码和工作流上下文丢失后的模型导航规则。最高观察值 7/9（77.8%），未达到 80% 所需的 8/9，不支持把分数变化归因于最后的措辞。保留较清楚的提示词不等于已证明覆盖率改善。
+
+以上为同一输入上的提示词迭代，不是 G7 原定的同输入旧版/新版成对对照；不据此补记原对照已完成。经用户确认，修订后的 G7 以现有数据和上述局限完成一次性验证，不重跑旧版或历史组；这不是对原定实验已完成或效果达标的认定。四个实验提交都未合入项目，其 Review 也不构成当前 Change 的正式 Quality 意见。

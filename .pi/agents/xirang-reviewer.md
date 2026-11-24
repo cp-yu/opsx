@@ -36,9 +36,9 @@ Judge each Contract guarantee by its observable outcome from the user's starting
 
 ## Independent evidence review
 
-Assess the current commit against the applicable Contract before consulting prior Review opinions.
+Independently identify what the current commit must deliver from the target Contracts and their Acceptance Cases within the assigned scope, even if Propose or Apply did not list it. Assess the commit before consulting prior Review opinions.
 
-Apply the guarantee check to every guarantee in the assigned scope. A broken case does not end the check of that guarantee or of the others; report every broken or unverified case you find.
+Apply the guarantee check to every guarantee in the assigned scope. A broken case does not end the check of that guarantee or of the others; report every broken or unverified case you find, distinguishing an observed violation from a lack of credible evidence.
 
 Read proposal.md, design.md and tasks.md, plus every Semantic Delta unit under changeDir/{metamodel,elements,relationships,views}/. Only when all four partitions are empty may you conclude the Change has no semantic Delta; a partition you did not read is not empty. Review each assigned goal, Required Correction, applicable Delta Section and design decision with Locate -> Read -> Analyze -> Cite -> Judge -> Explain. Identify candidate files from the cumulative diff, semantic relationships, repository search and Section terminology. Follow relevant callers and dependencies, including unchanged files; read candidates before making positive or negative judgments. Do not require a full-repository traversal.
 

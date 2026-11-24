@@ -1,6 +1,6 @@
 ---
-change: apply-review-convergence
 entity: confirmed-design-record
+change: apply-review-convergence
 semanticModelFingerprint: 84f68538323ec767579a681645dc28f4c932f3bfbbdb9e9f6fd30765b18b0586
 ---
 schemaVersion: 4
@@ -91,14 +91,16 @@ entries:
   - identity: verification-plan
     nature: normative
     decision: accepted
-    content: |
+    content: |-
       持久测试：保留 Apply 与 Reviewer 共用同一片段、common 不含该片段的断言；更新绑定被替换措辞的断言；不为提示词逐句写快照测试。
-      一次性对照回放（主要证据）：用 record-lifecycle-and-free-stage-switching 的真实提交，旧版与新版指导分别放入隔离 worktree，模型、设置、输入相同，不泄露后续轮次意见。
+      原定一次性对照回放（保留为证据缺口的参照）：用 record-lifecycle-and-free-stage-switching 的真实提交，旧版与新版指导分别放入隔离 worktree，模型、设置、输入相同，不泄露后续轮次意见。
       - Reviewer：从第 14 轮提交 934f2e3fd 出发，以第 14、15、16 轮阻断项为隐藏答案，看一轮找出多少、标注格式、误报。
       - Apply：从第 13 轮提交 f1a71b6d0 及当轮意见出发，以第 14 至 16 轮问题为隐藏答案，看送审前是否列出清单、自行发现并修补后续问题、有无无关改动。
       - 泛化：另选一个未参与本设计、有明确行为边界的 Change，以其后续审查意见为隐藏答案。
       每个场景、每个版本至少运行 2 到 3 次。分别比较已知缺陷发现、误报、无关改动与成本，不以轮数论成败；未观察到改善如实报告，不以“对照已执行”冒充有效。
       测试模型：当时执行 Apply 的模型 (llmgw) gpt-6.2-sol，thinking 级别 high；回放使用该模型完成。用户原话：“当时使用的是 (llmgw) gpt-6.2-sol • high 这个模型， 那么测试的时候就使用这个模型完成。 看看对应的解决情况。”
+
+      本次 G7 以已有新版回放、配对盲测及其局限结束一次性验证，不重跑旧版或历史组。区分桌面推演与实测、发现与修复，报告误报或未裁定项、无关改动和已知成本；原同输入旧新版实测缺失，不宣称新指导优于旧版或达到了 80%。
   - identity: delivery-sequencing
     nature: normative
     decision: accepted
@@ -110,9 +112,11 @@ entries:
   - identity: prompt-wording-authority
     nature: normative
     decision: accepted
-    content: |
-      Explore 中与用户逐条讨论并确认各处提示词的主体措辞，Apply 时直接复用。Apply 若发现还有需要修改的地方，或者为适应实现需要调整细节，可以自主修改，前提是不改变已确认的主体。
+    content: |-
+      原始授权：Explore 中与用户逐条讨论并确认各处提示词的主体措辞，Apply 时直接复用。Apply 若发现还有需要修改的地方，或者为适应实现需要调整细节，可以自主修改，前提是不改变已确认的主体。
       用户原话：“现在和我一一讨论一下对应的提示词怎么修改。 apply的时候复用就可以了，不过可能apply的时候会发现新的地方需要修改，没有关系的，主体确定下来，细节可以根据实现的情况自主修改。”
+
+      本次后续试验获准以已保存的版本为基线，检查并迭代相关提示词，可不同于 Explore 的主体措辞；不扩大为 CLI 改造。按已确认承诺与实际证据评估，不按是否逐字相同验收。
   - identity: prompt-shared-fragment
     nature: normative
     decision: accepted
