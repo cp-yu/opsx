@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 23,
+  "revision": 24,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -264,6 +264,18 @@
         "CRITICAL [design D8: 保持 partial 派发行为的措辞调整应能通过持久测试] — 在同一生成片段中，仅将 `when forming the path set` 改为 `when building the path set`，未跟踪输入、比较对象、路径集合与内容检查、延后条件全部保留。运行同一组断言，原版通过，改写版在第 222 行失败。测试把描述如何构造集合的英文措辞也当成了协议。见 `.xirang/changes/apply-review-convergence/design.md:31–32,125–129`、`.xirang/references/xirang-test-quality.md:5–8`、`.xirang/references/xirang-apply-step-3-review.md:16–20`、`test/core/templates/apply-change.test.ts:214–225`。Recurs: 9c4f67739fbe70dfafdd6fb2821547b80bf583b2。上轮指出的固定开头和单段排版依赖已消除，同一测试中此前已有的逐字措辞依赖仍在。"
       ],
       "recordedRevision": 23
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "b04a70f8b53c36d5fa8868e9499184e12fc8cd76",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查 G1–G7 和全部九个 Delta 单元。partial Review 的派发前检查仍可能接受无法复现自查结果的提交，专项测试也会拒绝保持行为的措辞与排版调整。G7 已区分发现与已验证修复，并披露最高观察值 7/9 及缺少匹配旧版对照的局限（.xirang/changes/apply-review-convergence/verification/g7-replay-report.md:58–71）。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [design D5: 受审提交须能复现该组目标自查时实际使用的输入] — 现有测试能区分受审提交与 Git 暂存区，却没有保留自查时的输入。readGroupInputs 在派发时重新读取工作文件；用例改写并提交 design.md 后，没有再次自查就期待 continue。若提交钩子同时改写并暂存已自查的文件，这一判断会接受未经验证的新内容。我用同一个受审提交运行生成的判定式，传入派发时的内容得到 continue，传入上一次自查的不同内容得到 recheck-or-defer。应验证从自查到派发的连续结果，例如保留当时的输入摘要，或在选定提交上重新自查。见 .xirang/references/xirang-apply-step-3-review.md:18–34、test/core/templates/apply-change.test.ts:226–239、263–273。Recurs: f73554d9f757a0494a36335aa4c5272858f9f5d5。上一轮修正覆盖了比较的提交一侧，自查一侧的取证时点仍未受保护。",
+        "CRITICAL [design D5: 受审提交须保有自查所依赖的执行条件] — 对需要直接启动脚本的目标，自查时文件可执行、提交中同一文件不可执行，会改变用户入口的结果。Step 3 的放行条件只比较路径与文件内容，测试中的两侧读取也只返回字节。我在 Linux 上保持脚本字节完全相同，0755 时直接启动成功，0644 时返回 EACCES；将这两组路径和内容交给提交中的判定式，结果仍为 continue。对依赖可执行位的目标，应比较相关 Git 文件模式，或在独立检出中重新验证该入口。见 .xirang/changes/apply-review-convergence/design.md:29、.xirang/references/xirang-apply-step-3-review.md:18–34、test/core/templates/apply-change.test.ts:226–235。Recurs: f73554d9f757a0494a36335aa4c5272858f9f5d5。此前的复现检查已按文件集合和内容比较，遗漏了会改变执行结果的文件模式。",
+        "CRITICAL [design D8: 保持 partial 派发行为的措辞与排版调整应通过持久测试] — 我把历史读取说明中的 “in both the implementation and detached checkouts” 改为 “once in the implementation checkout and once in the detached checkout”。CLI 命令和两段判定代码均未变化，第 282 行的断言却由真变假。另一次仅将输入判定代码块移入 Markdown 引用，代码保持原样，第 213 行的选择器就找不到它。两种情况都会在执行行为用例前误报。见 .xirang/changes/apply-review-convergence/design.md:125–129、.xirang/references/xirang-apply-step-3-review.md:18–36、test/core/templates/apply-change.test.ts:210–215、279–287。Recurs: f73554d9f757a0494a36335aa4c5272858f9f5d5。原来的固定短语依赖已移除，相邻历史检查保留了同类依赖，新的输入检查又依赖代码块位于文档顶层。"
+      ],
+      "recordedRevision": 24
     }
   ],
   "opt": null,

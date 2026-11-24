@@ -105,17 +105,22 @@ On FAIL, treat findings as evidence, not prescribed fixes. Compare each finding 
 
 Early partial Review is optional. During the implementation loop, request it after committing a group of completed goals only when all of these hold: the group establishes a guarantee listed in design.md Risks or that you judge comparably risky; its behavior can be verified without the remaining goals; and substantial goals remain, especially goals that will reuse the same mechanism. For the last remaining work, proceed directly to full-change Review instead.
 
-Before creating the partial checkout, check whether the selected group commit reproduces the inputs used in the group self-check. Use its full object ID as reviewCommit. Run Git from the repository root and use repository-relative Git paths. Supply the model and other evidence paths used by the group. Read the complete path-to-content maps under the specified inputs from the selected tree and from the group self-check, including files underneath directories. Both readers must throw on an incomplete or failed read. A path absent on one side belongs only to the other side's map. Use Node.js \`isDeepStrictEqual\` to compare the maps. Apply this decision:
+For the group self-check, capture the inputs actually used, including untracked files and everything under selected directories. Use repository-relative Git paths. For each path retain its content and Git mode, including the executable bit, link target for a symbolic link, or commit ID for a gitlink. Compare values as they would be materialized for the reviewed entry point. If an input or an execution condition cannot be faithfully represented or verified, defer partial Review. Keep the snapshot transient. Use it only for a successful self-check against those inputs; if inputs change during the check, repeat it or defer. Both readers throw on an incomplete or failed read.
 
 \`\`\`js
 const changeInputs = ['.apply-isolation.json', 'proposal.md', 'design.md',
   ...(tasksApplicable ? ['tasks.md'] : []), 'metamodel', 'elements', 'relationships', 'views'];
 const paths = [...changeInputs.map(name => changeDir + '/' + name), ...modelPaths, ...evidencePaths];
+({ paths, inputs: readGroupInputs(paths, { includeUntracked: true }) })
+\`\`\`
+
+Before dispatch, use the snapshot returned by that successful check as groupCheck. Resolve the selected group commit by its full object ID from the repository root. Compare the complete maps by value with Node.js \`isDeepStrictEqual\`. If the snapshot is missing, rerun the group check or defer.
+
+\`\`\`js
 try {
   const tree = git('rev-parse', '--verify', reviewCommit + '^{tree}');
-  const committed = readTreeInputs(tree, paths);
-  const checked = readGroupInputs(paths, { includeUntracked: true });
-  isDeepStrictEqual(committed, checked) ? 'continue' : 'recheck-or-defer';
+  const committed = readTreeInputs(tree, groupCheck.paths);
+  isDeepStrictEqual(committed, groupCheck.inputs) ? 'continue' : 'recheck-or-defer';
 } catch {
   'defer';
 }
@@ -123,9 +128,12 @@ try {
 
 Only continue to the history check when the maps agree. On a mismatch, commit only authorized inputs and recheck the group against the resulting commit, or defer partial Review. On a read failure, defer.
 
-Create a detached checkout of that commit with \`git worktree add --detach <path> <commit>\`. Before dispatch, run \`xirang quality status <name> --history --json\` in both the implementation and detached checkouts. Record the canonical absolute paths of the implementation checkout (implementationRoot) and the newly created checkout (detachedRoot) before either read. For each invocation, independently capture its actual working directory (cwd) in the same canonical form, exit code and parsed JSON output (null for unreadable output). If a path cannot be verified, defer the review. Apply this decision to the complete ordered opinions in \`record.reviews\`, using Node.js \`isDeepStrictEqual\` from \`node:util\` for comparison by value.
+Create a detached checkout of that commit with \`git worktree add --detach <path> <commit>\`. Read the history with the Xirang CLI in each checkout before dispatch. Record the canonical absolute paths of the implementation checkout (implementationRoot) and the newly created checkout (detachedRoot) before either read. For each invocation, independently capture its actual working directory (cwd) in the same canonical form, exit code and parsed JSON output (null for unreadable output). If a path cannot be verified, defer the review. Apply this decision to the complete ordered opinions in \`record.reviews\`, using Node.js \`isDeepStrictEqual\` from \`node:util\` for comparison by value.
 
 \`\`\`js
+const args = ['quality', 'status', changeName, '--history', '--json'];
+const implementationRead = runXirang(implementationRoot, args);
+const detachedRead = runXirang(detachedRoot, args);
 const implementationReviews = implementationRead.output?.record?.reviews;
 const detachedReviews = detachedRead.output?.record?.reviews;
 implementationRoot !== detachedRoot &&

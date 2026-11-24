@@ -1,11 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { Script } from 'node:vm';
-import remarkParse from 'remark-parse';
-import { unified } from 'unified';
+import { markdownScript } from '../../helpers/markdown-script.js';
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
 import { describe, expect, it } from 'vitest';
 
@@ -209,10 +207,8 @@ describe('apply change workflow template', () => {
 
   it('allows partial review only when the selected commit reproduces the group inputs', () => {
     const review = applyReference('references/apply-step-3-review.md');
-    const blocks = unified().use(remarkParse).parse(review).children;
-    const rule = blocks.filter(block => block.type === 'code').find(block => /\b(?:readTreeInputs|readGroupInputs)\b/.test(block.value));
-    if (!rule) throw new Error('Missing partial review input decision');
-    const script = new Script(rule.value);
+    const captureInputs = markdownScript(review, /\breadGroupInputs\b/);
+    const compareInputs = markdownScript(review, /\breadTreeInputs\b/);
     const cwd = mkdtempSync(join(tmpdir(), 'xirang-review-inputs-'));
     const git = (...args: string[]) => execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
     const changeDir = '.xirang/changes/example';
@@ -225,17 +221,27 @@ describe('apply change workflow template', () => {
     ];
     const nulPaths = (bytes: Buffer) => bytes.toString().split('\0').filter(Boolean);
     const readTreeInputs = (tree: string, paths: string[]) => {
-      const names = nulPaths(git('ls-tree', '-rz', '--name-only', tree, '--', ...paths));
-      return new Map(names.map(name => [name, git('show', `${tree}:${name}`)]));
+      const entries = nulPaths(git('ls-tree', '-rz', tree, '--', ...paths));
+      return new Map(entries.map(entry => {
+        const tab = entry.indexOf('\t');
+        const [mode, , oid] = entry.slice(0, tab).split(' ');
+        return [entry.slice(tab + 1), { mode, bytes: git('cat-file', 'blob', oid) }];
+      }));
     };
     const readGroupInputs = (paths: string[], options: { includeUntracked: boolean }) => {
       const names = nulPaths(git('ls-files', '-z', '--cached', ...(options.includeUntracked ? ['--others'] : []), '--', ...paths));
       const deleted = new Set(nulPaths(git('ls-files', '-z', '--deleted', '--', ...paths)));
-      return new Map(names.filter(name => !deleted.has(name)).map(name => [name, readFileSync(join(cwd, name))]));
+      return new Map(names.filter(name => !deleted.has(name)).map(name => {
+        const path = join(cwd, name);
+        const mode = process.platform !== 'win32' && (lstatSync(path).mode & 0o100) ? '100755' : '100644';
+        return [name, { mode, bytes: readFileSync(path) }];
+      }));
     };
-    const decide = (reviewCommit: string, tasksApplicable = true) => script.runInNewContext({
-      changeDir, modelPaths, evidencePaths, reviewCommit, tasksApplicable, readTreeInputs, readGroupInputs,
-      git: (...args: string[]) => git(...args).toString().trim(), isDeepStrictEqual,
+    const capture = (tasksApplicable = true) => captureInputs.runInNewContext({
+      changeDir, modelPaths, evidencePaths, tasksApplicable, readGroupInputs,
+    });
+    const decide = (reviewCommit: string, groupCheck: unknown) => compareInputs.runInNewContext({
+      groupCheck, reviewCommit, readTreeInputs, git: (...args: string[]) => git(...args).toString().trim(), isDeepStrictEqual,
     });
     try {
       git('init', '-q');
@@ -249,28 +255,40 @@ describe('apply change workflow template', () => {
       git('add', '.');
       git('commit', '-qm', 'selected group');
       const selected = git('rev-parse', 'HEAD').toString().trim();
-      expect(decide(selected)).toBe('continue');
+      const firstCheck = capture();
+      expect(decide(selected, firstCheck)).toBe('continue');
+      expect(decide(selected, undefined)).toBe('defer');
       for (const name of files) {
         writeFileSync(join(cwd, name), 'changed');
-        expect(decide(selected), name).toBe('recheck-or-defer');
-        if (name.endsWith('/tasks.md')) expect(decide(selected, false)).toBe('continue');
+        expect(decide(selected, capture()), name).toBe('recheck-or-defer');
+        if (name.endsWith('/tasks.md')) expect(decide(selected, capture(false))).toBe('continue');
         writeFileSync(join(cwd, name), 'reviewed');
       }
       const added = join(cwd, changeDir, 'elements', 'untracked.md');
       writeFileSync(added, 'new delta entry');
-      expect(decide(selected)).toBe('recheck-or-defer');
+      expect(decide(selected, capture())).toBe('recheck-or-defer');
       rmSync(added);
       const design = `${changeDir}/design.md`;
       rmSync(join(cwd, design));
-      expect(decide(selected)).toBe('recheck-or-defer');
+      expect(decide(selected, capture())).toBe('recheck-or-defer');
       writeFileSync(join(cwd, design), 'revised design');
+      const revisedCheck = capture();
       git('add', '--', design);
       expect(git('show', `:${design}`).toString()).toBe('revised design');
-      expect(decide(selected), 'design staged after selection').toBe('recheck-or-defer');
+      expect(decide(selected, revisedCheck), 'design staged after selection').toBe('recheck-or-defer');
       git('commit', '-qm', 'revised group');
-      expect(decide(selected), 'HEAD advanced after selection').toBe('recheck-or-defer');
-      expect(decide(git('rev-parse', 'HEAD').toString().trim())).toBe('continue');
-      expect(decide('missing-commit')).toBe('defer');
+      expect(decide(selected, revisedCheck), 'HEAD advanced after selection').toBe('recheck-or-defer');
+      const revised = git('rev-parse', 'HEAD').toString().trim();
+      expect(decide(revised, firstCheck), 'new content committed after the original check').toBe('recheck-or-defer');
+      expect(decide(revised, revisedCheck)).toBe('continue');
+      expect(decide('missing-commit', revisedCheck)).toBe('defer');
+      if (process.platform !== 'win32') {
+        chmodSync(join(cwd, evidencePaths[0]), 0o755);
+        expect(decide(revised, capture()), 'checked executable, committed non-executable').toBe('recheck-or-defer');
+      }
+      git('update-index', '--chmod=+x', '--', ...evidencePaths);
+      git('commit', '-qm', 'change only the executable bit');
+      expect(decide(git('rev-parse', 'HEAD').toString().trim(), revisedCheck)).toBe('recheck-or-defer');
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
@@ -279,12 +297,7 @@ describe('apply change workflow template', () => {
   it('gates partial dispatch on matching formal opinions from both checkouts', () => {
     const review = applyReference('references/apply-step-3-review.md');
 
-    expect(review).toContain('`xirang quality status <name> --history --json` in both the implementation and detached checkouts');
-    expect(review).toContain('`record.reviews`');
-    const blocks = unified().use(remarkParse).parse(review).children;
-    const rule = blocks.filter(block => block.type === 'code').find(block => /\bimplementationRead\b/.test(block.value) && /\bdetachedRead\b/.test(block.value));
-    if (!rule) throw new Error('Missing partial dispatch decision');
-    const script = new Script(rule.value);
+    const script = markdownScript(review, /\bimplementationReviews\b/);
     const implementationRoot = resolve('implementation');
     const detachedRoot = resolve('detached-review');
     const otherRoot = resolve('another-review');
@@ -295,18 +308,23 @@ describe('apply change workflow template', () => {
     const launch = { action: 'launch', cwd: detachedRoot, projectRoot: detachedRoot };
     const defer = { action: 'defer', removeCheckout: detachedRoot };
     type ReadResult = { cwd: string; exitCode: number; output: unknown };
-    const decide = (implementationRead: ReadResult, detachedRead: ReadResult) =>
-      script.runInNewContext({ implementationRoot, detachedRoot, implementationRead, detachedRead, isDeepStrictEqual });
+    const decide = (implementationRead: ReadResult, detachedRead: ReadResult, target = detachedRoot) => {
+      const runXirang = (cwd: string, args: string[]) => {
+        expect(args.filter(arg => !arg.startsWith('--'))).toEqual(['quality', 'status', 'example']);
+        expect(args).toEqual(expect.arrayContaining(['--history', '--json']));
+        if (cwd === implementationRoot) return implementationRead;
+        if (cwd === target) return detachedRead;
+        throw new Error(`Unexpected history checkout ${cwd}`);
+      };
+      return script.runInNewContext({ implementationRoot, detachedRoot: target, changeName: 'example', runXirang, isDeepStrictEqual });
+    };
     expect(decide(implementation, detached)).toEqual(launch);
     expect(decide(implementation, implementation)).toEqual(defer);
     expect(decide(detached, detached)).toEqual(defer);
     expect(decide(detached, implementation)).toEqual(defer);
     expect(decide(other, detached)).toEqual(defer);
     expect(decide(implementation, other)).toEqual(defer);
-    expect(script.runInNewContext({
-      implementationRoot, detachedRoot: implementationRoot,
-      implementationRead: implementation, detachedRead: implementation, isDeepStrictEqual,
-    })).toEqual({ action: 'defer', removeCheckout: null });
+    expect(decide(implementation, implementation, implementationRoot)).toEqual({ action: 'defer', removeCheckout: null });
 
     const a = { commit: 'a', findings: ['first'] };
     const b = { commit: 'b', findings: ['second'] };

@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Script } from 'node:vm';
+import { markdownScript } from '../helpers/markdown-script.js';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
@@ -38,10 +38,7 @@ function reviewerGitCommands(prompt: string) {
 }
 
 function checkoutEligibility(prompt: string) {
-  const blocks = unified().use(remarkParse).parse(prompt).children;
-  const expression = blocks.filter(block => block.type === 'code').find(block => block.value.includes('currentBranch'));
-  if (!expression) throw new Error('Missing checkout eligibility expression');
-  return new Script(expression.value);
+  return markdownScript(prompt, /\bcurrentBranch\b/);
 }
 
 function normalizePrompt(content: string): string {
