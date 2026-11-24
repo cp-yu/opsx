@@ -1,6 +1,8 @@
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
 import { withCommonGuidance } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
 
 import {
   ELEMENT_CONTRACT_SEMANTICS,
@@ -326,6 +328,18 @@ describe('propose template post-validation flow', () => {
     expect(body).toContain('wait for feedback before drafting the next group');
     expect(body).toContain('An interim group is not a completed Change');
     expect(body).toContain('In both modes, complete Steps 8–11 for the whole Change before reporting readiness');
+  });
+
+  it('routes both draft review modes through the shared risk check, not just the closing gate', () => {
+    const body = getXirangProposeSkillTemplate().instructions;
+    const nodes = unified().use(remarkParse).parse(body).children;
+    const steps = nodes.filter(node => node.type === 'list').find(node => node.ordered && node.children.length >= 12);
+    const reviewStep = steps?.children[6]?.children.find(node => node.type === 'paragraph');
+    const riskCheck = '#draft-review-risk-check';
+    const links = reviewStep?.children.filter(node => node.type === 'link').map(node => node.url);
+    expect(links).toEqual([riskCheck, riskCheck]);
+    expect(nodes.some(node => node.type === 'heading' && node.children.some(child =>
+      child.type === 'text' && `#${child.value.toLowerCase().replace(/\s+/g, '-')}` === riskCheck))).toBe(true);
   });
 
   it('reports readiness after validation without writing a presentation artifact', () => {

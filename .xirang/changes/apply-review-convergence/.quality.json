@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 30,
+  "revision": 31,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -344,6 +344,16 @@
         "CRITICAL [design D5: 自查快照须覆盖所选目录中实际读取的每个文件] — POSIX 文件名可以包含无法作为有效 UTF-8 解码的字节。快照读取器将 `readdirSync` 返回的名称先解码为字符串，再以该字符串构造子路径；无法往返表示的名称会被替换或无法找到，文件因而未进入快照（[snapshot reader](/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec/test/helpers/partial-review-inputs.ts:56)、[directory traversal](/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec/test/helpers/partial-review-inputs.ts:72)）。我用实际含非法 UTF-8 字节的目录项复现：实现检出内容为 `A`，提交与 detached 检出内容均为 `B`，但三个快照只记录目录，派发判定仍为 `launch`。预期是保留原始目录项名称及内容差异，或无法可靠表示时延后 partial Review。目前专项测试没有覆盖此输入形式（[partial snapshot tests](/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec/test/core/templates/apply-change.test.ts:208)）。"
       ],
       "recordedRevision": 30
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "175387050a751b4306d0b9c9f6cf299884e11827",
+      "result": "FAIL",
+      "summary": "Propose does not ensure cross-mechanism risks are raised during interactive draft review: the workflow places risk identification in its closing gate, after interactive draft reviews have already occurred.",
+      "findings": [
+        "CRITICAL [propose / 标识跨机制的高风险保证: 在草稿审阅中警告用户] — G6 requires Propose to warn the user about cross-mechanism risks during draft review. In interactive mode, the workflow reviews mechanism drafts and waits for feedback at steps 6–7, then reaches the closing consistency gate at step 10, where it first instructs Propose to identify these guarantees and warn the user. There is no earlier instruction to identify or raise them during the interactive draft reviews, so users can review and respond to those drafts without the required warning. The default full-draft flow can present after the closing gate, but does not cover the supported interactive flow. See [propose.ts](/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec/src/core/templates/workflows/propose.ts:53-58), [propose.ts](/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec/src/core/templates/workflows/propose.ts:96-99), [propose.ts](/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec/src/core/templates/workflows/propose.ts:112-118), and [propose Delta](/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec/.xirang/changes/apply-review-convergence/elements/propose.md:12-17). The persistent Propose template tests do not protect this timing guarantee; `git grep -n -i -E 'cross.*mechanism|high-risk|design\\\\.md Risks|intermediate states|Warn the user' HEAD -- test tests .pi/skills/xirang-propose/SKILL.md src/core/templates/workflows/propose.ts` found no matching test coverage."
+      ],
+      "recordedRevision": 31
     }
   ],
   "opt": null,
