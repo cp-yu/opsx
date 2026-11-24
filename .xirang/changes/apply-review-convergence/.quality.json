@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 6,
+  "revision": 7,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -82,6 +82,17 @@
         "WARNING [agent-prompt-guidance / 从契约出发的行为检查: G7 区分观察到的命中与独立发现] — 两次历史 Reviewer 实测各命中一项，分别是凭据缺少快照、受管祖先目录缺少校验。该批实测时的 Reviewer 提示词已经用“receipt and snapshot exist together”和“provenance never passes through a symlink”演示 finding 格式。命中数可以保留，但这两项所属保证已在输入中点明，应在解释历史组结果时披露这一限制。补充配对盲测使用了另一 Change。见 `.pi/agents/xirang-reviewer.md:49-53`、`.xirang/changes/apply-review-convergence/verification/g7-replay-report.md:35-42,48-50,56-59`；记录六次实测的提交 `940b307f3` 中，`.pi/agents/xirang-reviewer.md:51` 已含这两个示例。"
       ],
       "recordedRevision": 6
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "710dedd4b28cb92fcc8365bf08698c26c03f3cab",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查完整累计变更。当前 Step 3 已要求比较两处检出的正式意见历史。仍有两处问题：partial 委派以错误结束时可能遗留 worktree，历史不一致时禁止派发的规则也缺少能检测反向修改的测试。G7 已区分实测、桌面推演、发现和已验证修复，并如实报告 7/9 的最高观察值及旧版对照缺口。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [apply-quality-integration / Business Logic: 提前审查结束后清理其独立检出] — Step 3 规定了两种清理时机：派发前历史读取失败或不一致，以及派发后收到 opinion。Reviewer 因委派无效而结束时，第二个条件永远不会成立。一个可达例子是 Step 2 经确认复用已有分支，而该分支不包含切换前记录的 baseCommit。历史核对可以通过，Reviewer 随后按祖先条件返回委派错误，不产生 opinion。此时主 Agent 没有清理本次 worktree 的收尾指令。应在 Reviewer 已结束且本次检出不再用于重试时清理，同时保留不把委派错误记为 FAIL 的规则。见 `.xirang/references/xirang-apply-step-2-branch-isolation.md:6-10`、`.xirang/references/xirang-apply-step-3-review.md:6-8,16-17`、`.pi/agents/xirang-reviewer.md:23-27`、`.xirang/records/apply-review-convergence.md:83-88`。检索 `git grep -niE '(delegation error|no opinion).{0,140}(remove|clean up)|(remove|clean up).{0,140}(delegation error|no opinion)' HEAD -- .xirang/references/xirang-apply* .pi/skills/xirang-apply-change` 无匹配。此结论来自生成指令的路径检查，本次未创建临时 worktree。",
+        "CRITICAL [design D5: 正式意见历史读取失败或不同的检出不得派发 partial Review] — 当前生成指令正确，但专项测试只检查 `reviewKind=partial` 和禁止写入 Quality。我在内存中把历史读取失败或不一致时的动作替换为立即派发，两个断言仍全部通过。现有 CLI 测试只证明单个 checkout 可读取历史，无法检测派发方绕过两侧比较。见 `.xirang/changes/apply-review-convergence/design.md:27-29,125-129`、`.xirang/references/xirang-apply-step-3-review.md:16-17`、`test/core/templates/apply-change.test.ts:197-202`、`test/commands/quality.test.ts:64-79`。检索 `git grep -niE 'histor(y|ies).*(differ|match)|defer (the )?(optional|partial) review|record\\.reviews' HEAD -- test/core/templates test/skills test/integration` 无匹配。Recurs: bafe02afcf7223eaa3813cb613dee2bee5217808。此前的派发规则遗漏已修正，本轮确认的是同一保证的回归保护缺口。"
+      ],
+      "recordedRevision": 7
     }
   ],
   "opt": null,

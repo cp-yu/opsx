@@ -201,6 +201,15 @@ describe('apply change workflow template', () => {
     expect(review).toContain('Never record a partial opinion in Quality.');
   });
 
+  it('gates partial dispatch on matching formal opinions from both checkouts', () => {
+    const review = applyReference('references/apply-step-3-review.md');
+
+    expect(review).toContain('xirang quality status <name> --history --json');
+    expect(review).toContain('record.reviews');
+    expect(review).toContain('If either read fails or histories differ, remove the temporary checkout and defer partial Review');
+    expect(review).toContain('With matching histories, launch the Reviewer');
+  });
+
   it('routes Apply to the shared test quality reference', () => {
     const instructions = getApplyChangeSkillTemplate().instructions;
 

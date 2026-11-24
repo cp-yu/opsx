@@ -103,7 +103,7 @@ For reviewKind=partial, the main Agent also supplies the goals to review. Instea
 
 ```text
 Early partial Review is optional. Request it after committing a group of completed goals only when all of these hold: the group establishes a guarantee listed in design.md Risks or that you judge comparably risky; its behavior can be verified without the remaining goals; and substantial goals remain, especially goals that will reuse the same mechanism. For the last remaining work, proceed to full-change Review instead.
-Complete the guarantee check first. Create a detached checkout of that commit with `git worktree add --detach <path> <commit>`, launch the Reviewer there with reviewKind=partial and the goals, and continue the remaining goals in your own checkout. Handle FAIL as for full-change findings; another partial Review is optional, and full-change Review remains required. Remove the review checkout after the opinion returns. Never record a partial opinion in Quality.
+Complete the guarantee check first. Create a detached checkout of that commit with `git worktree add --detach <path> <commit>`, launch the Reviewer there with reviewKind=partial and the goals, and continue the remaining goals in your own checkout. Handle FAIL as for full-change findings; another partial Review is optional, and full-change Review remains required. Remove the review checkout after the opinion returns. If the delegation ends without a valid opinion, remove its checkout once it is no longer needed for a retry. A delegation error produces no Quality opinion. Never record a partial opinion in Quality.
 ```
 
 Implementation Discipline 中 “Completing one ordinary goal MUST NOT trigger a change-level Review...” 之后补一句：
@@ -146,4 +146,4 @@ partial 审查检出由 `git worktree add --detach` 建立。Windows 与 POSIX �
 - [清单膨胀，拖慢每轮送审] → 清单以契约保证为单位，用户或契约排除的情况只写一句理由，不遍历全仓。
 - [审全要求带来误报] → Reviewer 仍须以证据判定，不把排除的情况当作缺陷；回放分别统计误报。
 - [partial 审查增加次数与 token] → 三个条件同时满足才发起，只剩最后一部分工作时不发起；修正后不强制再审。
-- [partial 检出残留] → 意见返回后删除该检出。
+- [partial 检出残留] → 意见返回后删除该检出。委派结束且没有有效意见时，只在重试仍需使用时保留该检出，用毕即清理。
