@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 11,
+  "revision": 12,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -134,6 +134,17 @@
         "CRITICAL [reviewer-protocol / Reviewer 输入合约: partial 接受已记录的隔离检出，其他检出须为满足两项祖先条件的 detached checkout] — 在同一合法提交上，已记录的分支检出和独立的 detached 检出均可受审，另一个具名分支的检出应返回委派错误。当前生成指令表达了这个区别（.pi/agents/xirang-reviewer.md:19–26），专项测试只断言两项祖先条件及其失败动作（test/skills/reviewer-skill-content.test.ts:65–71）。我分别在内存中恢复旧指令 `Instead of the recorded isolation checkout`，以及把例外放宽为接受任意满足祖先条件的检出。前者会排除合法入口，后者会放行错误分支，两次变体均通过全部 3 项断言。`git grep -niE 'In addition to the recorded isolation|Instead of the recorded isolation|accept a detached checkout|recorded isolation checkout' HEAD -- test tests` 无匹配。应补能区分这三类检出的验证，同时允许等义改写。Recurs: 315b91d813a96380d6e54960302606a13a28873e。该提交曾实际排除已记录的合法检出；当前指令已修正，仍可复现的是回归保护缺口。"
       ],
       "recordedRevision": 11
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "61ac1b846133e51bbeb852a357472872781d53bd",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查 G1–G7 和九个 Delta 单元，审查前后 HEAD 一致。发现两项可复现的问题：detached partial 的祖先检查可把 tag 当作 Change 分支，另有一项持久测试会因等义改写而失败。",
+      "findings": [
+        "CRITICAL [reviewer-protocol / Reviewer 输入合约: detached partial 的 HEAD 必须属于隔离记录指定的本地分支历史] — 生成的指令用 `git merge-base --is-ancestor HEAD <branchName>` 取得第二个祖先条件。Git 可将这个短名称解析为 tag。在本仓库，`git show-ref --verify --quiet refs/heads/v0.2.11` 返回 1，而 `git merge-base --is-ancestor 3313c6ed60c31e15bdf37ba476bcdc26a71310e4 v0.2.11` 返回 0。以该提交为 detached HEAD、其父提交为 baseCommit，将两项实际 Git 结果代入生成的判定式，结果为 true。此时指定的本地分支不存在，按契约应返回委派错误。应以 `refs/heads/<branchName>` 查验实际分支，并让回归测试覆盖引用解析。当前测试直接提供两个祖先布尔值，无法发现这个错误。见 `.xirang/changes/apply-review-convergence/elements/reviewer-protocol.md:12–15`、`.pi/agents/xirang-reviewer.md:23–31`、`test/skills/reviewer-skill-content.test.ts:66–93`。Recurs: 37e73dd3ea66af501d45dc2b1eff6ccdece1dcaf。上轮指出的具名与 detached 检出判别已修正，本轮新增的 Git 命令在取得祖先事实时引入了回归。",
+        "CRITICAL [design D8: 保留审查行为的解释性改写不应破坏持久测试] — partial 派发测试用整段英文起始句切出 `inputCheck`。我在内存中仅把 `Before dispatch, compare` 改为 `Before dispatching, compare`，输入集合、比较时机、不一致时重新自查或延后派发的指令均保留，但 `split` 不再匹配，`inputCheck` 变为 undefined，后续断言失败。测试可以直接检查必要输入与拒绝条件，无需依赖这句开场措辞。见 `test/core/templates/apply-change.test.ts:204–216`、`.xirang/references/xirang-apply-step-3-review.md:16–19`、`.xirang/changes/apply-review-convergence/design.md:125–129`。Recurs: c848f1e36ce72761bc8310d9796564390f3d3b07。此前 Reviewer 测试中的措辞依赖已消除，后续新增的 Apply 测试重新引入了同类依赖。"
+      ],
+      "recordedRevision": 12
     }
   ],
   "opt": null,

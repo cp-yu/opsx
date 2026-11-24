@@ -1,3 +1,7 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Script } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
@@ -91,6 +95,55 @@ describe('xirang reviewer skill content', () => {
       expect(eligibility.runInNewContext({ ...detached, reviewKind })).toBe(false);
     }
     expect(instructions).toContain('If the condition is false or a required fact cannot be verified, report a delegation error and return no Review opinion');
+  });
+
+  it('checks detached HEAD ancestry against the local branch even when a tag shares its name', () => {
+    const prompt = getReviewerSubagentTemplate().prompt;
+    const lookup = prompt.match(/`git (show-ref [^`]+)`/)?.[1];
+    const ancestry = prompt.match(/`git (merge-base --is-ancestor HEAD [^`]+)`/)?.[1];
+    expect(lookup).toBeDefined();
+    expect(ancestry).toBeDefined();
+
+    const cwd = mkdtempSync(join(tmpdir(), 'xirang-reviewer-ref-'));
+    const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+    const branchName = 'change/review';
+    const resolveBranch = () => {
+      const args = lookup!.replace('<branchName>', branchName).split(' ');
+      return spawnSync('git', args, { cwd, encoding: 'utf8' });
+    };
+    const checkAncestry = (branchTip: string) => {
+      const args = ancestry!.replace('<branchTip>', branchTip).replace('<branchName>', branchName).split(' ');
+      return spawnSync('git', args, { cwd }).status;
+    };
+    try {
+      git('init', '-q', '-b', 'fixture');
+      git('config', 'user.name', 'fixture');
+      git('config', 'user.email', 'fixture@example.invalid');
+      git('config', 'commit.gpgSign', 'false');
+      git('config', 'tag.gpgSign', 'false');
+      const commit = () => git('commit', '--allow-empty', '-qm', 'fixture');
+      commit();
+      const parent = git('rev-parse', 'HEAD');
+      git('checkout', '-q', '--detach');
+      commit();
+      git('tag', branchName, 'HEAD');
+      expect(resolveBranch().status).not.toBe(0);
+
+      git('branch', branchName, parent);
+      const behind = resolveBranch();
+      expect(behind.status).toBe(0);
+      expect(behind.stdout.trim()).toBe(parent);
+      expect(checkAncestry(behind.stdout.trim())).toBe(1);
+
+      git('branch', '-f', branchName, 'HEAD');
+      git('tag', '-f', branchName, parent);
+      const atHead = resolveBranch();
+      expect(atHead.status).toBe(0);
+      expect(atHead.stdout.trim()).toBe(git('rev-parse', 'HEAD'));
+      expect(checkAncestry(atHead.stdout.trim())).toBe(0);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 
   it('keeps generated Codex and Claude Reviewer prompt bodies equivalent', () => {

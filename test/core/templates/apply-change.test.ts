@@ -203,17 +203,16 @@ describe('apply change workflow template', () => {
 
   it('requires the reviewed commit to reproduce the group inputs before partial dispatch', () => {
     const review = applyReference('references/apply-step-3-review.md').replace(/\s+/g, ' ');
-    const [, inputCheck] = review.split('Before dispatch, compare the intended commit tree with the review inputs used for the group check');
-
     for (const input of [
+      'intended commit tree', 'review inputs used for the group check',
       'current isolation record', 'proposal.md', 'design.md', 'tasks.md when applicable',
       'complete Semantic Delta (all four partitions)', 'formal model', 'other committed evidence',
     ]) {
-      expect(inputCheck).toContain(input);
+      expect(review).toContain(input);
     }
-    expect(inputCheck).toContain('Include untracked review inputs when forming the path set');
-    expect(inputCheck).toContain('Check both path membership and contents, including new, changed and removed files');
-    expect(inputCheck).toContain('If they differ, commit only authorized review inputs and recheck the group against the resulting commit, or defer the optional review');
+    expect(review).toContain('Include untracked review inputs when forming the path set');
+    expect(review).toContain('Check both path membership and contents, including new, changed and removed files');
+    expect(review).toContain('If they differ, commit only authorized review inputs and recheck the group against the resulting commit, or defer the optional review');
   });
 
   it('gates partial dispatch on matching formal opinions from both checkouts', () => {
