@@ -1,9 +1,9 @@
-import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { partialReviewFixture } from '../../helpers/partial-review-inputs.js';
-import { markdownScript } from '../../helpers/markdown-script.js';
+import { markdownDecision } from '../../helpers/markdown-script.js';
+import { runCLI } from '../../helpers/run-cli.js';
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
 import { describe, expect, it } from 'vitest';
 
@@ -270,7 +270,7 @@ describe('apply change workflow template', () => {
     }
   }, 30_000);
 
-  it('compares checked-out bytes, symlink targets and gitlink commits used by the group', () => {
+  it('compares checked-out bytes, symlink targets and gitlink commits used by the group', async () => {
     const review = applyReference('references/apply-step-3-review.md');
     const { cwd, git, capture, checkout, dispatch, decide, changeDir, evidencePaths, initialize, cleanup } = partialReviewFixture(review);
     try {
@@ -329,11 +329,16 @@ describe('apply change workflow template', () => {
       const prepared = checkout(selected);
       const unprepared = checkout(selected);
       initializeDependency(prepared);
-      const cli = resolve('bin/xirang.js');
+      const statusArgs = ['quality', 'status', 'example', '--history', '--json'];
+      const histories = new Map();
+      for (const dir of [cwd, prepared, unprepared]) {
+        const result = await runCLI(statusArgs, { cwd: dir });
+        expect(result.exitCode, result.stderr).toBe(0);
+        histories.set(dir, { cwd: dir, exitCode: result.exitCode, output: JSON.parse(result.stdout) });
+      }
       const actualHistory = (dir: string, args: string[]) => {
-        const result = spawnSync(process.execPath, [cli, ...args], { cwd: dir, encoding: 'utf8' });
-        expect(result.status, result.stderr).toBe(0);
-        return { cwd: dir, exitCode: result.status!, output: JSON.parse(result.stdout) };
+        expect(args).toEqual(statusArgs);
+        return histories.get(dir);
       };
       expect(dispatch(selected, checked, unprepared, actualHistory)).toEqual({ action: 'recheck-or-defer', removeCheckout: unprepared });
       const launch = dispatch(selected, checked, prepared, actualHistory);
@@ -448,7 +453,7 @@ describe('apply change workflow template', () => {
   it('gates partial dispatch on matching formal opinions from both checkouts', () => {
     const review = applyReference('references/apply-step-3-review.md');
 
-    const script = markdownScript(review, /\brunXirang\b/);
+    const decideDispatch = markdownDecision(review, 'partial-review-dispatch').runInNewContext();
     const implementationRoot = resolve('implementation');
     const detachedRoot = resolve('detached-review');
     const otherRoot = resolve('another-review');
@@ -467,11 +472,9 @@ describe('apply change workflow template', () => {
         if (cwd === target) return detachedRead;
         throw new Error(`Unexpected history checkout ${cwd}`);
       };
-      return script.runInNewContext({
-        implementationRoot, detachedRoot: target, changeName: 'example', runXirang, isDeepStrictEqual,
-        reviewCommit: 'selected', groupCheck: { paths: [], inputs: new Map() }, readCheckoutInputs: () => new Map(), readCommittedInputs: () => new Map(),
-        gitAt: (_dir: string, ...args: string[]) => args.includes('--verify') ? 'selected' : args.includes('--abbrev-ref') ? 'HEAD' : '',
-      });
+      return decideDispatch(implementationRoot, target, 'selected', { paths: [], inputs: new Map() }, 'example', runXirang,
+        (_dir: string, ...args: string[]) => args.includes('--verify') ? 'selected' : args.includes('--abbrev-ref') ? 'HEAD' : '',
+        () => new Map(), () => new Map(), isDeepStrictEqual);
     };
     expect(decide(implementation, detached)).toEqual(launch);
     expect(decide(implementation, implementation)).toEqual(defer);

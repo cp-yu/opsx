@@ -17,19 +17,22 @@ Early partial Review is optional. During the implementation loop, request it aft
 
 For the group self-check, capture the inputs actually used, including untracked files and everything under selected directories. Use repository-relative Git paths and preserve path names losslessly when enumerating inputs; if any selected path cannot be represented, defer rather than omit it. For each path retain its content and Git mode, including the executable bit, link target for a symbolic link, or commit ID for a gitlink. For an entry that follows a symbolic link, capture the link and the files or directory entries actually consumed through it, including their modes and enclosing gitlink revisions. Compare values as they would be materialized for the reviewed entry point. If an input or an execution condition cannot be faithfully represented or verified, defer partial Review. Keep the snapshot transient. Use it only for a successful self-check against those inputs; if inputs change during the check, repeat it or defer. Both readers throw on an incomplete or failed read.
 
-```js
-const changeInputs = ['.apply-isolation.json', 'proposal.md', 'design.md',
-  ...(tasksApplicable ? ['tasks.md'] : []), 'metamodel', 'elements', 'relationships', 'views'];
-const paths = [...changeInputs.map(name => changeDir + '/' + name), ...modelPaths, ...evidencePaths];
-({ paths, inputs: readGroupInputs(paths, { includeUntracked: true }) })
+```js partial-input-snapshot
+(function (changeDir, tasksApplicable, modelPaths, evidencePaths, readGroupInputs) {
+  const changeInputs = ['.apply-isolation.json', 'proposal.md', 'design.md',
+    ...(tasksApplicable ? ['tasks.md'] : []), 'metamodel', 'elements', 'relationships', 'views'];
+  const paths = [...changeInputs.map(name => changeDir + '/' + name), ...modelPaths, ...evidencePaths];
+  return { paths, inputs: readGroupInputs(paths, { includeUntracked: true }) };
+})
 ```
 
 Create the review checkout once, using `git worktree add --detach <path> <commit>` with the selected group commit's full object ID (reviewCommit). Record its canonical absolute path as detachedRoot and the implementation checkout's as implementationRoot. Finish any authorized setup needed to reproduce the group's check there. Use the snapshot from that successful check as groupCheck. Read the ordered formal histories via the CLI in each checkout, capturing the invocation's actual canonical cwd, exit code and parsed output (null on a failed parse). Git reads run at their specified root, return trimmed stdout and throw on failure.
 
 Derive the committed input map independently from the immutable reviewCommit tree. Resolve each enclosing gitlink at the object ID recorded by its parent, including when a selected path is inside a submodule. Use committed Git modes and checkout-visible content under the selected commit's attributes. A pristine materialization may supply those bytes. Use independent Git metadata and attribute resolution, including isolation from repository-local info/attributes, user and system overrides, hooks and local setup. Release the materialization after reading. Defer if a required object, link dependency, mode or transformation cannot be verified. Immediately before launch, verify HEAD and read all selected inputs in the actual detached checkout. Compare snapshots and histories by value with Node.js `isDeepStrictEqual`.
 
-```js
-function partialDispatch() {
+```js partial-review-dispatch
+(function (implementationRoot, detachedRoot, reviewCommit, groupCheck, changeName,
+           runXirang, gitAt, readCommittedInputs, readCheckoutInputs, isDeepStrictEqual) {
   const defer = { action: 'defer', removeCheckout: detachedRoot !== implementationRoot ? detachedRoot : null };
   if (detachedRoot === implementationRoot) return defer;
   try {
@@ -55,8 +58,7 @@ function partialDispatch() {
   } catch {
     return defer;
   }
-}
-partialDispatch()
+})
 ```
 
 On input mismatch remove the temporary checkout, commit only authorized inputs and recheck the group against the resulting commit, or defer partial Review. If the snapshot is missing, rerun the group check or defer. Keep the review checkout reserved for this review; no other task may change it. Use the returned launch directory directly. If the checkout is replaced or its state changes before launch, repeat the checks or defer.

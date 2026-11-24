@@ -3,11 +3,11 @@ import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathS
 import { devNull, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { markdownScript } from './markdown-script.js';
+import { markdownDecision } from './markdown-script.js';
 
 export function partialReviewFixture(review: string) {
-  const captureInputs = markdownScript(review, /\breadGroupInputs\b/);
-  const dispatchRule = markdownScript(review, /\brunXirang\b/);
+  const captureInputs = markdownDecision(review, 'partial-input-snapshot').runInNewContext();
+  const dispatchRule = markdownDecision(review, 'partial-review-dispatch').runInNewContext();
   const root = mkdtempSync(join(tmpdir(), 'xirang-review-inputs-'));
   const cwd = join(root, 'implementation');
   mkdirSync(cwd);
@@ -158,19 +158,17 @@ export function partialReviewFixture(review: string) {
       writeFileSync(join(cwd, name), 'reviewed');
     }
   };
-  const capture = (tasksApplicable = true) => captureInputs.runInNewContext({
-    changeDir, modelPaths, evidencePaths, tasksApplicable, readGroupInputs,
-  });
-  type HistoryRead = (dir: string, args: string[]) => { cwd: string; exitCode: number; output: unknown };
+  const capture = (tasksApplicable = true) => captureInputs(changeDir, tasksApplicable, modelPaths, evidencePaths, readGroupInputs);
+  type HistoryRead = (dir: string, args: string[]) => { cwd: string; exitCode: number | null; output: unknown };
   const dispatch = (reviewCommit: string, groupCheck: unknown, detachedRoot: string, runXirang: HistoryRead, onRead?: () => void) =>
-    dispatchRule.runInNewContext({
-      groupCheck, reviewCommit, detachedRoot, implementationRoot: cwd, readCommittedInputs, changeName: 'example', runXirang, isDeepStrictEqual,
-      gitAt: (dir: string, ...args: string[]) => git('-C', dir, ...args).toString().trim(),
-      readCheckoutInputs: (dir: string, paths: string[], options: { includeUntracked: boolean }) => {
+    dispatchRule(cwd, detachedRoot, reviewCommit, groupCheck, 'example', runXirang,
+      (dir: string, ...args: string[]) => git('-C', dir, ...args).toString().trim(),
+      readCommittedInputs,
+      (dir: string, paths: string[], options: { includeUntracked: boolean }) => {
         onRead?.();
         return readInputs(dir, paths, options.includeUntracked);
       },
-    });
+      isDeepStrictEqual);
   const decide = (reviewCommit: string, groupCheck: unknown, prepare?: (path: string) => void) => {
     const path = checkout(reviewCommit);
     prepare?.(path);

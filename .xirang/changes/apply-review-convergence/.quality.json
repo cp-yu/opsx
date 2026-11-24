@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 32,
+  "revision": 33,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -364,6 +364,17 @@
         "CRITICAL [design D5: partial Review 必须绑定并复现自查时确定的固定提交] — 预期是在启动 Reviewer 前再次确认 detached checkout 的 HEAD 仍等于 `reviewCommit`，并在任何变化时返回 `recheck-or-defer`，否则不能派发。实际 `partialDispatch()` 只在读取正式意见历史后、读取 committed/checkout inputs 前检查一次 HEAD（`.xirang/references/xirang-apply-step-3-review.md:35–52`；源模板 `src/core/templates/workflows/apply-change.ts:133–142`），之后没有在返回 `launch` 前再次核对 HEAD。若并发操作在该检查与输入读取之间移动 detached checkout 的 HEAD，函数仍可返回 `launch`，Reviewer 随后从新的 HEAD 取证，意见不再绑定 `reviewCommit`，且自查输入也可能对应另一提交。现有派发测试仅覆盖静态输入、历史和 detached 条件（`test/core/templates/apply-change.test.ts:437–485`），没有能使这种 HEAD 竞态变更失败的测试。"
       ],
       "recordedRevision": 32
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "686355c80d7fac242a1afa0f3c33c5a8f7988a93",
+      "result": "FAIL",
+      "summary": "发现两项 CRITICAL：Propose 跨机制风险警告缺少能保护该行为的测试；partial-review 测试仍依赖示例代码中的局部标识符，等义重命名会使测试失败。当前 checkout 的 95 项专项测试通过，但干净检出中有一项测试因依赖未生成的 dist 文件而失败。",
+      "findings": [
+        "CRITICAL [propose / 标识跨机制的高风险保证: 在草稿审阅中警告用户] — Contract 要求 Propose 在交用户反馈前警告跨机制风险，当前提示词已包含该要求（`src/core/templates/workflows/propose.ts:64-68`），但新增测试只核对两处指向风险检查章节的链接和标题是否存在（`test/core/templates/propose-template.test.ts:333-343`）。删除“Warn the user about these risks in the draft review itself”或改成不警告用户的指令，测试仍会通过，因而没有可信的持久证据保护该保证。Recurs: 175387050a751b4306d0b9c9f6cf299884e11827。前次意见指出同一警告时机缺少测试；本次新增的路由断言仍未保护警告行为。",
+        "CRITICAL [design D8: 保持 partial 派发行为的等义改写应通过持久测试] — partial 输入测试通过变量名定位指令代码块：`partialReviewFixture` 要求代码中含 `readGroupInputs` 和 `runXirang`（`test/helpers/partial-review-inputs.ts:8-10`），而 `markdownScript` 找不到匹配项就抛错（`test/helpers/markdown-script.ts:15-18`）。将示例代码中的局部函数改名，并同步改调用处，不改变输入核对或派发行为，测试却会在行为验证前失败。该结构耦合违反 D8 对等义提示词调整的要求。Recurs: d86ed115fe00b214245aa5271007299e995215f2。此前的局部变量名依赖虽已修正，新测试又以相同方式依赖示例代码标识符。"
+      ],
+      "recordedRevision": 33
     }
   ],
   "opt": null,
