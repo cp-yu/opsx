@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 27,
+  "revision": 28,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -309,6 +309,18 @@
         "CRITICAL [design D8: 保持 Reviewer 检出校验行为的等义改写应通过持久测试] — 我在临时副本中仅将提示词里表示本地分支提交的三处 branchTip 一致改为 recordedBranchCommit。分支查询、两条祖先命令的实际操作数以及准入表达式均保持相同。原版 Reviewer 专项测试 8/8 通过，改名后 7/8 通过：第 141 行在运行 Git 前就收到 undefined。原因是测试按固定说明变量名提取命令，再用同一固定名称查表。应继续验证真实 Git 的分支与祖先边界，同时允许给该局部结果改名。见 src/core/templates/workflows/reviewer.ts:31–43、test/skills/reviewer-skill-content.test.ts:19–32,134–145。Recurs: 663c7ee3ede680893b61a6aefc92875d65446034。上轮修正了解析类别列举顺序的问题；同一保证在此前已有的命令提取器中仍有遗漏。"
       ],
       "recordedRevision": 27
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "d86ed115fe00b214245aa5271007299e995215f2",
+      "result": "FAIL",
+      "summary": "已审查 G1–G7、九个 Delta 单元及四个受托质量维度，返回前确认 HEAD 未变。五个专项测试文件共 92 项通过。独立验证复现了两种 partial Review 错误放行，以及一处会拒绝等义改写的测试断言。G7 已区分发现与已验证修复，并披露最高观察值 7/9 及缺少匹配旧版实测的局限（verification/g7-replay-report.md:56–71）。",
+      "findings": [
+        "CRITICAL [design D5: 固定提交须能复现自查实际读取的子模块文件] — 选取 dependency/value.txt 作为证据时，我在实现检出和已初始化的审查检出中写入相同的本地准备结果。子模块提交中的内容为 `committed`，两处实际读取的内容为 `local setup`。子模块自己的 status 报告 `M value.txt`，Step 3 在父仓库按该文件路径执行的 status 却返回空。两处真实 Quality 历史一致，已提交的派发规则最终返回 `launch`。按 D5，此时应重新自查或延后。现有用例验证了文件在启动目录中可见，却未验证该文件属于父提交固定的子模块版本。见 .xirang/changes/apply-review-convergence/design.md:27–29、.xirang/references/xirang-apply-step-3-review.md:27–47、test/helpers/partial-review-inputs.ts:30–53、test/core/templates/apply-change.test.ts:308–327。Recurs: 2aabdaa19be5cfaa7915782351124be278b0453d。上轮修正把核对移到了实际启动目录，本轮仍能从该目录读到提交无法复现的内容。",
+        "CRITICAL [design D5: 固定提交须保有自查入口依赖的可执行位] — 在 Linux 临时仓库设置 `core.filemode=false` 后，我保留提交中文件的 `100644` 模式，在实现检出和审查检出都将该文件设为 `0755`。两份工作文件快照一致，真实 Quality 历史一致，派发返回 `launch`。从该提交重新检出得到的模式仍为 `100644`，依赖直接执行文件的入口无法复现。现有测试覆盖两侧工作文件模式不同，以及新提交改变模式的情况；当两侧工作文件相同，而 Git 配置隐藏了它们相对提交的模式变化时，当前门禁会放行。见 .xirang/references/xirang-apply-step-3-review.md:18–27、41–47、test/helpers/partial-review-inputs.ts:47–53、test/core/templates/apply-change.test.ts:248–254。Recurs: b04a70f8b53c36d5fa8868e9499184e12fc8cd76。此前修正已纳入工作文件可执行位，仍未证明该模式由受审提交提供。",
+        "CRITICAL [design D8: 保持修后验证行为的提示词改写应通过持久测试] — 我仅在内存中把 Apply 的 `If you used a pre-edit behavior check, rerun the same check after implementation.` 改为 `After implementation, repeat the behavior check you used before the edit.`。两版均要求在修后重复修前的同一项行为检查，但现有 `toContain('rerun the same check after implementation')` 从通过变为失败。该断言将本次调整的修后验证说明绑定到了英文措辞。见 .xirang/changes/apply-review-convergence/design.md:31–32、125–129、src/core/templates/workflows/apply-change.ts:273–276、test/core/templates/apply-change.test.ts:445–456。Recurs: 2aabdaa19be5cfaa7915782351124be278b0453d。上轮指出的 Reviewer 局部变量依赖已消除；本轮确认的是 Apply 测试中此前已有的遗漏。"
+      ],
+      "recordedRevision": 28
     }
   ],
   "opt": null,

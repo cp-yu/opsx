@@ -24,7 +24,9 @@ const paths = [...changeInputs.map(name => changeDir + '/' + name), ...modelPath
 ({ paths, inputs: readGroupInputs(paths, { includeUntracked: true }) })
 ```
 
-Create the review checkout once, using `git worktree add --detach <path> <commit>` with the selected group commit's full object ID (reviewCommit). Record its canonical absolute path as detachedRoot and the implementation checkout's as implementationRoot. Finish any authorized setup needed to reproduce the group's check there. Use the snapshot from that successful check as groupCheck. Read the ordered formal histories via the CLI in each checkout, capturing the invocation's actual canonical cwd, exit code and parsed output (null on a failed parse). Immediately before launch read the selected inputs at detachedRoot, including untracked paths. Verify the checked-out commit and its clean inputs there. Compare snapshots and histories by value with Node.js `isDeepStrictEqual`. Git reads run at their specified root, return trimmed stdout and throw on failure.
+Create the review checkout once, using `git worktree add --detach <path> <commit>` with the selected group commit's full object ID (reviewCommit). Record its canonical absolute path as detachedRoot and the implementation checkout's as implementationRoot. Finish any authorized setup needed to reproduce the group's check there. Use the snapshot from that successful check as groupCheck. Read the ordered formal histories via the CLI in each checkout, capturing the invocation's actual canonical cwd, exit code and parsed output (null on a failed parse). Git reads run at their specified root, return trimmed stdout and throw on failure.
+
+Derive the committed input map independently from the immutable reviewCommit tree. Resolve each enclosing gitlink at the object ID recorded by its parent, including when a selected path is inside a submodule. Use committed Git modes and checkout-visible content under the selected commit's attributes. A pristine materialization may supply those bytes. Isolate it from local setup, hooks and mutable working files, release it after reading, and defer if a required object, mode or transformation cannot be verified. Immediately before launch, verify HEAD and read all selected inputs in the actual detached checkout. Compare snapshots and histories by value with Node.js `isDeepStrictEqual`.
 
 ```js
 function partialDispatch() {
@@ -40,10 +42,13 @@ function partialDispatch() {
       isDeepStrictEqual(source.output.record.reviews, target.output.record.reviews);
     if (!historiesMatch || gitAt(detachedRoot, 'rev-parse', '--verify', 'HEAD') !== reviewCommit ||
         gitAt(detachedRoot, 'rev-parse', '--abbrev-ref', 'HEAD') !== 'HEAD') return defer;
+    const committed = readCommittedInputs(reviewCommit, groupCheck.paths);
     const inputs = readCheckoutInputs(detachedRoot, groupCheck.paths, { includeUntracked: true });
     const changes = gitAt(detachedRoot, '--literal-pathspecs', 'status', '--porcelain', '--ignored',
       '--untracked-files=all', '--ignore-submodules=none', '--', ...groupCheck.paths);
-    if (changes || !isDeepStrictEqual(inputs, groupCheck.inputs)) return { ...defer, action: 'recheck-or-defer' };
+    if (changes || !isDeepStrictEqual(committed, groupCheck.inputs) || !isDeepStrictEqual(committed, inputs)) {
+      return { ...defer, action: 'recheck-or-defer' };
+    }
     return { action: 'launch', cwd: detachedRoot, projectRoot: detachedRoot };
   } catch {
     return defer;

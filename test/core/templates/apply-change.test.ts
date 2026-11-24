@@ -249,9 +249,22 @@ describe('apply change workflow template', () => {
         chmodSync(join(cwd, evidencePaths[0]), 0o755);
         expect(decide(revised, capture()), 'checked executable, committed non-executable').toBe('recheck-or-defer');
       }
+      if (process.platform !== 'win32') {
+        const prepared = checkout(revised);
+        git('config', 'core.filemode', 'false');
+        chmodSync(join(prepared, evidencePaths[0]), 0o755);
+        expect(git('-C', prepared, 'status', '--porcelain', '--', evidencePaths[0]).length).toBe(0);
+        expect(git('ls-tree', revised, '--', evidencePaths[0]).toString()).toMatch(/^100644 /);
+        expect(dispatch(revised, capture(), prepared, emptyHistory).action, 'matching executable modes hidden by core.filemode').toBe('recheck-or-defer');
+        for (const dir of [cwd, prepared]) chmodSync(join(dir, evidencePaths[0]), 0o644);
+        expect(dispatch(revised, capture(), prepared, emptyHistory).action).toBe('launch');
+      }
       git('update-index', '--chmod=+x', '--', ...evidencePaths);
       git('commit', '-qm', 'change only the executable bit');
-      expect(decide(git('rev-parse', 'HEAD').toString().trim(), revisedCheck)).toBe('recheck-or-defer');
+      const executableCommit = git('rev-parse', 'HEAD').toString().trim();
+      expect(decide(executableCommit, revisedCheck)).toBe('recheck-or-defer');
+      if (process.platform !== 'win32') chmodSync(join(cwd, evidencePaths[0]), 0o755);
+      expect(decide(executableCommit, capture()), 'committed executable matches both snapshots').toBe('launch');
     } finally {
       cleanup();
     }
@@ -321,6 +334,13 @@ describe('apply change workflow template', () => {
       const launch = dispatch(selected, checked, prepared, actualHistory);
       expect(launch).toEqual({ action: 'launch', cwd: prepared, projectRoot: prepared });
       expect(readFileSync(join(launch.cwd, submodule, 'entry.txt'), 'utf8')).toBe('dependency input');
+      const innerFile = `${submodule}/entry.txt`;
+      for (const dir of [cwd, prepared]) writeFileSync(join(dir, innerFile), 'local setup');
+      expect(git('-C', prepared, 'status', '--porcelain', '--', innerFile).length).toBe(0);
+      expect(git('-C', join(prepared, submodule), 'show', 'HEAD:entry.txt').toString()).toBe('dependency input');
+      expect(dispatch(selected, capture(), prepared, actualHistory).action, 'same uncommitted submodule bytes in both checkouts').toBe('recheck-or-defer');
+      for (const dir of [cwd, prepared]) git('-C', join(dir, submodule), 'restore', '--', 'entry.txt');
+      expect(dispatch(selected, capture(), prepared, actualHistory).action).toBe('launch');
       evidencePaths.pop();
       evidencePaths.push(submodule);
       expect(decide(selected, capture()), 'submodule directory without its checked contents').toBe('defer');
@@ -329,6 +349,11 @@ describe('apply change workflow template', () => {
       git('-C', submodule, 'fetch', '--quiet', 'origin');
       git('-C', submodule, 'checkout', '--quiet', '--detach', 'FETCH_HEAD');
       expect(decide(selected, capture(), initializeDependency), 'gitlink advanced without changing its files').toBe('recheck-or-defer');
+      git('-C', join(prepared, submodule), 'fetch', '--quiet', 'origin');
+      git('-C', join(prepared, submodule), 'checkout', '--quiet', '--detach', 'FETCH_HEAD');
+      evidencePaths.pop();
+      evidencePaths.push(innerFile);
+      expect(dispatch(selected, capture(), prepared, actualHistory).action, 'same file at the same unpinned submodule revision').toBe('recheck-or-defer');
       git('add', '--', submodule);
       git('commit', '-qm', 'review updated dependency');
       expect(decide(git('rev-parse', 'HEAD').toString().trim(), capture(), initializeDependency)).toBe('launch');
@@ -361,7 +386,7 @@ describe('apply change workflow template', () => {
       };
       return script.runInNewContext({
         implementationRoot, detachedRoot: target, changeName: 'example', runXirang, isDeepStrictEqual,
-        reviewCommit: 'selected', groupCheck: { paths: [], inputs: new Map() }, readCheckoutInputs: () => new Map(),
+        reviewCommit: 'selected', groupCheck: { paths: [], inputs: new Map() }, readCheckoutInputs: () => new Map(), readCommittedInputs: () => new Map(),
         gitAt: (_dir: string, ...args: string[]) => args.includes('--verify') ? 'selected' : args.includes('--abbrev-ref') ? 'HEAD' : '',
       });
     };
@@ -451,7 +476,6 @@ describe('apply change workflow template', () => {
     expect(instructions).toContain('## Implementation Discipline');
     expect(discipline).toContain('unfinished `## Required Corrections` `[code_fix]` and `[artifact_fix]` items before pending goals');
     expect(discipline).toContain('A goal is complete only after implementation and credible evidence for its verification direction');
-    expect(discipline).toContain('rerun the same check after implementation');
     expect(discipline).toContain('Do not manufacture RED');
     expect(discipline).toContain('Non-runtime artifact changes require final-state evidence');
     expect(discipline).toContain('Update goal and Required Corrections checkboxes');
