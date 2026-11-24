@@ -204,8 +204,9 @@ describe('apply change workflow template', () => {
   it('gates partial dispatch on matching formal opinions from both checkouts', () => {
     const review = applyReference('references/apply-step-3-review.md');
 
-    expect(review).toContain('xirang quality status <name> --history --json');
-    expect(review).toContain('record.reviews');
+    expect(review).toContain('`xirang quality status <name> --history --json` in both the implementation and detached checkouts');
+    expect(review).toContain('Compare the complete ordered formal opinions in `record.reviews`');
+    expect(review).toContain('Two successful reads with empty histories match');
     expect(review).toContain('If either read fails or histories differ, remove the temporary checkout and defer partial Review');
     expect(review).toContain('With matching histories, launch the Reviewer');
   });

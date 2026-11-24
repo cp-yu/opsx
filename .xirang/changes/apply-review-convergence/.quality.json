@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 7,
+  "revision": 8,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -93,6 +93,17 @@
         "CRITICAL [design D5: 正式意见历史读取失败或不同的检出不得派发 partial Review] — 当前生成指令正确，但专项测试只检查 `reviewKind=partial` 和禁止写入 Quality。我在内存中把历史读取失败或不一致时的动作替换为立即派发，两个断言仍全部通过。现有 CLI 测试只证明单个 checkout 可读取历史，无法检测派发方绕过两侧比较。见 `.xirang/changes/apply-review-convergence/design.md:27-29,125-129`、`.xirang/references/xirang-apply-step-3-review.md:16-17`、`test/core/templates/apply-change.test.ts:197-202`、`test/commands/quality.test.ts:64-79`。检索 `git grep -niE 'histor(y|ies).*(differ|match)|defer (the )?(optional|partial) review|record\\.reviews' HEAD -- test/core/templates test/skills test/integration` 无匹配。Recurs: bafe02afcf7223eaa3813cb613dee2bee5217808。此前的派发规则遗漏已修正，本轮确认的是同一保证的回归保护缺口。"
       ],
       "recordedRevision": 7
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "6eb6adb565b2a41776e76e4aa88a74b38889d885",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence 和 Cleanliness 审查完整累计 Change。确认 Apply 与 Reviewer 使用同一保证检查片段，partial 意见与正式意见仅在 reviewKind 约束上不同。仍有两项阻塞：Apply 改写时遗漏了编辑前核对已有测试的要求，partial 派发测试无法识别从错误检出读取历史。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [apply-workflow / Apply Phase 0 SHALL 执行 pending Checks: 每个目标或修正开始前须对照 Contract 检查当前行为和已有测试] — 基线 Apply 明确要求逐目标检查行为和已有测试。当前生成面要求追踪入口、调用方、相邻情况及可观察结果，但允许执行者据此直接编辑，跳过对已有测试及其断言的检查。共享测试指导只在准备新增持久测试时要求检查已有测试，因此不能覆盖复用现有测试或采用一次性验证的修正。契约见 `.xirang/model/elements/apply-workflow.md:33-37`，当前入口见 `.pi/skills/xirang-apply-change/SKILL.md:46-53` 和 `.xirang/references/xirang-test-quality.md:10-12`。检索 `git grep -niE 'existing tests against|current behavior and tests|existing tests before|current tests against' HEAD -- .pi/skills/xirang-apply-change '.xirang/references/xirang-apply*'` 无匹配；基线 `e31d673ae` 的同一 skill 第 49 行明确包含该要求。",
+        "CRITICAL [design D5: partial 派发前须从两个实际检出分别取得并比较完整正式意见历史] — 当前 Step 3 正确要求分别读取两个 checkout。为验证回归保护，我仅在内存中把读取位置改成“在实现检出运行两次”，专项测试的四项断言仍全部成立。这个错误会让实现检出与自身匹配，即使 detached 检出少一条正式 FAIL 也会派发。本仓库 `710dedd4b` 与本次 HEAD 的已提交历史分别有 6 条和 7 条，足以区分这两种结果。见 `.xirang/references/xirang-apply-step-3-review.md:16-21`、`test/core/templates/apply-change.test.ts:204-211`、`src/commands/quality.ts:72-82`。检索 `git grep -niE '(implementation|detached) checkout.{0,90}(histor|status)|histor.{0,90}(implementation|detached) checkout' HEAD -- test/core/templates test/skills test/integration` 无匹配。Recurs: 710dedd4b28cb92fcc8365bf08698c26c03f3cab。上轮修正已保护发现不一致后的拒绝动作，但仍未保护比较所用的两份输入。"
+      ],
+      "recordedRevision": 8
     }
   ],
   "opt": null,
