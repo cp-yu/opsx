@@ -20,7 +20,7 @@ function reviewerGitCommands(prompt: string) {
     if ('value' in node) {
       const value = node.value.trim();
       if (value.startsWith('git ')) return { facts: [], args: [value.slice(4)] };
-      const facts = value.match(/\b(?:branchTip|baseIsAncestorOfHead|headIsAncestorOfBranch)\b/g) ?? [];
+      const facts = value.match(/\b(?:branchTip|baseToHeadExit|headToBranchExit)\b/g) ?? [];
       return { facts, args: [] };
     }
     const children = 'children' in node ? node.children.map(readBinding) : [];
@@ -35,6 +35,13 @@ function reviewerGitCommands(prompt: string) {
   }
   tree.children.forEach(readBinding);
   return commands;
+}
+
+function checkoutEligibility(prompt: string) {
+  const blocks = unified().use(remarkParse).parse(prompt).children;
+  const expression = blocks.filter(block => block.type === 'code').find(block => block.value.includes('currentBranch'));
+  if (!expression) throw new Error('Missing checkout eligibility expression');
+  return new Script(expression.value);
 }
 
 function normalizePrompt(content: string): string {
@@ -98,24 +105,21 @@ describe('xirang reviewer skill content', () => {
 
   it('admits the recorded checkout and limits the detached exception to partial reviews with valid ancestry', () => {
     const instructions = getReviewerSubagentTemplate().prompt;
-    const blocks = unified().use(remarkParse).parse(instructions).children;
-    const expression = blocks.filter(block => block.type === 'code').find(block => block.value.includes('currentBranch'));
-    if (!expression) throw new Error('Missing checkout eligibility expression');
-    const eligibility = new Script(expression.value);
+    const eligibility = checkoutEligibility(instructions);
     const recorded = {
       reviewKind: 'partial', branchName: 'implementation', currentBranch: 'implementation',
       method: 'worktree', projectRoot: 'recorded-root', worktreePath: 'recorded-root',
-      baseIsAncestorOfHead: true, headIsAncestorOfBranch: true,
+      baseToHeadExit: 0, headToBranchExit: 0,
     };
     const detached = { ...recorded, currentBranch: null, projectRoot: 'review-root' };
 
     expect(eligibility.runInNewContext(recorded)).toBe(true);
-    expect(eligibility.runInNewContext({ ...recorded, baseIsAncestorOfHead: false })).toBe(true);
+    expect(eligibility.runInNewContext({ ...recorded, baseToHeadExit: 1 })).toBe(true);
     expect(eligibility.runInNewContext(detached)).toBe(true);
     expect(eligibility.runInNewContext({ ...recorded, currentBranch: 'other' })).toBe(false);
     expect(eligibility.runInNewContext({ ...detached, currentBranch: 'other' })).toBe(false);
-    expect(eligibility.runInNewContext({ ...detached, baseIsAncestorOfHead: false })).toBe(false);
-    expect(eligibility.runInNewContext({ ...detached, headIsAncestorOfBranch: false })).toBe(false);
+    expect(eligibility.runInNewContext({ ...detached, baseToHeadExit: 1 })).toBe(false);
+    expect(eligibility.runInNewContext({ ...detached, headToBranchExit: 1 })).toBe(false);
     expect(eligibility.runInNewContext({ ...recorded, projectRoot: 'other-root' })).toBe(false);
     for (const method of ['branch', 'none']) {
       expect(eligibility.runInNewContext({ ...recorded, method, worktreePath: undefined })).toBe(true);
@@ -128,10 +132,12 @@ describe('xirang reviewer skill content', () => {
   });
 
   it('checks both detached HEAD ancestry bounds using the recorded local branch', () => {
-    const commands = reviewerGitCommands(getReviewerSubagentTemplate().prompt);
+    const prompt = getReviewerSubagentTemplate().prompt;
+    const commands = reviewerGitCommands(prompt);
+    const eligibility = checkoutEligibility(prompt);
     const lookup = commands.get('branchTip');
-    const fromBase = commands.get('baseIsAncestorOfHead');
-    const toBranch = commands.get('headIsAncestorOfBranch');
+    const fromBase = commands.get('baseToHeadExit');
+    const toBranch = commands.get('headToBranchExit');
     expect(lookup).toBeDefined();
     expect(fromBase).toBeDefined();
     expect(toBranch).toBeDefined();
@@ -140,15 +146,20 @@ describe('xirang reviewer skill content', () => {
     const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
     const branchName = 'change/review';
     const resolveBranch = () => {
-      const args = lookup!.replace('<branchName>', branchName).split(' ');
+      const args = lookup!.replace('<branchName>', branchName).trim().split(/\s+/);
       return spawnSync('git', args, { cwd, encoding: 'utf8' });
     };
-    const ancestryResults = (baseCommit: string, branchTip: string) => {
+    const checkDetached = (baseCommit: string, branchTip: string, exits: [number, number], eligible: boolean) => {
       const operands: Record<string, string> = { '<baseCommit>': baseCommit, '<branchTip>': branchTip, '<branchName>': branchName };
-      return [fromBase!, toBranch!].map(command => {
+      const statuses = [fromBase!, toBranch!].map(command => {
         const args = command.split(/\s+/).map(arg => operands[arg] ?? arg);
         return spawnSync('git', args, { cwd }).status;
       });
+      expect(statuses).toEqual(exits);
+      expect(eligibility.runInNewContext({
+        reviewKind: 'partial', currentBranch: git('branch', '--show-current') || null, branchName,
+        baseToHeadExit: statuses[0], headToBranchExit: statuses[1],
+      })).toBe(eligible);
     };
     try {
       git('init', '-q', '-b', 'fixture');
@@ -156,7 +167,7 @@ describe('xirang reviewer skill content', () => {
       git('config', 'user.email', 'fixture@example.invalid');
       git('config', 'commit.gpgSign', 'false');
       git('config', 'tag.gpgSign', 'false');
-      const commit = () => git('commit', '--allow-empty', '-qm', 'fixture');
+      const commit = (message = 'fixture') => git('commit', '--allow-empty', '-qm', message);
       commit();
       const parent = git('rev-parse', 'HEAD');
       git('checkout', '-q', '--detach');
@@ -168,7 +179,7 @@ describe('xirang reviewer skill content', () => {
       const behind = resolveBranch();
       expect(behind.status).toBe(0);
       expect(behind.stdout.trim()).toBe(parent);
-      expect(ancestryResults(parent, behind.stdout.trim())).toEqual([0, 1]);
+      checkDetached(parent, behind.stdout.trim(), [0, 1], false);
 
       git('branch', '-f', branchName, 'HEAD');
       git('tag', '-f', branchName, parent);
@@ -176,15 +187,18 @@ describe('xirang reviewer skill content', () => {
       expect(atHead.status).toBe(0);
       const baseline = git('rev-parse', 'HEAD');
       expect(atHead.stdout.trim()).toBe(baseline);
-      expect(ancestryResults(baseline, atHead.stdout.trim())).toEqual([0, 0]);
+      checkDetached(baseline, atHead.stdout.trim(), [0, 0], true);
 
       commit();
       git('branch', '-f', branchName, 'HEAD');
       const tip = resolveBranch().stdout.trim();
       git('checkout', '-q', '--detach', baseline);
-      expect(ancestryResults(parent, tip)).toEqual([0, 0]);
+      checkDetached(parent, tip, [0, 0], true);
       git('checkout', '-q', '--detach', parent);
-      expect(ancestryResults(baseline, tip)).toEqual([1, 0]);
+      checkDetached(baseline, tip, [1, 0], false);
+      commit('divergent review commit');
+      checkDetached(baseline, tip, [1, 1], false);
+      checkDetached('missing-base', tip, [128, 1], false);
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }

@@ -1,3 +1,7 @@
+import { isDeepStrictEqual } from 'node:util';
+import { Script } from 'node:vm';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
 import { describe, expect, it } from 'vitest';
 
@@ -218,9 +222,29 @@ describe('apply change workflow template', () => {
     const review = applyReference('references/apply-step-3-review.md');
 
     expect(review).toContain('`xirang quality status <name> --history --json` in both the implementation and detached checkouts');
-    expect(review).toContain('Compare the complete ordered formal opinions in `record.reviews`');
-    expect(review).toContain('If either read fails or histories differ, remove the temporary checkout and defer partial Review');
-    expect(review).toContain('With matching histories, launch the Reviewer');
+    expect(review).toContain('`record.reviews`');
+    const blocks = unified().use(remarkParse).parse(review).children;
+    const rule = blocks.filter(block => block.type === 'code').find(block => block.value.includes('implementationReviews'));
+    if (!rule) throw new Error('Missing partial dispatch decision');
+    const script = new Script(rule.value);
+    const read = (reviews: unknown[]) => ({ exitCode: 0, output: { record: { reviews } } });
+    const failed = { ...read([]), exitCode: 1 };
+    const decide = (implementationRead: { exitCode: number; output: unknown }, detachedRead: typeof implementationRead) =>
+      script.runInNewContext({ implementationRead, detachedRead, isDeepStrictEqual });
+    const a = { commit: 'a', findings: ['first'] };
+    const b = { commit: 'b', findings: ['second'] };
+    expect(decide(read([]), read([]))).toBe('launch');
+    expect(decide(read([a, b]), read(structuredClone([a, b])))).toBe('launch');
+    expect(decide(read([]), read([a]))).toBe('defer');
+    expect(decide(read([a]), read([]))).toBe('defer');
+    expect(decide(read([a, b]), read([b, a]))).toBe('defer');
+    expect(decide(read([a]), read([{ ...a, findings: [] }]))).toBe('defer');
+    expect(decide(failed, read([]))).toBe('defer');
+    expect(decide(read([]), failed)).toBe('defer');
+    expect(decide(failed, failed)).toBe('defer');
+    expect(decide({ exitCode: 0, output: null }, { exitCode: 0, output: {} })).toBe('defer');
+    expect(review).toContain('On defer, remove the temporary checkout');
+    expect(review).toContain('On launch, start the Reviewer');
   });
 
   it('routes Apply to the shared test quality reference', () => {

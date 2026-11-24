@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 17,
+  "revision": 18,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -198,6 +198,18 @@
         "CRITICAL [design D8: 保持 partial 派发行为的解释性改写不得破坏持久测试] — 我在内存中仅把 Step 3 的 `Two successful reads with empty histories match.` 改为 `If both successful reads return empty histories, the histories match.`。两侧读取、完整历史比较、失败时清理并延后、匹配时派发的行为均相同，第 222 行的断言却由真变假。该断言逐字锁定了成功示例的解释句。见 test/core/templates/apply-change.test.ts:217–225、.xirang/references/xirang-apply-step-3-review.md:17–21，以及 .xirang/changes/apply-review-convergence/design.md:125–129。Recurs: 9e7234fa39bfa886a65e70d742fc4ecd41621bc1。此前修正移除了输入核对开场语的逐字依赖，同一文件的历史核对测试仍有当时已存在的同类遗漏。"
       ],
       "recordedRevision": 17
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "db00094d4a288c75fd20b514db9e13e27518eca7",
+      "result": "FAIL",
+      "summary": "已按四个质量维度审查 G1–G7、全部 9 个 Delta 单元及生成工作面。当前提示词正确描述了 partial 审查的祖先条件和空历史派发规则，但两处行为回归可绕过专项测试，另有一处等价排版会导致测试误报。G7 如实区分了发现与修复，并披露了缺少匹配旧版对照的局限。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [reviewer-protocol / Reviewer 输入合约: detached partial 仅在两项 Git 祖先检查都成立时有效] — 当前指令正确地把退出码 0 解释为真、1 解释为假。专项测试分别检查原始退出码和预设布尔值，却没有验证两者的转换。在内存中将两种含义对调，测试读取的三条 Git 命令、事实绑定和判定式全部不变。用仓库中的真实提交复核，两项退出码均为 0 的合法检出会被拒绝，均为 1 的非法检出反而获准。应让已有边界用例从实际退出码一路验证到最终委派结果。见 .pi/agents/xirang-reviewer.md:24–35、test/skills/reviewer-skill-content.test.ts:99–127、145–150、167–187。Recurs: 9e7234fa39bfa886a65e70d742fc4ecd41621bc1。此前修正覆盖了两条命令的操作数，仍遗漏命令结果到资格判定的衔接。",
+        "CRITICAL [design D5: 两个检出都成功读到空的正式意见历史时可以派发 partial Review] — 首次正式 Review 前，Quality 文件缺失会产生有效的空历史。当前 Step 3 正确允许这种情况。我仅在内存中把空历史的处理改为删除检出并延后，历史门禁测试的 4 项断言仍全部成立。按该变体，两个检出和全部目标证据均合法时，最常见的首次提前审查仍会被跳过。应验证这组输入的派发结果，同时允许成功示例改写。见 .xirang/changes/apply-review-convergence/design.md:27–29、.xirang/references/xirang-apply-step-3-review.md:16–21、src/core/quality/engine.ts:93–95、130–137、test/core/templates/apply-change.test.ts:217–224。`git grep -ni 'empty histor' HEAD -- test tests` 无匹配。",
+        "CRITICAL [design D8: 保持检出校验行为的命令排版调整不得破坏持久测试] — 在生成的分支查询命令中，仅在 `show-ref` 和 `--verify` 之间多加一个空格。实际 Git 查询仍以 0 退出并解析到 main，但测试用 `split(' ')` 生成了一个空参数，相同查询以 128 退出。相邻两条祖先查询已经使用连续空白分词。见 test/skills/reviewer-skill-content.test.ts:139–150、167–170、.pi/agents/xirang-reviewer.md:26–30、.xirang/changes/apply-review-convergence/design.md:125–129。Recurs: ddef389b8dd97a2c4046ab178ef544809fdc7d8a。上轮修正已允许命令表改为列表，分支查询的参数解析仍依赖单个空格。"
+      ],
+      "recordedRevision": 18
     }
   ],
   "opt": null,
