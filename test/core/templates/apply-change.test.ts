@@ -204,8 +204,7 @@ describe('apply change workflow template', () => {
   it('requires the reviewed commit to reproduce the group inputs before partial dispatch', () => {
     const review = applyReference('references/apply-step-3-review.md').replace(/\s+/g, ' ');
     for (const input of [
-      'intended commit tree', 'review inputs used for the group check',
-      'current isolation record', 'proposal.md', 'design.md', 'tasks.md when applicable',
+      'intended commit tree', 'current isolation record', 'proposal.md', 'design.md', 'tasks.md when applicable',
       'complete Semantic Delta (all four partitions)', 'formal model', 'other committed evidence',
     ]) {
       expect(review).toContain(input);

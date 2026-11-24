@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 12,
+  "revision": 13,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -145,6 +145,17 @@
         "CRITICAL [design D8: 保留审查行为的解释性改写不应破坏持久测试] — partial 派发测试用整段英文起始句切出 `inputCheck`。我在内存中仅把 `Before dispatch, compare` 改为 `Before dispatching, compare`，输入集合、比较时机、不一致时重新自查或延后派发的指令均保留，但 `split` 不再匹配，`inputCheck` 变为 undefined，后续断言失败。测试可以直接检查必要输入与拒绝条件，无需依赖这句开场措辞。见 `test/core/templates/apply-change.test.ts:204–216`、`.xirang/references/xirang-apply-step-3-review.md:16–19`、`.xirang/changes/apply-review-convergence/design.md:125–129`。Recurs: c848f1e36ce72761bc8310d9796564390f3d3b07。此前 Reviewer 测试中的措辞依赖已消除，后续新增的 Apply 测试重新引入了同类依赖。"
       ],
       "recordedRevision": 12
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "9e7234fa39bfa886a65e70d742fc4ecd41621bc1",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查 G1–G7 和九个 Delta 单元，审查前后 HEAD 一致。当前 partial 检出指令在实测案例中正确拒绝了早于基线的提交，但持久测试漏检了可反转这一结果的改动。另有一处测试仍会因等义改写而失败。",
+      "findings": [
+        "CRITICAL [reviewer-protocol / Reviewer 输入合约: detached partial 的受审 HEAD 必须是 baseCommit 的后代] — 取本仓库连续三个提交，令受审 HEAD 为 37e73dd3、baseCommit 为 61ac1b84、分支尖端为 9e7234fa。当前指令的两次 Git 祖先检查分别返回 1、0，判定式正确拒绝委派。仅在内存中把第一条命令的终点从 HEAD 改为 <branchTip>，两次检查便都返回 0，同一非法检出被放行。专项测试直接给定 baseIsAncestorOfHead，真实 Git 用例只提取本地分支查询和第二条祖先命令，因此变体与原版给测试的输入完全相同。应让已有 Git 用例执行生成指令中的第一条命令，并覆盖此提交顺序。见 .pi/agents/xirang-reviewer.md:23–31、test/skills/reviewer-skill-content.test.ts:70–97、100–143。`git grep -nF 'merge-base --is-ancestor <baseCommit>' HEAD -- test tests` 无匹配。Recurs: 37e73dd3ea66af501d45dc2b1eff6ccdece1dcaf。该轮指出的检出判别已得到保护，当前缺口在于第一个祖先事实如何取得。",
+        "CRITICAL [design D8: 保留派发行为的解释性改写不得破坏持久测试] — 在生成的 Step 3 中，仅将 `review inputs used for the group check` 改为 `inputs used to verify the selected goals`，输入集合、核对时间、内容比较和不一致时的处理均保持相同。内存核验表明，现有 `toContain` 断言随即由真变假。可以移除对这句说明的逐字要求，保留对未跟踪输入、集合和内容差异及拒绝派发条件的保护。见 .xirang/references/xirang-apply-step-3-review.md:16–19、test/core/templates/apply-change.test.ts:204–216、.xirang/changes/apply-review-convergence/design.md:125–129。Recurs: 61ac1b846133e51bbeb852a357472872781d53bd。上轮依赖整句的 `split` 已移除，但原开场句的一部分又成为必须逐字匹配的断言。"
+      ],
+      "recordedRevision": 13
     }
   ],
   "opt": null,

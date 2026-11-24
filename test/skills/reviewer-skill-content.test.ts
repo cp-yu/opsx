@@ -97,12 +97,14 @@ describe('xirang reviewer skill content', () => {
     expect(instructions).toContain('If the condition is false or a required fact cannot be verified, report a delegation error and return no Review opinion');
   });
 
-  it('checks detached HEAD ancestry against the local branch even when a tag shares its name', () => {
+  it('checks both detached HEAD ancestry bounds using the recorded local branch', () => {
     const prompt = getReviewerSubagentTemplate().prompt;
     const lookup = prompt.match(/`git (show-ref [^`]+)`/)?.[1];
-    const ancestry = prompt.match(/`git (merge-base --is-ancestor HEAD [^`]+)`/)?.[1];
+    const fromBase = prompt.match(/baseIsAncestorOfHead[^`\n]*`git (merge-base [^`]+)`/)?.[1];
+    const toBranch = prompt.match(/headIsAncestorOfBranch[^`\n]*`git (merge-base [^`]+)`/)?.[1];
     expect(lookup).toBeDefined();
-    expect(ancestry).toBeDefined();
+    expect(fromBase).toBeDefined();
+    expect(toBranch).toBeDefined();
 
     const cwd = mkdtempSync(join(tmpdir(), 'xirang-reviewer-ref-'));
     const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
@@ -111,9 +113,12 @@ describe('xirang reviewer skill content', () => {
       const args = lookup!.replace('<branchName>', branchName).split(' ');
       return spawnSync('git', args, { cwd, encoding: 'utf8' });
     };
-    const checkAncestry = (branchTip: string) => {
-      const args = ancestry!.replace('<branchTip>', branchTip).replace('<branchName>', branchName).split(' ');
-      return spawnSync('git', args, { cwd }).status;
+    const ancestryResults = (baseCommit: string, branchTip: string) => {
+      const operands: Record<string, string> = { '<baseCommit>': baseCommit, '<branchTip>': branchTip, '<branchName>': branchName };
+      return [fromBase!, toBranch!].map(command => {
+        const args = command.split(/\s+/).map(arg => operands[arg] ?? arg);
+        return spawnSync('git', args, { cwd }).status;
+      });
     };
     try {
       git('init', '-q', '-b', 'fixture');
@@ -133,14 +138,23 @@ describe('xirang reviewer skill content', () => {
       const behind = resolveBranch();
       expect(behind.status).toBe(0);
       expect(behind.stdout.trim()).toBe(parent);
-      expect(checkAncestry(behind.stdout.trim())).toBe(1);
+      expect(ancestryResults(parent, behind.stdout.trim())).toEqual([0, 1]);
 
       git('branch', '-f', branchName, 'HEAD');
       git('tag', '-f', branchName, parent);
       const atHead = resolveBranch();
       expect(atHead.status).toBe(0);
-      expect(atHead.stdout.trim()).toBe(git('rev-parse', 'HEAD'));
-      expect(checkAncestry(atHead.stdout.trim())).toBe(0);
+      const baseline = git('rev-parse', 'HEAD');
+      expect(atHead.stdout.trim()).toBe(baseline);
+      expect(ancestryResults(baseline, atHead.stdout.trim())).toEqual([0, 0]);
+
+      commit();
+      git('branch', '-f', branchName, 'HEAD');
+      const tip = resolveBranch().stdout.trim();
+      git('checkout', '-q', '--detach', baseline);
+      expect(ancestryResults(parent, tip)).toEqual([0, 0]);
+      git('checkout', '-q', '--detach', parent);
+      expect(ancestryResults(baseline, tip)).toEqual([1, 0]);
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
