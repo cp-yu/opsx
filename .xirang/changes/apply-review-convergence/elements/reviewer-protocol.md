@@ -14,6 +14,12 @@ definition: Reviewer Protocol 定义 Reviewer 角色与只读约束、commit-bou
 
 `partial` 委派 SHALL 另外提供需审查的目标。此时 Reviewer 除接受与隔离元数据一致的 checkout 外，也接受 HEAD 为 `baseCommit` 的后代且为隔离元数据所记 `branchName` 祖先的独立检出；不满足时报告委派错误。Reviewer 审查指定目标及其影响的行为，以相同结构返回 `reviewKind` 为 `partial` 的意见；该意见只作提示，从不写入 Quality。启动目录与 `projectRoot` 一致、审查期间 HEAD 不变、不读未提交内容等其他输入规则同样适用。
 
+`incremental` 委派指明所选的累计 Opt 工作，`supplemental` 委派指明所审修复对应的基线缺陷。主 Agent 用已有标识或简短行为描述区分同一 HEAD 上的不同对象；Reviewer 自行定位提交中的实现并追踪影响。定向委派缺少对象或所指不清时，报告委派错误，请主 Agent 澄清，暂不返回意见。
+
+- **同一提交含两项基线缺陷的修复**
+  - 同一 HEAD 修复 A、B 两项缺陷，主 Agent 仅指定 A 的修复作 supplemental 审查
+  - Reviewer 从该 HEAD 独立审查 A 的修复及其影响；只给出审查类别和质量维度而无法区分 A、B 时，请主 Agent 澄清
+
 - **Windows 上的独立审查检出**
   - 在 Windows 上以 `git worktree add --detach` 建立 partial 审查检出
   - `projectRoot` 使用该检出在本平台上的原生绝对路径，Reviewer 以规范化路径比较启动目录与 `projectRoot`

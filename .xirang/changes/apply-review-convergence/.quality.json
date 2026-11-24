@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 4,
+  "revision": 5,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -61,6 +61,16 @@
         "CRITICAL [apply / 处理 Required Corrections: Apply 与 Reviewer 均移除已退役的修正指令] — 当前两个生成面都已移除 `identify other affected paths`，但只有 Reviewer 有指定的回归断言。将该句恢复到 Apply Step 3 的 FAIL 段，现有专项断言仍会通过，因为它只读取 Reviewer prompt。G3 明确覆盖两个生成面，测试维护决定也将这处退役措辞列为允许精确检查的例外。见 `.xirang/changes/apply-review-convergence/tasks.md:9-11`、`.xirang/changes/apply-review-convergence/design.md:125-129`、`test/skills/reviewer-skill-content.test.ts:46-51`、`test/core/templates/apply-change.test.ts:136-154`。`git grep -nFi 'identify other affected paths' HEAD -- test` 仅返回 Reviewer 测试第 50 行。"
       ],
       "recordedRevision": 4
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "da4b24983f1eda4e7a5787ed870e51cd88c3c982",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查完整累计 Change。仍有一处阻塞：Opt 后的定向审查无法从委派输入确定主 Agent 选定的工作。已核实共享检查片段只进入 Apply 与 Reviewer，两种意见 schema 除 reviewKind 外一致，正式 Quality schema 拒绝 partial。G7 报告区分了发现和已验证修复，并如实说明 7/9 的观察结果及缺少匹配旧版对照的局限。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [reviewer / 交付结构化 Review 结论: Opt 后的 Reviewer 能独立确定本次受托改动或修复及其影响] — Step 3 要求主 Agent 按累计改动选择审查范围，却把每种委派的输入限定为 changeName、projectRoot、reviewKind 和质量维度，只有 partial 可以补充目标。若同一 HEAD 已包含两项基线遗漏缺陷的修复，以相同维度分别委派其中一项做 supplemental，两次合法输入完全相同。Reviewer 读取提交树可以找到两项修复，却无法从输入或提交内容判定这次指定了哪一项。incremental 的“主 Agent 指定的累计 Opt 改动”也受同一限制。缺口在于受托对象没有传达；可以用目标或缺陷标识传达它，继续由 Reviewer 从 checkout 取得 HEAD、独立发现受影响路径。见 `.xirang/references/xirang-apply-step-3-review.md:4-6,16-19`、`.pi/agents/xirang-reviewer.md:11-15,39-43`、`.xirang/changes/apply-review-convergence/elements/reviewer.md:19-23`。"
+      ],
+      "recordedRevision": 5
     }
   ],
   "opt": null,
