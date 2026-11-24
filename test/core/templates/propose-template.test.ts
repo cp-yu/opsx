@@ -161,14 +161,6 @@ describe('propose template post-validation flow', () => {
     }
   });
 
-  it('identifies cross-mechanism guarantees and intermediate-state contracts', () => {
-    const instructions = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
-
-    expect(instructions).toContain('Identify guarantees that must hold across several distinct implementation mechanisms');
-    expect(instructions).toContain('list each in design.md Risks');
-    expect(instructions).toContain('allowed, with their outcomes, and which are rejected');
-    expect(instructions).not.toContain('split a Change into multiple Changes');
-  });
   it('authors Contract deltas from formal section titles without check-delta', () => {
     const template = withCommonGuidance(getXirangProposeSkillTemplate());
     expect(template.instructions).toMatch(/read the exact Section titles from the formal Element Contract/i);

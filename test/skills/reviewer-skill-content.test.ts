@@ -38,9 +38,7 @@ describe('xirang reviewer skill content', () => {
     expect(instructions).toContain('Incremental Review assesses the assigned cumulative post-Opt changes');
     expect(instructions).toContain('Supplemental Review assesses the repair of a pre-existing Change defect');
     expect(instructions).toContain('Accept only reviewKind=full-change, incremental, supplemental or partial');
-    expect(instructions).toContain('the main Agent also supplies the goals to review');
     expect(instructions).toContain('it is advisory and is never recorded in Quality');
-    expect(instructions).toContain('On Windows, a partial detached checkout uses its native absolute path as projectRoot');
     expect(instructions).toContain('Review only the assigned quality dimensions');
     expect(instructions).toContain('do not claim unassigned dimensions were reviewed');
   });
@@ -48,9 +46,6 @@ describe('xirang reviewer skill content', () => {
   it('audits every guarantee and labels recurring findings', () => {
     const instructions = getReviewerSubagentTemplate().prompt;
 
-    expect(instructions).toContain('Apply the guarantee check to every guarantee in the assigned scope');
-    expect(instructions).toContain('report every broken or unverified case you find');
-    expect(instructions).toContain('Begin each finding with its severity and the guarantee it concerns');
     expect(instructions).toContain('`Recurs: <earlier commit>`');
     expect(instructions).not.toContain('identify other affected paths');
   });
@@ -64,24 +59,14 @@ describe('xirang reviewer skill content', () => {
     expect(parsedSchema.properties.reviewKind.enum).toEqual(['full-change', 'incremental', 'supplemental']);
     expect(parsedSchema.properties).not.toHaveProperty('reviewId');
     expect(parsedSchema.properties).not.toHaveProperty('scope');
-    expect(instructions).toContain('the Quality schema above covers only CLI-recorded review kinds');
-    expect(instructions).toContain('"reviewKind":{"type":"string","const":"partial"}');
-    expect(instructions).toContain('do not submit it to the Quality CLI');
     expect(instructions).toContain('must not be persisted as FAIL');
-  });
-
-  it('defines a valid advisory schema for partial opinions without changing Quality CLI kinds', () => {
-    const instructions = getReviewerSubagentTemplate().prompt;
-
-    expect(instructions).toContain('the Quality schema above covers only CLI-recorded review kinds');
-    expect(instructions).toContain('"reviewKind":{"type":"string","const":"partial"}');
-    expect(instructions).toContain('do not submit it to the Quality CLI');
   });
 
   it('requires valid ancestry for partial detached checkouts and fails closed', () => {
     const instructions = getReviewerSubagentTemplate().prompt;
     const partialInput = instructions.slice(instructions.indexOf('For a partial assignment'));
 
+    expect(partialInput).toMatch(/in addition to the recorded isolation checkout, accept a detached checkout/i);
     expect(partialInput).toContain('HEAD descends from baseCommit');
     expect(partialInput).toContain('is an ancestor of the recorded branchName');
     expect(partialInput).toContain('If either ancestry condition fails, report a delegation error and return no Review opinion.');

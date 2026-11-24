@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "apply-review-convergence.md",
-  "sourceVersion": "02bb27a47bb3b9c632d5c3bae960b7846203c6f539012c7bb797f53248e7b60e",
-  "targetFingerprint": "79f89688cfd02238dc079ba51658bc8082b47f8d45d88528a7d50c6459922213",
-  "recordedAt": "2026-11-24T12:01:09.113Z",
+  "sourceVersion": "2b694dbb6c425bead9e6ce30952a8c97dcee677aefbff467cb7b1c04abe2893d",
+  "targetFingerprint": "beaa7976b546d446cb2e3a0a0212e85853b699e0da1ef0e39bfbafbc9550defc",
+  "recordedAt": "2026-11-24T12:38:07.362Z",
   "entries": [
     {
       "identity": "prompt-only-scope",
@@ -713,6 +713,37 @@
           "quote": "保证涉及多步骤操作时，在 Contract 中写明中途中断或部分完成时允许的中间状态及各自结果"
         }
       ]
+    },
+    {
+      "identity": "recurrence-history-source",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Recurs 的历史仅取自正式 Quality 记录",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "6 步验证协议"
+          },
+          "quote": "`Recurs:` 仅引用 Quality 已记录的 Review 意见"
+        },
+        {
+          "detail": "主 Agent 对应提交、送审清单及后续修正追踪 advisory 发现",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "主 Agent 在对话中按受审提交及其送审清单追踪 partial 的发现；后续同一保证仍失守时由主 Agent 核对先前修正"
+        },
+        {
+          "detail": "仅有 partial 历史的后续 Reviewer 无需标注",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "提前部分审查不计入 Quality"
+          },
+          "quote": "仅有这条 advisory 历史时，后续 Reviewer 不标 `Recurs:`"
+        }
+      ]
     }
   ],
   "baseline": [
@@ -1261,5 +1292,5 @@
       "value": null
     }
   ],
-  "checksum": "45858643340ef2203e46327e1ea933a6ad9028bfcbf818277619c126a3c2cdb5"
+  "checksum": "2b28a98fdd2558f0a1c38fcf81a3c3967d548d47d37536c52e4a05f55ddc20cd"
 }

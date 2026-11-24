@@ -11,7 +11,7 @@
   - Verify: Step 3 的 FAIL 段要求逐条对照清单并归入四类漏检原因、验证不同归因、对受影响保证重新自查后提交并重新完整审查；重复失守条目要求先重列完整清单并评估方法；原“identify other affected paths”措辞已从 Apply 与 Reviewer 生成面移除。
 - [x] G4: Reviewer 审完全部保证，按保证标注 finding 并标记重复失守
   - Contract: `reviewer-protocol` / Section "严重性阈值与证据标准"
-  - Verify: 生成的 Reviewer 要求审完受托范围内的全部保证、不在首个缺陷处停止；finding 以严重性和 `[Element / Section: 保证]` 或 `[design Dn: 保证]` 开头；同一保证此前失守时加 `Recurs: <commit>` 并说明原因；委派不传 Apply 的清单。
+  - Verify: 生成的 Reviewer 要求审完受托范围内的全部保证、不在首个缺陷处停止；finding 以严重性和 `[Element / Section: 保证]` 或 `[design Dn: 保证]` 开头；同一保证在 Quality 已记录的历史意见中失守时加 `Recurs: <commit>` 并说明原因；委派不传 Apply 的清单。
 - [x] G5: 提供不写入 Quality 的可选 partial 提前审查
   - Contract: `apply-quality-integration` / Section "Business Logic"
   - Verify: Step 3 仅在三个条件同时成立时发起 partial、最后一部分工作直接 full-change；用 `git worktree add --detach` 建立检出并在审完后删除；Reviewer 接受 `partial`，检出 HEAD 不是 `baseCommit` 后代或不是分支祖先时报告委派错误；partial 意见从不写入 Quality、不满足任何门禁，full-change Review 照常必需；Windows 与 POSIX 均以原生绝对路径委派。

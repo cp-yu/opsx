@@ -189,6 +189,10 @@ entries:
       "- Identify guarantees that must hold across several distinct implementation mechanisms. Warn the user about them in draft review, and list each in design.md Risks with the mechanisms it crosses and, where useful, the goals suggested for early partial Review. When such a guarantee spans a multi-step operation, the Contract states which interrupted or partially completed states are allowed, with their outcomes, and which are rejected."
       放在第 10 步挑战完整机制之后，因为识别需要完整的 Delta 与设计。中间状态写入 Contract 而非 design.md，因为它是须可验收的业务结果。design.md artifact 指导不改，Risks 现有格式“[Risk] → Mitigation”即可容纳。Risks 中不要求穷举实现状态。
       用户确认：“提示词ok的。”
+  - identity: recurrence-history-source
+    nature: normative
+    decision: accepted
+    content: Reviewer 独立判断后，Recurs 只引用 Quality 已记录的历史意见。仅由 partial 指出的重复问题，由主 Agent 在对话中按该次受审提交和送审清单追踪并核实修正；不新增 CLI、文件或补交历史的委派步骤。
 structure:
   elements: []
   relationships: []

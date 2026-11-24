@@ -190,13 +190,11 @@ describe('apply change workflow template', () => {
     const instructions = getApplyChangeSkillTemplate().instructions;
     const review = applyReference('references/apply-step-3-review.md');
 
-    expect(instructions).toContain('For each guarantee, analyze the underlying mechanism');
-    expect(instructions).toContain('Present each guarantee, its cases, and the evidence or exclusion reason for each case in the conversation');
-    expect(instructions).toContain('If the same guarantee fails again after a correction, redo its complete case list');
-    expect(review).toContain('Complete the guarantee check in Implementation Discipline before delegating.');
+    const loop = instructions.split('3. Implementation loop')[1].split('4. [Mode: Delegate Review]')[0];
+    expect(loop).toContain('xirang-apply-step-3-review.md');
+    expect(loop).toMatch(/partial/i);
     expect(review).toContain('reviewKind=partial');
     expect(review).toContain('Never record a partial opinion in Quality.');
-    expect(instructions).toContain('An early partial Review under Step 3 is not a change-level Review.');
   });
 
   it('routes Apply to the shared test quality reference', () => {

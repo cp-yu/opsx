@@ -15,7 +15,7 @@ definition: Apply Quality Integration 是 Apply 编排实现质量确认的能�
 ### Section: Business Logic
 **基线审查。** 每次必要 Review 前，主 Agent SHALL 完成送审前的保证自查并在对话中展示清单，提交实现并确认所需测试已通过。委派 fresh-context Reviewer 时提供 `changeName`、实际 checkout 的绝对 `projectRoot`、`reviewKind` 和选定的质量维度，不传递自查清单。Pi Reviewer 在后台运行以取得环境扩展；Optimizer 的调用方式不随之改变。同一提交的必需维度均已取得有效意见：主 Agent 按 Quality CLI 提供的 schema 合并 findings 和简明摘要，通过 `xirang quality review` 只记录一条包含 `reviewKind`、`commit`、`result`、`summary`、`findings` 的 v5 full-change opinion。仅当全部通过才记 PASS，否则记 FAIL。
 
-**提前部分审查。** 提前部分审查是可选的，只在以下三点同时成立时由主 Agent 发起：一组已完成并提交的目标建立了列于 `design.md` Risks 的保证，或主 Agent 判断其风险相当；这组目标的行为不依赖其余目标即可在该提交上验证；仍有大量目标未完成，尤其是将复用同一机制的目标。只剩最后一部分工作时直接进入 full-change Review。发起前先完成这组目标的保证自查；随后以 `git worktree add --detach` 在该提交上建立独立检出，委派 Reviewer 以 `reviewKind=partial` 审查指定目标及其影响的行为，主 Agent 在原 checkout 继续其余目标。partial 意见只作提示，SHALL NOT 写入 Quality，也不满足任何 Review、Opt 或 Seal 门禁；意见返回后删除该检出。partial 发现的问题按有效 FAIL 处理，修正后可再发起 partial，但不强制；全部目标完成后的 full-change Review 照常必需。不设目标数量阈值。
+**提前部分审查。** 提前部分审查是可选的，只在以下三点同时成立时由主 Agent 发起：一组已完成并提交的目标建立了列于 `design.md` Risks 的保证，或主 Agent 判断其风险相当；这组目标的行为不依赖其余目标即可在该提交上验证；仍有大量目标未完成，尤其是将复用同一机制的目标。只剩最后一部分工作时直接进入 full-change Review。发起前先完成这组目标的保证自查；随后以 `git worktree add --detach` 在该提交上建立独立检出，委派 Reviewer 以 `reviewKind=partial` 审查指定目标及其影响的行为，主 Agent 在原 checkout 继续其余目标。partial 意见只作提示，SHALL NOT 写入 Quality，也不满足任何 Review、Opt 或 Seal 门禁；意见返回后删除该检出。主 Agent 在对话中按受审提交及其送审清单追踪 partial 的发现；后续同一保证仍失守时由主 Agent 核对先前修正。partial 发现的问题在实施循环内核实、修正并重新验证，修正后可再发起 partial，但不强制；全部目标完成后的 full-change Review 照常必需。不设目标数量阈值。
 
 **受托优化。** 基线 full-change Review 通过后，主 Agent 默认先委托干净上下文的 Optimizer 只读 inspection，无需预先指定改法。主 Agent 根据目标、约束、证据、预期收益、成本和风险决定授权一组改进或说明停止理由。Optimizer 只在 implementation 委托范围内修改、验证和报告；缺少对应行为测试时先补测试再修改，结果由主 Agent 核验并提交。每批交付后按实际进展与价值选择继续当前委托、启动新上下文检查或停止，不要求逐方向重启、每次编辑都提交、固定轮数或逐方向台账。
 
@@ -25,7 +25,7 @@ definition: Apply Quality Integration 是 Apply 编排实现质量确认的能�
 
 ### Section: Edge Cases and Exception Handling
 - 必需意见缺失或无效：不计为 PASS 或 FAIL。checkout 错误时用正确的 `projectRoot` 补审；HEAD 在审查中变化时，对已提交的目标版本重新取得所需意见，不合并不同提交的结果。错误的 full-change 委派同样需要重新委派。
-- 有效 FAIL：主 Agent 把 findings 当作证据而非处方，逐条对照送审前的保证清单，说明漏检属于未列出、证据未测出、后来的改动破坏或需求变化中的哪一种；不同归因须能解释原故障。finding 标注的保证此前已失守过时，先按恢复纪律重新列出该保证的完整清单并评估方法。主 Agent 按需更新目标和 Required Corrections，完成修正并对受影响的保证重新自查后提交，再请求对该提交的一次独立完整审查。
+- 正式完整审查的有效 FAIL：主 Agent 把 findings 当作证据而非处方，逐条对照送审前的保证清单，说明漏检属于未列出、证据未测出、后来的改动破坏或需求变化中的哪一种；不同归因须能解释原故障。finding 标注的保证此前已失守过时，先按恢复纪律重新列出该保证的完整清单并评估方法。主 Agent 按需更新目标和 Required Corrections，完成修正并对受影响的保证重新自查后提交，再请求对该提交的一次独立完整审查。
 - partial 审查检出不合法（HEAD 不是 `baseCommit` 的后代，或不是本 Change 分支的祖先）：Reviewer 报告委派错误，不返回意见。partial 意见无论 PASS 或 FAIL 都不写入 Quality。
 - Opt 尝试失败：主 Agent SHALL 依据实际 Git 状态优先局部修正或撤销，验证并保留可靠工作；无法确认局部恢复时恢复到可确认基线，仍不能确认则停止。可选尝试在 opinion 中说明实际尝试、原因、处置、遗留问题，并最终告知用户；中断未交付不构成 opinion。已确认的基线缺陷不得作为已放弃的优化处理。
 - 缺少当前格式的 Quality 记录时不可从旧日志、快照或证据推断 PASS。无记录时取得独立基线 Review；已有不支持的 v4 或更旧格式时保留原样、报告诊断，等待用户决定。用户明确要求活动 Change 从头重验时，通过共享 Git recovery 指导，在旧流程停止后针对当前 checkout HEAD 重新委派 full-change Review，不传目标 commit 或新 `reviewId`，不重置 v5 Quality 历史。默认归档因 Seal 被拒时，由 Archive 报告诊断并交回 Apply，不自行恢复或重验。
@@ -46,7 +46,7 @@ definition: Apply Quality Integration 是 Apply 编排实现质量确认的能�
 第 14 轮 finding 标注 `[candidate-commands / Business Logic: 来源路径不经过符号链接]`，指出恢复中的 Build 会经过快照路径上的符号链接。主 Agent 修正前为这项保证重新列出覆盖、复制、校验、提升四个入口及路径每一级目录，并评估让所有入口共用同一路径校验。只修补快照路径、在下一轮又被报出祖先目录是符号链接，不满足要求。
 
 #### Acceptance Case: 提前部分审查不计入 Quality
-G1、G2 建立的保证列于 `design.md` Risks，可单独验证，G3、G4 将复用同一机制。主 Agent 自查并提交 C1 后，在 C1 的独立检出上发起 partial Review，同时在原 checkout 继续 G3。partial 返回 FAIL：主 Agent 修正，不写入 Quality。全部目标完成后仍须 full-change Review；若此前 partial 返回 PASS，也不能代替它或满足 Opt 与 Seal 门禁。
+G1、G2 建立的保证列于 `design.md` Risks，可单独验证，G3、G4 将复用同一机制。主 Agent 自查并提交 C1 后，在 C1 的独立检出上发起 partial Review，同时在原 checkout 继续 G3。若主 Agent 在 G3 为 C2 的清单补记了新情况，C1 的 partial FAIL 仍与 C1 当时的清单核对。主 Agent 修正，不写入 Quality；验证后继续 G3/G4；仅有这条 advisory 历史时，后续 Reviewer 不标 `Recurs:`，主 Agent 追踪该保证。全部目标完成后仍须 full-change Review；若此前 partial 返回 PASS，也不能代替它或满足 Opt 与 Seal 门禁。
 
 #### Acceptance Case: 最后一部分工作不发起 partial
 只剩 G4 未完成。G4 完成后主 Agent 直接请求 full-change Review，不先发起 partial。

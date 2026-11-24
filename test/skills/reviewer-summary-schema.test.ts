@@ -13,11 +13,13 @@ describe('reviewer output schema binding', () => {
   it('keeps partial advisory output separate from the Quality schema', () => {
     const prompt = getReviewerSubagentTemplate().prompt;
     const schemas = [...prompt.matchAll(/```json\n([^]*?)\n```/g)].map((match) => JSON.parse(match[1]));
-    const partial = schemas.find((schema) => schema.properties?.reviewKind?.const === 'partial');
-    const opinion = { reviewKind: 'partial', commit: 'a'.repeat(40), result: 'PASS', summary: 'Advisory review.', findings: [] };
-
-    expect(partial).toBeDefined();
-    expect(partial!.required).toEqual(['reviewKind', 'commit', 'result', 'summary', 'findings']);
+    expect(schemas).toHaveLength(2);
+    const [formal, partial] = schemas;
+    expect(partial).toEqual({
+      ...formal,
+      properties: { ...formal.properties, reviewKind: { type: 'string', const: 'partial' } },
+    });
+    const opinion = { ...review, reviewKind: 'partial' };
     expect(commandSchemas.review.safeParse(opinion).success).toBe(false);
     expect(prompt).toContain('it is advisory and is never recorded in Quality');
   });

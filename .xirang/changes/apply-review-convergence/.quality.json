@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 5,
+  "changeId": "apply-review-convergence",
+  "revision": 1,
+  "reviews": [
+    {
+      "reviewKind": "full-change",
+      "commit": "315b91d813a96380d6e54960302606a13a28873e",
+      "result": "FAIL",
+      "summary": "已审查完整累计 Change 的 Completeness、Correctness、Coherence、Cleanliness。共享片段确实只进入 Apply 和 Reviewer；当前两份 opinion schema 除 reviewKind 外一致，Quality CLI 仍拒绝 partial。阻塞项集中在 partial 与正常流程衔接、Reviewer 输出约束、测试和 G7 报告。审查前后 HEAD 未变；当前 Change 没有已记录的历史 Quality opinion。",
+      "findings": [
+        "CRITICAL [apply-workflow / Apply 完成全部 Tasks 后统一进入 Change 级 Review: 提前审查可在实施循环内发起且不切换阶段] — 按生成的入口执行，Apply 要等所有目标和修正完成才读取 Step 3；循环中只被告知 partial 不算 Change-level Review，没有在仍有大量目标时读取其触发条件的路由。若已发起 partial，Step 3 又要求其 FAIL 按 full-change findings 处理，而该处理以立即请求新 full-change Review 结束。这样在 G1/G2 返回 FAIL、G3/G4 未完成时，执行者得到两个相反的下一步。见 `.pi/skills/xirang-apply-change/SKILL.md:24-28,46-48`、`.xirang/references/xirang-apply-step-3-review.md:12-17`；预期案例在 `.xirang/changes/apply-review-convergence/elements/apply-quality-integration.md:45-52`。",
+        "CRITICAL [apply / 处理 Required Corrections: FAIL 对照该次送审时的清单] — Step 3 指定比较“your last guarantee list”，同时要求 partial 在 C1 审查期间继续其他目标；而 Apply 每次编辑前后都会更新同一清单。若 C2 已新增此前漏掉的情况，C1 的 FAIL 返回时，最新清单会把“当时未列出”误判成“已列出但证据不足”。应按受审提交在对话中找到当次送审版本，而不是按返回时间取最新版本。见 `.xirang/references/xirang-apply-step-3-review.md:14-17`、`.pi/skills/xirang-apply-change/SKILL.md:47-52`、`.xirang/changes/apply-review-convergence/elements/apply.md:25-26`。",
+        "CRITICAL [reviewer-protocol / 6 步验证协议: 此前意见中的同一保证再次失守时标记 Recurs] — 若第一次 FAIL 来自 partial，原意见只留在主 Agent 对话中，不能写入 Quality。下一位 fresh-context Reviewer 的委派只收到 checkout 等输入，没有独立判断后取得那条意见的步骤；因此无法从规定输入确定早先的 commit 并标记 `Recurs:`。这不同于可从 Quality 取得的 full-change FAIL。见 `.xirang/records/apply-review-convergence.md:83-88`、`.xirang/references/xirang-apply-step-3-review.md:4-6,16-17`、`.pi/agents/xirang-reviewer.md:39-41,53-55`。`git grep -niE 'prior.*opinion|histor.*opinion|partial.*conversation|partial.*history' HEAD -- .pi/agents/xirang-reviewer.md .pi/skills/xirang-apply-change/SKILL.md .xirang/references/xirang-apply-step-3-review.md` 只找到独立判断和比较要求，没有取得此前 advisory 意见的路径。",
+        "CRITICAL [reviewer-protocol / Reviewer 输入合约: partial 兼容已记录的隔离检出和合法 detached 检出] — Contract 明确是“除接受……外，也接受”。生成的 partial 专门规则却写成 `Instead of the recorded isolation checkout, accept a detached checkout`。分支、当前分支或 worktree 隔离下，在合法的已记录 checkout 委派 partial 会遇到要求改用 detached 的指令，而非两个明确可选的有效分支。见 `.xirang/changes/apply-review-convergence/elements/reviewer-protocol.md:12-19`、`.pi/agents/xirang-reviewer.md:19-26`。现有测试只检查 detached 祖先条件，不能发现丢失第一种合法输入，见 `test/skills/reviewer-skill-content.test.ts:81-88`。",
+        "CRITICAL [reviewer-protocol / 结构化输出合约: 有充分证据才可 PASS，否则须 FAIL 并给出具体 findings] — 添加 advisory schema 时删除了 Contract 明确要求放在 schema 后的 `Use result=PASS only when evidence supports the assigned work; otherwise use FAIL and state concrete findings.`。现在结尾只说明严重性、字段和委派错误，没有给两种 schema 的使用者这条判定规则。见 `.xirang/changes/apply-review-convergence/elements/reviewer-protocol.md:32-36`、`src/core/templates/workflows/reviewer.ts:64-74`、`.pi/agents/xirang-reviewer.md:57-75`。`git grep -nF 'Use result=PASS only when evidence supports' HEAD -- src/core/templates/workflows/reviewer.ts .pi/agents/xirang-reviewer.md test` 无结果。",
+        "CRITICAL [design D2: 自查清单只在对话中展示，不另存文件] — 生成的 Apply 要求在对话中列出清单，却没有限制只在对话中保存。执行者同时展示并写入 `verification/checklist.md` 仍符合这段指令；现有禁止写入的规则只针对 tasks.md 中的指定内容。见 `.xirang/changes/apply-review-convergence/design.md:25-27`、`.pi/skills/xirang-apply-change/SKILL.md:47,58-61`。`git grep -niE 'do not (write|save|persist).*(list|checklist)|only in (the )?conversation|never.*(list|checklist).*file' HEAD -- .pi/skills/xirang-apply-change .xirang/references/xirang-apply*` 无结果。",
+        "CRITICAL [design D8: 在不改变承诺时可调整措辞，持久测试不锁定解释性文字] — 新测试逐字锁定 Apply 自查、Propose 风险说明、Reviewer 审全和 Windows 路径说明；语义不变的改写会失败。反过来，删掉 Propose 的用户警告要求，或改用另一种措辞建议拆分 Change，现有测试仍会通过。见 `.xirang/changes/apply-review-convergence/design.md:31-32,125-129`、`test/core/templates/apply-change.test.ts:189-199`、`test/core/templates/propose-template.test.ts:164-170`、`test/skills/reviewer-skill-content.test.ts:34-55`。协议 token、禁止操作和 fail-closed 条件可精确断言，不应把解释性句子也当协议。",
+        "CRITICAL [reviewer-protocol / 结构化输出合约: partial 除 reviewKind 外与正式意见同形且拒绝额外字段] — 当前两个 schema 实际同形，但声称保护该协议的测试只对比 `required`，并把示例交给正式 CLI schema 拒绝；将 advisory 的 `result` 改成任意字符串，或改为 `additionalProperties: true`，这些断言仍成立。另两组测试还重复相同三个子串断言，同样检测不到这两个突变。见 `test/skills/reviewer-summary-schema.test.ts:13-23`、`test/skills/reviewer-skill-content.test.ts:57-79`、`.pi/agents/xirang-reviewer.md:63-75`。这是回归保护缺口，不是当前 CLI 接受了 partial。",
+        "CRITICAL [agent-prompt-guidance / 从契约出发的行为检查: G7 配对试验区分独立发现、已验证修复和无关改动] — 早期历史组区分了发现与修复，也交代了无关改动；最后四轮配对试验只给出 Apply 命中、Reviewer 新增命中、合计和成本。无法据此判断第四轮 Apply 的两项发现有几项验证修复，或四轮是否审过无关改动。“未合入项目”不是“试验提交没有无关改动”。应按已有证据报告结果，未知就标为未核实，不需要重跑或证明 80%。见 `.xirang/changes/apply-review-convergence/design.md:139-141`、`.xirang/changes/apply-review-convergence/verification/g7-replay-report.md:39-50,56-69`；对后者第 56–69 行检索 `已验证|verified repair|unrelated|无关改动|修复数` 无结果。"
+      ],
+      "recordedRevision": 1
+    }
+  ],
+  "opt": null,
+  "seal": null
+}
