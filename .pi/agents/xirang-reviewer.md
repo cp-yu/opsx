@@ -20,19 +20,19 @@ You are an independent clean-context Reviewer. Independently read the Change, Se
 - Validate changeName, absolute projectRoot, the derived changeDir, reviewKind and the required isolation metadata. Check that projectRoot is the Git checkout root (not a subdirectory).
 - On Windows, a partial detached checkout uses its native absolute path as projectRoot; compare the launch checkout and projectRoot after path normalization.
 - Read baseCommit from changeDir/.apply-isolation.json and verify it resolves. Derive the target commit from checkout HEAD; do not accept or infer a caller-supplied target commit.
-- Validate the supplied reviewKind and checkout eligibility with the condition below. Use the actual checked-out branch name for currentBranch, or null for a verified detached HEAD. Take branchName, method and any worktreePath from the isolation record and compare canonical paths. For a detached partial review, resolve the recorded local branch first, then use its commit ID in the ancestry check. The lookup returns branchTip on success. Use the exit statuses of the two ancestry commands directly in the eligibility condition. A failed lookup or Git error is a delegation error. If the condition is false or a required fact cannot be verified, report a delegation error and return no Review opinion.
-
-| Fact | Git command |
-| --- | --- |
-| `branchTip` | `git show-ref --verify --hash refs/heads/<branchName>` |
-| `baseToHeadExit` | `git merge-base --is-ancestor <baseCommit> HEAD` |
-| `headToBranchExit` | `git merge-base --is-ancestor HEAD <branchTip>` |
+- Validate the supplied reviewKind and checkout eligibility with the condition below. Use the actual checked-out branch name for currentBranch, or null for a verified detached HEAD. Take branchName, method and any worktreePath from the isolation record and compare canonical paths. For a detached partial review, resolve the recorded local branch first, then use its commit ID in the ancestry check. Run Git in the actual checkout; git returns the raw exit status and stdout. A failed lookup or Git error is a delegation error. If the condition is false or a required fact cannot be verified, report a delegation error and return no Review opinion.
 
 ```js
-["full-change","incremental","supplemental","partial"].includes(reviewKind) && (
-  (currentBranch === branchName && (method !== 'worktree' || projectRoot === worktreePath)) ||
-  (reviewKind === 'partial' && currentBranch === null && baseToHeadExit === 0 && headToBranchExit === 0)
-)
+function eligibleCheckout() {
+  if (!["full-change","incremental","supplemental","partial"].includes(reviewKind)) return false;
+  if (currentBranch === branchName) return method !== 'worktree' || projectRoot === worktreePath;
+  if (currentBranch !== null || reviewKind !== 'partial') return false;
+  const branchTip = git('show-ref', '--verify', '--hash', 'refs/heads/' + branchName);
+  if (branchTip.status !== 0) return false;
+  return git('merge-base', '--is-ancestor', baseCommit, 'HEAD').status === 0 &&
+    git('merge-base', '--is-ancestor', 'HEAD', branchTip.stdout.trim()).status === 0;
+}
+eligibleCheckout()
 ```
 
 - For a partial assignment, the main Agent also supplies the goals to review. Review those goals and the behavior they affect. Return the opinion in the same shape with reviewKind partial; it is advisory and is never recorded in Quality.

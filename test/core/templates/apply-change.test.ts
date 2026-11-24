@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -206,19 +207,19 @@ describe('apply change workflow template', () => {
 
   it('allows partial review only when the selected commit reproduces the group inputs', () => {
     const review = applyReference('references/apply-step-3-review.md');
-    const { cwd, git, capture, decide, files, changeDir, evidencePaths, initialize, cleanup } = partialReviewFixture(review);
+    const { cwd, git, capture, checkout, dispatch, decide, files, changeDir, evidencePaths, initialize, cleanup } = partialReviewFixture(review);
     try {
       initialize();
       git('add', '.');
       git('commit', '-qm', 'selected group');
       const selected = git('rev-parse', 'HEAD').toString().trim();
       const firstCheck = capture();
-      expect(decide(selected, firstCheck)).toBe('continue');
+      expect(decide(selected, firstCheck)).toBe('launch');
       expect(decide(selected, undefined)).toBe('defer');
       for (const name of files) {
         writeFileSync(join(cwd, name), 'changed');
         expect(decide(selected, capture()), name).toBe('recheck-or-defer');
-        if (name.endsWith('/tasks.md')) expect(decide(selected, capture(false))).toBe('continue');
+        if (name.endsWith('/tasks.md')) expect(decide(selected, capture(false))).toBe('launch');
         writeFileSync(join(cwd, name), 'reviewed');
       }
       const added = join(cwd, changeDir, 'elements', 'untracked.md');
@@ -237,8 +238,13 @@ describe('apply change workflow template', () => {
       expect(decide(selected, revisedCheck), 'HEAD advanced after selection').toBe('recheck-or-defer');
       const revised = git('rev-parse', 'HEAD').toString().trim();
       expect(decide(revised, firstCheck), 'new content committed after the original check').toBe('recheck-or-defer');
-      expect(decide(revised, revisedCheck)).toBe('continue');
-      expect(decide('missing-commit', revisedCheck)).toBe('defer');
+      expect(decide(revised, revisedCheck)).toBe('launch');
+      const staleCheckout = checkout(selected);
+      const emptyHistory = (dir: string) => ({ cwd: dir, exitCode: 0, output: { record: { reviews: [] } } });
+      expect(dispatch(revised, revisedCheck, staleCheckout, emptyHistory).action).toBe('defer');
+      expect(dispatch('missing-commit', revisedCheck, staleCheckout, emptyHistory).action).toBe('defer');
+      writeFileSync(join(staleCheckout, design), 'revised design');
+      expect(dispatch(selected, revisedCheck, staleCheckout, emptyHistory).action).toBe('recheck-or-defer');
       if (process.platform !== 'win32') {
         chmodSync(join(cwd, evidencePaths[0]), 0o755);
         expect(decide(revised, capture()), 'checked executable, committed non-executable').toBe('recheck-or-defer');
@@ -253,7 +259,7 @@ describe('apply change workflow template', () => {
 
   it('compares checked-out bytes, symlink targets and gitlink commits used by the group', () => {
     const review = applyReference('references/apply-step-3-review.md');
-    const { cwd, git, capture, decide, changeDir, evidencePaths, initialize, cleanup } = partialReviewFixture(review);
+    const { cwd, git, capture, checkout, dispatch, decide, changeDir, evidencePaths, initialize, cleanup } = partialReviewFixture(review);
     try {
       initialize();
       const design = `${changeDir}/design.md`;
@@ -286,7 +292,7 @@ describe('apply change workflow template', () => {
       writeFileSync(join(cwd, '.gitattributes'), 'design.md -text\n');
       expect(decide(selected, capture()), 'LF group input, CRLF review checkout').toBe('recheck-or-defer');
       writeFileSync(join(cwd, design), 'checked\r\n');
-      expect(decide(selected, capture()), 'matching checkout bytes').toBe('continue');
+      expect(decide(selected, capture()), 'matching checkout bytes').toBe('launch');
       if (process.platform !== 'win32') {
         rmSync(join(cwd, 'entry'));
         symlinkSync('b', join(cwd, 'entry'));
@@ -301,19 +307,31 @@ describe('apply change workflow template', () => {
       evidencePaths.pop();
       expect(readFileSync(join(cwd, submodule, 'entry.txt'), 'utf8')).toBe('dependency input');
       evidencePaths.push(`${submodule}/entry.txt`);
-      expect(decide(selected, capture()), 'file inside an uninitialized submodule').toBe('recheck-or-defer');
-      expect(decide(selected, capture(), initializeDependency)).toBe('continue');
+      const checked = capture();
+      const prepared = checkout(selected);
+      const unprepared = checkout(selected);
+      initializeDependency(prepared);
+      const cli = resolve('bin/xirang.js');
+      const actualHistory = (dir: string, args: string[]) => {
+        const result = spawnSync(process.execPath, [cli, ...args], { cwd: dir, encoding: 'utf8' });
+        expect(result.status, result.stderr).toBe(0);
+        return { cwd: dir, exitCode: result.status!, output: JSON.parse(result.stdout) };
+      };
+      expect(dispatch(selected, checked, unprepared, actualHistory)).toEqual({ action: 'recheck-or-defer', removeCheckout: unprepared });
+      const launch = dispatch(selected, checked, prepared, actualHistory);
+      expect(launch).toEqual({ action: 'launch', cwd: prepared, projectRoot: prepared });
+      expect(readFileSync(join(launch.cwd, submodule, 'entry.txt'), 'utf8')).toBe('dependency input');
       evidencePaths.pop();
       evidencePaths.push(submodule);
       expect(decide(selected, capture()), 'submodule directory without its checked contents').toBe('defer');
-      expect(decide(selected, capture(), initializeDependency)).toBe('continue');
+      expect(decide(selected, capture(), initializeDependency)).toBe('launch');
       sub('commit', '--allow-empty', '-qm', 'second dependency');
       git('-C', submodule, 'fetch', '--quiet', 'origin');
       git('-C', submodule, 'checkout', '--quiet', '--detach', 'FETCH_HEAD');
       expect(decide(selected, capture(), initializeDependency), 'gitlink advanced without changing its files').toBe('recheck-or-defer');
       git('add', '--', submodule);
       git('commit', '-qm', 'review updated dependency');
-      expect(decide(git('rev-parse', 'HEAD').toString().trim(), capture(), initializeDependency)).toBe('continue');
+      expect(decide(git('rev-parse', 'HEAD').toString().trim(), capture(), initializeDependency)).toBe('launch');
     } finally {
       cleanup();
     }
@@ -341,7 +359,11 @@ describe('apply change workflow template', () => {
         if (cwd === target) return detachedRead;
         throw new Error(`Unexpected history checkout ${cwd}`);
       };
-      return script.runInNewContext({ implementationRoot, detachedRoot: target, changeName: 'example', runXirang, isDeepStrictEqual });
+      return script.runInNewContext({
+        implementationRoot, detachedRoot: target, changeName: 'example', runXirang, isDeepStrictEqual,
+        reviewCommit: 'selected', groupCheck: { paths: [], inputs: new Map() }, readCheckoutInputs: () => new Map(),
+        gitAt: (_dir: string, ...args: string[]) => args.includes('--verify') ? 'selected' : args.includes('--abbrev-ref') ? 'HEAD' : '',
+      });
     };
     expect(decide(implementation, detached)).toEqual(launch);
     expect(decide(implementation, implementation)).toEqual(defer);

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 26,
+  "revision": 27,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -298,6 +298,17 @@
         "CRITICAL [design D8: 保持 Reviewer 输入行为的措辞调整应通过持久测试] — 我在内存中只交换 Reviewer 说明里 `partial` 与 `supplemental` 的列举顺序。改写前后接受的四种 reviewKind 相同，检出判定式及输出 schema 完全相同，两处测试断言却都从真变假。测试可以核对所接受的类别集合，并沿用已有的检出行为用例，无需约束英文枚举顺序。见 `.pi/agents/xirang-reviewer.md:19–37`、`test/core/templates/reviewer-template.test.ts:26–36`、`test/skills/reviewer-skill-content.test.ts:72–81,103–129`、`.xirang/changes/apply-review-convergence/design.md:125–129`。Recurs: e3a1781c6b474fa92c27f4c26712e478833e088b。此前发现的局部变量名依赖已修正；这两处既有断言仍将等义改写判为失败。"
       ],
       "recordedRevision": 26
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "2aabdaa19be5cfaa7915782351124be278b0453d",
+      "result": "FAIL",
+      "summary": "已审查完整累计 Change 的 Completeness、Correctness、Coherence 和 Cleanliness，返回前确认 HEAD 未变。四个相关测试文件共 47 项通过。另有两项已复现的问题：partial Review 可以派发到缺少已验证输入的检出，Reviewer 的祖先校验测试会因等义改名而失败。",
+      "findings": [
+        "CRITICAL [design D5: partial Reviewer 实际启动的检出必须能复现该组目标的自查输入] — 我在临时 Git 仓库中以已提交的子模块文件 dependency/entry.txt 作为自查输入。按现有测试在用于比对的检出中初始化子模块，输入判定返回 continue。再按 Step 3 创建实际审查检出，在两处运行真实的 Quality CLI，两份空历史一致，派发判定返回 launch，但返回的 cwd 中没有 dependency/entry.txt。原因是输入比对与实际派发使用了两个检出，后者只核对意见历史。应在实际交给 Reviewer 的检出上核对自查快照，缺少输入时延后，并让测试检查 launch 返回目录中的可见结果。见 .xirang/references/xirang-apply-step-3-review.md:27–58、test/helpers/partial-review-inputs.ts:61–68、test/core/templates/apply-change.test.ts:302–309。Recurs: 663c7ee3ede680893b61a6aefc92875d65446034。上轮修正覆盖了比对用检出中的子模块状态，未覆盖从比对到派发的交接。",
+        "CRITICAL [design D8: 保持 Reviewer 检出校验行为的等义改写应通过持久测试] — 我在临时副本中仅将提示词里表示本地分支提交的三处 branchTip 一致改为 recordedBranchCommit。分支查询、两条祖先命令的实际操作数以及准入表达式均保持相同。原版 Reviewer 专项测试 8/8 通过，改名后 7/8 通过：第 141 行在运行 Git 前就收到 undefined。原因是测试按固定说明变量名提取命令，再用同一固定名称查表。应继续验证真实 Git 的分支与祖先边界，同时允许给该局部结果改名。见 src/core/templates/workflows/reviewer.ts:31–43、test/skills/reviewer-skill-content.test.ts:19–32,134–145。Recurs: 663c7ee3ede680893b61a6aefc92875d65446034。上轮修正了解析类别列举顺序的问题；同一保证在此前已有的命令提取器中仍有遗漏。"
+      ],
+      "recordedRevision": 27
     }
   ],
   "opt": null,

@@ -24,36 +24,35 @@ const paths = [...changeInputs.map(name => changeDir + '/' + name), ...modelPath
 ({ paths, inputs: readGroupInputs(paths, { includeUntracked: true }) })
 ```
 
-Before dispatch, use the snapshot returned by that successful check as groupCheck. Resolve the selected group commit by its full object ID from the repository root. Compare the complete maps by value with Node.js `isDeepStrictEqual`. If the snapshot is missing, rerun the group check or defer.
+Create the review checkout once, using `git worktree add --detach <path> <commit>` with the selected group commit's full object ID (reviewCommit). Record its canonical absolute path as detachedRoot and the implementation checkout's as implementationRoot. Finish any authorized setup needed to reproduce the group's check there. Use the snapshot from that successful check as groupCheck. Read the ordered formal histories via the CLI in each checkout, capturing the invocation's actual canonical cwd, exit code and parsed output (null on a failed parse). Immediately before launch read the selected inputs at detachedRoot, including untracked paths. Verify the checked-out commit and its clean inputs there. Compare snapshots and histories by value with Node.js `isDeepStrictEqual`. Git reads run at their specified root, return trimmed stdout and throw on failure.
 
 ```js
-try {
-  const tree = git('rev-parse', '--verify', reviewCommit + '^{tree}');
-  const committed = readTreeInputs(tree, groupCheck.paths);
-  isDeepStrictEqual(committed, groupCheck.inputs) ? 'continue' : 'recheck-or-defer';
-} catch {
-  'defer';
+function partialDispatch() {
+  const defer = { action: 'defer', removeCheckout: detachedRoot !== implementationRoot ? detachedRoot : null };
+  if (detachedRoot === implementationRoot) return defer;
+  try {
+    const args = ['quality', 'status', changeName, '--history', '--json'];
+    const source = runXirang(implementationRoot, args);
+    const target = runXirang(detachedRoot, args);
+    const historiesMatch = source.cwd === implementationRoot && target.cwd === detachedRoot &&
+      source.exitCode === 0 && target.exitCode === 0 &&
+      Array.isArray(source.output?.record?.reviews) && Array.isArray(target.output?.record?.reviews) &&
+      isDeepStrictEqual(source.output.record.reviews, target.output.record.reviews);
+    if (!historiesMatch || gitAt(detachedRoot, 'rev-parse', '--verify', 'HEAD') !== reviewCommit ||
+        gitAt(detachedRoot, 'rev-parse', '--abbrev-ref', 'HEAD') !== 'HEAD') return defer;
+    const inputs = readCheckoutInputs(detachedRoot, groupCheck.paths, { includeUntracked: true });
+    const changes = gitAt(detachedRoot, '--literal-pathspecs', 'status', '--porcelain', '--ignored',
+      '--untracked-files=all', '--ignore-submodules=none', '--', ...groupCheck.paths);
+    if (changes || !isDeepStrictEqual(inputs, groupCheck.inputs)) return { ...defer, action: 'recheck-or-defer' };
+    return { action: 'launch', cwd: detachedRoot, projectRoot: detachedRoot };
+  } catch {
+    return defer;
+  }
 }
+partialDispatch()
 ```
 
-Only continue to the history check when the maps agree. On a mismatch, commit only authorized inputs and recheck the group against the resulting commit, or defer partial Review. On a read failure, defer.
-
-Create a detached checkout of that commit with `git worktree add --detach <path> <commit>`. Read the history with the Xirang CLI in each checkout before dispatch. Record the canonical absolute paths of the implementation checkout (implementationRoot) and the newly created checkout (detachedRoot) before either read. For each invocation, independently capture its actual working directory (cwd) in the same canonical form, exit code and parsed JSON output (null for unreadable output). If a path cannot be verified, defer the review. Apply this decision to the complete ordered opinions in `record.reviews`, using Node.js `isDeepStrictEqual` from `node:util` for comparison by value.
-
-```js
-const args = ['quality', 'status', changeName, '--history', '--json'];
-const implementationRead = runXirang(implementationRoot, args);
-const detachedRead = runXirang(detachedRoot, args);
-const implementationReviews = implementationRead.output?.record?.reviews;
-const detachedReviews = detachedRead.output?.record?.reviews;
-implementationRoot !== detachedRoot &&
-  implementationRead.cwd === implementationRoot && detachedRead.cwd === detachedRoot &&
-  implementationRead.exitCode === 0 && detachedRead.exitCode === 0 &&
-  Array.isArray(implementationReviews) && Array.isArray(detachedReviews) &&
-  isDeepStrictEqual(implementationReviews, detachedReviews)
-  ? { action: 'launch', cwd: detachedRead.cwd, projectRoot: detachedRead.cwd }
-  : { action: 'defer', removeCheckout: detachedRoot !== implementationRoot ? detachedRoot : null }
-```
+On input mismatch remove the temporary checkout, commit only authorized inputs and recheck the group against the resulting commit, or defer partial Review. If the snapshot is missing, rerun the group check or defer. Use the returned launch directory directly; if the checkout is replaced or its state changes, repeat the checks before launch.
 
 On defer, use removeCheckout to remove only the temporary checkout created for this review. A null target requires checking the worktree registration before cleanup. Retry when both histories can be verified in their intended checkouts. On launch, run the Reviewer with the returned cwd as its execution working directory and the returned projectRoot in its assignment, with reviewKind=partial and the goals.
 

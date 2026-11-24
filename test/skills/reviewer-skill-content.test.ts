@@ -3,39 +3,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { markdownScript } from '../helpers/markdown-script.js';
-import remarkGfm from 'remark-gfm';
-import remarkParse from 'remark-parse';
-import { unified } from 'unified';
 import { describe, expect, it } from 'vitest';
 
 import { generateSubagentContent } from '../../src/core/shared/subagent-generation.js';
 import { getReviewerSubagentTemplate } from '../../src/core/templates/workflows/reviewer.js';
-
-function reviewerGitCommands(prompt: string) {
-  const tree = unified().use(remarkParse).use(remarkGfm).parse(prompt);
-  type Node = (typeof tree.children)[number];
-  const commands = new Map<string, string>();
-  // Bind each pair in the smallest Markdown group containing both, regardless of their order.
-  function readBinding(node: Node): { facts: string[]; args: string[] } {
-    if ('value' in node) {
-      const value = node.value.trim();
-      if (value.startsWith('git ')) return { facts: [], args: [value.slice(4)] };
-      const facts = value.match(/\b(?:branchTip|baseToHeadExit|headToBranchExit)\b/g) ?? [];
-      return { facts, args: [] };
-    }
-    const children = 'children' in node ? node.children.map(readBinding) : [];
-    const facts = [...new Set(children.flatMap(child => child.facts))];
-    const args = children.flatMap(child => child.args);
-    if (facts.length === 1 && args.length === 1) {
-      expect(commands.has(facts[0])).toBe(false);
-      commands.set(facts[0], args[0]);
-      return { facts: [], args: [] };
-    }
-    return { facts, args };
-  }
-  tree.children.forEach(readBinding);
-  return commands;
-}
 
 function checkoutEligibility(prompt: string) {
   return markdownScript(prompt, /\bcurrentBranch\b/);
@@ -105,7 +76,7 @@ describe('xirang reviewer skill content', () => {
     const recorded = {
       reviewKind: 'partial', branchName: 'implementation', currentBranch: 'implementation',
       method: 'worktree', projectRoot: 'recorded-root', worktreePath: 'recorded-root',
-      baseToHeadExit: 0, headToBranchExit: 0,
+      baseCommit: 'base', git: () => ({ status: 0, stdout: 'resolved' }),
     };
     const detached = { ...recorded, currentBranch: null, projectRoot: 'review-root' };
 
@@ -114,12 +85,10 @@ describe('xirang reviewer skill content', () => {
       expect(eligibility.runInNewContext({ ...detached, reviewKind })).toBe(false);
     }
     expect(eligibility.runInNewContext(recorded)).toBe(true);
-    expect(eligibility.runInNewContext({ ...recorded, baseToHeadExit: 1 })).toBe(true);
+    expect(eligibility.runInNewContext({ ...recorded, git: () => { throw new Error('unexpected Git lookup'); } })).toBe(true);
     expect(eligibility.runInNewContext(detached)).toBe(true);
     expect(eligibility.runInNewContext({ ...recorded, currentBranch: 'other' })).toBe(false);
     expect(eligibility.runInNewContext({ ...detached, currentBranch: 'other' })).toBe(false);
-    expect(eligibility.runInNewContext({ ...detached, baseToHeadExit: 1 })).toBe(false);
-    expect(eligibility.runInNewContext({ ...detached, headToBranchExit: 1 })).toBe(false);
     expect(eligibility.runInNewContext({ ...recorded, projectRoot: 'other-root' })).toBe(false);
     for (const method of ['branch', 'none']) {
       expect(eligibility.runInNewContext({ ...recorded, method, worktreePath: undefined })).toBe(true);
@@ -133,34 +102,14 @@ describe('xirang reviewer skill content', () => {
 
   it('checks both detached HEAD ancestry bounds using the recorded local branch', () => {
     const prompt = getReviewerSubagentTemplate().prompt;
-    const commands = reviewerGitCommands(prompt);
     const eligibility = checkoutEligibility(prompt);
-    const lookup = commands.get('branchTip');
-    const fromBase = commands.get('baseToHeadExit');
-    const toBranch = commands.get('headToBranchExit');
-    expect(lookup).toBeDefined();
-    expect(fromBase).toBeDefined();
-    expect(toBranch).toBeDefined();
-
     const cwd = mkdtempSync(join(tmpdir(), 'xirang-reviewer-ref-'));
     const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
     const branchName = 'change/review';
-    // The projected commands contain literal arguments and fixture placeholders only.
-    const runGitCommand = (command: string, operands: Record<string, string>) => {
-      const words = command.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) ?? [];
-      const args = words.map(word => word
-        .replace(/"([^"]*)"|'([^']*)'/g, (_, doubleQuoted, singleQuoted) => doubleQuoted ?? singleQuoted)
-        .replace(/<\w+>/g, key => operands[key] ?? key));
-      return spawnSync('git', args, { cwd, encoding: 'utf8' });
-    };
-    const resolveBranch = () => runGitCommand(lookup!, { '<branchName>': branchName });
-    const checkDetached = (baseCommit: string, branchTip: string, exits: [number, number], eligible: boolean) => {
-      const operands = { '<baseCommit>': baseCommit, '<branchTip>': branchTip, '<branchName>': branchName };
-      const statuses = [fromBase!, toBranch!].map(command => runGitCommand(command, operands).status);
-      expect(statuses).toEqual(exits);
+    const checkDetached = (baseCommit: string, eligible: boolean) => {
       expect(eligibility.runInNewContext({
-        reviewKind: 'partial', currentBranch: git('branch', '--show-current') || null, branchName,
-        baseToHeadExit: statuses[0], headToBranchExit: statuses[1],
+        reviewKind: 'partial', currentBranch: git('branch', '--show-current') || null, branchName, baseCommit,
+        git: (...args: string[]) => spawnSync('git', args, { cwd, encoding: 'utf8' }),
       })).toBe(eligible);
     };
     try {
@@ -175,32 +124,22 @@ describe('xirang reviewer skill content', () => {
       git('checkout', '-q', '--detach');
       commit();
       git('tag', branchName, 'HEAD');
-      expect(resolveBranch().status).not.toBe(0);
-
+      checkDetached(parent, false);
       git('branch', branchName, parent);
-      const behind = resolveBranch();
-      expect(behind.status).toBe(0);
-      expect(behind.stdout.trim()).toBe(parent);
-      checkDetached(parent, behind.stdout.trim(), [0, 1], false);
-
+      checkDetached(parent, false);
       git('branch', '-f', branchName, 'HEAD');
       git('tag', '-f', branchName, parent);
-      const atHead = resolveBranch();
-      expect(atHead.status).toBe(0);
       const baseline = git('rev-parse', 'HEAD');
-      expect(atHead.stdout.trim()).toBe(baseline);
-      checkDetached(baseline, atHead.stdout.trim(), [0, 0], true);
-
+      checkDetached(baseline, true);
       commit();
       git('branch', '-f', branchName, 'HEAD');
-      const tip = resolveBranch().stdout.trim();
       git('checkout', '-q', '--detach', baseline);
-      checkDetached(parent, tip, [0, 0], true);
+      checkDetached(parent, true);
       git('checkout', '-q', '--detach', parent);
-      checkDetached(baseline, tip, [1, 0], false);
+      checkDetached(baseline, false);
       commit('divergent review commit');
-      checkDetached(baseline, tip, [1, 1], false);
-      checkDetached('missing-base', tip, [128, 1], false);
+      checkDetached(baseline, false);
+      checkDetached('missing-base', false);
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }

@@ -7,7 +7,7 @@ import { markdownScript } from './markdown-script.js';
 
 export function partialReviewFixture(review: string) {
   const captureInputs = markdownScript(review, /\breadGroupInputs\b/);
-  const compareInputs = markdownScript(review, /\breadTreeInputs\b/);
+  const dispatchRule = markdownScript(review, /\brunXirang\b/);
   const root = mkdtempSync(join(tmpdir(), 'xirang-review-inputs-'));
   const cwd = join(root, 'implementation');
   mkdirSync(cwd);
@@ -59,12 +59,10 @@ export function partialReviewFixture(review: string) {
     return inputs;
   };
   const readGroupInputs = (paths: string[], options: { includeUntracked: boolean }) => readInputs(cwd, paths, options.includeUntracked);
-  const readTreeInputs = (tree: string, paths: string[], prepare?: (checkout: string) => void) => {
-    const checkout = mkdtempSync(join(root, 'review-'));
-    git('worktree', 'add', '--quiet', '--detach', '--no-checkout', checkout, 'HEAD');
-    git('-C', checkout, 'read-tree', '--reset', '-u', tree);
-    prepare?.(checkout);
-    return readInputs(checkout, paths, true);
+  const checkout = (commit: string) => {
+    const path = mkdtempSync(join(root, 'review-'));
+    git('worktree', 'add', '--quiet', '--detach', path, commit);
+    return path;
   };
   const changeDir = '.xirang/changes/example';
   const modelPaths = ['.xirang/model/elements/goal.md'];
@@ -87,10 +85,18 @@ export function partialReviewFixture(review: string) {
   const capture = (tasksApplicable = true) => captureInputs.runInNewContext({
     changeDir, modelPaths, evidencePaths, tasksApplicable, readGroupInputs,
   });
-  const decide = (reviewCommit: string, groupCheck: unknown, prepare?: (checkout: string) => void) => compareInputs.runInNewContext({
-    groupCheck, reviewCommit, readTreeInputs: (tree: string, paths: string[]) => readTreeInputs(tree, paths, prepare),
-    git: (...args: string[]) => git(...args).toString().trim(), isDeepStrictEqual,
-  });
+  type HistoryRead = (dir: string, args: string[]) => { cwd: string; exitCode: number; output: unknown };
+  const dispatch = (reviewCommit: string, groupCheck: unknown, detachedRoot: string, runXirang: HistoryRead) =>
+    dispatchRule.runInNewContext({
+      groupCheck, reviewCommit, detachedRoot, implementationRoot: cwd, changeName: 'example', runXirang, isDeepStrictEqual,
+      gitAt: (dir: string, ...args: string[]) => git('-C', dir, ...args).toString().trim(),
+      readCheckoutInputs: (dir: string, paths: string[], options: { includeUntracked: boolean }) => readInputs(dir, paths, options.includeUntracked),
+    });
+  const decide = (reviewCommit: string, groupCheck: unknown, prepare?: (path: string) => void) => {
+    const path = checkout(reviewCommit);
+    prepare?.(path);
+    return dispatch(reviewCommit, groupCheck, path, dir => ({ cwd: dir, exitCode: 0, output: { record: { reviews: [] } } })).action;
+  };
   const cleanup = () => rmSync(root, { recursive: true, force: true });
-  return { cwd, git, capture, decide, files, changeDir, evidencePaths, initialize, cleanup };
+  return { cwd, git, capture, checkout, dispatch, decide, files, changeDir, evidencePaths, initialize, cleanup };
 }
