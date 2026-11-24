@@ -16,19 +16,21 @@ On FAIL, treat findings as evidence, not prescribed fixes. Compare each finding 
 Early partial Review is optional. During the implementation loop, request it after committing a group of completed goals only when all of these hold: the group establishes a guarantee listed in design.md Risks or that you judge comparably risky; its behavior can be verified without the remaining goals; and substantial goals remain, especially goals that will reuse the same mechanism. For the last remaining work, proceed directly to full-change Review instead.
 Before dispatch, compare the intended commit tree with the review inputs used for the group check: the current isolation record, proposal.md, design.md, tasks.md when applicable, the complete Semantic Delta (all four partitions), and the formal model and other committed evidence used to establish those goals. Include untracked review inputs when forming the path set. Check both path membership and contents, including new, changed and removed files. If they differ, commit only authorized review inputs and recheck the group against the resulting commit, or defer the optional review if it cannot be reproduced there.
 
-Create a detached checkout of that commit with `git worktree add --detach <path> <commit>`. Before dispatch, run `xirang quality status <name> --history --json` in both the implementation and detached checkouts. For each invocation, capture its actual absolute working directory (cwd), exit code and parsed JSON output (null for unreadable output). Apply this decision to the complete ordered opinions in `record.reviews`, using Node.js `isDeepStrictEqual` from `node:util` for comparison by value.
+Create a detached checkout of that commit with `git worktree add --detach <path> <commit>`. Before dispatch, run `xirang quality status <name> --history --json` in both the implementation and detached checkouts. Record the canonical absolute paths of the implementation checkout (implementationRoot) and the newly created checkout (detachedRoot) before either read. For each invocation, independently capture its actual working directory (cwd) in the same canonical form, exit code and parsed JSON output (null for unreadable output). If a path cannot be verified, defer the review. Apply this decision to the complete ordered opinions in `record.reviews`, using Node.js `isDeepStrictEqual` from `node:util` for comparison by value.
 
 ```js
 const implementationReviews = implementationRead.output?.record?.reviews;
 const detachedReviews = detachedRead.output?.record?.reviews;
-implementationRead.exitCode === 0 && detachedRead.exitCode === 0 &&
+implementationRoot !== detachedRoot &&
+  implementationRead.cwd === implementationRoot && detachedRead.cwd === detachedRoot &&
+  implementationRead.exitCode === 0 && detachedRead.exitCode === 0 &&
   Array.isArray(implementationReviews) && Array.isArray(detachedReviews) &&
   isDeepStrictEqual(implementationReviews, detachedReviews)
   ? { action: 'launch', cwd: detachedRead.cwd, projectRoot: detachedRead.cwd }
-  : { action: 'defer' }
+  : { action: 'defer', removeCheckout: detachedRoot !== implementationRoot ? detachedRoot : null }
 ```
 
-On defer, remove the temporary checkout and wait until the same history is available through normal commits. On launch, start the Reviewer with the returned cwd as its execution working directory and the returned projectRoot in its assignment, with reviewKind=partial and the goals.
+On defer, use removeCheckout to remove only the temporary checkout created for this review. A null target requires checking the worktree registration before cleanup. Retry when both histories can be verified in their intended checkouts. On launch, run the Reviewer with the returned cwd as its execution working directory and the returned projectRoot in its assignment, with reviewKind=partial and the goals.
 
 Continue the remaining goals in your own checkout. Track advisory findings against their commit and guarantee list in the conversation. If a later review exposes the same guarantee, main checks whether the earlier repair held. Another partial Review is optional. Remove the detached review checkout after the opinion returns. If the delegation ends without a valid opinion, remove its checkout once it is no longer needed for a retry. A delegation error produces no Quality opinion. Never record a partial opinion in Quality.
 

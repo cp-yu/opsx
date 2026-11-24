@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 19,
+  "revision": 20,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -222,6 +222,17 @@
         "CRITICAL [design D8: 保持 partial 派发结果的改写不得破坏持久测试] — 仅把历史判定片段的局部变量 `implementationReviews` 一致改名为 `sourceReviews`，两侧空历史仍得到 launch，单侧多一条 FAIL 仍得到 defer。专项测试却按旧变量名寻找代码块，改名后在执行任何输入案例前就会抛出 `Missing partial dispatch decision`。可保留现有输入和预期结果，解除测试对局部变量名的依赖。见 .xirang/references/xirang-apply-step-3-review.md:19–27、test/core/templates/apply-change.test.ts:221–245、.xirang/changes/apply-review-convergence/design.md:125–129。Recurs: ddef389b8dd97a2c4046ab178ef544809fdc7d8a。此前对空历史解释句的依赖已移除，新测试在定位判定片段时又引入了同类依赖。"
       ],
       "recordedRevision": 19
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "452136f6ebbe02c947681a1c19dd4c10d4b34003",
+      "result": "FAIL",
+      "summary": "已按四个受托质量维度审查完整 Change，审查期间 HEAD 未变化。仍有两项可复现的问题，均涉及 partial Review 派发。G7 报告已区分发现与已验证修复，并披露缺少匹配的旧版实测对照。",
+      "findings": [
+        "CRITICAL [design D5: partial 派发须以实现检出和独立检出各自的正式意见历史为依据] — Step 3 要求记录两次 CLI 调用的实际 cwd，但派发判定只检查退出码和意见数组，随后直接采用第二次调用的 cwd。我在实现检出实际运行了两次 quality status，把两次真实 cwd 和输出交给提交中的判定，得到 action=launch，cwd 和 projectRoot 均指向实现检出。此时独立检出的历史尚未读取，应延后派发。Reviewer 合法接受记录中的实现检出，不能在下游阻止这次误派。专项测试为两份输入固定填入不同目录，未覆盖这一情况。见 .xirang/changes/apply-review-convergence/design.md:29、.xirang/references/xirang-apply-step-3-review.md:17–31、.pi/agents/xirang-reviewer.md:24–37、test/core/templates/apply-change.test.ts:231–254。Recurs: 6eb6adb565b2a41776e76e4aa88a74b38889d885。此前修正明确了从哪里读取，本次修正也传递了实际 cwd，但派发决定仍未核对这两份读取结果是否来自预期检出。",
+        "CRITICAL [design D8: 保持 partial 派发行为的解释性改写不得破坏持久测试] — 我在内存中仅把 `On launch, start the Reviewer` 改为 `On launch, run the Reviewer`。两版在历史相同时均返回独立检出的 cwd 和 projectRoot，在历史不同时均返回 defer。专项测试第 256 行的断言却由通过变为失败，因为它逐字匹配启动说明的开头。这会拒绝设计明确允许的措辞调整。见 .xirang/changes/apply-review-convergence/design.md:125–129、.xirang/references/xirang-apply-step-3-review.md:24–31、test/core/templates/apply-change.test.ts:245–256。Recurs: b0794c46075983caa1c2af6263ddbf25053a6e9c。此前修正解除了对判定片段内局部变量名的依赖，启动说明仍有同类依赖。"
+      ],
+      "recordedRevision": 20
     }
   ],
   "opt": null,

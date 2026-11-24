@@ -228,32 +228,43 @@ describe('apply change workflow template', () => {
     const rule = blocks.filter(block => block.type === 'code').find(block => /\bimplementationRead\b/.test(block.value) && /\bdetachedRead\b/.test(block.value));
     if (!rule) throw new Error('Missing partial dispatch decision');
     const script = new Script(rule.value);
-    const read = (reviews: unknown[]) => ({ exitCode: 0, output: { record: { reviews } } });
-    const failed = { ...read([]), exitCode: 1 };
     const implementationRoot = resolve('implementation');
-    const reviewRoot = resolve('detached-review');
-    const launch = { action: 'launch', cwd: reviewRoot, projectRoot: reviewRoot };
-    const defer = { action: 'defer' };
-    const decide = (implementationRead: { exitCode: number; output: unknown }, detachedRead: typeof implementationRead) =>
-      script.runInNewContext({
-        implementationRead: { ...implementationRead, cwd: implementationRoot },
-        detachedRead: { ...detachedRead, cwd: reviewRoot },
-        isDeepStrictEqual,
-      });
+    const detachedRoot = resolve('detached-review');
+    const otherRoot = resolve('another-review');
+    const read = (cwd: string, reviews: unknown[]) => ({ cwd, exitCode: 0, output: { record: { reviews } } });
+    const implementation = read(implementationRoot, []);
+    const detached = read(detachedRoot, []);
+    const other = read(otherRoot, []);
+    const launch = { action: 'launch', cwd: detachedRoot, projectRoot: detachedRoot };
+    const defer = { action: 'defer', removeCheckout: detachedRoot };
+    type ReadResult = { cwd: string; exitCode: number; output: unknown };
+    const decide = (implementationRead: ReadResult, detachedRead: ReadResult) =>
+      script.runInNewContext({ implementationRoot, detachedRoot, implementationRead, detachedRead, isDeepStrictEqual });
+    expect(decide(implementation, detached)).toEqual(launch);
+    expect(decide(implementation, implementation)).toEqual(defer);
+    expect(decide(detached, detached)).toEqual(defer);
+    expect(decide(detached, implementation)).toEqual(defer);
+    expect(decide(other, detached)).toEqual(defer);
+    expect(decide(implementation, other)).toEqual(defer);
+    expect(script.runInNewContext({
+      implementationRoot, detachedRoot: implementationRoot,
+      implementationRead: implementation, detachedRead: implementation, isDeepStrictEqual,
+    })).toEqual({ action: 'defer', removeCheckout: null });
+
     const a = { commit: 'a', findings: ['first'] };
     const b = { commit: 'b', findings: ['second'] };
-    expect(decide(read([]), read([]))).toEqual(launch);
-    expect(decide(read([a, b]), read(structuredClone([a, b])))).toEqual(launch);
-    expect(decide(read([]), read([a]))).toEqual(defer);
-    expect(decide(read([a]), read([]))).toEqual(defer);
-    expect(decide(read([a, b]), read([b, a]))).toEqual(defer);
-    expect(decide(read([a]), read([{ ...a, findings: [] }]))).toEqual(defer);
-    expect(decide(failed, read([]))).toEqual(defer);
-    expect(decide(read([]), failed)).toEqual(defer);
-    expect(decide(failed, failed)).toEqual(defer);
-    expect(decide({ exitCode: 0, output: null }, { exitCode: 0, output: {} })).toEqual(defer);
-    expect(review).toContain('On defer, remove the temporary checkout');
-    expect(review).toContain('On launch, start the Reviewer');
+    const withHistories = (left: unknown[], right: unknown[]) => decide(read(implementationRoot, left), read(detachedRoot, right));
+    expect(withHistories([a, b], structuredClone([a, b]))).toEqual(launch);
+    expect(withHistories([], [a])).toEqual(defer);
+    expect(withHistories([a], [])).toEqual(defer);
+    expect(withHistories([a, b], [b, a])).toEqual(defer);
+    expect(withHistories([a], [{ ...a, findings: [] }])).toEqual(defer);
+    const failedImplementation = { ...implementation, exitCode: 1 };
+    const failedDetached = { ...detached, exitCode: 1 };
+    expect(decide(failedImplementation, detached)).toEqual(defer);
+    expect(decide(implementation, failedDetached)).toEqual(defer);
+    expect(decide(failedImplementation, failedDetached)).toEqual(defer);
+    expect(decide({ ...implementation, output: null }, { ...detached, output: {} })).toEqual(defer);
   });
 
   it('routes Apply to the shared test quality reference', () => {
