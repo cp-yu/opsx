@@ -2,20 +2,18 @@ import { Script } from 'node:vm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 
-/** Find the executable example even when its fence is nested in a list or quote. */
-export function markdownScript(markdown: string, binding: RegExp): Script {
+export function markdownCodeBlocks(markdown: string, language?: string): string[] {
   const tree = unified().use(remarkParse).parse(markdown);
   type Node = typeof tree | (typeof tree.children)[number];
-  function find(node: Node): string | undefined {
-    if (node.type === 'code' && binding.test(node.value)) return node.value;
-    if ('children' in node) {
-      for (const child of node.children) {
-        const code = find(child);
-        if (code !== undefined) return code;
-      }
-    }
+  function collect(node: Node): string[] {
+    if (node.type === 'code' && (!language || node.lang?.toLowerCase() === language)) return [node.value];
+    return 'children' in node ? node.children.flatMap(collect) : [];
   }
-  const code = find(tree);
+  return collect(tree);
+}
+
+export function markdownScript(markdown: string, binding: RegExp): Script {
+  const code = markdownCodeBlocks(markdown).find(value => binding.test(value));
   if (code === undefined) throw new Error(`Missing decision for ${binding}`);
   return new Script(code);
 }

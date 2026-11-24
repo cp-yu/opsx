@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 28,
+  "revision": 29,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -321,6 +321,18 @@
         "CRITICAL [design D8: 保持修后验证行为的提示词改写应通过持久测试] — 我仅在内存中把 Apply 的 `If you used a pre-edit behavior check, rerun the same check after implementation.` 改为 `After implementation, repeat the behavior check you used before the edit.`。两版均要求在修后重复修前的同一项行为检查，但现有 `toContain('rerun the same check after implementation')` 从通过变为失败。该断言将本次调整的修后验证说明绑定到了英文措辞。见 .xirang/changes/apply-review-convergence/design.md:31–32、125–129、src/core/templates/workflows/apply-change.ts:273–276、test/core/templates/apply-change.test.ts:445–456。Recurs: 2aabdaa19be5cfaa7915782351124be278b0453d。上轮指出的 Reviewer 局部变量依赖已消除；本轮确认的是 Apply 测试中此前已有的遗漏。"
       ],
       "recordedRevision": 28
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "6dc2f06cc6f56997b3a640e5bf3916be4d85132b",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查 G1–G7 和全部九个 Delta 单元，审查前后 HEAD 一致。复现了两种 partial Review 输入核对错误放行，以及一处保持 schema 不变却会失败的测试。G7 已区分独立发现与已验证修复，并披露缺少匹配旧版实测的局限。",
+      "findings": [
+        "CRITICAL [design D5: 独立检出须复现自查入口实际读取的内容] — 我以符号链接 `entry → actual` 作为取证入口，仅修改实现检出中的 `actual`。同一入口在自查时读出 `local bytes`，在受审提交的独立检出中读出 `committed bytes`，已提交的派发规则配合现有测试读取器仍返回 `launch`。读取器只保存链接文本 `actual`，因此三份快照都相等。现有用例覆盖了链接改指向但目标字节相同的情况，遗漏了链接保持原样而入口读出不同字节的情况。对于会跟随链接的入口，应核对其实际读取的目标，无法核实时延后。见 `.xirang/references/xirang-apply-step-3-review.md:18–29,45–52`、`test/helpers/partial-review-inputs.ts:32–55`、`test/core/templates/apply-change.test.ts:296–315`。Recurs: d86ed115fe00b214245aa5271007299e995215f2。上一轮补上了子模块内文件的提交来源检查，此前遗漏的符号链接读取路径仍可错误放行。",
+        "CRITICAL [design D5: 提交输入须按受审提交的属性独立取得] — 我在临时仓库提交了 `src/evidence.ts text eol=lf`，再用仓库本地 `.git/info/attributes` 将该文件覆盖为 `eol=crlf`。提交 blob 为 LF，实现检出和审查检出均为 CRLF，派发结果是 `launch`。Step 3 已要求从本地设置隔离提交侧取证，但用来验证这项保证的读取器只禁用 hooks，随后在同一仓库添加 linked worktree，第三份样本也受同一份属性覆盖影响。应验证此时能取得提交属性要求的 LF，或在无法验证时延后。见 `.xirang/references/xirang-apply-step-3-review.md:27–29,43–52`、`test/helpers/partial-review-inputs.ts:79–104`、`test/core/templates/apply-change.test.ts:277–308`。Recurs: d86ed115fe00b214245aa5271007299e995215f2。上轮修正增加了独立的提交样本，但其字节仍可受两处检出共用的本地配置影响。",
+        "CRITICAL [design D8: 保持协议行为的排版调整应通过持久测试] — 我仅把 advisory schema 的 Markdown 围栏从三个反引号换成三个波浪号。项目使用的 Markdown 解析器在两版中均解析出相同的正式和 advisory JSON schema，当前测试的正则却从找到两份变为只找到一份，因而在比较字段前就失败。保留两份 schema 的结构比较即可检测协议回归，提取步骤应接受等价围栏。见 `test/skills/reviewer-summary-schema.test.ts:13–24`、`src/core/templates/workflows/reviewer.ts:7–11`、`.xirang/changes/apply-review-convergence/design.md:125–129`。Recurs: 71a43a7d796bfb0ee25a2e8a3a633b1839f33a06。此前已修正检出判定脚本的围栏依赖，advisory schema 的提取遗漏了同类情况。"
+      ],
+      "recordedRevision": 29
     }
   ],
   "opt": null,

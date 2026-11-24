@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { markdownScript } from '../helpers/markdown-script.js';
+import { markdownCodeBlocks, markdownScript } from '../helpers/markdown-script.js';
 import { describe, expect, it } from 'vitest';
 
 import { generateSubagentContent } from '../../src/core/shared/subagent-generation.js';
@@ -59,10 +59,9 @@ describe('xirang reviewer skill content', () => {
   });
   it('uses the strict v4 opinion schema and does not persist delegation errors as FAIL', () => {
     const instructions = getReviewerSubagentTemplate().prompt;
-    const schema = instructions.match(/```json\n([^]*?)\n```/)?.[1];
-
-    expect(schema).toBeDefined();
-    const parsedSchema = JSON.parse(schema!);
+    const parsedSchema = markdownCodeBlocks(instructions, 'json').map(value => JSON.parse(value))
+      .find(schema => Array.isArray(schema.properties.reviewKind.enum));
+    expect(parsedSchema).toBeDefined();
     expect(parsedSchema.required).toEqual(['reviewKind', 'commit', 'result', 'summary', 'findings']);
     expect(new Set(parsedSchema.properties.reviewKind.enum)).toEqual(new Set(['full-change', 'incremental', 'supplemental']));
     expect(parsedSchema.properties).not.toHaveProperty('reviewId');

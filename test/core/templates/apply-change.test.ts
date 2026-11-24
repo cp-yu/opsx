@@ -307,6 +307,11 @@ describe('apply change workflow template', () => {
       writeFileSync(join(cwd, design), 'checked\r\n');
       expect(decide(selected, capture()), 'matching checkout bytes').toBe('launch');
       if (process.platform !== 'win32') {
+        writeFileSync(join(cwd, 'a'), 'local bytes');
+        expect(readFileSync(join(cwd, 'entry'), 'utf8')).toBe('local bytes');
+        expect(decide(selected, capture()), 'same link text, different bytes read through the link').toBe('recheck-or-defer');
+        writeFileSync(join(cwd, 'a'), 'same bytes');
+        expect(decide(selected, capture())).toBe('launch');
         rmSync(join(cwd, 'entry'));
         symlinkSync('b', join(cwd, 'entry'));
         expect(decide(selected, capture()), 'different link target with identical target bytes').toBe('recheck-or-defer');
@@ -361,6 +366,35 @@ describe('apply change workflow template', () => {
       cleanup();
     }
   }, 30_000);
+
+  it('materializes committed attributes independently of repository-local overrides', () => {
+    const { cwd, git, capture, decide, evidencePaths, initialize, cleanup } = partialReviewFixture(applyReference('references/apply-step-3-review.md'));
+    try {
+      initialize();
+      const file = evidencePaths[0];
+      writeFileSync(join(cwd, '.gitattributes'), `${file} text eol=lf\n`);
+      writeFileSync(join(cwd, file), 'input\n');
+      git('add', '.');
+      git('commit', '-qm', 'LF input');
+      const selected = git('rev-parse', 'HEAD').toString().trim();
+      const override = join(cwd, '.git', 'info', 'attributes');
+      mkdirSync(dirname(override), { recursive: true });
+      writeFileSync(override, `${file} text eol=crlf\n`);
+      const restore = () => {
+        rmSync(join(cwd, file));
+        git('restore', '--', file);
+      };
+      restore();
+      expect(git('show', `${selected}:${file}`).toString()).toBe('input\n');
+      expect(readFileSync(join(cwd, file), 'utf8')).toBe('input\r\n');
+      expect(decide(selected, capture(), dir => expect(readFileSync(join(dir, file), 'utf8')).toBe('input\r\n'))).toBe('recheck-or-defer');
+      rmSync(override);
+      restore();
+      expect(decide(selected, capture())).toBe('launch');
+    } finally {
+      cleanup();
+    }
+  });
 
   it('gates partial dispatch on matching formal opinions from both checkouts', () => {
     const review = applyReference('references/apply-step-3-review.md');

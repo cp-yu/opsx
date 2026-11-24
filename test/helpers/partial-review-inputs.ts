@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { devNull, tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { markdownScript } from './markdown-script.js';
 
@@ -29,8 +29,20 @@ export function partialReviewFixture(review: string) {
       }
       return modes.get(basename(path));
     }
+    function followLink(name: string, suffix = '') {
+      const path = join(dir, name);
+      inputs.set(name, { mode: '120000', bytes: readlinkSync(path, { encoding: 'buffer' }) });
+      const target = relative(realpathSync(dir), realpathSync(path));
+      const segments = target.split(sep);
+      if (!target || segments[0] === '..' || segments.includes('.git') || isAbsolute(target)) {
+        throw new Error(`Cannot verify link target within checkout: ${name}`);
+      }
+      visitPath(segments.join('/') + suffix);
+    }
+    const visited = new Set<string>();
     function visit(name: string) {
-      if (inputs.has(name)) return;
+      if (visited.has(name)) return;
+      visited.add(name);
       const path = join(dir, name);
       const stat = lstatSync(path, { throwIfNoEntry: false });
       if (!stat) return;
@@ -48,7 +60,7 @@ export function partialReviewFixture(review: string) {
         }
       } else if (includeUntracked || trackedMode(path)) {
         if (stat.isSymbolicLink()) {
-          inputs.set(name, { mode: '120000', bytes: readlinkSync(path, { encoding: 'buffer' }) });
+          followLink(name);
         } else if (stat.isFile()) {
           const executable = committed || process.platform === 'win32' ? trackedMode(path) === '100755' : Boolean(stat.mode & 0o100);
           inputs.set(name, { mode: executable ? '100755' : '100644', bytes: readFileSync(path) });
@@ -57,17 +69,22 @@ export function partialReviewFixture(review: string) {
         }
       }
     }
-    for (const name of paths) {
+    function visitPath(name: string) {
       // A selected file inside a submodule also depends on the checkout of each enclosing gitlink.
       for (let pos = name.indexOf('/'); pos >= 0; pos = name.indexOf('/', pos + 1)) {
         const ancestor = name.slice(0, pos);
         const sub = join(dir, ancestor);
+        if (lstatSync(sub, { throwIfNoEntry: false })?.isSymbolicLink()) {
+          followLink(ancestor, name.slice(pos));
+          return;
+        }
         if (lstatSync(join(sub, '.git'), { throwIfNoEntry: false })) {
           inputs.set(ancestor + '/', { mode: '160000', bytes: git('-C', sub, 'rev-parse', 'HEAD') });
         }
       }
       visit(name);
     }
+    for (const name of paths) visitPath(name);
     return inputs;
   };
   const readGroupInputs = (paths: string[], options: { includeUntracked: boolean }) => readInputs(cwd, paths, options.includeUntracked);
@@ -80,27 +97,38 @@ export function partialReviewFixture(review: string) {
   // The test repositories are local and use only Git's built-in checkout conversions.
   const readCommittedInputs = (commit: string, paths: string[]) => {
     const pristine = mkdtempSync(join(root, 'committed-'));
-    const noHooks = ['-c', 'core.hooksPath=' + join(root, 'no-hooks')];
-    git(...noHooks, 'worktree', 'add', '--quiet', '--detach', pristine, commit);
+    // A linked worktree would inherit info/attributes. Import only Git objects into a new repository.
+    const isolatedGit = (dir: string, ...args: string[]) => execFileSync('git', [
+      '-c', 'core.attributesFile=' + devNull, '-c', 'init.templateDir=',
+      '-c', 'core.hooksPath=' + join(root, 'no-hooks'), ...args,
+    ], {
+      cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env: {
+        ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1', GIT_ATTR_NOSYSTEM: '1',
+        GIT_CONFIG_COUNT: '0', GIT_CONFIG_PARAMETERS: undefined,
+      },
+    });
     function pinnedSubmodules(dir: string, revision: string, prefix: string) {
-      for (const entry of nulPaths(git('-C', dir, 'ls-tree', '-rz', revision))) {
+      for (const entry of nulPaths(isolatedGit(dir, 'ls-tree', '-rz', revision))) {
         if (!entry.startsWith('160000 commit ')) continue;
         const tab = entry.indexOf('\t');
         const name = entry.slice(tab + 1);
         const path = prefix + name;
         if (!paths.some(p => p === path || p.startsWith(path + '/') || path.startsWith(p + '/'))) continue;
         const oid = entry.slice('160000 commit '.length, tab);
-        git('-C', dir, ...noHooks, '-c', 'protocol.file.allow=always', 'submodule', 'update', '--init', '--checkout', '--', name);
+        isolatedGit(dir, '-c', 'protocol.file.allow=always', 'submodule', 'update', '--init', '--checkout', '--', name);
         const sub = join(dir, name);
-        if (git('-C', sub, 'rev-parse', 'HEAD').toString().trim() !== oid) throw new Error(`Unverified gitlink ${path}`);
+        if (isolatedGit(sub, 'rev-parse', 'HEAD').toString().trim() !== oid) throw new Error(`Unverified gitlink ${path}`);
         pinnedSubmodules(sub, oid, path + '/');
       }
     }
     try {
+      isolatedGit(pristine, 'init', '--quiet');
+      isolatedGit(pristine, 'fetch', '--quiet', '--no-tags', '--no-recurse-submodules', cwd, commit);
+      isolatedGit(pristine, 'checkout', '--quiet', '--detach', commit);
       pinnedSubmodules(pristine, commit, '');
       return readInputs(pristine, paths, true, true);
     } finally {
-      git('worktree', 'remove', '--force', pristine);
+      rmSync(pristine, { recursive: true, force: true });
     }
   };
   const changeDir = '.xirang/changes/example';
