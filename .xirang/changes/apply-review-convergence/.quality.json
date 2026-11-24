@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 13,
+  "revision": 14,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -156,6 +156,16 @@
         "CRITICAL [design D8: 保留派发行为的解释性改写不得破坏持久测试] — 在生成的 Step 3 中，仅将 `review inputs used for the group check` 改为 `inputs used to verify the selected goals`，输入集合、核对时间、内容比较和不一致时的处理均保持相同。内存核验表明，现有 `toContain` 断言随即由真变假。可以移除对这句说明的逐字要求，保留对未跟踪输入、集合和内容差异及拒绝派发条件的保护。见 .xirang/references/xirang-apply-step-3-review.md:16–19、test/core/templates/apply-change.test.ts:204–216、.xirang/changes/apply-review-convergence/design.md:125–129。Recurs: 61ac1b846133e51bbeb852a357472872781d53bd。上轮依赖整句的 `split` 已移除，但原开场句的一部分又成为必须逐字匹配的断言。"
       ],
       "recordedRevision": 13
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "71a43a7d796bfb0ee25a2e8a3a633b1839f33a06",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence 和 Cleanliness 审查累计变更。共享片段、四份生成参考、正式与 advisory 意见 schema，以及 detached 检出的 16 种判定组合均通过只读核验。发现一项阻塞问题：仅改变 Reviewer 指令的 Markdown 排版，就会使持久测试失败。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [design D8: 保持审查行为的提示词改写不应破坏持久测试] — 我在内存中分别给 Reviewer 说明里的 baseIsAncestorOfHead 和 headIsAncestorOfBranch 加上 Markdown 行内代码标记。两条 Git 命令、操作数、拒绝条件都保持原样，但测试用于提取命令的两个正则分别返回 undefined，尚未执行 Git 就会失败。另将代码围栏的语言标记从 js 改成 javascript，判定表达式逐字相同，真值表测试也取不到表达式。应保留实际 Git 祖先关系与检出判定的验证，解除它们对变量周围排版和围栏别名的依赖。见 test/skills/reviewer-skill-content.test.ts:70–75、100–107，.pi/agents/xirang-reviewer.md:23–29，以及 .xirang/changes/apply-review-convergence/design.md:125–129。Recurs: 9e7234fa39bfa886a65e70d742fc4ecd41621bc1。上轮指出的 Apply 开场措辞依赖已删除，本轮修改 Reviewer 命令提取测试时重新引入了同类依赖。"
+      ],
+      "recordedRevision": 14
     }
   ],
   "opt": null,

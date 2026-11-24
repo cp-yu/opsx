@@ -3,6 +3,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Script } from 'node:vm';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
 import { describe, expect, it } from 'vitest';
 
 import { generateSubagentContent } from '../../src/core/shared/subagent-generation.js';
@@ -69,9 +71,10 @@ describe('xirang reviewer skill content', () => {
 
   it('admits the recorded checkout and limits the detached exception to partial reviews with valid ancestry', () => {
     const instructions = getReviewerSubagentTemplate().prompt;
-    const expression = instructions.match(/```js\s+([\s\S]*?)```/)?.[1];
-    expect(expression).toBeDefined();
-    const eligibility = new Script(expression!);
+    const blocks = unified().use(remarkParse).parse(instructions).children;
+    const expression = blocks.filter(block => block.type === 'code').find(block => block.value.includes('currentBranch'));
+    if (!expression) throw new Error('Missing checkout eligibility expression');
+    const eligibility = new Script(expression.value);
     const recorded = {
       reviewKind: 'partial', branchName: 'implementation', currentBranch: 'implementation',
       method: 'worktree', projectRoot: 'recorded-root', worktreePath: 'recorded-root',
@@ -98,7 +101,7 @@ describe('xirang reviewer skill content', () => {
   });
 
   it('checks both detached HEAD ancestry bounds using the recorded local branch', () => {
-    const prompt = getReviewerSubagentTemplate().prompt;
+    const prompt = getReviewerSubagentTemplate().prompt.replace(/(`+)(\w+)\1/g, '$2');
     const lookup = prompt.match(/`git (show-ref [^`]+)`/)?.[1];
     const fromBase = prompt.match(/baseIsAncestorOfHead[^`\n]*`git (merge-base [^`]+)`/)?.[1];
     const toBranch = prompt.match(/headIsAncestorOfBranch[^`\n]*`git (merge-base [^`]+)`/)?.[1];
