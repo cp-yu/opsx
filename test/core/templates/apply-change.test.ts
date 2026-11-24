@@ -367,7 +367,7 @@ describe('apply change workflow template', () => {
     }
   }, 30_000);
 
-  it('does not dispatch to an attached checkout of the selected commit', () => {
+  it('dispatches only while the checkout stays detached at the selected commit', () => {
     const { git, capture, checkout, dispatch, initialize, cleanup } = partialReviewFixture(applyReference('references/apply-step-3-review.md'));
     try {
       initialize();
@@ -378,6 +378,17 @@ describe('apply change workflow template', () => {
       const path = checkout(selected);
       const history = (dir: string) => ({ cwd: dir, exitCode: 0, output: { record: { reviews: [] } } });
       expect(dispatch(selected, snapshot, path, history)).toEqual({ action: 'launch', cwd: path, projectRoot: path });
+      const racy = checkout(selected);
+      const deferRace = { action: 'recheck-or-defer', removeCheckout: racy };
+      expect(dispatch(selected, snapshot, racy, history, () => {
+        git('-C', racy, 'commit', '--allow-empty', '-qm', 'move HEAD during input read');
+      })).toEqual(deferRace);
+      expect(git('-C', racy, 'rev-parse', 'HEAD').toString().trim()).not.toBe(selected);
+      expect(git('-C', racy, 'diff', '--name-only', selected, 'HEAD').length).toBe(0);
+      git('-C', racy, 'switch', '--detach', selected);
+      expect(dispatch(selected, snapshot, racy, history, () => {
+        git('-C', racy, 'switch', '-c', 'attach-during-read');
+      })).toEqual(deferRace);
       git('-C', path, 'switch', '-c', 'attached-review');
       expect(git('-C', path, 'rev-parse', 'HEAD').toString().trim()).toBe(selected);
       expect(dispatch(selected, snapshot, path, history).action).toBe('defer');

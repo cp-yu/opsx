@@ -130,8 +130,9 @@ function partialDispatch() {
       source.exitCode === 0 && target.exitCode === 0 &&
       Array.isArray(source.output?.record?.reviews) && Array.isArray(target.output?.record?.reviews) &&
       isDeepStrictEqual(source.output.record.reviews, target.output.record.reviews);
-    if (!historiesMatch || gitAt(detachedRoot, 'rev-parse', '--verify', 'HEAD') !== reviewCommit ||
-        gitAt(detachedRoot, 'rev-parse', '--abbrev-ref', 'HEAD') !== 'HEAD') return defer;
+    const stillPinned = () => gitAt(detachedRoot, 'rev-parse', '--abbrev-ref', 'HEAD') === 'HEAD' &&
+      gitAt(detachedRoot, 'rev-parse', '--verify', 'HEAD') === reviewCommit;
+    if (!historiesMatch || !stillPinned()) return defer;
     const committed = readCommittedInputs(reviewCommit, groupCheck.paths);
     const inputs = readCheckoutInputs(detachedRoot, groupCheck.paths, { includeUntracked: true });
     const changes = gitAt(detachedRoot, '--literal-pathspecs', 'status', '--porcelain', '--ignored',
@@ -139,6 +140,7 @@ function partialDispatch() {
     if (changes || !isDeepStrictEqual(committed, groupCheck.inputs) || !isDeepStrictEqual(committed, inputs)) {
       return { ...defer, action: 'recheck-or-defer' };
     }
+    if (!stillPinned()) return { ...defer, action: 'recheck-or-defer' };
     return { action: 'launch', cwd: detachedRoot, projectRoot: detachedRoot };
   } catch {
     return defer;
@@ -147,11 +149,11 @@ function partialDispatch() {
 partialDispatch()
 \`\`\`
 
-On input mismatch remove the temporary checkout, commit only authorized inputs and recheck the group against the resulting commit, or defer partial Review. If the snapshot is missing, rerun the group check or defer. Use the returned launch directory directly; if the checkout is replaced or its state changes, repeat the checks before launch.
+On input mismatch remove the temporary checkout, commit only authorized inputs and recheck the group against the resulting commit, or defer partial Review. If the snapshot is missing, rerun the group check or defer. Keep the review checkout reserved for this review; no other task may change it. Use the returned launch directory directly. If the checkout is replaced or its state changes before launch, repeat the checks or defer.
 
 On defer, use removeCheckout to remove only the temporary checkout created for this review. A null target requires checking the worktree registration before cleanup. Retry when both histories can be verified in their intended checkouts. On launch, run the Reviewer with the returned cwd as its execution working directory and the returned projectRoot in its assignment, with reviewKind=partial and the goals.
 
-Continue the remaining goals in your own checkout. Track advisory findings against their commit and guarantee list in the conversation. If a later review exposes the same guarantee, main checks whether the earlier repair held. Another partial Review is optional. Remove the detached review checkout after the opinion returns. If the delegation ends without a valid opinion, remove its checkout once it is no longer needed for a retry. A delegation error produces no Quality opinion. Never record a partial opinion in Quality.
+Continue the remaining goals in your own checkout. Use a partial opinion only if its commit matches reviewCommit and the review checkout is still at that commit in detached state. Otherwise discard the opinion and defer or repeat the checks. Track valid advisory findings against their commit and guarantee list in the conversation. If a later review exposes the same guarantee, main checks whether the earlier repair held. Another partial Review is optional. Remove the detached review checkout after the opinion returns. If the delegation ends without a valid opinion, remove its checkout once it is no longer needed for a retry. A delegation error produces no Quality opinion. Never record a partial opinion in Quality.
 
 After Opt, obtain independent full-change or incremental Review of all retained changes not yet reviewed before Seal. Choose scope from cumulative changes and affected behavior; risk does not waive Review. You may review early or after several batches, and further changes require renewed Review. A confirmed pre-existing Change defect missed by full-change Review must be repaired and receive a supplemental Review of the repair and impact. Record each consolidated opinion against the commit actually reviewed. A no-change delivery does not waive earlier Review obligations; do not represent your own judgment as Reviewer PASS. Reviewer tests are evidence to judge, not a requirement to rerun them.
 

@@ -162,11 +162,14 @@ export function partialReviewFixture(review: string) {
     changeDir, modelPaths, evidencePaths, tasksApplicable, readGroupInputs,
   });
   type HistoryRead = (dir: string, args: string[]) => { cwd: string; exitCode: number; output: unknown };
-  const dispatch = (reviewCommit: string, groupCheck: unknown, detachedRoot: string, runXirang: HistoryRead) =>
+  const dispatch = (reviewCommit: string, groupCheck: unknown, detachedRoot: string, runXirang: HistoryRead, onRead?: () => void) =>
     dispatchRule.runInNewContext({
       groupCheck, reviewCommit, detachedRoot, implementationRoot: cwd, readCommittedInputs, changeName: 'example', runXirang, isDeepStrictEqual,
       gitAt: (dir: string, ...args: string[]) => git('-C', dir, ...args).toString().trim(),
-      readCheckoutInputs: (dir: string, paths: string[], options: { includeUntracked: boolean }) => readInputs(dir, paths, options.includeUntracked),
+      readCheckoutInputs: (dir: string, paths: string[], options: { includeUntracked: boolean }) => {
+        onRead?.();
+        return readInputs(dir, paths, options.includeUntracked);
+      },
     });
   const decide = (reviewCommit: string, groupCheck: unknown, prepare?: (path: string) => void) => {
     const path = checkout(reviewCommit);

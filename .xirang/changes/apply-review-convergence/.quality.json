@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 31,
+  "revision": 32,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -354,6 +354,16 @@
         "CRITICAL [propose / 标识跨机制的高风险保证: 在草稿审阅中警告用户] — G6 requires Propose to warn the user about cross-mechanism risks during draft review. In interactive mode, the workflow reviews mechanism drafts and waits for feedback at steps 6–7, then reaches the closing consistency gate at step 10, where it first instructs Propose to identify these guarantees and warn the user. There is no earlier instruction to identify or raise them during the interactive draft reviews, so users can review and respond to those drafts without the required warning. The default full-draft flow can present after the closing gate, but does not cover the supported interactive flow. See [propose.ts](/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec/src/core/templates/workflows/propose.ts:53-58), [propose.ts](/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec/src/core/templates/workflows/propose.ts:96-99), [propose.ts](/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec/src/core/templates/workflows/propose.ts:112-118), and [propose Delta](/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec/.xirang/changes/apply-review-convergence/elements/propose.md:12-17). The persistent Propose template tests do not protect this timing guarantee; `git grep -n -i -E 'cross.*mechanism|high-risk|design\\\\.md Risks|intermediate states|Warn the user' HEAD -- test tests .pi/skills/xirang-propose/SKILL.md src/core/templates/workflows/propose.ts` found no matching test coverage."
       ],
       "recordedRevision": 31
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "02165f3abfdffddbb3d7c90260ed30c64dca3649",
+      "result": "FAIL",
+      "summary": "已审查完整累计 Change 及其 Completeness、Correctness、Coherence、Cleanliness。共享保证检查、partial 输入校验、Propose 风险审阅和生成工作面均已核对；专项测试 95 项通过，验证与 lint 也通过。但 partial Review 派发仍存在受审提交绑定的竞态缺口：派发前检查 HEAD 后，读取输入期间可发生 HEAD 变化，随后仍可能启动 Reviewer。",
+      "findings": [
+        "CRITICAL [design D5: partial Review 必须绑定并复现自查时确定的固定提交] — 预期是在启动 Reviewer 前再次确认 detached checkout 的 HEAD 仍等于 `reviewCommit`，并在任何变化时返回 `recheck-or-defer`，否则不能派发。实际 `partialDispatch()` 只在读取正式意见历史后、读取 committed/checkout inputs 前检查一次 HEAD（`.xirang/references/xirang-apply-step-3-review.md:35–52`；源模板 `src/core/templates/workflows/apply-change.ts:133–142`），之后没有在返回 `launch` 前再次核对 HEAD。若并发操作在该检查与输入读取之间移动 detached checkout 的 HEAD，函数仍可返回 `launch`，Reviewer 随后从新的 HEAD 取证，意见不再绑定 `reviewCommit`，且自查输入也可能对应另一提交。现有派发测试仅覆盖静态输入、历史和 detached 条件（`test/core/templates/apply-change.test.ts:437–485`），没有能使这种 HEAD 竞态变更失败的测试。"
+      ],
+      "recordedRevision": 32
     }
   ],
   "opt": null,
