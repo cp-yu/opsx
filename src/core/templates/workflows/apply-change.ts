@@ -88,10 +88,6 @@ Use this reference only after Step 1 selects current-branch isolation and isolat
 4. Keep \`git status --short\` files in verification scope in addition to \`git diff <baseCommit> HEAD --name-only\`.
 `.trim();
 
-export const PARTIAL_REVIEW_INPUT_CHECK = `
-Before dispatch, compare the intended commit tree with the review inputs used for the group check: the current isolation record, proposal.md, design.md, tasks.md when applicable, the complete Semantic Delta (all four partitions), and the formal model and other committed evidence used to establish those goals. Include untracked review inputs when forming the path set. Check both path membership and contents, including new, changed and removed files. If they differ, commit only authorized review inputs and recheck the group against the resulting commit, or defer the optional review if it cannot be reproduced there.
-`.trim();
-
 const APPLY_STEP_3_REVIEW_REFERENCE = `
 # Apply Step 3: Independent Review
 
@@ -109,7 +105,23 @@ On FAIL, treat findings as evidence, not prescribed fixes. Compare each finding 
 
 Early partial Review is optional. During the implementation loop, request it after committing a group of completed goals only when all of these hold: the group establishes a guarantee listed in design.md Risks or that you judge comparably risky; its behavior can be verified without the remaining goals; and substantial goals remain, especially goals that will reuse the same mechanism. For the last remaining work, proceed directly to full-change Review instead.
 
-${PARTIAL_REVIEW_INPUT_CHECK}
+Before creating the partial checkout, check whether the selected group commit reproduces the inputs used in the group self-check. Use its full object ID as reviewCommit. Run Git from the repository root and use repository-relative Git paths. Supply the model and other evidence paths used by the group. Read the complete path-to-content maps under the specified inputs from the selected tree and from the group self-check, including files underneath directories. Both readers must throw on an incomplete or failed read. A path absent on one side belongs only to the other side's map. Use Node.js \`isDeepStrictEqual\` to compare the maps. Apply this decision:
+
+\`\`\`js
+const changeInputs = ['.apply-isolation.json', 'proposal.md', 'design.md',
+  ...(tasksApplicable ? ['tasks.md'] : []), 'metamodel', 'elements', 'relationships', 'views'];
+const paths = [...changeInputs.map(name => changeDir + '/' + name), ...modelPaths, ...evidencePaths];
+try {
+  const tree = git('rev-parse', '--verify', reviewCommit + '^{tree}');
+  const committed = readTreeInputs(tree, paths);
+  const checked = readGroupInputs(paths, { includeUntracked: true });
+  isDeepStrictEqual(committed, checked) ? 'continue' : 'recheck-or-defer';
+} catch {
+  'defer';
+}
+\`\`\`
+
+Only continue to the history check when the maps agree. On a mismatch, commit only authorized inputs and recheck the group against the resulting commit, or defer partial Review. On a read failure, defer.
 
 Create a detached checkout of that commit with \`git worktree add --detach <path> <commit>\`. Before dispatch, run \`xirang quality status <name> --history --json\` in both the implementation and detached checkouts. Record the canonical absolute paths of the implementation checkout (implementationRoot) and the newly created checkout (detachedRoot) before either read. For each invocation, independently capture its actual working directory (cwd) in the same canonical form, exit code and parsed JSON output (null for unreadable output). If a path cannot be verified, defer the review. Apply this decision to the complete ordered opinions in \`record.reviews\`, using Node.js \`isDeepStrictEqual\` from \`node:util\` for comparison by value.
 

@@ -1,4 +1,7 @@
-import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { Script } from 'node:vm';
 import remarkParse from 'remark-parse';
@@ -11,10 +14,7 @@ import {
   QUALITY_CLI_JSON_SCHEMA_REFERENCE,
   QUALITY_ERROR_RECOVERY_GUIDE,
 } from '../../../src/core/templates/fragments/xirang-fragments.js';
-import {
-  getApplyChangeSkillTemplate,
-  PARTIAL_REVIEW_INPUT_CHECK,
-} from '../../../src/core/templates/workflows/apply-change.js';
+import { getApplyChangeSkillTemplate } from '../../../src/core/templates/workflows/apply-change.js';
 import { getReviewerSubagentTemplate } from '../../../src/core/templates/workflows/reviewer.js';
 import { runTransforms } from '../../../src/core/templates/transforms/index.js';
 
@@ -207,22 +207,74 @@ describe('apply change workflow template', () => {
     expect(review).toContain('Never record a partial opinion in Quality.');
   });
 
-  it('requires the reviewed commit to reproduce the group inputs before partial dispatch', () => {
+  it('allows partial review only when the selected commit reproduces the group inputs', () => {
     const review = applyReference('references/apply-step-3-review.md');
-    // The comparison and the risk trigger both mention design.md. Verify the comparison
-    // at its source and verify that Step 3 delivers that same instruction.
-    expect(review).toContain(PARTIAL_REVIEW_INPUT_CHECK);
-    const comparison = PARTIAL_REVIEW_INPUT_CHECK.replace(/\s+/g, ' ');
-    for (const input of [
-      'current isolation record', 'proposal.md', 'design.md', 'tasks.md when applicable',
-      'complete Semantic Delta (all four partitions)', 'formal model', 'other committed evidence',
-    ]) {
-      expect(comparison).toContain(input);
+    const blocks = unified().use(remarkParse).parse(review).children;
+    const rule = blocks.filter(block => block.type === 'code').find(block => /\b(?:readTreeInputs|readGroupInputs)\b/.test(block.value));
+    if (!rule) throw new Error('Missing partial review input decision');
+    const script = new Script(rule.value);
+    const cwd = mkdtempSync(join(tmpdir(), 'xirang-review-inputs-'));
+    const git = (...args: string[]) => execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    const changeDir = '.xirang/changes/example';
+    const modelPaths = ['.xirang/model/elements/goal.md'];
+    const evidencePaths = ['src/evidence.ts'];
+    const files = [
+      ...['.apply-isolation.json', 'proposal.md', 'design.md', 'tasks.md', 'metamodel/kind.yaml',
+        'elements/goal.md', 'relationships/edge.yaml', 'views/view.yaml'].map(name => `${changeDir}/${name}`),
+      ...modelPaths, ...evidencePaths,
+    ];
+    const nulPaths = (bytes: Buffer) => bytes.toString().split('\0').filter(Boolean);
+    const readTreeInputs = (tree: string, paths: string[]) => {
+      const names = nulPaths(git('ls-tree', '-rz', '--name-only', tree, '--', ...paths));
+      return new Map(names.map(name => [name, git('show', `${tree}:${name}`)]));
+    };
+    const readGroupInputs = (paths: string[], options: { includeUntracked: boolean }) => {
+      const names = nulPaths(git('ls-files', '-z', '--cached', ...(options.includeUntracked ? ['--others'] : []), '--', ...paths));
+      const deleted = new Set(nulPaths(git('ls-files', '-z', '--deleted', '--', ...paths)));
+      return new Map(names.filter(name => !deleted.has(name)).map(name => [name, readFileSync(join(cwd, name))]));
+    };
+    const decide = (reviewCommit: string, tasksApplicable = true) => script.runInNewContext({
+      changeDir, modelPaths, evidencePaths, reviewCommit, tasksApplicable, readTreeInputs, readGroupInputs,
+      git: (...args: string[]) => git(...args).toString().trim(), isDeepStrictEqual,
+    });
+    try {
+      git('init', '-q');
+      git('config', 'user.name', 'fixture');
+      git('config', 'user.email', 'fixture@example.invalid');
+      git('config', 'commit.gpgSign', 'false');
+      for (const name of files) {
+        mkdirSync(dirname(join(cwd, name)), { recursive: true });
+        writeFileSync(join(cwd, name), 'reviewed');
+      }
+      git('add', '.');
+      git('commit', '-qm', 'selected group');
+      const selected = git('rev-parse', 'HEAD').toString().trim();
+      expect(decide(selected)).toBe('continue');
+      for (const name of files) {
+        writeFileSync(join(cwd, name), 'changed');
+        expect(decide(selected), name).toBe('recheck-or-defer');
+        if (name.endsWith('/tasks.md')) expect(decide(selected, false)).toBe('continue');
+        writeFileSync(join(cwd, name), 'reviewed');
+      }
+      const added = join(cwd, changeDir, 'elements', 'untracked.md');
+      writeFileSync(added, 'new delta entry');
+      expect(decide(selected)).toBe('recheck-or-defer');
+      rmSync(added);
+      const design = `${changeDir}/design.md`;
+      rmSync(join(cwd, design));
+      expect(decide(selected)).toBe('recheck-or-defer');
+      writeFileSync(join(cwd, design), 'revised design');
+      git('add', '--', design);
+      expect(git('show', `:${design}`).toString()).toBe('revised design');
+      expect(decide(selected), 'design staged after selection').toBe('recheck-or-defer');
+      git('commit', '-qm', 'revised group');
+      expect(decide(selected), 'HEAD advanced after selection').toBe('recheck-or-defer');
+      expect(decide(git('rev-parse', 'HEAD').toString().trim())).toBe('continue');
+      expect(decide('missing-commit')).toBe('defer');
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
     }
-    expect(comparison).toContain('Include untracked review inputs when forming the path set');
-    expect(comparison).toContain('Check both path membership and contents, including new, changed and removed files');
-    expect(comparison).toContain('If they differ, commit only authorized review inputs and recheck the group against the resulting commit, or defer the optional review');
-  });
+  }, 30_000);
 
   it('gates partial dispatch on matching formal opinions from both checkouts', () => {
     const review = applyReference('references/apply-step-3-review.md');

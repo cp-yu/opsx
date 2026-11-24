@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 22,
+  "revision": 23,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -253,6 +253,17 @@
         "CRITICAL [design D8: 保持 partial 派发行为的措辞和排版调整应能通过持久测试] — 我在内存中运行了当前测试的段落选择逻辑。原版能找到包含 design.md 的比较规则。仅将 `the intended commit tree` 改为 `the tree of the commit selected for review`，选择器就返回 undefined。保留原句，只将核对的输入改排为 Markdown 列表，选择器又只取到引导段，导致 design.md 断言失败。两种写法均保留了相同的输入、比较和延后派发条件。应继续验证 design.md 确实属于提交比较的输入，并解除该验证对固定英文短语和单段排版的依赖。见 test/core/templates/apply-change.test.ts:209–224、.xirang/references/xirang-apply-step-3-review.md:16–20、.xirang/changes/apply-review-convergence/design.md:31–32,125–129。Recurs: 452136f6ebbe02c947681a1c19dd4c10d4b34003。此前修正解除了对启动说明措辞的依赖，本轮为区分 Risks 与输入清单又引入了段落排版依赖。"
       ],
       "recordedRevision": 22
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "f73554d9f757a0494a36335aa4c5272858f9f5d5",
+      "result": "FAIL",
+      "summary": "已审查完整 Change 的 Completeness、Correctness、Coherence 和 Cleanliness。partial 派发指令当前正确要求核对受审提交，但同一项回归测试放过了会选错 Git 状态的改动，也拒绝了保持行为的措辞调整。两项结果均已在内存中复现。审查开始和结束时 HEAD 一致。",
+      "findings": [
+        "CRITICAL [design D5: partial 派发前须确认受审提交能复现该组目标的自查输入] — 若新版 design.md 已暂存但尚未提交，与 Git index 比较会得到一致，与受审提交比较则会发现旧版设计，要求重新提交并自查，或延后派发。我仅在内存中将比较对象从 `the intended commit tree` 改为 `the current Git index`，运行该用例的全部断言，原版与变体均通过。测试用模板导出的同一片段确认生成面包含它，然后检查输入名和不一致时的处置，没有独立验证比较的是哪份 Git 状态。当前生成指令使用了正确的提交树；已证实的是回归保护缺口。见 `.xirang/changes/apply-review-convergence/design.md:27–29`、`.xirang/references/xirang-apply-step-3-review.md:16–20`、`src/core/templates/workflows/apply-change.ts:91–93,110–114`、`test/core/templates/apply-change.test.ts:210–225`。Recurs: d125675c99a0aa73980a1b8382683c907580b427。此前修正已能识别输入列表中遗漏的 design.md，本轮解除段落选择器依赖时失去了对比较对象的保护。",
+        "CRITICAL [design D8: 保持 partial 派发行为的措辞调整应能通过持久测试] — 在同一生成片段中，仅将 `when forming the path set` 改为 `when building the path set`，未跟踪输入、比较对象、路径集合与内容检查、延后条件全部保留。运行同一组断言，原版通过，改写版在第 222 行失败。测试把描述如何构造集合的英文措辞也当成了协议。见 `.xirang/changes/apply-review-convergence/design.md:31–32,125–129`、`.xirang/references/xirang-test-quality.md:5–8`、`.xirang/references/xirang-apply-step-3-review.md:16–20`、`test/core/templates/apply-change.test.ts:214–225`。Recurs: 9c4f67739fbe70dfafdd6fb2821547b80bf583b2。上轮指出的固定开头和单段排版依赖已消除，同一测试中此前已有的逐字措辞依赖仍在。"
+      ],
+      "recordedRevision": 23
     }
   ],
   "opt": null,
