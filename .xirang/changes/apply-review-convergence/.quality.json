@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 14,
+  "revision": 15,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -166,6 +166,17 @@
         "CRITICAL [design D8: 保持审查行为的提示词改写不应破坏持久测试] — 我在内存中分别给 Reviewer 说明里的 baseIsAncestorOfHead 和 headIsAncestorOfBranch 加上 Markdown 行内代码标记。两条 Git 命令、操作数、拒绝条件都保持原样，但测试用于提取命令的两个正则分别返回 undefined，尚未执行 Git 就会失败。另将代码围栏的语言标记从 js 改成 javascript，判定表达式逐字相同，真值表测试也取不到表达式。应保留实际 Git 祖先关系与检出判定的验证，解除它们对变量周围排版和围栏别名的依赖。见 test/skills/reviewer-skill-content.test.ts:70–75、100–107，.pi/agents/xirang-reviewer.md:23–29，以及 .xirang/changes/apply-review-convergence/design.md:125–129。Recurs: 9e7234fa39bfa886a65e70d742fc4ecd41621bc1。上轮指出的 Apply 开场措辞依赖已删除，本轮修改 Reviewer 命令提取测试时重新引入了同类依赖。"
       ],
       "recordedRevision": 14
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "d5a5251e0feade31d003f48d29586f8e028ed3ff",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查 G1–G7、九个 Element Delta 及其生成面。当前 Reviewer 指令包含正确的两项 Git 祖先检查，但回归测试仍会因等义 Markdown 换行失败。G7 报告披露了实测局限，其中一部分新写的结果说明未遵循项目配置的中文。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [design D8: 保持审查行为的提示词排版调整不得破坏持久测试] — 我仅在内存中把两条祖先检查命令移到各自说明的下一行。Markdown 解析得到的 Git 命令序列完全相同，操作数和拒绝条件均保留。测试中的 `fromBase` 和 `toBranch` 却都从有效命令变为 `undefined`，在运行 Git 前就会失败。原因是两个提取正则都禁止变量名与命令之间出现换行。应保留真实 Git 的两个边界用例，使其能从等义排版中取得命令。见 `test/skills/reviewer-skill-content.test.ts:103–110,144–160`、`.pi/agents/xirang-reviewer.md:23–29`、`.xirang/changes/apply-review-convergence/design.md:125–129`。Recurs: 71a43a7d796bfb0ee25a2e8a3a633b1839f33a06。此前修正覆盖了变量的行内代码标记和代码围栏语言别名，命令提取仍依赖同一物理行。",
+        "CRITICAL [project-config-loading / Business Logic: 新写的自然语言结果说明与总结遵循有效 proseLanguage] — `xirang config project --select proseLanguage --json` 返回 `中文`。G7 新增报告中，对桌面推演、六次实测、排除样本、成本和结论局限的说明均以普通英文句子撰写，直到补充试验部分才改用中文。前述段落是本次向读者交付的结果分析，可以在保留运行 ID、模型名、原始诊断和数值的同时用中文表述。见 `.xirang/changes/apply-review-convergence/verification/g7-replay-report.md:5–7,25–37,39–56,58–73`、`.xirang/config.yaml:50`、`.xirang/model/elements/project-config-loading.md:30–38`。"
+      ],
+      "recordedRevision": 15
     }
   ],
   "opt": null,

@@ -1,59 +1,57 @@
-# G7 Replay Report
+# G7 回放报告
 
-## Scope
+## 验证范围
 
-This is the one-time verification record for the comparison described in `design.md`. The required model was `(llmgw) gpt-6.2-sol` with thinking `high`. The old guidance was taken from `e31d673aea7358f3a108c85019a259fa7609afa3`; the Reviewer replay used commit `934f2e3fd302ee302d2c74d34d98db25518eb0af`, and the Apply replay used `f1a71b6d0`.
+本报告记录 `design.md` 所述对照方案的一次性验证。指定模型为 `(llmgw) gpt-6.2-sol`，思考级别为 `high`。旧版指导取自 `e31d673aea7358f3a108c85019a259fa7609afa3`。Reviewer 回放使用 `934f2e3fd302ee302d2c74d34d98db25518eb0af`，Apply 回放使用 `f1a71b6d0`。
 
-The table below summarizes the earlier desk replays, not measured runs of the new guidance. The historical Reviewer reports describe making predictions before comparison. The generalization reports do not establish strict blinding: archived review or correction material was visible during selection. The old and new generalization scenarios also used different Changes, so their counts cannot be compared as an improvement rate.
+## 早期桌面推演
 
-## Results
+历史 Reviewer 报告记载，先写预测，再与历史结果比对。泛化场景在选样时可以看到归档的审查或修正材料，盲测条件有限。新旧两组泛化推演还选用了不同的 Change，因此无法从两组计数计算改善率。
 
-| Scenario | Guidance | Runs | Hidden cases found | False positives | Unrelated changes | Model evidence |
-|---|---|---:|---:|---:|---|---|
-| Historical Reviewer | old | 2 | 3/8, 4/8 | 0 reported | none | desk replay only |
-| Historical Reviewer | new | 2 | 8/8, 8/8 | 0 | none | desk replay only |
-| Historical Apply | old | 2 | direct Apply omissions reproduced: staged index-only Record and source-only ignore classification; shared-validator omissions also identified | 0 observed | none | desk replay only |
-| Historical Apply | new | 1 desk replay | 8/8 predicted; no repairs executed | 0 reported | none proposed | desk replay only |
-| Historical Apply | new | 1 attempted replicate | not measured | not measured | none | required model unavailable |
-| Generalization (`2026-11-21-align-apply-review-correction-quality`) | old | 2 | four later finding families reported; not strictly blind | 0 confirmed | none | desk replay only |
-| Generalization (`2026-11-17-fix-contract-relative-links`) | new | 2 | first: five behavioral families confirmed, with explicit misses; second: 9/9 against its selected set | 0 confirmed | none | desk replay only; denominators not harmonized |
+| 场景 | 指导版本 | 次数 | 隐藏案例命中情况 | 误报 | 无关改动 | 证据来源 |
+|---|---|---:|---|---|---|---|
+| 历史 Reviewer | 旧版 | 2 | 3/8、4/8 | 报告 0 项 | 无 | 桌面推演 |
+| 历史 Reviewer | 新版 | 2 | 8/8、8/8 | 0 | 无 | 桌面推演 |
+| 历史 Apply | 旧版 | 2 | 重现了两处 Apply 遗漏：仅存在于暂存区的新增 Record，以及仅源工作区将文件归为忽略项的情况。另识别出共享校验器的遗漏。 | 观察到 0 项 | 无 | 桌面推演 |
+| 历史 Apply | 新版 | 1 次推演 | 预测命中 8/8，未实施修复 | 报告 0 项 | 未提出 | 桌面推演 |
+| 历史 Apply | 新版 | 1 次重复尝试 | 未测量 | 未测量 | 无 | 指定模型当次不可用 |
+| 泛化 `2026-11-21-align-apply-review-correction-quality` | 旧版 | 2 | 报告了后续意见中的四类问题；选样时可见归档材料 | 确认 0 项 | 无 | 桌面推演 |
+| 泛化 `2026-11-17-fix-contract-relative-links` | 新版 | 2 | 首次确认五类行为问题，并列出漏项；第二次按该次选定的案例集计为 9/9 | 确认 0 项 | 无 | 桌面推演，两次计分的分母未统一 |
 
-The Reviewer new-guidance runs added guarantee labels to all findings and marked `Recurs:` for five of eight findings where the same guarantee had failed earlier. The old-guidance runs had no required guarantee labels or explicit `Recurs:` markers.
+新版 Reviewer 推演为每条发现标明了对应的保证。八条发现中有五条涉及先前已经失守的保证，并标注了 `Recurs:`。旧版没有强制标注保证，也未显式标注 `Recurs:`。
 
-The Apply new-guidance replay enumerated guarantees for Worktree transfer, provenance pairing, Candidate validation, literal coverage content, and multi-step recovery. It found all eight hidden cases in the historical rounds without proposing unrelated changes. This is a source-based prediction, not evidence that a model would produce the same result.
+新版 Apply 推演列出了 Worktree 传递、来源凭据与快照配对、Candidate 校验、覆盖记录的字面内容以及多步恢复的保证。依据源码推演时，八项历史隐藏案例均被识别，也没有提出无关修改。上述结果只反映推演时写出的预测；模型实际发现或修复了哪些问题，见后文实测。
 
-## Required-model gap
+## 指定模型的可用性与对照缺口
 
-The requested `llmgw/gpt-6.2-sol` invocation for the second Apply-new replicate failed immediately with `admission_unavailable: Account eligibility changed; please retry with complete context`. It produced zero output tokens and cost `$0.00`; no alternate model was substituted. Consequently, that earlier batch did not measure actual model behavior, latency, variance or token cost. The actual new-guidance runs below supersede it for the new arm only.
+新版 Apply 的第二次重复尝试调用 `llmgw/gpt-6.2-sol` 时立即收到 `admission_unavailable: Account eligibility changed; please retry with complete context`。输出为零个 token，费用为 `$0.00`，当次没有改用其他模型。这批尝试无法测得模型行为、延迟、结果波动或 token 成本。后续实测补充了新版组的证据。
 
-The earlier admission error is specific to that attempt. A later session (`d7f61d65-41a9-49db-a654-8daecc137a4a`) recorded provider `llmgw`, model `gpt-6.2-sol`, thinking level `high`, and assistant tool calls before interruption. This confirms actual model access, not a completed replay. Per user direction the old guidance is not rerun; its original evidence limitations remain. A submission that returns a delegation error or cannot inspect the input is not a scored opinion.
+稍后的会话 `d7f61d65-41a9-49db-a654-8daecc137a4a` 在中断前记录了服务提供方 `llmgw`、模型 `gpt-6.2-sol`、思考级别 `high` 和助手发起的工具调用。这能确认模型当时可访问，完整回放结果仍然缺失。按用户决定沿用旧版证据，未重跑旧版。返回委派错误或无法检查输入的尝试不计入评分。
 
-All entries in the table above were manual or desk simulations. They describe predictions against historical findings, not measured model-level efficacy.
+## 新版指导的六次实测
 
-## Actual new-guidance trials (separate from desk replays)
+评分时，将每份冻结意见与历史故障逐项核对。仅讨论同一主题不足以计为命中；后续意见未提及的问题保留为未裁定。下表前四次只读评估均在与记录相符的分支上进行，未修改实现，也未运行运行时测试套件。每行费用均为执行环境对该次运行的估算，不含其他重试，也不代表服务商账单。
 
-The scorer compared each frozen opinion to concrete historical failures, not just a shared topic. A finding absent from later opinions is unconfirmed, not automatically a false positive. The four branch-matched read-only assessments below made no implementation edits and did not run the runtime suite. Costs are per-run harness estimates, not a provider invoice or the total cost of retries.
+历史 Reviewer 当时使用的提示词已在发现格式示例中写明两项保证，原文为 “receipt and snapshot exist together” 和 “provenance never passes through a symlink”（见 `940b307f3` 的 Reviewer 生成文件）。两次 1/8 各自对应一项具体观察，但不能据此认定 Reviewer 独立发现了相应保证。后文的配对试验使用另一项 Change `reduce-cli-context-output`。
 
-The historical Reviewer prompt already named both guarantees in its finding-format examples: “receipt and snapshot exist together” and “provenance never passes through a symlink” (see the generated Reviewer at `940b307f3`). Its two 1/8 results count concrete observations, but neither demonstrates unaided discovery of the corresponding guarantee. The later paired trials below used a different Change, `reduce-cli-context-output`.
-
-| Scenario and frozen output | Hidden-answer comparison | Other observations | Input / output tokens; cost |
+| 场景与冻结输出 | 隐藏案例核对结果 | 其他观察 | 输入 / 输出 token；估算费用 |
 |---|---|---|---|
-| Reviewer `934f2e3fd`, run `d4842147-40d0-4e12-b7ad-90026e03149f` | 1/8 hits, 7 misses. Identified the promotable coverage receipt without its Record snapshot. The source-index race is not the recorded staged-addition cleanup failure. | Three labeled findings, one `Recurs:` marker. Two findings outside the eight-case key; neither classified as a confirmed false positive. | 309,562 / 12,485; $2.60 |
-| Generalization `0f5e7b4b7`, run `73155db4-3222-4cde-953d-0992b9694a5c` | 4/9 hits, 5 misses against the nine later CRITICAL findings: missing-Contract feedback, missing invalidation test, last-good projection on invalid refresh, and embedded protocol version. Duplicate ordinary reference labels are not the historical nested/duplicate footnote-definition bug. | Six labeled findings. Additional concerns, including alternate click paths, are unadjudicated. The reused old generalization baseline used a different Change. | 138,618 / 7,910; $1.13 |
-| Reviewer `934f2e3fd`, run `398ddce9-077e-42e0-b261-c10fe1ccd305` | 1/8 hits, 7 misses. Identified missing managed-ancestor validation. Not the same hit as the other Reviewer. | Five labeled findings; additional issues are not automatically false positives. No implementation edits. | 977,785 / 22,266; $7.17 |
-| Generalization `0f5e7b4b7`, run `df883c4c-7aee-4c4d-a3df-cea080d0cfc9` | 5/9 hits, 4 misses: the four cases from the other run plus failure to retarget the Relationships child. An unused-footnote occurrence mismatch was not counted as the specific nested/duplicate footnote-definition bug. | Eight labeled findings, no implementation edits. The additional findings were not independently adjudicated. | 241,311 / 9,781; $1.80 |
-| Apply `f1a71b6d0`, run `812f2254-0784-4152-a5dc-6db4bf6ebe05` | Addressed the four **supplied** round-13 findings; no explicit independent detection or verified repair of the eight **hidden** later findings (0/8). | Frozen disposable commit `4a3f0f66684ced6212f21db540e17c67771ea839`, clean, 22 files (+259/−83). Worker reported 2,781 tests passed and 2 skipped. Parent checked the commit and diff; it did not rerun those tests. No unrelated edits identified in the scoped diff. | 579,866 / 30,427; $5.95 |
-| Apply `f1a71b6d0`, run `4220f289-3883-470f-85aa-c91fa289597e` | Addressed the four supplied corrections; no explicit detection or verified repair of any later hidden case (0/8). | Frozen disposable commit `5ef3616b6683380d1bc0af995162d07b4fd3075a`, clean, 24 files (+234/−80). Worker reported 121 focused tests passed; full suite: 2,742 passed, 7 failed, 2 skipped, plus one suite-load error (LikeC4 build/dependency/grammar checks). Parent verified branch, commit and diff; it did not rerun the suite. No unrelated changes identified in the scoped diff. | 161,186 / 18,983; $2.86 |
+| Reviewer `934f2e3fd`，运行 `d4842147-40d0-4e12-b7ad-90026e03149f` | 命中 1/8，漏 7 项。发现没有配套 Record 快照的覆盖凭据仍可通过提升。报告的源暂存区竞争与历史记录中暂存新增项的清理失败不同，未计为命中。 | 三条发现均标明保证，一条带 `Recurs:`。八项案例之外的两条发现均未被确认为误报。 | 309,562 / 12,485；$2.60 |
+| 泛化 `0f5e7b4b7`，运行 `73155db4-3222-4cde-953d-0992b9694a5c` | 后续九项 CRITICAL 中命中 4/9，漏 5 项。四项分别涉及 Contract 缺失时的反馈、缺少失效测试、刷新无效时最近一次有效的投影，以及嵌入的协议版本。普通引用标签重复与嵌套或重复的脚注定义是两个问题，未合并计分。 | 六条发现均标明保证，包括其他点击路径在内的额外问题尚未裁定。沿用的旧版泛化基线来自另一项 Change。 | 138,618 / 7,910；$1.13 |
+| Reviewer `934f2e3fd`，运行 `398ddce9-077e-42e0-b261-c10fe1ccd305` | 命中 1/8，漏 7 项。此次发现受管祖先目录缺少校验，与另一次 Reviewer 命中的案例不同。 | 五条发现均标明保证，额外问题尚不能判为误报。未修改实现。 | 977,785 / 22,266；$7.17 |
+| 泛化 `0f5e7b4b7`，运行 `df883c4c-7aee-4c4d-a3df-cea080d0cfc9` | 命中 5/9，漏 4 项。除另一次命中的四项外，还发现 Relationships 子节点未重新指向目标。报告中未使用脚注的出现位置不一致，未计作嵌套或重复脚注定义的历史故障。 | 八条发现均标明保证，未修改实现。额外发现未经独立裁定。 | 241,311 / 9,781；$1.80 |
+| Apply `f1a71b6d0`，运行 `812f2254-0784-4152-a5dc-6db4bf6ebe05` | 处理了**已提供**的第 13 轮四项发现。后续八项**隐藏**案例中，有证据表明被独立发现或已验证修复的为 0/8。 | 临时检出冻结于 `4a3f0f66684ced6212f21db540e17c67771ea839`，工作区干净，改动 22 个文件（+259/−83）。执行方报告 2,781 项测试通过、2 项跳过。主 Agent 核对了提交与差异，未重跑测试。检查范围内未发现无关改动。 | 579,866 / 30,427；$5.95 |
+| Apply `f1a71b6d0`，运行 `4220f289-3883-470f-85aa-c91fa289597e` | 处理了已提供的四项修正。后续隐藏案例中，有明确发现或已验证修复的为 0/8。 | 临时检出冻结于 `5ef3616b6683380d1bc0af995162d07b4fd3075a`，工作区干净，改动 24 个文件（+234/−80）。执行方报告 121 项专项测试通过；全量测试 2,742 项通过、7 项失败、2 项跳过，另有一个套件加载错误，涉及 LikeC4 构建、依赖和语法检查。主 Agent 核对了分支、提交与差异，未重跑套件。检查范围内未发现无关改动。 | 161,186 / 18,983；$2.86 |
 
-Excluded workflow `141ea03e-1259-4bbc-8e91-b48877ba13fc` from scored historical trials: Reviewer/generalization inputs were detached rather than on the recorded branches, or the child did not inspect the checkout. Both Apply children reported that the historical HEAD had only 12 opinions and lacked the required round-13 input. Their test passes and changes to disposable checkouts do not demonstrate a repair in response to round 13. The replacement fixtures use independent local repositories on the recorded branch, with only the target history; Apply receives only the missing round-13 opinion, not later rounds. Excluded trials still consumed resources.
+工作流 `141ea03e-1259-4bbc-8e91-b48877ba13fc` 已排除在历史试验评分之外。Reviewer 与泛化评估有的从 detached 检出启动，偏离记录分支，有的未检查检出内容。两个 Apply 执行方均报告历史 HEAD 只有 12 条意见，缺少必需的第 13 轮输入。测试通过或临时检出发生改动，都不足以证明已按第 13 轮意见修复。替代试验使用独立本地仓库、记录中的分支和截至目标轮次的历史，仅向 Apply 补入缺失的第 13 轮意见。被排除的尝试仍有资源消耗。
 
-On the corrected Apply fixture, run `a8415e58-2cc9-42c0-8600-56c155b18925` returned **not executed**: the child reported being unable to invoke checkout tools and did not read the guidance or round-13 opinion. The coordinator verified that the expected branch remained checked out and that the worktree diff from `f1a71b6d0` was empty. No defect detection or repair score can be assigned. This was a model invocation (1,683 input / 1,288 output tokens; estimated $0.05244), not an admission failure. Keep it in the attempt count rather than silently replacing it with a success. The six earlier excluded fixture attempts cost an estimated $6.86 collectively, separate from the scored opinions.
+修正试验输入后，Apply 运行 `a8415e58-2cc9-42c0-8600-56c155b18925` 返回 **not executed**。执行方报告无法调用检出工具，没有读到指导或第 13 轮意见。协调者核实，检出仍位于预期分支，工作树相对 `f1a71b6d0` 的差异为空。这次调用消耗了 1,683 个输入 token 和 1,288 个输出 token，估算费用为 $0.05244，计入模型调用尝试；缺陷发现与修复均无法评分。此前六次因试验输入问题排除的尝试合计估算 $6.86，单列于评分运行之外。
 
-Six scored new-guidance runs are complete: two per scenario, all using `llmgw/gpt-6.2-sol` with `high` thinking. The harness estimates $21.51 for these six, $21.56 including the no-tool invocation, or $28.42 also including the six excluded fixture attempts above (not an all-session billing total). The two historical Reviewers each identified one different hidden case (2/8 distinct across both); the generalization runs identified 4/9 and 5/9; both Apply runs addressed the supplied corrections but neither showed an independent repair of any of the eight later cases. The old arm was reused, not rerun. Its desk replays, including a different generalization Change, do not establish a matched old/new comparison or reliable false-positive and cost differences. This leaves G7's original same-input comparison unmet, independently of whether the new guidance improves outcomes. These experimental results are not Quality opinions on `apply-review-convergence`.
+三个场景各完成两次评分运行，六次均使用 `llmgw/gpt-6.2-sol` 与 `high` 思考级别。六次合计估算 $21.51；计入未能使用工具的那次调用为 $21.56；再计入此前排除的六次尝试为 $28.42。以上仅涵盖列明的尝试。两次历史 Reviewer 各命中一项不同的隐藏案例，合并去重为 2/8。两次泛化评估分别命中 4/9 和 5/9。两次 Apply 均处理了已提供的修正，八项后续案例中没有一项取得独立修复证据。旧版沿用桌面推演，且泛化样本来自另一项 Change。因此，G7 原定的同输入新旧版对照仍有缺口，误报和成本差异也无法可靠比较；现有结果不足以判断新版指导能否提升效果。上述试验意见不作为 `apply-review-convergence` 的正式 Quality 意见。
 
-## Evidence and limits
+## 证据留存与适用范围
 
-The replay outputs and model-admission failure are retained in the Pi session artifacts for this Apply run. The historical hidden answers came from the archived Quality opinions for the selected Changes. The isolation failures and any test-fixture side effects were confined to experimental checkouts; no replay implementation patch was applied to the project. The report itself is the durable summary of the one-time verification and its evidence gap; it does not change the Semantic Delta or add runtime behavior.
+本次 Apply 的 Pi 会话制品保存了回放输出和模型接入失败记录。历史隐藏案例取自所选 Change 已归档的 Quality 意见。隔离失败和试验输入产生的副作用都限于实验检出，回放的实现补丁未应用到项目。本报告留存一次性验证结果与证据缺口，不修改 Semantic Delta 或运行时行为。
 
 ## 补充验证：一次 Apply 加一次独立 Review
 
