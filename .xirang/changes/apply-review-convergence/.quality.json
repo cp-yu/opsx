@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 16,
+  "revision": 17,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -187,6 +187,17 @@
         "CRITICAL [design D8: 保持检出校验行为的提示词改写不得破坏持久测试] — 我在内存中对已提交的 Reviewer 提示词作了等义改写：将两处“以命令确定变量”改为“运行命令以确定变量”。两条 Git 命令、操作数、各自对应的祖先关系和拒绝条件均保持不变。实际运行提交中的 `reviewerGitCommands` 后，第二条命令被错误地分给 `baseIsAncestorOfHead`，`headIsAncestorOfBranch` 则从结果消失，导致测试在执行 Git 前就会失败。原因是提取器只将变量名与其后出现的命令配对。见 `test/skills/reviewer-skill-content.test.ts:13–29,122–129`、`.pi/agents/xirang-reviewer.md:23–29`、`.xirang/changes/apply-review-convergence/design.md:31–32,125–129`。Recurs: d5a5251e0feade31d003f48d29586f8e028ed3ff。上轮修正解决了换行限制，仍保留了对解释性语序的依赖。"
       ],
       "recordedRevision": 16
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "ddef389b8dd97a2c4046ab178ef544809fdc7d8a",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查 G1–G7 及九个 Element Delta。当前生成的 Reviewer 包含正确的本地分支查询和两项祖先检查，Apply 也正确处理两侧正式意见历史均为空的情况。两处持久测试仍会在审查行为保持不变时失败。G7 已区分发现与已验证修复，并披露缺少匹配旧版实测的局限。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [design D8: 保持检出校验行为的排版调整不得破坏持久测试] — 我在内存中把 Reviewer 的三行 Git 命令表改为三个列表项，每项保留原变量名、完整命令和对应关系，检出判定式逐字未动。运行提交中的 reviewerGitCommands，原版取得 3 项，列表版取得 0 项。测试只遍历 Markdown 表格，因而在执行任何 Git 命令前就会失败。应保留真实 Git 对同名 tag、缺失分支和两个祖先边界的验证，同时解除取证逻辑对表格排版的依赖。见 test/skills/reviewer-skill-content.test.ts:14–32、125–145，.pi/agents/xirang-reviewer.md:24–35，以及 .xirang/changes/apply-review-convergence/design.md:125–129。Recurs: a219216dcf6a54131e87dcf00b6a1bd09d9f4fb2。上轮的事实与命令配对依赖英文语序，本轮修正又引入了表格依赖。",
+        "CRITICAL [design D8: 保持 partial 派发行为的解释性改写不得破坏持久测试] — 我在内存中仅把 Step 3 的 `Two successful reads with empty histories match.` 改为 `If both successful reads return empty histories, the histories match.`。两侧读取、完整历史比较、失败时清理并延后、匹配时派发的行为均相同，第 222 行的断言却由真变假。该断言逐字锁定了成功示例的解释句。见 test/core/templates/apply-change.test.ts:217–225、.xirang/references/xirang-apply-step-3-review.md:17–21，以及 .xirang/changes/apply-review-convergence/design.md:125–129。Recurs: 9e7234fa39bfa886a65e70d742fc4ecd41621bc1。此前修正移除了输入核对开场语的逐字依赖，同一文件的历史核对测试仍有当时已存在的同类遗漏。"
+      ],
+      "recordedRevision": 17
     }
   ],
   "opt": null,

@@ -13,22 +13,27 @@ import { getReviewerSubagentTemplate } from '../../src/core/templates/workflows/
 
 function reviewerGitCommands(prompt: string) {
   const tree = unified().use(remarkParse).use(remarkGfm).parse(prompt);
-  function cellText(node: (typeof tree.children)[number]): string {
-    if ('value' in node) return node.value;
-    return 'children' in node ? node.children.map(cellText).join('') : '';
-  }
+  type Node = (typeof tree.children)[number];
   const commands = new Map<string, string>();
-  for (const table of tree.children.filter(node => node.type === 'table')) {
-    for (const row of table.children) {
-      const cells = row.children.map(cell => cellText(cell).trim());
-      const command = cells.find(value => value.startsWith('git '));
-      const fact = cells.find(value => ['branchTip', 'baseIsAncestorOfHead', 'headIsAncestorOfBranch'].includes(value));
-      if (fact && command) {
-        expect(commands.has(fact)).toBe(false);
-        commands.set(fact, command.slice(4));
-      }
+  // Bind each pair in the smallest Markdown group containing both, regardless of their order.
+  function readBinding(node: Node): { facts: string[]; args: string[] } {
+    if ('value' in node) {
+      const value = node.value.trim();
+      if (value.startsWith('git ')) return { facts: [], args: [value.slice(4)] };
+      const facts = value.match(/\b(?:branchTip|baseIsAncestorOfHead|headIsAncestorOfBranch)\b/g) ?? [];
+      return { facts, args: [] };
     }
+    const children = 'children' in node ? node.children.map(readBinding) : [];
+    const facts = [...new Set(children.flatMap(child => child.facts))];
+    const args = children.flatMap(child => child.args);
+    if (facts.length === 1 && args.length === 1) {
+      expect(commands.has(facts[0])).toBe(false);
+      commands.set(facts[0], args[0]);
+      return { facts: [], args: [] };
+    }
+    return { facts, args };
   }
+  tree.children.forEach(readBinding);
   return commands;
 }
 
