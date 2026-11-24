@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 8,
+  "revision": 9,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -104,6 +104,16 @@
         "CRITICAL [design D5: partial 派发前须从两个实际检出分别取得并比较完整正式意见历史] — 当前 Step 3 正确要求分别读取两个 checkout。为验证回归保护，我仅在内存中把读取位置改成“在实现检出运行两次”，专项测试的四项断言仍全部成立。这个错误会让实现检出与自身匹配，即使 detached 检出少一条正式 FAIL 也会派发。本仓库 `710dedd4b` 与本次 HEAD 的已提交历史分别有 6 条和 7 条，足以区分这两种结果。见 `.xirang/references/xirang-apply-step-3-review.md:16-21`、`test/core/templates/apply-change.test.ts:204-211`、`src/commands/quality.ts:72-82`。检索 `git grep -niE '(implementation|detached) checkout.{0,90}(histor|status)|histor.{0,90}(implementation|detached) checkout' HEAD -- test/core/templates test/skills test/integration` 无匹配。Recurs: 710dedd4b28cb92fcc8365bf08698c26c03f3cab。上轮修正已保护发现不一致后的拒绝动作，但仍未保护比较所用的两份输入。"
       ],
       "recordedRevision": 8
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "971ac7bd1f1a77d3097eca1be6d9b0e427c1de48",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查累计变更。提前部分审查的生成指令已要求核对受审提交中的输入，但现有测试无法发现整段核对被删除。审查开始与结束时 HEAD 一致。",
+      "findings": [
+        "CRITICAL [design D5: 受审提交须能复现该组目标的自查依据才可派发 partial Review] — 当前 Step 3 要求比较输入的路径集合和内容；不一致时，须提交获授权的输入并重新自查，或延后派发。若实现检出新增了一个尚未提交的 Delta 文件，两边的 Quality 历史仍可完全相同。删除输入核对后，Reviewer 就会收到缺少该契约的检出。我在内存中删除生成参考的整段输入核对，现有针对 Step 3 的 19 项直接文本断言仍全部成立。应增加能检出这一删除的门禁断言。设计见 `.xirang/changes/apply-review-convergence/design.md:27-29`，当前指令见 `.xirang/references/xirang-apply-step-3-review.md:16-19`，断言见 `test/core/templates/apply-change.test.ts:136-154,197-212,235-239`。`git grep -inE 'commit tree.*(inputs|group check)|defer the optional review|membership and contents' HEAD -- test tests` 无匹配。Recurs: c848f1e36ce72761bc8310d9796564390f3d3b07。此前缺失的派发指令已补齐，本次确认的是同一保证的回归保护缺口。"
+      ],
+      "recordedRevision": 9
     }
   ],
   "opt": null,

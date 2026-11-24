@@ -201,6 +201,20 @@ describe('apply change workflow template', () => {
     expect(review).toContain('Never record a partial opinion in Quality.');
   });
 
+  it('requires the reviewed commit to reproduce the group inputs before partial dispatch', () => {
+    const review = applyReference('references/apply-step-3-review.md').replace(/\s+/g, ' ');
+    const [, inputCheck] = review.split('Before dispatch, compare the intended commit tree with the review inputs used for the group check');
+
+    for (const input of [
+      'current isolation record', 'proposal.md', 'design.md', 'tasks.md when applicable',
+      'complete Semantic Delta (all four partitions)', 'formal model', 'other committed evidence',
+    ]) {
+      expect(inputCheck).toContain(input);
+    }
+    expect(inputCheck).toContain('Check both path membership and contents, including new, changed and removed files');
+    expect(inputCheck).toContain('If they differ, commit only authorized review inputs and recheck the group against the resulting commit, or defer the optional review');
+  });
+
   it('gates partial dispatch on matching formal opinions from both checkouts', () => {
     const review = applyReference('references/apply-step-3-review.md');
 
