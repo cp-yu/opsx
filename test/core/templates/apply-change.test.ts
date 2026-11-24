@@ -211,6 +211,7 @@ describe('apply change workflow template', () => {
     ]) {
       expect(inputCheck).toContain(input);
     }
+    expect(inputCheck).toContain('Include untracked review inputs when forming the path set');
     expect(inputCheck).toContain('Check both path membership and contents, including new, changed and removed files');
     expect(inputCheck).toContain('If they differ, commit only authorized review inputs and recheck the group against the resulting commit, or defer the optional review');
   });

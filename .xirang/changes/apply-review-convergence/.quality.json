@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 9,
+  "revision": 10,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -114,6 +114,16 @@
         "CRITICAL [design D5: 受审提交须能复现该组目标的自查依据才可派发 partial Review] — 当前 Step 3 要求比较输入的路径集合和内容；不一致时，须提交获授权的输入并重新自查，或延后派发。若实现检出新增了一个尚未提交的 Delta 文件，两边的 Quality 历史仍可完全相同。删除输入核对后，Reviewer 就会收到缺少该契约的检出。我在内存中删除生成参考的整段输入核对，现有针对 Step 3 的 19 项直接文本断言仍全部成立。应增加能检出这一删除的门禁断言。设计见 `.xirang/changes/apply-review-convergence/design.md:27-29`，当前指令见 `.xirang/references/xirang-apply-step-3-review.md:16-19`，断言见 `test/core/templates/apply-change.test.ts:136-154,197-212,235-239`。`git grep -inE 'commit tree.*(inputs|group check)|defer the optional review|membership and contents' HEAD -- test tests` 无匹配。Recurs: c848f1e36ce72761bc8310d9796564390f3d3b07。此前缺失的派发指令已补齐，本次确认的是同一保证的回归保护缺口。"
       ],
       "recordedRevision": 9
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "4a838cf9a573a0c77a93b723c69883e8c816fc07",
+      "result": "FAIL",
+      "summary": "已审查完整累计 Change 的 Completeness、Correctness、Coherence 和 Cleanliness，审查期间 HEAD 保持不变。剩余一项阻塞：partial Review 的派发指令已覆盖未跟踪的自查输入，但专项测试仍会放过导致此类输入漏审的回归。",
+      "findings": [
+        "CRITICAL [design D5: 受审提交必须能复现包含未跟踪文件的目标自查输入] — 若 Apply 自查使用了尚未提交的新 Delta 文件，即使两个检出的 Quality 历史相同，也应在提交该文件并重新自查前延后派发。当前生成指令明确指出只看已跟踪文件会漏掉输入（.xirang/references/xirang-apply-step-3-review.md:16-19）。我在内存中仅把这项说明改为“只用 Git 已跟踪路径构造自查输入集合”，保留其余指令，结果输入核对的 9/9 项断言与历史核对的 5/5 项断言仍全部成立（test/core/templates/apply-change.test.ts:204-225）。在这个变体下，新 Delta 文件会在比较前被排除，后续的不一致拒绝规则没有机会触发。检索 `git grep -niE 'untracked (inputs|review inputs)|tracked diff alone|untracked.{0,100}(group check|partial review)' HEAD -- test` 无匹配。Recurs: 971ac7bd1f1a77d3097eca1be6d9b0e427c1de48。上轮修正已能检测整段输入核对被删除，本轮确认它仍漏过上轮具体指出的未跟踪 Delta 边界。"
+      ],
+      "recordedRevision": 10
     }
   ],
   "opt": null,
