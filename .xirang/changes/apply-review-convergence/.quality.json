@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 3,
+  "revision": 4,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -48,6 +48,19 @@
         "CRITICAL [design D8: 保留 partial 输入校验行为的措辞调整不得触发测试失败] — 祖先校验测试用解释性开头 `For a partial assignment` 截取待测文本。我仅在内存中把首句调换语序，保留两个祖先条件和全部拒绝指令，`indexOf` 即返回 -1，测试只取得最后一个字符，四项断言失去输入。可直接在完整 prompt 上检查受保护的门禁，去掉对开头措辞的依赖。见 `test/skills/reviewer-skill-content.test.ts:65-73`、`.pi/agents/xirang-reviewer.md:23-26`、`.xirang/changes/apply-review-convergence/design.md:125-129`。Recurs: d32d5d5b9e5a5ca2e85b89354b8a21a1a868d8f8。上轮发现的 Apply 标题切片已移除，同一保证在 Reviewer 测试中仍失守。"
       ],
       "recordedRevision": 3
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "c848f1e36ce72761bc8310d9796564390f3d3b07",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查完整累计 Change。共享检查标准已进入 Apply 和 Reviewer，正式 Quality schema 会拒绝 partial，G7 已区分独立发现、已验证修复和实验局限。仍有四项阻塞，涉及 detached 检出的审查依据、Propose 的拆分限制和两处测试。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [apply-quality-integration / Business Logic: 提前审查的固定提交包含评估指定目标所需的当前契约] — 在 worktree 隔离下，Step 2 将整个 Change 复制到实现检出，但转移 checkpoint 只提交符合条件的 Record。随后若只提交 G1/G2 的实现和隔离记录，Step 3 对 `.apply-isolation.json` 的检查会通过，detached 检出却可能缺少尚未提交的 proposal、design、tasks 或 Delta，也可能只有其旧版。Reviewer 因而无法读取与送审清单对应的当前契约；若旧版文件齐全，甚至不会触发缺文件错误。送审方需要在创建检出前核对这组审查输入的提交版本。见 `.xirang/references/xirang-apply-step-2-worktree-isolation.md:6-11`、`.xirang/references/xirang-apply-step-3-review.md:10-17`、`.pi/agents/xirang-reviewer.md:39-43`。`git grep -niE '(commit|checkout).{0,100}(proposal\\.md|design\\.md|tasks\\.md|semantic delta|change artifacts)' HEAD -- .xirang/references/xirang-apply-step-3-review.md` 无匹配。Recurs: d32d5d5b9e5a5ca2e85b89354b8a21a1a868d8f8。此前修正补上了隔离记录的提交前提，同一检出仍可能缺少其他必要输入。",
+        "CRITICAL [propose / 标识跨机制的高风险保证: 可分别验证的工作保留为同一 Change 的目标] — 目标 Contract 明确禁止因识别出跨机制风险而建议拆分 Change。生成的 Step 10 要求警告用户、列入 Risks、建议提前审查目标和写明中间状态，却允许在完成这些动作后再建议把工作拆成两个 Change。生成面关于拆分的现有规则只处理目标如何划分。本次确认的是提示词遗漏，未观察到实际向用户提出拆分建议。见 `.xirang/changes/apply-review-convergence/elements/propose.md:12-19`、`.pi/skills/xirang-propose/SKILL.md:105-115`。`git grep -niE 'separate Changes|split.{0,100}Changes|one Change.{0,120}goals' HEAD -- .pi/skills/xirang-propose/SKILL.md src/core/templates/workflows/propose.ts` 无匹配。",
+        "CRITICAL [design D8: 保留 partial 输入校验行为的等义改写不得破坏持久测试] — 我在内存中把已生成 Reviewer 的 `In addition to the recorded isolation checkout, accept a detached checkout whose …` 改为 `Accept the recorded isolation checkout. Also accept a detached checkout whose …`。两种合法入口、两项祖先条件及拒绝指令均保留，但第 68 行正则由匹配变成不匹配。该断言锁定了连接两个合法入口的英文句式。见 `test/skills/reviewer-skill-content.test.ts:65-72`、`.pi/agents/xirang-reviewer.md:19-26`、`.xirang/changes/apply-review-convergence/design.md:125-129`。Recurs: c743b2fe02750c18ec921c4246ec7a64a464eda8。上次修正已移除对段落开头的切片依赖，同一测试中的这项逐字依赖仍在。",
+        "CRITICAL [apply / 处理 Required Corrections: Apply 与 Reviewer 均移除已退役的修正指令] — 当前两个生成面都已移除 `identify other affected paths`，但只有 Reviewer 有指定的回归断言。将该句恢复到 Apply Step 3 的 FAIL 段，现有专项断言仍会通过，因为它只读取 Reviewer prompt。G3 明确覆盖两个生成面，测试维护决定也将这处退役措辞列为允许精确检查的例外。见 `.xirang/changes/apply-review-convergence/tasks.md:9-11`、`.xirang/changes/apply-review-convergence/design.md:125-129`、`test/skills/reviewer-skill-content.test.ts:46-51`、`test/core/templates/apply-change.test.ts:136-154`。`git grep -nFi 'identify other affected paths' HEAD -- test` 仅返回 Reviewer 测试第 50 行。"
+      ],
+      "recordedRevision": 4
     }
   ],
   "opt": null,

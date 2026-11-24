@@ -186,6 +186,14 @@ describe('apply change workflow template', () => {
     expect(getCommonSkillTemplate().instructions).not.toContain(CONTRACT_BEHAVIOR_GUIDANCE);
   });
 
+  it('omits the retired correction instruction from Apply and its references', () => {
+    const apply = getApplyChangeSkillTemplate();
+    const surfaces = [apply.instructions, ...apply.referenceFiles!.map(file => file.content)];
+    for (const surface of surfaces) {
+      expect(surface.toLowerCase()).not.toContain('identify other affected paths');
+    }
+  });
+
   it('keeps partial opinions advisory', () => {
     const review = applyReference('references/apply-step-3-review.md');
 

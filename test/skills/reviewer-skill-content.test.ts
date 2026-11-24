@@ -65,7 +65,6 @@ describe('xirang reviewer skill content', () => {
   it('requires valid ancestry for partial detached checkouts and fails closed', () => {
     const instructions = getReviewerSubagentTemplate().prompt;
 
-    expect(instructions).toMatch(/in addition to the recorded isolation checkout, accept a detached checkout/i);
     expect(instructions).toContain('HEAD descends from baseCommit');
     expect(instructions).toContain('is an ancestor of the recorded branchName');
     expect(instructions).toContain('If either ancestry condition fails, report a delegation error and return no Review opinion.');
