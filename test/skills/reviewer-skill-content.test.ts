@@ -2,14 +2,27 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { markdownCodeBlocks, markdownScript } from '../helpers/markdown-script.js';
+import { markdownCodeBlocks, markdownDecision } from '../helpers/markdown-script.js';
 import { describe, expect, it } from 'vitest';
 
 import { generateSubagentContent } from '../../src/core/shared/subagent-generation.js';
 import { getReviewerSubagentTemplate } from '../../src/core/templates/workflows/reviewer.js';
 
+interface Checkout {
+  reviewKind: string | undefined;
+  currentBranch: string | null;
+  branchName: string;
+  method?: string;
+  projectRoot?: string;
+  worktreePath?: string;
+  baseCommit: string;
+  git: (...args: string[]) => { status: number | null; stdout: string };
+}
+
 function checkoutEligibility(prompt: string) {
-  return markdownScript(prompt, /\bcurrentBranch\b/);
+  const evaluate = markdownDecision(prompt, 'reviewer-checkout-eligibility').runInNewContext();
+  return ({ reviewKind, currentBranch, branchName, method, projectRoot, worktreePath, baseCommit, git }: Checkout): boolean =>
+    evaluate(reviewKind, currentBranch, branchName, method, projectRoot, worktreePath, baseCommit, git);
 }
 
 function normalizePrompt(content: string): string {
@@ -80,21 +93,21 @@ describe('xirang reviewer skill content', () => {
     const detached = { ...recorded, currentBranch: null, projectRoot: 'review-root' };
 
     for (const reviewKind of ['unknown', '', undefined]) {
-      expect(eligibility.runInNewContext({ ...recorded, reviewKind })).toBe(false);
-      expect(eligibility.runInNewContext({ ...detached, reviewKind })).toBe(false);
+      expect(eligibility({ ...recorded, reviewKind })).toBe(false);
+      expect(eligibility({ ...detached, reviewKind })).toBe(false);
     }
-    expect(eligibility.runInNewContext(recorded)).toBe(true);
-    expect(eligibility.runInNewContext({ ...recorded, git: () => { throw new Error('unexpected Git lookup'); } })).toBe(true);
-    expect(eligibility.runInNewContext(detached)).toBe(true);
-    expect(eligibility.runInNewContext({ ...recorded, currentBranch: 'other' })).toBe(false);
-    expect(eligibility.runInNewContext({ ...detached, currentBranch: 'other' })).toBe(false);
-    expect(eligibility.runInNewContext({ ...recorded, projectRoot: 'other-root' })).toBe(false);
+    expect(eligibility(recorded)).toBe(true);
+    expect(eligibility({ ...recorded, git: () => { throw new Error('unexpected Git lookup'); } })).toBe(true);
+    expect(eligibility(detached)).toBe(true);
+    expect(eligibility({ ...recorded, currentBranch: 'other' })).toBe(false);
+    expect(eligibility({ ...detached, currentBranch: 'other' })).toBe(false);
+    expect(eligibility({ ...recorded, projectRoot: 'other-root' })).toBe(false);
     for (const method of ['branch', 'none']) {
-      expect(eligibility.runInNewContext({ ...recorded, method, worktreePath: undefined })).toBe(true);
+      expect(eligibility({ ...recorded, method, worktreePath: undefined })).toBe(true);
     }
     for (const reviewKind of ['full-change', 'incremental', 'supplemental']) {
-      expect(eligibility.runInNewContext({ ...recorded, reviewKind })).toBe(true);
-      expect(eligibility.runInNewContext({ ...detached, reviewKind })).toBe(false);
+      expect(eligibility({ ...recorded, reviewKind })).toBe(true);
+      expect(eligibility({ ...detached, reviewKind })).toBe(false);
     }
     expect(instructions).toContain('If the condition is false or a required fact cannot be verified, report a delegation error and return no Review opinion');
   });
@@ -106,7 +119,7 @@ describe('xirang reviewer skill content', () => {
     const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
     const branchName = 'change/review';
     const checkDetached = (baseCommit: string, eligible: boolean) => {
-      expect(eligibility.runInNewContext({
+      expect(eligibility({
         reviewKind: 'partial', currentBranch: git('branch', '--show-current') || null, branchName, baseCommit,
         git: (...args: string[]) => spawnSync('git', args, { cwd, encoding: 'utf8' }),
       })).toBe(eligible);

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 33,
+  "revision": 34,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -375,6 +375,17 @@
         "CRITICAL [design D8: 保持 partial 派发行为的等义改写应通过持久测试] — partial 输入测试通过变量名定位指令代码块：`partialReviewFixture` 要求代码中含 `readGroupInputs` 和 `runXirang`（`test/helpers/partial-review-inputs.ts:8-10`），而 `markdownScript` 找不到匹配项就抛错（`test/helpers/markdown-script.ts:15-18`）。将示例代码中的局部函数改名，并同步改调用处，不改变输入核对或派发行为，测试却会在行为验证前失败。该结构耦合违反 D8 对等义提示词调整的要求。Recurs: d86ed115fe00b214245aa5271007299e995215f2。此前的局部变量名依赖虽已修正，新测试又以相同方式依赖示例代码标识符。"
       ],
       "recordedRevision": 33
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "6af261427cfbc19b3260fc149f86be35cd1a7bc4",
+      "result": "FAIL",
+      "summary": "独立审查完整累计 Change 的 Completeness、Correctness、Coherence 与 Cleanliness。两项 CRITICAL：Propose 警告测试未保护警告生成；Reviewer 检出判定测试依赖局部变量名。no-dist 干净检出 95 项专项测试通过，审查期间 HEAD 未变。",
+      "findings": [
+        "CRITICAL [propose / 标识跨机制的高风险保证: 在草稿审阅中向用户警告跨机制风险] — 测试只检查风险章节路由及手写 handoff 对传入 warnings 的转发；移除交互、默认草稿和收尾的风险警告要求后，Propose 专项测试仍 46/46 通过，不能保护保证。Recurs: 686355c80d7fac242a1afa0f3c33c5a8f7988a93。",
+        "CRITICAL [design D8: partial 检出判定的等义局部标识符改名不应破坏行为测试] — test/skills/reviewer-skill-content.test.ts 通过 /\\bcurrentBranch\\b/ 定位代码块；将提示词中的 currentBranch 一致重命名为 checkedOutBranch 后，2 项测试在行为验证前失败。Recurs: 686355c80d7fac242a1afa0f3c33c5a8f7988a93。"
+      ],
+      "recordedRevision": 34
     }
   ],
   "opt": null,

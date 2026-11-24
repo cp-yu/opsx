@@ -12,12 +12,6 @@ export function markdownCodeBlocks(markdown: string, language?: string, id?: str
   return collect(tree);
 }
 
-export function markdownScript(markdown: string, binding: RegExp): Script {
-  const code = markdownCodeBlocks(markdown).find(value => binding.test(value));
-  if (code === undefined) throw new Error(`Missing decision for ${binding}`);
-  return new Script(code);
-}
-
 export function markdownDecision(markdown: string, id: string): Script {
   const [code, duplicate] = markdownCodeBlocks(markdown, undefined, id);
   if (!code || duplicate !== undefined) throw new Error(`Expected exactly one decision for ${id}`);

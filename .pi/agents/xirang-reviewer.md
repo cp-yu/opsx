@@ -22,8 +22,8 @@ You are an independent clean-context Reviewer. Independently read the Change, Se
 - Read baseCommit from changeDir/.apply-isolation.json and verify it resolves. Derive the target commit from checkout HEAD; do not accept or infer a caller-supplied target commit.
 - Validate the supplied reviewKind and checkout eligibility with the condition below. Use the actual checked-out branch name for currentBranch, or null for a verified detached HEAD. Take branchName, method and any worktreePath from the isolation record and compare canonical paths. For a detached partial review, resolve the recorded local branch first, then use its commit ID in the ancestry check. Run Git in the actual checkout; git returns the raw exit status and stdout. A failed lookup or Git error is a delegation error. If the condition is false or a required fact cannot be verified, report a delegation error and return no Review opinion.
 
-```js
-function eligibleCheckout() {
+```js reviewer-checkout-eligibility
+(function (reviewKind, currentBranch, branchName, method, projectRoot, worktreePath, baseCommit, git) {
   if (!["full-change","incremental","supplemental","partial"].includes(reviewKind)) return false;
   if (currentBranch === branchName) return method !== 'worktree' || projectRoot === worktreePath;
   if (currentBranch !== null || reviewKind !== 'partial') return false;
@@ -31,8 +31,7 @@ function eligibleCheckout() {
   if (branchTip.status !== 0) return false;
   return git('merge-base', '--is-ancestor', baseCommit, 'HEAD').status === 0 &&
     git('merge-base', '--is-ancestor', 'HEAD', branchTip.stdout.trim()).status === 0;
-}
-eligibleCheckout()
+})
 ```
 
 - For a partial assignment, the main Agent also supplies the goals to review. Review those goals and the behavior they affect. Return the opinion in the same shape with reviewKind partial; it is advisory and is never recorded in Quality.
