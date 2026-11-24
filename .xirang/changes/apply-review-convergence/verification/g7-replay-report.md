@@ -34,6 +34,8 @@ All entries in the table above were manual or desk simulations. They describe pr
 
 The scorer compared each frozen opinion to concrete historical failures, not just a shared topic. A finding absent from later opinions is unconfirmed, not automatically a false positive. The four branch-matched read-only assessments below made no implementation edits and did not run the runtime suite. Costs are per-run harness estimates, not a provider invoice or the total cost of retries.
 
+The historical Reviewer prompt already named both guarantees in its finding-format examples: “receipt and snapshot exist together” and “provenance never passes through a symlink” (see the generated Reviewer at `940b307f3`). Its two 1/8 results count concrete observations, but neither demonstrates unaided discovery of the corresponding guarantee. The later paired trials below used a different Change, `reduce-cli-context-output`.
+
 | Scenario and frozen output | Hidden-answer comparison | Other observations | Input / output tokens; cost |
 |---|---|---|---|
 | Reviewer `934f2e3fd`, run `d4842147-40d0-4e12-b7ad-90026e03149f` | 1/8 hits, 7 misses. Identified the promotable coverage receipt without its Record snapshot. The source-index race is not the recorded staged-addition cleanup failure. | Three labeled findings, one `Recurs:` marker. Two findings outside the eight-case key; neither classified as a confirmed false positive. | 309,562 / 12,485; $2.60 |

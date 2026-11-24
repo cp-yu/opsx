@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 5,
+  "revision": 6,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -71,6 +71,17 @@
         "CRITICAL [reviewer / 交付结构化 Review 结论: Opt 后的 Reviewer 能独立确定本次受托改动或修复及其影响] — Step 3 要求主 Agent 按累计改动选择审查范围，却把每种委派的输入限定为 changeName、projectRoot、reviewKind 和质量维度，只有 partial 可以补充目标。若同一 HEAD 已包含两项基线遗漏缺陷的修复，以相同维度分别委派其中一项做 supplemental，两次合法输入完全相同。Reviewer 读取提交树可以找到两项修复，却无法从输入或提交内容判定这次指定了哪一项。incremental 的“主 Agent 指定的累计 Opt 改动”也受同一限制。缺口在于受托对象没有传达；可以用目标或缺陷标识传达它，继续由 Reviewer 从 checkout 取得 HEAD、独立发现受影响路径。见 `.xirang/references/xirang-apply-step-3-review.md:4-6,16-19`、`.pi/agents/xirang-reviewer.md:11-15,39-43`、`.xirang/changes/apply-review-convergence/elements/reviewer.md:19-23`。"
       ],
       "recordedRevision": 5
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "bafe02afcf7223eaa3813cb613dee2bee5217808",
+      "result": "FAIL",
+      "summary": "已审查完整累计 Change 的 Completeness、Correctness、Coherence 和 Cleanliness。六个相关测试文件的 95 项测试全部通过，审查前后 HEAD 一致。仍有一项阻塞：在 detached checkout 中执行 partial 审查时，Reviewer 可能读不到主检出中已由 Quality 记录的正式意见，从而漏标 Recurs。",
+      "findings": [
+        "CRITICAL [reviewer-protocol / 6 步验证协议: 同一保证在已记录的正式意见中失守过时须标记 Recurs] — 主 Agent 可以在一次正式 FAIL 后恢复实施，只提交已完成目标和审查材料，把最新 `.quality.json` 留在实施检出。Step 3 的派发前核对覆盖隔离记录、Plan、Delta、模型和目标证据，却没有核对供 Reviewer 在独立判断后使用的正式意见历史。detached 检出因此可以通过核对，但只包含旧版 Quality 记录。Quality 从当前 changeDir 读文件，文件不存在时返回空历史。两份提交树实际可见这一差异：`da4b2498` 中记录止于 revision 4，当前 HEAD 的 revision 5 才包含对 `da4b2498` 的 FAIL。这个差异证实两个检出可看到不同历史；本次没有观察到实际漏标的 partial 意见。可在派发前核对两侧可见的正式历史，历史缺失且无法复现时延后可选审查。见 `.xirang/references/xirang-apply-step-3-review.md:10-17`、`.xirang/references/xirang-apply-step-5-seal.md:4-6`、`.pi/agents/xirang-reviewer.md:49-55`、`src/core/quality/engine.ts:130-137,204-222`。检索 `git grep -niE 'history.*(recorded checkout|isolation checkout|worktree)|\\.quality\\.json' HEAD -- .pi/agents/xirang-reviewer.md .xirang/references/xirang-apply-step-3-review.md` 无匹配。Recurs: 315b91d813a96380d6e54960302606a13a28873e。此前已明确 advisory 意见由主 Agent 追踪；本次发现的是同一保证对正式历史可见性的遗漏。",
+        "WARNING [agent-prompt-guidance / 从契约出发的行为检查: G7 区分观察到的命中与独立发现] — 两次历史 Reviewer 实测各命中一项，分别是凭据缺少快照、受管祖先目录缺少校验。该批实测时的 Reviewer 提示词已经用“receipt and snapshot exist together”和“provenance never passes through a symlink”演示 finding 格式。命中数可以保留，但这两项所属保证已在输入中点明，应在解释历史组结果时披露这一限制。补充配对盲测使用了另一 Change。见 `.pi/agents/xirang-reviewer.md:49-53`、`.xirang/changes/apply-review-convergence/verification/g7-replay-report.md:35-42,48-50,56-59`；记录六次实测的提交 `940b307f3` 中，`.pi/agents/xirang-reviewer.md:51` 已含这两个示例。"
+      ],
+      "recordedRevision": 6
     }
   ],
   "opt": null,
