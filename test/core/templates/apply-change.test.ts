@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { Script } from 'node:vm';
 import remarkParse from 'remark-parse';
@@ -224,25 +225,33 @@ describe('apply change workflow template', () => {
     expect(review).toContain('`xirang quality status <name> --history --json` in both the implementation and detached checkouts');
     expect(review).toContain('`record.reviews`');
     const blocks = unified().use(remarkParse).parse(review).children;
-    const rule = blocks.filter(block => block.type === 'code').find(block => block.value.includes('implementationReviews'));
+    const rule = blocks.filter(block => block.type === 'code').find(block => /\bimplementationRead\b/.test(block.value) && /\bdetachedRead\b/.test(block.value));
     if (!rule) throw new Error('Missing partial dispatch decision');
     const script = new Script(rule.value);
     const read = (reviews: unknown[]) => ({ exitCode: 0, output: { record: { reviews } } });
     const failed = { ...read([]), exitCode: 1 };
+    const implementationRoot = resolve('implementation');
+    const reviewRoot = resolve('detached-review');
+    const launch = { action: 'launch', cwd: reviewRoot, projectRoot: reviewRoot };
+    const defer = { action: 'defer' };
     const decide = (implementationRead: { exitCode: number; output: unknown }, detachedRead: typeof implementationRead) =>
-      script.runInNewContext({ implementationRead, detachedRead, isDeepStrictEqual });
+      script.runInNewContext({
+        implementationRead: { ...implementationRead, cwd: implementationRoot },
+        detachedRead: { ...detachedRead, cwd: reviewRoot },
+        isDeepStrictEqual,
+      });
     const a = { commit: 'a', findings: ['first'] };
     const b = { commit: 'b', findings: ['second'] };
-    expect(decide(read([]), read([]))).toBe('launch');
-    expect(decide(read([a, b]), read(structuredClone([a, b])))).toBe('launch');
-    expect(decide(read([]), read([a]))).toBe('defer');
-    expect(decide(read([a]), read([]))).toBe('defer');
-    expect(decide(read([a, b]), read([b, a]))).toBe('defer');
-    expect(decide(read([a]), read([{ ...a, findings: [] }]))).toBe('defer');
-    expect(decide(failed, read([]))).toBe('defer');
-    expect(decide(read([]), failed)).toBe('defer');
-    expect(decide(failed, failed)).toBe('defer');
-    expect(decide({ exitCode: 0, output: null }, { exitCode: 0, output: {} })).toBe('defer');
+    expect(decide(read([]), read([]))).toEqual(launch);
+    expect(decide(read([a, b]), read(structuredClone([a, b])))).toEqual(launch);
+    expect(decide(read([]), read([a]))).toEqual(defer);
+    expect(decide(read([a]), read([]))).toEqual(defer);
+    expect(decide(read([a, b]), read([b, a]))).toEqual(defer);
+    expect(decide(read([a]), read([{ ...a, findings: [] }]))).toEqual(defer);
+    expect(decide(failed, read([]))).toEqual(defer);
+    expect(decide(read([]), failed)).toEqual(defer);
+    expect(decide(failed, failed)).toEqual(defer);
+    expect(decide({ exitCode: 0, output: null }, { exitCode: 0, output: {} })).toEqual(defer);
     expect(review).toContain('On defer, remove the temporary checkout');
     expect(review).toContain('On launch, start the Reviewer');
   });

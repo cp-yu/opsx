@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 18,
+  "revision": 19,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -210,6 +210,18 @@
         "CRITICAL [design D8: 保持检出校验行为的命令排版调整不得破坏持久测试] — 在生成的分支查询命令中，仅在 `show-ref` 和 `--verify` 之间多加一个空格。实际 Git 查询仍以 0 退出并解析到 main，但测试用 `split(' ')` 生成了一个空参数，相同查询以 128 退出。相邻两条祖先查询已经使用连续空白分词。见 test/skills/reviewer-skill-content.test.ts:139–150、167–170、.pi/agents/xirang-reviewer.md:26–30、.xirang/changes/apply-review-convergence/design.md:125–129。Recurs: ddef389b8dd97a2c4046ab178ef544809fdc7d8a。上轮修正已允许命令表改为列表，分支查询的参数解析仍依赖单个空格。"
       ],
       "recordedRevision": 18
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "b0794c46075983caa1c2af6263ddbf25053a6e9c",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查 G1–G7 和全部九个 Delta 单元。当前生成指令正确要求在 detached 检出中启动 partial Reviewer，但专项测试放过了启动位置错误的改动。另有两处测试会拒绝行为等价的改写。G7 报告已区分发现与已验证修复，并披露缺少匹配旧版实测的局限。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [apply-quality-integration / Business Logic: partial Reviewer 在固定提交的独立检出中启动，主 Agent 可继续修改原检出] — 当前 Step 3 的派发位置正确。我在内存中仅将启动位置从 detached checkout 改为 implementation checkout，专项测试的四项文字断言仍全部成立，测试实际执行的历史判定代码也逐字未变。两个 checkout 都在 C1 时，这个错误会让 Reviewer 在主 Agent 准备推进到 C2 的目录中启动；Reviewer 的输入协议本身允许已记录的实现检出，因此它无法替派发方保证隔离。应验证派发结果包含实际启动目录。见 .xirang/references/xirang-apply-step-3-review.md:19–32、.pi/agents/xirang-reviewer.md:24–39、test/core/templates/apply-change.test.ts:221–247。检索 `git grep -inE 'start the Reviewer in the detached|launch the Reviewer there|in the detached checkout with reviewKind|worktree add --detach.*(Reviewer|partial)' HEAD -- test tests` 无匹配。",
+        "CRITICAL [design D8: 保持检出校验行为的命令改写不得破坏持久测试] — 给本地分支参数加上双引号后，`git show-ref --verify --hash \"refs/heads/main\"` 实际退出码仍为 0。专项测试按空白切分字符串，再将引号作为参数内容传给 Git，相同查询的退出码变为 128。两个祖先命令的参数提取也采用相同的空白切分方式。见 .pi/agents/xirang-reviewer.md:26–34、test/skills/reviewer-skill-content.test.ts:145–156、.xirang/changes/apply-review-convergence/design.md:125–129。Recurs: db00094d4a288c75fd20b514db9e13e27518eca7。上次修正处理了连续空格，尚未覆盖带引号的等价参数。",
+        "CRITICAL [design D8: 保持 partial 派发结果的改写不得破坏持久测试] — 仅把历史判定片段的局部变量 `implementationReviews` 一致改名为 `sourceReviews`，两侧空历史仍得到 launch，单侧多一条 FAIL 仍得到 defer。专项测试却按旧变量名寻找代码块，改名后在执行任何输入案例前就会抛出 `Missing partial dispatch decision`。可保留现有输入和预期结果，解除测试对局部变量名的依赖。见 .xirang/references/xirang-apply-step-3-review.md:19–27、test/core/templates/apply-change.test.ts:221–245、.xirang/changes/apply-review-convergence/design.md:125–129。Recurs: ddef389b8dd97a2c4046ab178ef544809fdc7d8a。此前对空历史解释句的依赖已移除，新测试在定位判定片段时又引入了同类依赖。"
+      ],
+      "recordedRevision": 19
     }
   ],
   "opt": null,

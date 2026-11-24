@@ -145,16 +145,18 @@ describe('xirang reviewer skill content', () => {
     const cwd = mkdtempSync(join(tmpdir(), 'xirang-reviewer-ref-'));
     const git = (...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
     const branchName = 'change/review';
-    const resolveBranch = () => {
-      const args = lookup!.replace('<branchName>', branchName).trim().split(/\s+/);
+    // The projected commands contain literal arguments and fixture placeholders only.
+    const runGitCommand = (command: string, operands: Record<string, string>) => {
+      const words = command.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) ?? [];
+      const args = words.map(word => word
+        .replace(/"([^"]*)"|'([^']*)'/g, (_, doubleQuoted, singleQuoted) => doubleQuoted ?? singleQuoted)
+        .replace(/<\w+>/g, key => operands[key] ?? key));
       return spawnSync('git', args, { cwd, encoding: 'utf8' });
     };
+    const resolveBranch = () => runGitCommand(lookup!, { '<branchName>': branchName });
     const checkDetached = (baseCommit: string, branchTip: string, exits: [number, number], eligible: boolean) => {
-      const operands: Record<string, string> = { '<baseCommit>': baseCommit, '<branchTip>': branchTip, '<branchName>': branchName };
-      const statuses = [fromBase!, toBranch!].map(command => {
-        const args = command.split(/\s+/).map(arg => operands[arg] ?? arg);
-        return spawnSync('git', args, { cwd }).status;
-      });
+      const operands = { '<baseCommit>': baseCommit, '<branchTip>': branchTip, '<branchName>': branchName };
+      const statuses = [fromBase!, toBranch!].map(command => runGitCommand(command, operands).status);
       expect(statuses).toEqual(exits);
       expect(eligibility.runInNewContext({
         reviewKind: 'partial', currentBranch: git('branch', '--show-current') || null, branchName,
