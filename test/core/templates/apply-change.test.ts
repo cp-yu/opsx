@@ -13,6 +13,7 @@ import {
 } from '../../../src/core/templates/fragments/xirang-fragments.js';
 import {
   getApplyChangeSkillTemplate,
+  PARTIAL_REVIEW_INPUT_CHECK,
 } from '../../../src/core/templates/workflows/apply-change.js';
 import { getReviewerSubagentTemplate } from '../../../src/core/templates/workflows/reviewer.js';
 import { runTransforms } from '../../../src/core/templates/transforms/index.js';
@@ -208,20 +209,19 @@ describe('apply change workflow template', () => {
 
   it('requires the reviewed commit to reproduce the group inputs before partial dispatch', () => {
     const review = applyReference('references/apply-step-3-review.md');
-    // design.md also informs risk selection. Check the inputs of the commit comparison itself.
-    const comparison = review.split(/\n\s*\n/)
-      .map(paragraph => paragraph.replace(/\s+/g, ' '))
-      .find(paragraph => paragraph.includes('intended commit tree'));
-    expect(comparison).toBeDefined();
+    // The comparison and the risk trigger both mention design.md. Verify the comparison
+    // at its source and verify that Step 3 delivers that same instruction.
+    expect(review).toContain(PARTIAL_REVIEW_INPUT_CHECK);
+    const comparison = PARTIAL_REVIEW_INPUT_CHECK.replace(/\s+/g, ' ');
     for (const input of [
       'current isolation record', 'proposal.md', 'design.md', 'tasks.md when applicable',
       'complete Semantic Delta (all four partitions)', 'formal model', 'other committed evidence',
     ]) {
       expect(comparison).toContain(input);
     }
-    expect(review).toContain('Include untracked review inputs when forming the path set');
-    expect(review).toContain('Check both path membership and contents, including new, changed and removed files');
-    expect(review).toContain('If they differ, commit only authorized review inputs and recheck the group against the resulting commit, or defer the optional review');
+    expect(comparison).toContain('Include untracked review inputs when forming the path set');
+    expect(comparison).toContain('Check both path membership and contents, including new, changed and removed files');
+    expect(comparison).toContain('If they differ, commit only authorized review inputs and recheck the group against the resulting commit, or defer the optional review');
   });
 
   it('gates partial dispatch on matching formal opinions from both checkouts', () => {

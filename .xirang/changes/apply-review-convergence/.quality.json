@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 21,
+  "revision": 22,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -243,6 +243,16 @@
         "CRITICAL [design D5: partial Review 的受审提交须能复现自查所用的 Change Plan] — 若实现检出的 design.md 已更新，而准备送审的提交仍含旧版，主 Agent 应在提交并重新自查后派发，或延后审查。当前生成指令已正确要求这样处理（.xirang/changes/apply-review-convergence/design.md:27–29，.xirang/references/xirang-apply-step-3-review.md:16–19）。我在临时副本中只从派发前的输入列表删除 design.md；原版和变体的五个相关测试文件均为 91/91 通过。原因是测试在整份 Step 3 中搜索文件名，上一段用于判断是否值得提前审查的 design.md Risks 也能满足断言（test/core/templates/apply-change.test.ts:209–220）。应验证 design.md 属于提交内容比较的输入，使仅有设计文件不一致的情况也能检出回归。Recurs: 971ac7bd1f1a77d3097eca1be6d9b0e427c1de48。先前修正已能检出整段核对被删除，仍漏过单独移除设计文件的情况。"
       ],
       "recordedRevision": 21
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "9c4f67739fbe70dfafdd6fb2821547b80bf583b2",
+      "result": "FAIL",
+      "summary": "已审查四个受托质量维度。发现一项阻塞问题：partial 派发前的输入检查本身符合设计，但其持久测试会拒绝两种保持行为的提示词改写。审查期间 HEAD 未变化。",
+      "findings": [
+        "CRITICAL [design D8: 保持 partial 派发行为的措辞和排版调整应能通过持久测试] — 我在内存中运行了当前测试的段落选择逻辑。原版能找到包含 design.md 的比较规则。仅将 `the intended commit tree` 改为 `the tree of the commit selected for review`，选择器就返回 undefined。保留原句，只将核对的输入改排为 Markdown 列表，选择器又只取到引导段，导致 design.md 断言失败。两种写法均保留了相同的输入、比较和延后派发条件。应继续验证 design.md 确实属于提交比较的输入，并解除该验证对固定英文短语和单段排版的依赖。见 test/core/templates/apply-change.test.ts:209–224、.xirang/references/xirang-apply-step-3-review.md:16–20、.xirang/changes/apply-review-convergence/design.md:31–32,125–129。Recurs: 452136f6ebbe02c947681a1c19dd4c10d4b34003。此前修正解除了对启动说明措辞的依赖，本轮为区分 Risks 与输入清单又引入了段落排版依赖。"
+      ],
+      "recordedRevision": 22
     }
   ],
   "opt": null,

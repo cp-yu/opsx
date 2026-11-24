@@ -87,6 +87,11 @@ Use this reference only after Step 1 selects current-branch isolation and isolat
 3. Persist \`path.join(changeDir, '.apply-isolation.json')\` with \`method: "none"\`, \`branchName\`, \`originalBranch\`, and \`baseCommit\`. \`baseCommit\` is the immutable evidence baseline; \`originalBranch\` is only for navigation and archive cleanup.
 4. Keep \`git status --short\` files in verification scope in addition to \`git diff <baseCommit> HEAD --name-only\`.
 `.trim();
+
+export const PARTIAL_REVIEW_INPUT_CHECK = `
+Before dispatch, compare the intended commit tree with the review inputs used for the group check: the current isolation record, proposal.md, design.md, tasks.md when applicable, the complete Semantic Delta (all four partitions), and the formal model and other committed evidence used to establish those goals. Include untracked review inputs when forming the path set. Check both path membership and contents, including new, changed and removed files. If they differ, commit only authorized review inputs and recheck the group against the resulting commit, or defer the optional review if it cannot be reproduced there.
+`.trim();
+
 const APPLY_STEP_3_REVIEW_REFERENCE = `
 # Apply Step 3: Independent Review
 
@@ -104,7 +109,7 @@ On FAIL, treat findings as evidence, not prescribed fixes. Compare each finding 
 
 Early partial Review is optional. During the implementation loop, request it after committing a group of completed goals only when all of these hold: the group establishes a guarantee listed in design.md Risks or that you judge comparably risky; its behavior can be verified without the remaining goals; and substantial goals remain, especially goals that will reuse the same mechanism. For the last remaining work, proceed directly to full-change Review instead.
 
-Before dispatch, compare the intended commit tree with the review inputs used for the group check: the current isolation record, proposal.md, design.md, tasks.md when applicable, the complete Semantic Delta (all four partitions), and the formal model and other committed evidence used to establish those goals. Include untracked review inputs when forming the path set. Check both path membership and contents, including new, changed and removed files. If they differ, commit only authorized review inputs and recheck the group against the resulting commit, or defer the optional review if it cannot be reproduced there.
+${PARTIAL_REVIEW_INPUT_CHECK}
 
 Create a detached checkout of that commit with \`git worktree add --detach <path> <commit>\`. Before dispatch, run \`xirang quality status <name> --history --json\` in both the implementation and detached checkouts. Record the canonical absolute paths of the implementation checkout (implementationRoot) and the newly created checkout (detachedRoot) before either read. For each invocation, independently capture its actual working directory (cwd) in the same canonical form, exit code and parsed JSON output (null for unreadable output). If a path cannot be verified, defer the review. Apply this decision to the complete ordered opinions in \`record.reviews\`, using Node.js \`isDeepStrictEqual\` from \`node:util\` for comparison by value.
 
