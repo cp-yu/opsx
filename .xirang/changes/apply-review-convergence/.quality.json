@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 10,
+  "revision": 11,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -124,6 +124,16 @@
         "CRITICAL [design D5: 受审提交必须能复现包含未跟踪文件的目标自查输入] — 若 Apply 自查使用了尚未提交的新 Delta 文件，即使两个检出的 Quality 历史相同，也应在提交该文件并重新自查前延后派发。当前生成指令明确指出只看已跟踪文件会漏掉输入（.xirang/references/xirang-apply-step-3-review.md:16-19）。我在内存中仅把这项说明改为“只用 Git 已跟踪路径构造自查输入集合”，保留其余指令，结果输入核对的 9/9 项断言与历史核对的 5/5 项断言仍全部成立（test/core/templates/apply-change.test.ts:204-225）。在这个变体下，新 Delta 文件会在比较前被排除，后续的不一致拒绝规则没有机会触发。检索 `git grep -niE 'untracked (inputs|review inputs)|tracked diff alone|untracked.{0,100}(group check|partial review)' HEAD -- test` 无匹配。Recurs: 971ac7bd1f1a77d3097eca1be6d9b0e427c1de48。上轮修正已能检测整段输入核对被删除，本轮确认它仍漏过上轮具体指出的未跟踪 Delta 边界。"
       ],
       "recordedRevision": 10
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "37e73dd3ea66af501d45dc2b1eff6ccdece1dcaf",
+      "result": "FAIL",
+      "summary": "已按 Completeness、Correctness、Coherence、Cleanliness 审查累计变更。发现一处阻塞性的回归保护缺口：partial Reviewer 当前的检出规则符合契约，但现有测试无法发现它拒绝合法检出或接受错误分支。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [reviewer-protocol / Reviewer 输入合约: partial 接受已记录的隔离检出，其他检出须为满足两项祖先条件的 detached checkout] — 在同一合法提交上，已记录的分支检出和独立的 detached 检出均可受审，另一个具名分支的检出应返回委派错误。当前生成指令表达了这个区别（.pi/agents/xirang-reviewer.md:19–26），专项测试只断言两项祖先条件及其失败动作（test/skills/reviewer-skill-content.test.ts:65–71）。我分别在内存中恢复旧指令 `Instead of the recorded isolation checkout`，以及把例外放宽为接受任意满足祖先条件的检出。前者会排除合法入口，后者会放行错误分支，两次变体均通过全部 3 项断言。`git grep -niE 'In addition to the recorded isolation|Instead of the recorded isolation|accept a detached checkout|recorded isolation checkout' HEAD -- test tests` 无匹配。应补能区分这三类检出的验证，同时允许等义改写。Recurs: 315b91d813a96380d6e54960302606a13a28873e。该提交曾实际排除已记录的合法检出；当前指令已修正，仍可复现的是回归保护缺口。"
+      ],
+      "recordedRevision": 11
     }
   ],
   "opt": null,

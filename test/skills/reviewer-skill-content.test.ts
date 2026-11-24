@@ -1,3 +1,4 @@
+import { Script } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 import { generateSubagentContent } from '../../src/core/shared/subagent-generation.js';
@@ -62,12 +63,34 @@ describe('xirang reviewer skill content', () => {
     expect(instructions).toContain('must not be persisted as FAIL');
   });
 
-  it('requires valid ancestry for partial detached checkouts and fails closed', () => {
+  it('admits the recorded checkout and limits the detached exception to partial reviews with valid ancestry', () => {
     const instructions = getReviewerSubagentTemplate().prompt;
+    const expression = instructions.match(/```js\s+([\s\S]*?)```/)?.[1];
+    expect(expression).toBeDefined();
+    const eligibility = new Script(expression!);
+    const recorded = {
+      reviewKind: 'partial', branchName: 'implementation', currentBranch: 'implementation',
+      method: 'worktree', projectRoot: 'recorded-root', worktreePath: 'recorded-root',
+      baseIsAncestorOfHead: true, headIsAncestorOfBranch: true,
+    };
+    const detached = { ...recorded, currentBranch: null, projectRoot: 'review-root' };
 
-    expect(instructions).toContain('HEAD descends from baseCommit');
-    expect(instructions).toContain('is an ancestor of the recorded branchName');
-    expect(instructions).toContain('If either ancestry condition fails, report a delegation error and return no Review opinion.');
+    expect(eligibility.runInNewContext(recorded)).toBe(true);
+    expect(eligibility.runInNewContext({ ...recorded, baseIsAncestorOfHead: false })).toBe(true);
+    expect(eligibility.runInNewContext(detached)).toBe(true);
+    expect(eligibility.runInNewContext({ ...recorded, currentBranch: 'other' })).toBe(false);
+    expect(eligibility.runInNewContext({ ...detached, currentBranch: 'other' })).toBe(false);
+    expect(eligibility.runInNewContext({ ...detached, baseIsAncestorOfHead: false })).toBe(false);
+    expect(eligibility.runInNewContext({ ...detached, headIsAncestorOfBranch: false })).toBe(false);
+    expect(eligibility.runInNewContext({ ...recorded, projectRoot: 'other-root' })).toBe(false);
+    for (const method of ['branch', 'none']) {
+      expect(eligibility.runInNewContext({ ...recorded, method, worktreePath: undefined })).toBe(true);
+    }
+    for (const reviewKind of ['full-change', 'incremental', 'supplemental']) {
+      expect(eligibility.runInNewContext({ ...recorded, reviewKind })).toBe(true);
+      expect(eligibility.runInNewContext({ ...detached, reviewKind })).toBe(false);
+    }
+    expect(instructions).toContain('If the condition is false or a required fact cannot be verified, report a delegation error and return no Review opinion');
   });
 
   it('keeps generated Codex and Claude Reviewer prompt bodies equivalent', () => {
