@@ -29,10 +29,17 @@ export function partialReviewFixture(review: string) {
       }
       return modes.get(basename(path));
     }
+    function decodeName(raw: Buffer, context: string) {
+      const name = raw.toString('utf8');
+      if (!Buffer.from(name, 'utf8').equals(raw)) {
+        throw new Error(`Cannot represent input name losslessly: ${context}`);
+      }
+      return name;
+    }
     function followLink(name: string, suffix = '') {
       const path = join(dir, name);
       inputs.set(name, { mode: '120000', bytes: readlinkSync(path, { encoding: 'buffer' }) });
-      const target = relative(realpathSync(dir), realpathSync(path));
+      const target = relative(realpathSync(dir), decodeName(realpathSync(path, { encoding: 'buffer' }), name));
       const segments = target.split(sep);
       if (!target || segments[0] === '..' || segments.includes('.git') || isAbsolute(target)) {
         throw new Error(`Cannot verify link target within checkout: ${name}`);
@@ -55,7 +62,9 @@ export function partialReviewFixture(review: string) {
         } else {
           inputs.set(name, { mode: 'directory' });
         }
-        for (const child of readdirSync(path)) {
+        const rawChildren = readdirSync(path, { encoding: 'buffer' });
+        for (const rawChild of rawChildren) {
+          const child = decodeName(rawChild, name);
           if (child !== '.git') visit(`${name}/${child}`);
         }
       } else if (includeUntracked || trackedMode(path)) {

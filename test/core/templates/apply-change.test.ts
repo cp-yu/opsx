@@ -367,6 +367,44 @@ describe('apply change workflow template', () => {
     }
   }, 30_000);
 
+  it('does not dispatch to an attached checkout of the selected commit', () => {
+    const { git, capture, checkout, dispatch, initialize, cleanup } = partialReviewFixture(applyReference('references/apply-step-3-review.md'));
+    try {
+      initialize();
+      git('add', '.');
+      git('commit', '-qm', 'selected group');
+      const selected = git('rev-parse', 'HEAD').toString().trim();
+      const snapshot = capture();
+      const path = checkout(selected);
+      const history = (dir: string) => ({ cwd: dir, exitCode: 0, output: { record: { reviews: [] } } });
+      expect(dispatch(selected, snapshot, path, history)).toEqual({ action: 'launch', cwd: path, projectRoot: path });
+      git('-C', path, 'switch', '-c', 'attached-review');
+      expect(git('-C', path, 'rev-parse', 'HEAD').toString().trim()).toBe(selected);
+      expect(dispatch(selected, snapshot, path, history).action).toBe('defer');
+    } finally {
+      cleanup();
+    }
+  });
+
+  // The fixture requires a filesystem that accepts arbitrary POSIX filename bytes.
+  it.skipIf(process.platform !== 'linux')('defers when a selected input name cannot be represented losslessly', () => {
+    const { cwd, git, capture, decide, changeDir, initialize, cleanup } = partialReviewFixture(applyReference('references/apply-step-3-review.md'));
+    try {
+      initialize();
+      const file = Buffer.concat([Buffer.from(join(cwd, changeDir, 'elements', 'raw-')), Buffer.from([0xff])]);
+      writeFileSync(file, 'committed');
+      git('add', '.');
+      git('commit', '-qm', 'byte filename');
+      const selected = git('rev-parse', 'HEAD').toString().trim();
+      writeFileSync(file, 'changed');
+      expect(readFileSync(file, 'utf8')).toBe('changed');
+      expect(() => capture()).toThrow('Cannot represent input name losslessly');
+      expect(decide(selected, undefined)).toBe('defer');
+    } finally {
+      cleanup();
+    }
+  });
+
   it('materializes committed attributes independently of repository-local overrides', () => {
     const { cwd, git, capture, decide, evidencePaths, initialize, cleanup } = partialReviewFixture(applyReference('references/apply-step-3-review.md'));
     try {
