@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { devNull, tmpdir } from 'node:os';
-import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { markdownDecision } from './markdown-script.js';
 
@@ -38,13 +38,18 @@ export function partialReviewFixture(review: string) {
     }
     function followLink(name: string, suffix = '') {
       const path = join(dir, name);
-      inputs.set(name, { mode: '120000', bytes: readlinkSync(path, { encoding: 'buffer' }) });
-      const target = relative(realpathSync(dir), decodeName(realpathSync(path, { encoding: 'buffer' }), name));
-      const segments = target.split(sep);
-      if (!target || segments[0] === '..' || segments.includes('.git') || isAbsolute(target)) {
+      const bytes = readlinkSync(path, { encoding: 'buffer' });
+      const target = decodeName(bytes, name);
+      const segments = (sep === '/' ? target : target.replaceAll(sep, '/')).split('/');
+      // Do not collapse `..` across a symlink or jump straight to the final target.
+      if (isAbsolute(target) || segments.includes('..') || segments.includes('.git')) {
         throw new Error(`Cannot verify link target within checkout: ${name}`);
       }
-      visitPath(segments.join('/') + suffix);
+      statSync(path + suffix); // Fail closed on dangling links or cycles.
+      const destination = join(dirname(name), target).split(sep).join('/');
+      if (destination === '.') throw new Error(`Cannot verify link to checkout root: ${name}`);
+      inputs.set(name, { mode: '120000', bytes });
+      visitPath(destination + suffix);
     }
     const visited = new Set<string>();
     function visit(name: string) {

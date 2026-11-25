@@ -323,9 +323,15 @@ describe('built Record CLI workflow', () => {
     git('merge', '--ff-only', 'change-worktree');
     if (sourceIgnored) expect(await fs.readFile(path.join(root, '.gitignore'), 'utf8')).toBe(ignoreRule);
     expect(run(root, ['record', 'list', '--json'])).toEqual({ records: [{ filename: keep, context: 'change' }] });
-    for (const [file, content] of bytes) {
-      const archived = await fs.readFile(path.join(root, result.archive, 'records', file), 'utf8');
-      expect(archived.replaceAll('\r\n', '\n')).toBe(content.toString('utf8').replaceAll('\r\n', '\n'));
+    const receivingCommit = await workspace();
+    git('worktree', 'add', '--detach', receivingCommit, 'HEAD');
+    try {
+      for (const [file, content] of bytes) {
+        const archived = await fs.readFile(path.join(receivingCommit, result.archive, 'records', file), 'utf8');
+        expect(archived.replaceAll('\r\n', '\n')).toBe(content.toString('utf8').replaceAll('\r\n', '\n'));
+      }
+    } finally {
+      git('worktree', 'remove', receivingCommit);
     }
     git('worktree', 'remove', destination);
   });

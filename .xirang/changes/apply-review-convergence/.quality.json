@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 34,
+  "revision": 35,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -386,6 +386,18 @@
         "CRITICAL [design D8: partial 检出判定的等义局部标识符改名不应破坏行为测试] — test/skills/reviewer-skill-content.test.ts 通过 /\\bcurrentBranch\\b/ 定位代码块；将提示词中的 currentBranch 一致重命名为 checkedOutBranch 后，2 项测试在行为验证前失败。Recurs: 686355c80d7fac242a1afa0f3c33c5a8f7988a93。"
       ],
       "recordedRevision": 34
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "2e7fbb2b349a652daace4460410aecd6b05fee3d",
+      "result": "FAIL",
+      "summary": "已审查 G1–G8、全部十个 Delta 单元及四个受托质量维度。7 个专项测试文件共 121 项通过，但另行复核发现三个阻塞问题：归档提交可能丢失正文，partial 派发的验证可能漏掉改变入口行为的中间链接，Reviewer 测试会拒绝不改变协议的排版。G6 按用户对指引的审阅验收；G7 已区分发现、修复和证据局限，未将 80% 当作门槛（design.md:135–147；verification/g7-replay-report.md:56–71）。审查首尾 HEAD 相同，项目工作树干净。",
+      "findings": [
+        "CRITICAL [change-archive / 归档提交保留 Record 移动结果: 接收方能从归档提交找回正确版本的完整文本] — 当前分支交付可以通过所有规定检查，但下一次检出已丢失正文。我在独立临时仓库用本 Change 的真实 Record 复核：项目的 clean filter 只保留前五行。归档提交正确新增归档路径、删除活动路径，Git 状态干净，当前工作区的归档副本仍有 5485 行；从同一 HEAD 新检出却只有 5 行。这不是允许的 LF/CRLF 差异。原因是提交时只核对路径，提交后又用未重新检出的工作文件核对文本（.pi/skills/xirang-archive-change/SKILL.md:39–44）。现有交付测试使用换行规范化和 Worktree 快进合并，没有覆盖这个当前分支结果（test/integration/record-workflow.test.ts:148–159,318–330）。应验证从交付提交实际还原的文本，无需改写属性或逐字节比较 blob。",
+        "CRITICAL [design D5: partial 检出须复现自查入口实际依赖的链接路径] — 用提交中的测试夹具和真实临时 Git 检出复核：自查入口经过 entry → middle → extra → final，受审检出经过 entry → middle → final。对检查链接链的入口，两边分别观察到三跳和两跳，派发判定却返回 launch。夹具保存 entry 的链接文本后直接调用 realpath 跳到 final，三份快照都没有 middle 的目标（test/helpers/partial-review-inputs.ts:39–47,81–97）。现有用例验证单跳改指向和目标内容变化，不能检出这个差异（test/core/templates/apply-change.test.ts:296–319）。生成指引已要求无法验证链接依赖时延后（.xirang/references/xirang-apply-step-3-review.md:18–31,48–57）；已证实的是该保证的验证缺口，不是每次实际委派都会出错。Recurs: 6dc2f06cc6f56997b3a640e5bf3916be4d85132b。此前修正补上了最终目标内容，遗漏了影响入口结果的中间链接。",
+        "CRITICAL [design D8: 保持 Reviewer 输出协议的排版调整不应使持久测试失败] — 我只在 Recurs 示例的 Markdown 行内代码定界符内侧各加一个空格。项目的 remark 解析器对两版生成完全相同的语法树（除源码位置），渲染出的 `Recurs: <earlier commit>` 也相同，但专项测试的断言从真变假。断言匹配的是包含反引号的 Markdown 源码，而不是设计允许精确检查的协议 token（test/skills/reviewer-skill-content.test.ts:67–72；.pi/agents/xirang-reviewer.md:64–68；.xirang/changes/apply-review-convergence/design.md:129–133）。Recurs: 6dc2f06cc6f56997b3a640e5bf3916be4d85132b。此前已修正 schema 围栏的同类排版依赖，Recurs 示例的断言仍有遗漏。"
+      ],
+      "recordedRevision": 35
     }
   ],
   "opt": null,

@@ -67,7 +67,7 @@ describe('xirang reviewer skill content', () => {
   it('audits every guarantee and labels recurring findings', () => {
     const instructions = getReviewerSubagentTemplate().prompt;
 
-    expect(instructions).toContain('`Recurs: <earlier commit>`');
+    expect(instructions).toMatch(/Recurs:\s+<earlier commit>/);
     expect(instructions).not.toContain('identify other affected paths');
   });
   it('uses the strict v4 opinion schema and does not persist delegation errors as FAIL', () => {

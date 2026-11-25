@@ -295,7 +295,9 @@ describe('apply change workflow template', () => {
       };
       if (process.platform !== 'win32') {
         for (const target of ['a', 'b']) writeFileSync(join(cwd, target), 'same bytes');
-        symlinkSync('a', join(cwd, 'entry'));
+        symlinkSync('a', join(cwd, 'middle'));
+        symlinkSync('a', join(cwd, 'extra'));
+        symlinkSync('middle', join(cwd, 'entry'));
         evidencePaths.push('entry');
       }
       git('add', '.');
@@ -316,7 +318,13 @@ describe('apply change workflow template', () => {
         symlinkSync('b', join(cwd, 'entry'));
         expect(decide(selected, capture()), 'different link target with identical target bytes').toBe('recheck-or-defer');
         rmSync(join(cwd, 'entry'));
-        symlinkSync('a', join(cwd, 'entry'));
+        symlinkSync('middle', join(cwd, 'entry'));
+        rmSync(join(cwd, 'middle'));
+        symlinkSync('extra', join(cwd, 'middle'));
+        expect(readFileSync(join(cwd, 'entry'), 'utf8')).toBe('same bytes');
+        expect(decide(selected, capture()), 'same entry and final file, different intermediate link').toBe('recheck-or-defer');
+        rmSync(join(cwd, 'middle'));
+        symlinkSync('a', join(cwd, 'middle'));
       }
       const empty = 'empty-input';
       mkdirSync(join(cwd, empty));
