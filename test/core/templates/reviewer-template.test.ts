@@ -23,6 +23,13 @@ describe('reviewer subagent template', () => {
     expect(prompt).toContain('a WARNING in findings');
   });
 
+  it.each(['claude', 'pi', 'opencode', 'codex'] as const)('preserves both QUESTION finding formats for %s', tool => {
+    const prompt = generateSubagentContent(getReviewerSubagentTemplate(), tool, 'TEST');
+
+    expect(prompt).toContain('QUESTION [<Element> / <Section>: <quoted wording>]');
+    expect(prompt).toContain('QUESTION [design D<n>: <quoted wording>]');
+  });
+
   it('uses checkout-derived review kind and rejects stale delegation metadata', () => {
     const prompt = getReviewerSubagentTemplate().prompt;
 

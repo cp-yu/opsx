@@ -23,9 +23,15 @@ const applyReference = (path: string) => {
 };
 
 describe('apply change workflow template', () => {
+  it('does not project the retired scope rule into Apply or Reviewer', () => {
+    const retired = 'Exclude only cases the Contract or the user excludes';
+    expect(getApplyChangeSkillTemplate().instructions).not.toContain(retired);
+    expect(getReviewerSubagentTemplate().prompt).not.toContain(retired);
+  });
+
   it('keeps the generated apply reference set complete', () => {
     const references = getApplyChangeSkillTemplate().referenceFiles ?? [];
-    expect(references).toHaveLength(11);
+    expect(references).toHaveLength(12);
     for (const reference of references) {
       expect(reference.content.length).toBeGreaterThan(0);
     }
@@ -40,6 +46,7 @@ describe('apply change workflow template', () => {
     expect(preparation).toContain('On every entry, including resumption');
     expect(preparation).toContain('Missing or stale coverage: stop before implementation and return to Propose');
     expect(preparation).toContain('Relevant model drift: stop and resolve the design with the user first');
+    expect(preparation).toContain('`.xirang/references/xirang-apply-design-revision.md`');
     expect(preparation).not.toContain('--no-records');
   });
 
@@ -121,6 +128,7 @@ describe('apply change workflow template', () => {
       'references/apply-step-2-branch-isolation.md',
       'references/apply-step-2-worktree-isolation.md',
       'references/apply-step-2-current-branch.md',
+      'references/apply-design-revision.md',
       'references/quality-recovery.md',
       'references/quality-cli.md',
       'references/optimization-failure-diagnosis.md',

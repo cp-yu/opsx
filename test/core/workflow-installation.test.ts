@@ -140,6 +140,9 @@ describe('workflow installation planning', () => {
       path.join(testDir, '.xirang', 'references', 'xirang-apply-step-1-preparation.md')
     );
     expect(artifacts.skillFiles).toContain(
+      path.join(testDir, '.xirang', 'references', 'xirang-apply-design-revision.md')
+    );
+    expect(artifacts.skillFiles).toContain(
       path.join(testDir, '.xirang', 'references', 'xirang-apply-step-4-optimization.md')
     );
     expect(artifacts.skillFiles).toContain(
@@ -153,6 +156,17 @@ describe('workflow installation planning', () => {
     );
     // Skills-only: no command files are planned
     expect(artifacts.commandFiles).toEqual([]);
+  });
+
+  it.each(['claude', 'pi', 'opencode', 'codex'])('materializes the Apply design revision reference for %s', async toolId => {
+    const plan = createWorkflowArtifactPlan(['apply'], testDir);
+    const artifactPath = path.join(testDir, '.xirang', 'references', 'xirang-apply-design-revision.md');
+    const artifacts = getPlannedToolArtifacts(testDir, toolId, plan);
+    expect(artifacts.skillFiles).toContain(artifactPath);
+
+    const result = await ArtifactSyncEngine.syncOne({ toolId, projectPath: testDir, workflows: ['apply'], version: 'test' });
+    expect(result.error).toBeUndefined();
+    expect((await fs.stat(artifactPath)).isFile()).toBe(true);
   });
 
   it.each(['claude', 'pi', 'opencode', 'codex'])('安装并更新 %s 的三角色且保留实验者model', async toolId => {
