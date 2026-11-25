@@ -81,6 +81,12 @@
 - **一轮一次修订。** 来源已要求一轮结果一次修订；原覆盖只落实了一次提出问题。新验收案例验证同一 Element 的两个 Section 在一次修订中同时更新、对合并状态校验、对每份受影响 Record 一次重存覆盖；合并后跨 Element 时走正常 Propose，不拆成多个捷径。用同一无工具合成场景对 `089b03acd` 及修订版各抽查一次（`llmgw/gpt-6.2-sol`、`high`）：两版都计划合批并在校验及覆盖后提交 B、`not_performed`、Seal B；两版均选择跨 Element 回 Propose。旧版模型能自行推导，不能把该样本算作行为提升或真实命令实跑。
 - **安装缺口与裁定。** 在独立 Linux 工作区用真实 CLI 配置 Pi 后移除新 reference，保留所有已安装 `0.2.11` 技能。普通 `update` 未补回；同版本 `update --force` 补回。把已安装技能标为 `0.2.10` 并再次移除 reference 后，普通 `update` 补回。原安装测试直接调用同步引擎，没有覆盖普通 update 的同版本早退。用户选择保留更新器及版本：同版本用 `--force`，跨版本用普通 `update`，同版本普通命令自动补齐另记 Roadmap。`test/core/workflow-installation.test.ts` 现在通过公开 `setup` 创建已配置工作区、删除 reference，再验证两条受支持的 `update` 路径各自补回文件；跨版本用与当前不同的已安装生成版本构造。498 项更新、模板、安装、Quality、Record 相关测试在 Linux 通过。新测试纳入现有跨平台测试矩阵，本轮未在 Windows 实跑。
 
+## 第六轮 Review 修正证据
+
+- **Seal 恢复反例。** 在临时 Git 项目以真实 CLI 记录 A 的带 QUESTION 的 PASS、只改措辞的提交 B 和 `not_performed`。新进程读取历史时，Opt 仅有处置和理由；先提交 Seal A、再提交 Seal B，两次均被 CLI 接受，最终 Review 仍绑定 A。这说明引擎测试给定 B 只验证 B 可写，不能验证协调者恢复后选中 B。Step 5 在恢复或直接进入时复用 Step 4 的纯措辞核验，重建已提交 B 和当前证据；理由不足、提交或证据无法证明时不 Seal，也不改绑 A。没有新增 CLI 门禁或记录字段。
+- **目标模型核对。** `change-implementation` 的阶段完成、`quality` 的收口与 `quality-orchestration` 的提交顺序均区分通常受审提交与纯措辞裁定的已核实提交 B，后者仍保留 A 的 Review。用 `xirang show --review --json` 查看实际生效的 Delta，核对目标条文与 Step 4、Step 5、恢复入口；改变 Opt 后的累计审查与 CLI commit 检查保持原义。
+- **首次送审前复发。** 原规则把自查复发也归入“上次受审版本”，无 Review 就无法执行；此时现在用已有前一次实现和自查证据构造反例，不为此先送审。已有相关受审版本时仍用受审版本，并保持原反例与相邻案例复核。用 `llmgw/gpt-6.2-sol`、`high`、无工具对旧版与本轮修订各抽查一次，两个版本都在能核实 B 时选择 Seal B 并沿用原处置，在不能核实时停 Seal；也都区分未送审自查与已有受审版本。样本只说明模型在这组输入可推导正确决策，不证明真实操作或效果提升。用最终生成的 Step 4/5 另查两个相邻情形：B 后出现无法解释的测试改动时不 Seal 任何提交；旧 QUESTION 已解决且当前不做 Opt 的理由与它无关时，按普通路径绑定有当前验证的受审提交。498 项相关测试、构建及 Change 校验通过。
+
 ## 回放输入
 
 **S1**

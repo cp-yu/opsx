@@ -10,7 +10,7 @@
 
 - [x] G3: Apply 在修正、Opt 或 Seal 前一次收齐 QUESTION 交用户裁定，并按范围分流到定点修订
   - Contract: `apply-quality-integration` / Section "Business Logic"
-  - Verify: Step 3 要求修正、Opt 或 Seal 前一次把全部 QUESTION 交用户并说明读法、后果与推荐，同轮裁定按合并后的范围一次修订、校验并重存覆盖，较宽读法的新增情况按 Required Corrections 处理；Step 1 对 Apply 中的设计修改按“局限于点名 Section”分流；`xirang-apply-design-revision.md` 在 apply 模板中显式注册；在已有配置的工作区对两条公开命令验证它写入 `.xirang/references/`：跨版本普通 `xirang update`，同版本 `xirang update --force`；测试纳入 Windows 与 POSIX 的现有 CI 矩阵，不要求同版本普通 update 补齐缺失制品。reference 内容含触发条件、读取 `stageRules.propose`、裁定即授权、改写与一致性核对、Change 校验、增量覆盖（重判被改 Section 内条目与裁定条目）、只报告改动后回到 Apply，以及超出 Element 或需结构、目标变化时升级；Propose skill 不指向该 reference；生成行数仍在上限内。较窄裁定经校验与覆盖后先提交 B，不能用仍有待提交澄清的 A 决定 Opt 或 Seal；再对照 A PASS 与 B 的实际差异：只有获准的措辞和必要记录更新、证据仍有效且无其他待审或已运行 Opt 时，Step 4 跳过默认 inspection，记录 `not_performed`，再由 Step 5 Seal B；验证方向变化时仍走普通流程。用实际 Quality 门禁确认 B 作为首次 Opt 基线被拒、按真实未运行处置能 Seal B。发生会话中断时，验证普通状态无 findings、历史能恢复 QUESTION，未裁定时各入口不前进；首次 Record 在编辑前绑定，中断后缺覆盖则回正常 Propose；不符合措辞例外时，首次 Opt 的实际基线须有同提交的 full-change PASS。
+  - Verify: Step 3 要求修正、Opt 或 Seal 前一次把全部 QUESTION 交用户并说明读法、后果与推荐，同轮裁定按合并后的范围一次修订、校验并重存覆盖，较宽读法的新增情况按 Required Corrections 处理；Step 1 对 Apply 中的设计修改按“局限于点名 Section”分流；`xirang-apply-design-revision.md` 在 apply 模板中显式注册；在已有配置的工作区对两条公开命令验证它写入 `.xirang/references/`：跨版本普通 `xirang update`，同版本 `xirang update --force`；测试纳入 Windows 与 POSIX 的现有 CI 矩阵，不要求同版本普通 update 补齐缺失制品。reference 内容含触发条件、读取 `stageRules.propose`、裁定即授权、改写与一致性核对、Change 校验、增量覆盖（重判被改 Section 内条目与裁定条目）、只报告改动后回到 Apply，以及超出 Element 或需结构、目标变化时升级；Propose skill 不指向该 reference；生成行数仍在上限内。较窄裁定经校验与覆盖后先提交 B，不能用仍有待提交澄清的 A 决定 Opt 或 Seal；再对照 A PASS 与 B 的实际差异：只有获准的措辞和必要记录更新、证据仍有效且无其他待审或已运行 Opt 时，Step 4 跳过默认 inspection，记录 `not_performed`，再由 Step 5 Seal B；恢复到 Seal 时必须重新确认 B 及其当前证据，已有 `not_performed` 理由不能代替核验；验证方向变化时仍走普通流程。用实际 Quality 门禁确认 B 作为首次 Opt 基线被拒、按真实未运行处置能 Seal B。发生会话中断时，验证普通状态无 findings、历史能恢复 QUESTION，未裁定时各入口不前进；首次 Record 在编辑前绑定，中断后缺覆盖则回正常 Propose；不符合措辞例外时，首次 Opt 的实际基线须有同提交的 full-change PASS。纯措辞裁定场景下，目标 `change-implementation`、`quality`、`quality-orchestration` Contract 与 Apply Step 4/5 一致规定：基线 full-change 仍绑定 A，Seal 绑定当前验证过的 B；恢复时仅凭 `not_performed` 理由不得选 A。用真实 CLI 验证 A 和 B 都可写入而 Agent 指引必须区分，并以恢复决策样本及异常测试改动邻接样本核对分流。
 
 - [x] G4: Apply 从 Review finding 推导反例再确定修正范围
   - Contract: `apply` / Section "处理 Required Corrections"
@@ -18,7 +18,7 @@
 
 - [x] G5: 同一保证再次失守时以反例复核并识别共同原因
   - Contract: `recovery-protocol` / Section "修正后承诺再次失守"
-  - Verify: 复发条目要求在上次送审版本上构造“错误出现而原验证通过”的反例并说明原验证证明了什么，判断共同原因并选择覆盖整类的修法，修后以同一反例和一个未参与修正设计的相邻案例复核，并说明只验证指令文字的证据边界；重列完整清单与重新评估方法保留。
+  - Verify: 复发条目要求已有相关受审版本时在上次送审版本、尚未送审时在前一次实现和自查证据上构造“错误出现而原验证通过”的反例并说明原验证证明了什么，判断共同原因并选择覆盖整类的修法，修后以同一反例和一个未参与修正设计的相邻案例复核，并说明只验证指令文字的证据边界；重列完整清单与重新评估方法保留。
 
 - [x] G6: Propose 在保证范围取决于入口、输入形式或环境时写明覆盖与排除
   - Contract: `propose` / Section "写明保证的适用边界"

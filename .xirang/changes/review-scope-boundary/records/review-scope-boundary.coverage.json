@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "filename": "review-scope-boundary.md",
   "sourceVersion": "24d32e4737688dcf48d6cc08c515e7d1d4baddd2a348728d82d3776aee0e1528",
-  "targetFingerprint": "22484585cb82d7f0b984e970cdca698a8aecf93fa7be996bafb1dc8880821c8e",
-  "recordedAt": "2026-11-25T14:15:34.349Z",
+  "targetFingerprint": "d9e3f592295009990f8323f695c5851c52676b33b30cacb6f994183e346f278e",
+  "recordedAt": "2026-11-25T14:47:26.859Z",
   "entries": [
     {
       "identity": "scope-boundary-core-problem",
@@ -223,6 +223,14 @@
             "section": "严重性阈值与证据标准"
           },
           "quote": "证据类 finding SHALL 写明当前实现产生的结果、能穿过现有验证的合理回归，以及现有证据覆盖到哪一步。"
+        },
+        {
+          "detail": "尚无受审版本时用前一次实现和自查证据继续，不先送审",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "该保证尚未送审时，改用前一次实现和自查证据构造反例，不要求先发出 Review"
         }
       ]
     },
@@ -622,6 +630,39 @@
             "acceptanceCase": "较窄读法裁定不豁免其他改动的审查"
           },
           "quote": "虽然只修改 Change 制品，仍不得以纯措辞裁定记 `not_performed`。若将 B 作为首次 Opt 基线，主 Agent 必须先对 B 取得 full-change PASS"
+        },
+        {
+          "detail": "通常 Seal 绑定受审提交；本纯措辞例外中 PASS 留 A、Seal 绑定已核实 B",
+          "location": {
+            "element": "quality-orchestration",
+            "section": "Git recovery 与 Seal 顺序"
+          },
+          "quote": "通常 Seal 绑定符合意见顺序及提交关联的受审 commit。仅当满足 `apply-quality-integration` 定义的纯措辞裁定例外，协调 Agent 不启动 Opt，以 `not_performed` 处置并将 Seal 绑定已经核实的 B；原 full-change PASS 仍绑定 A。"
+        },
+        {
+          "detail": "中断后核实 B 和当前证据才沿用 Opt 处置并 Seal；不因缺证据而绑定 A",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "恢复 Seal 时重新核实较窄裁定提交"
+          },
+          "quote": "恢复时 full-change PASS 仍绑定 A；主 Agent 重核原裁定、A 到 B 的完整差异及当前验证证据，核实后沿用原 Opt 处置并 Seal B。只有 Opt 处置理由、无法核实 B，或恢复后新增未验证的改动时，停止 Seal 并返回核验或审查，不绑定 A。"
+        },
+        {
+          "detail": "阶段验证结果不把澄清提交冒充为受审提交",
+          "location": {
+            "element": "change-implementation",
+            "section": "实现并独立验证目标状态"
+          },
+          "quote": "纯措辞裁定例外下，Seal 绑定核实过的澄清提交，基线 Review 仍关联原受审提交。"
+        },
+        {
+          "detail": "Quality 收口使用经核验的措辞 B，保留原 A 的 Review 及其他门禁",
+          "location": {
+            "element": "quality",
+            "section": "收口后确认可进入 Change Closure"
+          },
+          "quote": "纯措辞裁定符合 `apply-quality-integration` 定义的例外时，原 full-change PASS 仍关联 A，Seal 绑定经核实的 B；未完成的其他 Review 义务不得跳过。"
         }
       ]
     }
@@ -1150,7 +1191,48 @@
         "acceptanceCase": "较窄读法裁定不豁免其他改动的审查"
       },
       "value": null
+    },
+    {
+      "ref": {
+        "element": "quality-orchestration",
+        "section": "Git recovery 与 Seal 顺序"
+      },
+      "value": {
+        "name": "Git recovery 与 Seal 顺序",
+        "body": "通过基线 full-change Review 后，协调 Agent SHALL 默认委托干净上下文的 Optimizer 执行一次只读 inspection，再依据证据、项目目标、约束、预期收益、成本和风险授权一组相关改进或说明停止理由；无需先找到具体改法才委托检查。每批 implementation 交付后，协调者核对实际改动与验证证据，决定继续当前 Opt、请求新的干净上下文 inspection 或停止；后续实施保持明确授权范围，以实际进展和预期价值判断继续，不强制每轮重启或固定轮数。\n\n实际完成的只读检查或无改动工作 SHALL 使用 delivered，not_performed 仅表示 Opt 确实未运行，并记录简短理由。没有值得实施的机会，与发现机会但协调者选择不实施须区分；后一情况保留发现与实际取舍理由，不能写成未发现机会。\n\n每批交付后，协调 Agent SHALL 核对并提交保留改动，再用真实 baseCommit/resultCommit 记录 Opt opinion；不要求每次编辑提交。Optimizer 负责受托修改、验证与报告，结果提交由协调者负责。没有保留改动时复用原提交，不创建空提交；baseCommit == resultCommit 仅表示未交付新的实现状态，不证明过程只读，尝试后完全撤销也可复用原提交并如实报告。不同提交表示新的交付状态，产生后续 Review 义务；不通过内容等价比较免除此义务。\n\nSeal 前，所有保留且尚未独立审查的累计优化改动 SHALL 通过 full-change 或 incremental Review；协调者按累计影响选择范围，风险决定审查范围而非是否审查。允许多批后累计审查或提前审查；通过后继续修改，新增改动及其影响须再次独立审查。无变更交付不新增义务，也不取消先前未完成的审查或已确认缺陷修复义务。\n\n失败 Review 的修正 SHALL 形成新 Git commit 并针对相应类别复审，基线缺陷必须 supplemental Review。Seal 绑定符合意见顺序与提交关联的受审 commit；CLI 不比较 HEAD/工作区或执行测试，Archive 只检查有效记录的 Seal commit 存在。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "apply-quality-integration",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "恢复 Seal 时重新核实较窄裁定提交"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "change-implementation",
+        "section": "实现并独立验证目标状态"
+      },
+      "value": {
+        "name": "实现并独立验证目标状态",
+        "body": "Change Implementation SHALL 由 Apply 依据 Expected Semantic Model 落实项目，并由 Verify 使用独立判断与可复现项目证据确认完整性、正确性和一致性。普通实现完成后取得绑定已提交代码的独立 full-change Review，通过后默认由独立干净上下文 Opt 只读发现机会，协调者再授权行为保持的改进或停止。每批保留改动由协调者提交并记录真实交付；无改动检查也记录 delivered，not_performed 只用于确未运行。Seal 前，累计保留改动须通过独立全量或增量 Review，风险只决定范围；通过后继续改动须重新审查，既有缺陷修复仍须针对性 Review。\n\nQuality SHALL 使用共享写入序号与 commit 关联检查 Opt 后 Review；允许受审提交为最后一次变更 Opt 的结果或其 Git 后继，Seal 绑定该通过审查的提交。主 Agent 声明该版本可运行且预期通过适用测试。Quality 不保存代码快照、测试输出或工作区 fingerprint，不要求 Seal commit 匹配 HEAD 或工作区。只有基线 Review、适用后续 Review、明确 Opt 处置和 Seal 均满足时才具备默认交付归档的质量资格；quick 免 Seal 而不豁免模型与任务门禁。放弃留档不以完成实现为条件。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "quality",
+        "section": "收口后确认可进入 Change Closure"
+      },
+      "value": {
+        "name": "收口后确认可进入 Change Closure",
+        "body": "Quality SHALL 仅在基线 Review 与累计保留改动的独立 Review 均已通过、Seal 前已有真实 Opt 处置、且主 Agent 已记录有效 Seal 声明时认定 Quality 完成并取得默认交付归档的质量资格；quick 的豁免与放弃留档不表示 Quality 完成。已执行 Opt 的处置 SHALL 包含 opinion 及 `baseCommit`、`resultCommit`；未执行 Opt 的处置 SHALL 包含简短理由。Seal 声明 SHALL 绑定一个 Git commit，并由主 Agent 声明该版本可运行且预期通过适用测试。CLI 不执行测试、不保存测试输出、不要求工作区 clean、不要求 Seal commit 等于 HEAD 或工作区内容，也不要求在 Seal 或 Archive 前单独提交 Quality JSON。Archive 的 Quality 门禁只确认 Seal commit 对象仍存在。\n\n存在变更 Opt 时，CLI SHALL 要求其后的 full-change 或 incremental PASS，受审 commit 等于最后一次变更 Opt 的结果或为其 Git 后继，Seal 绑定该受审 commit。只读交付不能抹去此前义务，其他类别 PASS 不能掩盖未解决 FAIL；supplemental 不自动代表累计优化审查。",
+        "acceptanceCases": []
+      }
     }
   ],
-  "checksum": "9d2801f4fa229b0ddfe3b0a019cacacc3dfa5a5b3d9da88a843fb5747a484ad5"
+  "checksum": "5e2e190b418c7667959495a57d9707a483afd3cc9a1408856b8c09aa003e82d2"
 }

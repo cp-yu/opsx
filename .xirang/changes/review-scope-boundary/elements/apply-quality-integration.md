@@ -19,7 +19,7 @@ definition: Apply Quality Integration 是 Apply 编排实现质量确认的能�
 
 **受托优化。** 除纯措辞裁定例外，主 Agent 在实际首次 Opt 基线提交上取得 full-change PASS 后默认先委托干净上下文的 Optimizer 只读 inspection，无需预先指定改法。主 Agent 根据目标、约束、证据、预期收益、成本和风险决定授权一组改进或说明停止理由。Optimizer 只在 implementation 委托范围内修改、验证和报告；缺少对应行为测试时先补测试再修改，结果由主 Agent 核验并提交。每批交付后按实际进展与价值选择继续当前委托、启动新上下文检查或停止，不要求逐方向重启、每次编辑都提交、固定轮数或逐方向台账。
 
-若 full-change Review 对 A 为 PASS 并含 QUESTION，用户裁定采用 Reviewer 已据以判定的读法，且 B 相对 A 只澄清相应 Change 制品措辞并更新必要的 Record/coverage，无未裁定 QUESTION 或其他尚待满足的 Review 义务，则主 Agent 在制品校验和覆盖完成后将该批改动提交为 B，并核实 B 的差异与当前验证证据后，不因 B 本身强制重审。在尚未运行 Opt 时，跳过默认 Opt，以 `not_performed` 记录理由，再将 Seal 绑定 B。实现、测试、验证方向或其他语义承诺有变，或无法核实条件时，仍按通常门禁继续；已运行的 Opt 不得记为未运行。
+若 full-change Review 对 A 为 PASS 并含 QUESTION，用户裁定采用 Reviewer 已据以判定的读法，且 B 相对 A 只澄清相应 Change 制品措辞并更新必要的 Record/coverage，无未裁定 QUESTION 或其他尚待满足的 Review 义务，则主 Agent 在制品校验和覆盖完成后将该批改动提交为 B，并核实 B 的差异与当前验证证据后，不因 B 本身强制重审。在尚未运行 Opt 时，跳过默认 Opt，以 `not_performed` 记录理由，再将 Seal 绑定 B。实现、测试、验证方向或其他语义承诺有变，或无法核实条件时，仍按通常门禁继续；已运行的 Opt 不得记为未运行。恢复到 Seal 时，`not_performed` 的理由不能代替核实 B 及其当前证据；不能确定核验对象时不改绑 A，回到验证或审查门禁。
 
 **交付与 Seal。** 实际运行的检查或实施均以 delivered 记录真实 opinion 和 `baseCommit`、`resultCommit`；`not_performed` 仅指确实没有运行，并附理由。无值得实施的机会和发现机会但决定不实施分别报告。没有保留改动时复用原提交，不造空提交；相同 commit 仅表示交付状态不变，不证明过程只读。不同提交产生后续审查义务，不以内容等价豁免。Seal 前所有尚未独立审查的累计保留改动须通过 full-change 或 incremental Review；按累计影响选择范围，允许多批一起审或提前审，风险不免审。后续改动须重新审查，无改动交付不新增、也不抹除既有义务。基线漏掉的本 Change 缺陷修复须形成新提交并接受针对修复及影响的 supplemental Review。
 
@@ -69,6 +69,10 @@ full-change PASS 含 QUESTION，写入 Quality 后会话在呈交前中断。恢
 #### Acceptance Case: 较窄读法裁定后不强制重审
 
 full-change Review 对提交 A 返回 PASS 并附一条 QUESTION。用户裁定采用 Reviewer 已据以判定的较窄读法；主 Agent 以定点修订只改写该 Section 措辞，校验 Change 并重存覆盖后将该批制品提交为 B。B 只含该措辞澄清及必要的 Record/coverage 更新，没有其他 Review 义务，且 Opt 尚未运行。核实 B 的差异与当前验证证据后，不要求对 B 再做 full-change Review，也不运行 Opt；主 Agent 将 Opt 记为 `not_performed` 并说明该裁定理由，再将 Seal 绑定 B。
+
+#### Acceptance Case: 恢复 Seal 时重新核实较窄裁定提交
+
+纯措辞裁定已提交 B 并记录 `not_performed`，写入 Seal 前中断。恢复时 full-change PASS 仍绑定 A；主 Agent 重核原裁定、A 到 B 的完整差异及当前验证证据，核实后沿用原 Opt 处置并 Seal B。只有 Opt 处置理由、无法核实 B，或恢复后新增未验证的改动时，停止 Seal 并返回核验或审查，不绑定 A。
 
 #### Acceptance Case: 较窄读法裁定不豁免其他改动的审查
 

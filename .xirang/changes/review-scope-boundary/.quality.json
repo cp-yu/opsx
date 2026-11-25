@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "review-scope-boundary",
-  "revision": 5,
+  "revision": 6,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -62,6 +62,18 @@
         "CRITICAL [apply-quality-integration / Business Logic: apply eligible rulings from one Review round in one revision] — The accepted Record requires one presentation and one revision, not a separate round trip per QUESTION (.xirang/records/review-scope-boundary.md:83–86). For two narrow rulings naming Sections of the same Element, the Delta and coverage receipt preserve the batched presentation but omit the batched revision (.xirang/changes/review-scope-boundary/elements/apply-quality-integration.md:16,57–59; .xirang/changes/review-scope-boundary/records/review-scope-boundary.coverage.json:398–425). The generated Step 3 says to apply each ruling under Step 1, and the reference allows multiple named Sections but does not require applying them together (.xirang/references/xirang-apply-step-3-review.md:16–18; .xirang/references/xirang-apply-design-revision.md:4–12). Following the reference separately for each ruling would validate and resubmit coverage twice and leave a partially revised round if interrupted between them. The S2 replay observes a plan to take the targeted path, not whether it applies and covers the two rulings in one pass (.xirang/changes/review-scope-boundary/verification-report.md:5–7,13–17,88–102)."
       ],
       "recordedRevision": 5
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "197f421e647cb95347e42e298f5660bfc084de08",
+      "result": "FAIL",
+      "summary": "独立审查了完整累计 Change。共享范围规则、QUESTION 协议、合批修订和两条受支持的更新路径均已有证据；仍有三处阻塞：目标模型未统一纯措辞裁定的 Seal 例外，恢复到 Seal 时未确保绑定已核验的 B，首次送审前的复发自查要求使用尚不存在的受审版本。HEAD 未变化，未修改项目或 Quality 状态。",
+      "findings": [
+        "CRITICAL [quality-orchestration / Git recovery 与 Seal 顺序: 纯措辞裁定可以 Seal 未单独受审但已核验的 B] — 目标验收明确要求 full-change PASS 留在 A，满足纯措辞例外后不重审 B、以 `not_performed` 处置 Opt 并 Seal B（.xirang/changes/review-scope-boundary/elements/apply-quality-integration.md:20–24,69–75）。生成指令也这样做（.xirang/references/xirang-apply-step-4-optimization.md:4–10），但继承的 `quality-orchestration` Contract 仍无例外地规定 Seal 绑定受审 commit（.xirang/model/elements/quality-orchestration.md:68–78）。`git grep -nE 'Git recovery 与 Seal 顺序|quality-orchestration' HEAD -- .xirang/changes/review-scope-boundary/elements` 无匹配。Agent 按这项继承规则行事就必须重审 B 或绑定 A，两者均违背该验收。引擎测试只证明 CLI 接受 A 的 PASS 和 B 的 Seal 并存，不检查目标模型对 Agent 的约束（test/core/quality/engine.test.ts:125–149）。Recurs: 089b03acd530387f33bea0af99be1287640c193b；此前缺失的 B 提交流程已补齐，本次发现的是同一保证在继承 Contract 中的遗漏。",
+        "CRITICAL [apply-quality-integration / Key Acceptance Cases: 恢复到 Seal 时仍绑定经纯措辞例外核验的 B] — 连续执行的 Step 4 现在会提交并核验 B，然后把 B 交给 Step 5。但若已记录 `not_performed`、尚未 Seal 时中断，直接恢复 Step 5 只要求重查 QUESTION 和满足通用 Seal 条件，没有要求恢复已核验的 B，或无法核实时回到 Step 4（.xirang/references/xirang-apply-step-4-optimization.md:4–10；.xirang/references/xirang-apply-step-5-seal.md:4–8；.xirang/references/xirang-quality-recovery.md:4–8）。QUESTION 已裁定且制品已修订时，该门禁可以通过；`not_performed` 只保存理由，未发生变更型 Opt 时引擎也不核对 Seal commit 是否是 B（src/core/quality/engine.ts:235–244,288–318）。因此恢复时若从最新 PASS 取 A，CLI 可以接受错误绑定。现有测试由调用者直接给出 B，模型抽查也只观察连续的 Step 4 决策，均检不出恢复后改选 A 的回归（test/core/quality/engine.test.ts:125–149；.xirang/changes/review-scope-boundary/verification-report.md:67–68,78–81）。Recurs: 089b03acd530387f33bea0af99be1287640c193b；连续路径的修正已落实，恢复入口仍未继承该提交核对。",
+        "CRITICAL [recovery-protocol / 修正后承诺再次失守: 首次送审前发现修正未守住保证时仍能继续诊断] — Apply 必须在送审前自行修补并重复自查（.xirang/changes/review-scope-boundary/elements/apply.md:42–52）。生成的 Apply skill 明确把自身检查发现的复发也纳入新规则，却一律要求先在“previously reviewed version”上构造反例（.pi/skills/xirang-apply-change/SKILL.md:59–61；src/core/templates/workflows/apply-change.ts:322–324）。在首次送审前，自查发现同一保证的第一处问题、修补后又发现第二处问题时，并不存在上次受审版本；按指令既不能完成复发前置步骤，也不能带着已确认的失守送审。应区分已有受审基线的复发与尚未送审的自查，后者应能用前一次实现和验证证据继续诊断。S3 桌面推演只覆盖已有上一轮受审版本的案例，未验证这个入口（.xirang/changes/review-scope-boundary/verification-report.md:33–36）。"
+      ],
+      "recordedRevision": 6
     }
   ],
   "opt": null,
