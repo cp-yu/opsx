@@ -134,6 +134,8 @@ partial 审查检出由 `git worktree add --detach` 建立。Windows 与 POSIX �
 
 ## One-time Verification
 
+G6 验收：用户审阅修订后的 Propose 指引后，确认本项通过。未另做真实草稿对话实测；此确认不证明模型在实际对话中一定照做，也不替代整个 Change 的独立审查。
+
 原计划（仅作证据缺口的参照）：用 `record-lifecycle-and-free-stage-switching` 的真实提交做对照回放：旧版与新版指导分别放入隔离 worktree，模型、设置与输入相同，不泄露后续轮次的意见。模型使用 `(llmgw) gpt-6.2-sol`，thinking 级别 high。
 
 - **Reviewer**：从第 14 轮提交 `934f2e3fd` 出发，以第 14、15、16 轮的阻断项为隐藏答案，看一轮找出多少、标注格式是否正确、有无误报。
