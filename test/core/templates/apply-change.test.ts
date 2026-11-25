@@ -23,9 +23,11 @@ const applyReference = (path: string) => {
 };
 
 describe('apply change workflow template', () => {
-  it('does not project the retired scope rule into Apply or Reviewer', () => {
+  it('does not project retired scope instructions into Apply or Reviewer', () => {
     const retired = 'Exclude only cases the Contract or the user excludes';
-    expect(getApplyChangeSkillTemplate().instructions).not.toContain(retired);
+    const apply = getApplyChangeSkillTemplate().instructions;
+    expect(apply).not.toContain(retired);
+    expect(apply).not.toContain('the evidence or exclusion reason for each case');
     expect(getReviewerSubagentTemplate().prompt).not.toContain(retired);
   });
 

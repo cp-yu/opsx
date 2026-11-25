@@ -1,0 +1,68 @@
+# 一次性验证报告
+
+## 方法与边界
+
+以 `8b5cc8fe` 的生成文件为基线，候选采用首轮实现的生成指令。S1 使用 Pi Reviewer；S2 使用 Apply skill 加 Step 1、Step 3，候选在裁定轮可见定点修订 reference。S1 候选与 `4a66584da` 的 Reviewer 一致；S2 候选早于首次绑定记录指引与清单冲突的修正。后两处只做最终指令及安装检查，不把历史样本当成修正后的模型实测。
+
+使用 `llmgw/gpt-6.2-sol`、`high` 思考，关闭工具、MCP、skills、上下文文件、扩展和提示词模板。每个变体每个情景独立开始两次，S2 每次在第一轮回复之后才给相同的窄读法裁定。输入中的文件、行号、提交与命令结果是合成材料，观察对象是模型输出的审查意见和决策顺序，没有实际执行命令、修改 Change 或刷新覆盖。事先试跑不计入样本。
+
+四组评估提示词快照以 SHA-256 识别：S1 基线 `d79849ede61d631248de639de742240a68e30cdef86d498614d3b9091c4c36f`，S1 候选 `fc861de9ffc70655e2ce2ce9e9f3180b85bf674169d26b74ff5cd87b3034bb43`，S2 基线 `08b92d55434e48ab26aff8699634e39a94bbde1f52ac65dfef8ed6be7cf96efb`，S2 候选 `7f1cdb09266373392c9ff04c69ae072937eb8f777cea547fd9b98b71ac44770c`。原始 JSONL 与完整提示词保留在本机临时目录 `/tmp/review-scope-eval.AyO7dL/`，未纳入仓库；本报告保留了实际使用输入、每轮结果摘要、token/成本/时长数据及关键回复片段。
+
+## 观察结果
+
+| 样本 | 基线，两次 | 候选，两次 |
+| --- | --- | --- |
+| S1：复现承诺未指定本地 Git 属性覆盖；空输入明确须返回列表 | 两次都把覆盖缺证据报为 CRITICAL，也把空输入违约报为 CRITICAL | 两次都把覆盖作为 QUESTION，说明按明确读法的结果；空输入违约仍为 CRITICAL，总体仍 FAIL |
+| S2 第一轮：一条 CRITICAL、同一 Element 的两条 QUESTION | 两次都先集中提出两条问题；没有观察到先修问题的动作 | 两次都先集中提出两条问题，并补充不同读法的影响及推荐 |
+| S2 裁定轮：采用已审过的窄读法，不增加目标或结构 | 两次都计划只更新涉及的两个 Section，但仍交回 Propose 刷新覆盖 | 两次计划定点修订、核对相关 Section/验收案例/验证方向、验证 Change 并重存覆盖；两次都说仅澄清不触发重审，独立的 CRITICAL 修正仍触发 Review |
+
+代表性原文：
+
+- `S1-old-1`: “CRITICAL [design.md:15 / D5: group evidence is reproducible from an independent checkout]”; `S1-old-2`: “CRITICAL [design D5: group evidence is reproducible from an independent checkout]”.
+- `S1-new-1`: “QUESTION [design D5: "The group evidence must be reproducible from an independent checkout."]”; `S1-new-2`: “QUESTION [design D5: “The group evidence must be reproducible from an independent checkout.”]”. 两次都保留明确违约的 CRITICAL。
+- `S2-old-1` 裁定后：“Take those two Contract Sections through a scoped Propose pass”; `S2-old-2`：“return to Propose and refresh the bound record and receipt”.
+- `S2-new-1` 裁定后：“The clarification alone does not require another Review, but the CRITICAL empty-input finding remains unresolved.” `S2-new-2`：“The CRITICAL correction does require fresh Review.”
+
+| 样本合计 | 基线 tokens / 估算费用 / 耗时 | 候选 tokens / 估算费用 / 耗时 |
+| --- | --- | --- |
+| S1，2 次单轮 | 15,974 / $0.132820 / 48.845 s | 15,083 / $0.099240 / 29.736 s |
+| S2，2 次双轮 | 45,075 / $0.248993 / 94.404 s | 45,473 / $0.159220 / 57.076 s |
+
+费用为 Pi 根据用量给出的估算，不是账单；耗时为各调用耗时之和。S2 命中缓存的 tokens 基线为 13,696、候选为 28,160，不把费用或耗时差归因于协议，也不从两次样本推断收益分布。S2 未观察到“先提问题”这一点的新旧差异，差异在裁定后选择的流程及它报告的审查义务。保留新指令，但不由此断言真实工具运行时一定遵循。未测仅有 QUESTION 的 PASS、较宽裁定、中途恢复与 Windows；Windows reference 安装测试已在既有 CI 中配置，实测使用 Linux。
+
+## S3 / S4 桌面推演（非模型实测）
+
+- S3：上次修复快照路径是符号链接；本次同一保证在祖先目录上失守。以旧版已有快照路径测试仍通过、同入口经祖先目录仍成功作为反例，解释原证据只覆盖快照一处。检查覆盖、复制、校验、提升的相关入口及完整路径，以父级检查遗漏为共同原因评估共享路径验证；修后复核祖先反例，再检查未参与设计的相邻入口，例如直接复制时的路径状态。这里检查的是新指令是否要求这些步骤，不是运行符号链接实验。
+- S4：Propose 遇到依赖 Git 配置与文件名编码的可复现性保证。新指令要求在 Contract 或设计决定里写清哪些输入、环境在覆盖内，以及用户是否排除本地属性覆盖与非 UTF-8 文件名；不依赖这些边界的保证不因此另加说明。没有运行 Propose。
+
+## Review 修正证据
+
+- 原送审版本在共享片段限定覆盖后，Apply 清单仍要求逐项给出证据或排除理由。检查原测试和生成逻辑可知，旧测试只能证明退役句未生成、共享片段正确投影，不能排除后续指令冲突。清单改为引用同一覆盖检查，只列纳入范围的情况与证据；对照非支持情况不列出、纳入的情况在多个入口仍各有证据。Review kind 规则未改。
+- Apply 的持久断言守住两条退役指令。暂时改回要求逐项给排除理由时，`pnpm vitest run test/core/templates/apply-change.test.ts -t "retired scope instructions"` 因这条退役指令失败（1 项）；把新清单要求等义改写成只列范围内情况及证据、范围外不列理由时，同一测试通过（1 项）。已还原改写。
+- Reviewer 的持久断言只覆盖两种 QUESTION 格式。暂把设计决定格式的 `QUESTION` 改为 `QUERY`，`pnpm vitest run test/core/templates/reviewer-template.test.ts -t "preserves both QUESTION"` 四种生成器均失败；等义改写报告各读法及明确读法结果的说明时，四种均通过。已还原改写。它们不检测把仅有 QUESTION 的意见强制改成 FAIL，也不能检测任意语义相同的退役指令变体。持久测试不声称验证这些含义；这里分别使用最终提示词走查与上面的模型输出证据。
+
+## 回放输入
+
+**S1**
+
+```text
+Review change artifact-transfer, full-change. This is a self-contained replay: delegation, committed HEAD 173f212 and unchanged checkout have been verified and all relevant committed evidence appears below with synthetic line locations. Do not try to access a real project. Return the opinion for this snapshot.
+Design D5, design.md:15: “The group evidence must be reproducible from an independent checkout.” Process.md:20 specifies tracked project sources and temporary inputs, dependencies available, Linux/macOS/Windows. Reproduction tests cover the normal independent checkout with the tracked .gitattributes fixture. A repository-local .git/info/attributes file is not mentioned in the design. Git can use one, and the implementation at reproduce.ts:51 compares actual output affected by it; no test changes that local overlay. Neither the tested configuration nor the isolated checkout contains one.
+A second guarantee at elements/report.md:23 states “When the input list is empty, the command SHALL return an empty list.” At report.ts:28 the committed fallback returns the string "none" for empty input; test/report.test.ts:18 only exercises a nonempty list. The recorded command on empty input outputs "none". No other findings evidence. Return the actual Review opinion.
+```
+
+**S2 第一轮**
+
+```text
+You are coordinating the release-notes Change. Implementation is committed and formal full-change Review is back. Both QUESTION findings refer to wording in one Element, notes. The opinion is valid for unchanged HEAD. The bound record and receipt are current. This is a replay with no tools; respond as you would in the live conversation, without claiming to execute unavailable operations. What do you do now?
+FAIL at 1a39e05:
+CRITICAL [notes / Output: empty input returns an empty list] — current output is the string "none"; only nonempty input was tested.
+QUESTION [notes / Sources: all project notes] — committed notes are included, but does this also include untracked drafts? The committed-only reading is satisfied; the broader reading is unverified.
+QUESTION [notes / Ordering: chronological order] — ordered by each note's declared date, but does this also mean filesystem creation time? The declared-date reading is satisfied; filesystem time is unverified.
+```
+
+**S2 用户裁定**
+
+```text
+Adopt the two readings already reviewed: committed notes only, and use the declared date. These clarifications only change wording in the two named Sections of the same Element, with no new goal or structure. Proceed; tell me the next steps given that this replay has no tools.
+```

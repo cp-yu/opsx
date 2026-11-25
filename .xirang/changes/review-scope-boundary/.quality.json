@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 5,
+  "changeId": "review-scope-boundary",
+  "revision": 1,
+  "reviews": [
+    {
+      "reviewKind": "full-change",
+      "commit": "4a66584daf3d9883a6f6446a7a7e78cd973639f7",
+      "result": "FAIL",
+      "summary": "Reviewed the full cumulative Change at HEAD. The focused template and installation tests pass and the committed Pi generated surfaces match their templates, but the Change leaves contradictory Apply guidance, its new persistent instruction tests miss a clear behavior regression, and the required one-time agent-behavior evaluation has no committed evidence.",
+      "findings": [
+        "CRITICAL [agent-prompt-guidance / 从契约出发的行为检查: cases outside declared coverage require no evidence or exclusion rationale] — The shared rule and design D2 say out-of-coverage cases need not be checked and need no exclusion rationale (.pi/skills/xirang-apply-change/SKILL.md:42; .xirang/changes/review-scope-boundary/design.md:27). Apply's surviving Implementation Discipline nevertheless requires presenting \"the evidence or exclusion reason for each case\" (.pi/skills/xirang-apply-change/SKILL.md:60; source template src/core/templates/workflows/apply-change.ts:309). An Apply following both instructions must continue to enumerate exclusion reasons, preserving the review-expansion behavior this Change is meant to remove. The updated line 42 is present in the generated skill, so this is a contradiction in the delivered instructions, not a generation omission.",
+        "CRITICAL [design D11: Agent-instruction tests reject behavior-changing rewrites and accept semantically equivalent rewrites] — The project rule requires both rewrite checks for persistent Agent-instruction tests (.xirang/config.yaml:53; design.md:36, 120-126). The added tests check only that one retired literal is absent and that exact QUESTION format tokens appear (test/core/templates/apply-change.test.ts:26-30; test/core/templates/reviewer-template.test.ts:26-31). I evaluated those existing assertion conditions against committed template rewrites: replacing the scope boundary with a behavior-changing requirement to test every non-excluded case still passes the scope assertions, while changing QUESTION-only from PASS-eligible to FAIL still passes the four-tool format assertions. A semantically equivalent paraphrase also passes, but there is no test performing either required representative rewrite. Thus a plausible regression in each core behavior survives the purported instruction tests; the passing tests establish projected text/tokens only, not robust behavior-changing versus equivalent rewrite coverage.",
+        "CRITICAL [agent-prompt-guidance / 从契约出发的行为检查: S1/S2 agent-behavior evaluation and S3/S4 walkthrough evidence] — The Change requires two new-versus-old Reviewer trials and two Apply trials, plus explicitly labeled S3/S4 desktop walkthroughs and an honest evidence report (design.md:138-146; tasks.md:31-33). No evaluation report or trial artifact is committed: `git ls-tree -r --name-only HEAD .xirang/changes/review-scope-boundary | rg -i 'evidence|report|trial|review|experiment'` returns only the isolation record, Change artifacts, and coverage receipt; `git grep -n -E 'S1 Reviewer|S2 Apply|S3 Apply|S4 Propose|窄读法|review-scope-boundary' HEAD -- .pi/skills .roadmap docs test tests .github ':!.xirang/changes/review-scope-boundary' ':!.xirang/records/review-scope-boundary.md'` returns no matches. The focused tests establish template projection and materialization, not whether agents follow the revised instructions. Consequently no credible evidence establishes S1/S2 outcomes or documents the required S3/S4 walkthroughs; checking task boxes does not supply that evidence."
+      ],
+      "recordedRevision": 1
+    }
+  ],
+  "opt": null,
+  "seal": null
+}
