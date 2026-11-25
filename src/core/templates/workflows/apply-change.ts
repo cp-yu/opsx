@@ -180,7 +180,7 @@ After Seal succeeds, Archive may run its independent gates. Do not separately co
 `.trim();
 
 
-const QUALITY_RECOVERY_REFERENCE_CONTENT_V3 = `
+const QUALITY_RECOVERY_REFERENCE_CONTENT = `
 # Quality Recovery
 
 After interruption, confirm the previous writer has stopped. Read current status and reconcile the .quality.json revision, current code and Git commits before recording another opinion. Complete Step 3's QUESTION gate before resuming corrections, Opt or Seal. Preserve unrelated changes and all legacy Quality files; the new protocol never imports their contents.
@@ -190,7 +190,7 @@ For explicitly requested fresh re-verification, first confirm prior Review/Opt w
 Continue through the existing stage protocols: project-root files \`.xirang/references/xirang-apply-step-3-review.md\`, \`.xirang/references/xirang-apply-step-4-optimization.md\` and \`.xirang/references/xirang-apply-step-5-seal.md\`. Obtain references only for the step being resumed. Read \`.xirang/references/xirang-quality-cli.md\` for payloads and revision handling. If ownership, recovery or evidence applicability is unclear, stop dependent actions and report the concrete gap.
 `.trim();
 
-const APPLY_STEP_4_OPTIMIZATION_REFERENCE_V3 = `
+const APPLY_STEP_4_OPTIMIZATION_REFERENCE = `
 # Apply Step 4: Opt and Verification
 
 Complete Step 3's QUESTION gate before choosing an Opt path, including on resumed or direct entry.
@@ -222,7 +222,7 @@ Repair or reverse optional regressions locally, verify recovery and retain relia
 Read .xirang/references/xirang-quality-cli.md for schemas and diagnostics. CLI-assigned recordedRevision and commit ancestry link later Review to the last change-producing delivery; CLI does not evaluate prose quality or run tests. When implementation and required verification are complete, continue to Step 5. Do not invoke retired delegation, verification, conclusion or checkpoint commands.
 `.trim();
 
-const OPTIMIZATION_FAILURE_DIAGNOSIS_REFERENCE_V3 = `
+const OPTIMIZATION_FAILURE_DIAGNOSIS_REFERENCE = `
 # Diagnosing Optimization Failures
 
 Start with the observed failing behavior, test output or independent Review finding. Inspect the affected code and preserve unrelated reliable work. Repair or reverse an optional optimization locally and run the affected tests directly; bisection and smaller reproducers are optional diagnostic tools, not required workflow steps.
@@ -230,7 +230,7 @@ Start with the observed failing behavior, test output or independent Review find
 A confirmed defect in this Change requires repair and independent Review, not optional abandonment. Report requirement conflicts and uncertain ownership or recovery to the main Agent. If reliable restoration cannot be established, stop and report the evidence gap. Do not use blanket reset/clean or delete legacy Quality records.
 `.trim();
 
-const QUALITY_CLI_REFERENCE_V3 = `${QUALITY_CLI_JSON_SCHEMA_REFERENCE}\n\n${QUALITY_ERROR_RECOVERY_GUIDE}`;
+const QUALITY_CLI_REFERENCE = `${QUALITY_CLI_JSON_SCHEMA_REFERENCE}\n\n${QUALITY_ERROR_RECOVERY_GUIDE}`;
 
 const APPLY_STEP_6_OUTPUT_REFERENCE = `
 # Apply Step 6: Output
@@ -305,11 +305,11 @@ When the seal passes, end with an explicit call-to-action: \`Archive ready. Requ
       { path: 'references/apply-step-2-worktree-isolation.md', content: APPLY_STEP_2_WORKTREE_ISOLATION_REFERENCE },
       { path: 'references/apply-step-2-current-branch.md', content: APPLY_STEP_2_CURRENT_BRANCH_REFERENCE },
       { path: 'references/apply-design-revision.md', content: APPLY_DESIGN_REVISION_REFERENCE },
-      { path: 'references/quality-recovery.md', content: QUALITY_RECOVERY_REFERENCE_CONTENT_V3 },
-      { path: 'references/quality-cli.md', content: QUALITY_CLI_REFERENCE_V3 },
-      { path: 'references/optimization-failure-diagnosis.md', content: OPTIMIZATION_FAILURE_DIAGNOSIS_REFERENCE_V3 },
+      { path: 'references/quality-recovery.md', content: QUALITY_RECOVERY_REFERENCE_CONTENT },
+      { path: 'references/quality-cli.md', content: QUALITY_CLI_REFERENCE },
+      { path: 'references/optimization-failure-diagnosis.md', content: OPTIMIZATION_FAILURE_DIAGNOSIS_REFERENCE },
       { path: 'references/apply-step-3-review.md', content: APPLY_STEP_3_REVIEW_REFERENCE },
-      { path: 'references/apply-step-4-optimization.md', content: APPLY_STEP_4_OPTIMIZATION_REFERENCE_V3 },
+      { path: 'references/apply-step-4-optimization.md', content: APPLY_STEP_4_OPTIMIZATION_REFERENCE },
       { path: 'references/apply-step-5-seal.md', content: APPLY_STEP_5_SEAL_REFERENCE },
       { path: 'references/apply-step-6-output.md', content: APPLY_STEP_6_OUTPUT_REFERENCE },
     ],
