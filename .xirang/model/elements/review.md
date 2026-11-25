@@ -59,6 +59,8 @@ Review SHALL 只以当前项目状态中独立获得的充分证据判定通过�
 
 每个问题 SHALL 标明所违反的保证，并报告有证据的原因；未确定根因不妨碍报告已证实的故障。
 
+Contract 或 design 决定的措辞存在多种合理读法时，Review SHALL 按明确承诺的读法判定，并把较宽读法作为范围问题与阻塞问题分开报告；范围问题本身不构成 Required Correction，由主 Agent 交用户裁定。
+
 ### Section: 通过状态具备 Checkpoint 资格
 
 基线 Review 通过后，项目状态 SHALL 具备 baseline checkpoint 资格。优化中的 Review 通过仅满足其实际范围内的独立验证要求，最终 successful checkpoint 仍以主 Agent 确定的全部验证通过且证据当前为条件。

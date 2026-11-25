@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "review-scope-boundary",
-  "revision": 6,
+  "revision": 9,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -74,8 +74,36 @@
         "CRITICAL [recovery-protocol / 修正后承诺再次失守: 首次送审前发现修正未守住保证时仍能继续诊断] — Apply 必须在送审前自行修补并重复自查（.xirang/changes/review-scope-boundary/elements/apply.md:42–52）。生成的 Apply skill 明确把自身检查发现的复发也纳入新规则，却一律要求先在“previously reviewed version”上构造反例（.pi/skills/xirang-apply-change/SKILL.md:59–61；src/core/templates/workflows/apply-change.ts:322–324）。在首次送审前，自查发现同一保证的第一处问题、修补后又发现第二处问题时，并不存在上次受审版本；按指令既不能完成复发前置步骤，也不能带着已确认的失守送审。应区分已有受审基线的复发与尚未送审的自查，后者应能用前一次实现和验证证据继续诊断。S3 桌面推演只覆盖已有上一轮受审版本的案例，未验证这个入口（.xirang/changes/review-scope-boundary/verification-report.md:33–36）。"
       ],
       "recordedRevision": 6
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "3b0250a69942871d154dd64c144d18a8be531064",
+      "result": "PASS",
+      "summary": "The cumulative Change’s declared goals are reflected in the committed templates, generated Apply references, project configuration, and coverage of the relevant workflow paths. The committed verification report includes representative behavior-changing and equivalent rewrites for the persistent instruction assertions, one-time S1/S2 model observations, and explicitly labeled S3/S4 walkthroughs. No blocking defect found in the assessed Change.",
+      "findings": [],
+      "recordedRevision": 7
     }
   ],
-  "opt": null,
-  "seal": null
+  "opt": {
+    "disposition": "delivered",
+    "opinions": [
+      {
+        "opinionId": "initial-inspection",
+        "baseCommit": "3b0250a69942871d154dd64c144d18a8be531064",
+        "resultCommit": "3b0250a69942871d154dd64c144d18a8be531064",
+        "summary": "Completed clean-context read-only inspection. No confirmed correctness defect or worthwhile change within scope. The only cleanup suggestion was dead template text already present at the isolation base, so it is unrelated to this Change and was not authorized; no files changed.",
+        "findings": [
+          "Opportunity outside Change scope: remove the unused APPLY_STEP_1_PREPARATION_REFERENCE and OPTIMIZATION_FAILURE_DIAGNOSIS_REFERENCE strings and void expressions. Both were already present at the isolation base; no edits were made. Rerun generated-reference equivalence and focused template tests if handled separately."
+        ],
+        "recordedRevision": 8
+      }
+    ]
+  },
+  "seal": {
+    "commit": "3b0250a69942871d154dd64c144d18a8be531064",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "Linux: 498 tests for workflow templates, installation, update, Quality, and Record; build and Change validation; one-time Agent observations as reported.",
+    "assessment": "The full-change Review passed on this commit. The subsequent read-only Opt delivered no changes, so no new review obligation was introduced. The built CLI runs, the applicable tests passed, and bound Record coverage is current. Windows CI was not run in this session."
+  }
 }

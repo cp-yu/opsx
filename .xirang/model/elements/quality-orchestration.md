@@ -75,4 +75,4 @@ quality 工作流中新增或修改的 prompt text SHALL 使用与现有模板�
 
 Seal 前，所有保留且尚未独立审查的累计优化改动 SHALL 通过 full-change 或 incremental Review；协调者按累计影响选择范围，风险决定审查范围而非是否审查。允许多批后累计审查或提前审查；通过后继续修改，新增改动及其影响须再次独立审查。无变更交付不新增义务，也不取消先前未完成的审查或已确认缺陷修复义务。
 
-失败 Review 的修正 SHALL 形成新 Git commit 并针对相应类别复审，基线缺陷必须 supplemental Review。Seal 绑定符合意见顺序与提交关联的受审 commit；CLI 不比较 HEAD/工作区或执行测试，Archive 只检查有效记录的 Seal commit 存在。
+失败 Review 的修正 SHALL 形成新 Git commit 并针对相应类别复审，基线缺陷必须 supplemental Review。通常 Seal 绑定符合意见顺序及提交关联的受审 commit。仅当满足 `apply-quality-integration` 定义的纯措辞裁定例外，协调 Agent 不启动 Opt，以 `not_performed` 处置并将 Seal 绑定已经核实的 B；原 full-change PASS 仍绑定 A。恢复或直接进入 Seal 时，仍须确定该例外选定的 B 和当前证据，不以已记录理由或受审 A 替代；证据不足时返回核验或审查，不写 Seal。CLI 不比较 HEAD/工作区或执行测试，Archive 只检查有效记录的 Seal commit 存在。
