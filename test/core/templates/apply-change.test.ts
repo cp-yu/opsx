@@ -23,9 +23,21 @@ const applyReference = (path: string) => {
 };
 
 describe('apply change workflow template', () => {
+  it('does not project retired scope instructions into Apply or Reviewer', () => {
+    const apply = getApplyChangeSkillTemplate();
+    const surfaces = [apply.instructions, ...apply.referenceFiles!.map(file => file.content), getReviewerSubagentTemplate().prompt];
+
+    for (const surface of surfaces) {
+      expect(surface).not.toContain('Exclude only cases the Contract or the user excludes');
+      expect(surface).not.toContain('the evidence or exclusion reason for each case');
+      expect(surface).not.toContain('its evidence or exclusions have been shown');
+      expect(surface).not.toContain('named design decision or named Sections');
+    }
+  });
+
   it('keeps the generated apply reference set complete', () => {
     const references = getApplyChangeSkillTemplate().referenceFiles ?? [];
-    expect(references).toHaveLength(11);
+    expect(references).toHaveLength(12);
     for (const reference of references) {
       expect(reference.content.length).toBeGreaterThan(0);
     }
@@ -40,6 +52,7 @@ describe('apply change workflow template', () => {
     expect(preparation).toContain('On every entry, including resumption');
     expect(preparation).toContain('Missing or stale coverage: stop before implementation and return to Propose');
     expect(preparation).toContain('Relevant model drift: stop and resolve the design with the user first');
+    expect(preparation).toContain('`.xirang/references/xirang-apply-design-revision.md`');
     expect(preparation).not.toContain('--no-records');
   });
 
@@ -121,6 +134,7 @@ describe('apply change workflow template', () => {
       'references/apply-step-2-branch-isolation.md',
       'references/apply-step-2-worktree-isolation.md',
       'references/apply-step-2-current-branch.md',
+      'references/apply-design-revision.md',
       'references/quality-recovery.md',
       'references/quality-cli.md',
       'references/optimization-failure-diagnosis.md',
@@ -158,7 +172,7 @@ describe('apply change workflow template', () => {
 
   it('requires independent discovery and cumulative post-Opt Review before Seal', () => {
     const opt = applyReference('references/apply-step-4-optimization.md');
-    expect(opt).toContain('initial read-only inspection');
+    expect(opt).toContain('mode=inspection');
     expect(opt).toContain('Before Seal, obtain independent Review for all retained changes not yet reviewed');
     expect(opt).not.toContain('decides whether to run Opt');
     expect(opt).not.toContain('whether incremental independent Review is needed');

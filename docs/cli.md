@@ -134,7 +134,7 @@ xirang setup --force
 
 ### `xirang update`
 
-Update Xirang instruction files after upgrading the CLI. Re-generates managed workflow skills for configured tools.
+Update Xirang instruction files and re-generate managed workflow skills for configured tools. After a CLI version change, use `xirang update`. After rebuilding the CLI without changing its version, use `xirang update --force` to refresh managed instructions or restore missing workflow references.
 
 ```
 xirang update [path] [options]
@@ -150,13 +150,16 @@ xirang update [path] [options]
 
 | Option | Description |
 |--------|-------------|
-| `--force` | Force update even when files are up to date |
+| `--force` | Refresh managed instructions even when the installed skills have the same version |
 
 **Example:**
 
 ```bash
-# After rebuilding or updating the source checkout
+# After upgrading to a different CLI version
 xirang update
+
+# After rebuilding at the same version
+xirang update --force
 ```
 
 ---

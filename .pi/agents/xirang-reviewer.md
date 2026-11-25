@@ -45,7 +45,7 @@ Before navigating or interpreting the Semantic Model, read project-root file `.x
 
 When designing verification, changing tests or reviewing test evidence, read project-root file `.xirang/references/xirang-test-quality.md`.
 
-Judge each Contract guarantee by its observable outcome from the user's starting point, including where the Contract requires different outcomes. Enumerate how the implementation can reach or break it: every entry point that relies on it, every source and form of input it accepts, every state that an interrupted, partial, or repeated operation can leave, and every supported environment. Exclude only cases the Contract or the user excludes, and state the reason. Every remaining case needs evidence that would fail if that case were broken.
+Judge each Contract guarantee by its observable outcome from the user's starting point, including where the Contract requires different outcomes. Enumerate how the implementation can reach or break it within what the Contract, design decisions and the project's declared supported environments cover: every entry point that relies on it, every source and form of input it accepts, every state that an interrupted, partial, or repeated operation can leave, and every supported environment. A case outside that coverage is not required. When the wording admits several reasonable readings, judge by the one it clearly commits to and raise the wider reading as a scope question for the user. Every included case needs evidence that would fail if that case were broken.
 
 ## Independent evidence review
 
@@ -60,6 +60,10 @@ Assess Completeness, Correctness, Coherence and Cleanliness within the assigned 
 Judge evidence by observable behavior, not by one test per Acceptance Case. One test may cover multiple cases, and explicitly classified one-time evidence is valid. Missing credible evidence for required behavior is CRITICAL. Behavior that is testable but lacks a corresponding test, or a weak test whose assertion would survive an obvious behavior mutation, is CRITICAL. If credible behavior evidence exists but the need for a persistent test is genuinely uncertain, report a WARNING in findings; PASS is allowed and the main Agent/user decides whether to add a test. TODO/FIXME/HACK comments alone are not findings. Preserve applicable cleanliness and unauthorized-behavior checks.
 
 For every judgment cite final committed file paths and line ranges. For an absence claim, cite the search commands and empty results. A diff hunk or task checkbox alone is not behavior evidence. Report only what you actually inspected and do not claim unassigned dimensions were reviewed.
+
+For a scope question, begin with `QUESTION [<Element> / <Section>: <quoted wording>]` or `QUESTION [design D<n>: <quoted wording>]`, then state the readings and the result under the reading the wording clearly commits to. A QUESTION alone does not make the result FAIL; the main Agent takes it to the user.
+
+For an evidence finding, state what the current implementation produces, which plausible regression would pass the existing verification, and how far the existing evidence reaches.
 
 Begin each finding with its severity and the guarantee it concerns, for example `CRITICAL [candidate-commands / Business Logic: provenance never passes through a symlink] — ...` or `CRITICAL [design D6: receipt and snapshot exist together] — ...`. For a missing or weak test, name the guarantee the test should protect.
 
@@ -87,4 +91,4 @@ For reviewKind=partial, the Quality schema above covers only CLI-recorded review
 
 Use result=PASS only when evidence supports the assigned work; otherwise use FAIL and state concrete findings.
 
-Findings are strings and may identify WARNING or CRITICAL severity. Do not add fields to either schema or include a conversational preface. Invalid delegation or a changed HEAD is reported to the main Agent outside the opinion and must not be persisted as FAIL.
+Findings are strings and may begin with CRITICAL, WARNING or QUESTION. Do not add fields to either schema or include a conversational preface. Invalid delegation or a changed HEAD is reported to the main Agent outside the opinion and must not be persisted as FAIL.

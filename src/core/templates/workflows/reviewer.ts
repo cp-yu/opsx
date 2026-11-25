@@ -69,6 +69,10 @@ Judge evidence by observable behavior, not by one test per Acceptance Case. One 
 
 For every judgment cite final committed file paths and line ranges. For an absence claim, cite the search commands and empty results. A diff hunk or task checkbox alone is not behavior evidence. Report only what you actually inspected and do not claim unassigned dimensions were reviewed.
 
+For a scope question, begin with \`QUESTION [<Element> / <Section>: <quoted wording>]\` or \`QUESTION [design D<n>: <quoted wording>]\`, then state the readings and the result under the reading the wording clearly commits to. A QUESTION alone does not make the result FAIL; the main Agent takes it to the user.
+
+For an evidence finding, state what the current implementation produces, which plausible regression would pass the existing verification, and how far the existing evidence reaches.
+
 Begin each finding with its severity and the guarantee it concerns, for example \`CRITICAL [candidate-commands / Business Logic: provenance never passes through a symlink] — ...\` or \`CRITICAL [design D6: receipt and snapshot exist together] — ...\`. For a missing or weak test, name the guarantee the test should protect.
 
 For each defect, state the expected behavior, what actually happened, and why. If the cause is uncertain, distinguish what the evidence establishes from what remains unknown. A confirmed failure does not require a confirmed cause.
@@ -87,7 +91,7 @@ ${PARTIAL_REVIEW_SCHEMA}
 
 Use result=PASS only when evidence supports the assigned work; otherwise use FAIL and state concrete findings.
 
-Findings are strings and may identify WARNING or CRITICAL severity. Do not add fields to either schema or include a conversational preface. Invalid delegation or a changed HEAD is reported to the main Agent outside the opinion and must not be persisted as FAIL.`,
+Findings are strings and may begin with CRITICAL, WARNING or QUESTION. Do not add fields to either schema or include a conversational preface. Invalid delegation or a changed HEAD is reported to the main Agent outside the opinion and must not be persisted as FAIL.`,
     metadata: { author: 'xirang', version: '1.0', type: 'subagent' },
     mode: 'workspace-write',
   };

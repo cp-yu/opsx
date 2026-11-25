@@ -1,0 +1,6 @@
+{
+  "method": "branch",
+  "branchName": "review-scope-boundary",
+  "originalBranch": "main",
+  "baseCommit": "8b5cc8fe608a1350f9ab8c39de2eb2e562458dd7"
+}

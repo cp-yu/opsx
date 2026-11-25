@@ -56,13 +56,17 @@ describe('quality v5 public CLI', () => {
 
   it('records commit-bound Review by kind, explicit Opt disposition and Seal with CAS revisions', async () => {
     const tasksBefore = await fs.readFile(path.join(changeDir, 'tasks.md'));
+    const findings = ['QUESTION [design D1: Supported inputs] Does this also include optional inputs?'];
     const review = await record('review', {
-      reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed whole Change.', findings: [],
+      reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed whole Change.', findings,
     }, 0);
     expect(review).toEqual({ revision: 1 });
 
     const status = await payload(await cli(['status', 'c1', '--json']));
     expect(status).toMatchObject({ status: 'needs_optimize', revision: 1 });
+    expect(status.reviews['full-change']).toEqual({ commit, result: 'PASS' });
+    const resumed = await payload(await cli(['status', 'c1', '--history', '--json']));
+    expect(resumed.record.reviews).toMatchObject([{ reviewKind: 'full-change', commit, result: 'PASS', findings }]);
     await record('opt', { disposition: 'not_performed', reason: 'No optimization is warranted.' }, 1);
     const sealed = await record('seal', {
       commit, canRun: true, testsExpectedToPass: true, testScope: 'unit tests', assessment: 'The committed result is runnable.',
@@ -76,7 +80,7 @@ describe('quality v5 public CLI', () => {
     expect(await fs.readFile(path.join(changeDir, 'tasks.md'))).toEqual(tasksBefore);
     const quality = JSON.parse(await fs.readFile(path.join(changeDir, '.quality.json'), 'utf8'));
     expect(quality).toMatchObject({ schemaVersion: 5, changeId: 'c1', revision: 3, opt: { disposition: 'not_performed' }, seal: { commit } });
-    expect(quality.reviews).toEqual([{ reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed whole Change.', findings: [], recordedRevision: 1 }]);
+    expect(quality.reviews).toEqual([{ reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed whole Change.', findings, recordedRevision: 1 }]);
     expect(await fs.readdir(changeDir)).toEqual(['.quality.json', 'tasks.md']);
   });
 

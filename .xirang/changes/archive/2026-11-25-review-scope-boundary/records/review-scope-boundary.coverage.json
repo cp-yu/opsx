@@ -1,0 +1,1238 @@
+{
+  "schemaVersion": 2,
+  "filename": "review-scope-boundary.md",
+  "sourceVersion": "24d32e4737688dcf48d6cc08c515e7d1d4baddd2a348728d82d3776aee0e1528",
+  "targetFingerprint": "d9e3f592295009990f8323f695c5851c52676b33b30cacb6f994183e346f278e",
+  "recordedAt": "2026-11-25T14:47:26.859Z",
+  "entries": [
+    {
+      "identity": "scope-boundary-core-problem",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Apply 与 Reviewer 只按 Contract、design 决定及项目声明的支持环境确定必查情况",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "在 Contract、design 决定与项目声明的支持环境所覆盖的范围内，逐项列出可能使该保证失败的情况"
+        },
+        {
+          "detail": "宽泛措辞存在多种合理读法时作为规格问题提出，不由 Reviewer 自行取最严读法",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "措辞存在多种合理读法时，按其明确承诺的读法判定，较宽读法作为范围问题交用户裁定，不自行取最严读法。"
+        },
+        {
+          "detail": "不由 Reviewer 取最严读法判 CRITICAL",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "严重性阈值与证据标准"
+          },
+          "quote": "措辞存在多种合理读法时，Reviewer SHALL 按明确承诺的读法判定，并把较宽读法以 QUESTION 报告"
+        },
+        {
+          "detail": "Apply 遇到此类 finding 时先交用户裁定范围，而不是直接补丁",
+          "location": {
+            "element": "apply",
+            "section": "处理 Required Corrections"
+          },
+          "quote": "收到任一 Review 意见时，Apply SHALL 先把该轮全部未裁定的范围问题（QUESTION）一次交用户裁定，说明各读法、后果与推荐，不自行定夺"
+        },
+        {
+          "detail": "边缘情况转为待确认问题而不是直接丢弃",
+          "location": {
+            "element": "review",
+            "section": "输出 Required Corrections 或证据缺口"
+          },
+          "quote": "并把较宽读法作为范围问题与阻塞问题分开报告；范围问题本身不构成 Required Correction，由主 Agent 交用户裁定。"
+        },
+        {
+          "detail": "Apply 送审前只列明覆盖范围内的情况，证据须能检出失守",
+          "location": {
+            "element": "apply",
+            "section": "送审前按保证自查"
+          },
+          "quote": "Contract、design 决定和项目声明的支持环境所覆盖的失败情况及其证据；每项证据应能检出该情况失守，范围外情况不列、不要求逐项说明理由"
+        }
+      ]
+    },
+    {
+      "identity": "propose-states-guarantee-boundaries",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "撰写保证时写明适用的输入形式、环境与排除项",
+          "location": {
+            "element": "propose",
+            "section": "写明保证的适用边界"
+          },
+          "quote": "保证的适用范围取决于入口、输入形式或环境时，Propose SHALL 在其 Contract 或 design 决定中写明覆盖与排除的部分"
+        },
+        {
+          "detail": "D5 例：未说明覆盖哪些 Git/文件系统条件的无边界承诺应写明边界",
+          "location": {
+            "element": "propose",
+            "section": "写明保证的适用边界"
+          },
+          "quote": "Propose 写明覆盖本组自查实际读取的已跟踪文件、未跟踪文件与目录内容，以及是否排除仓库本地 Git 配置覆盖与非 UTF-8 文件名"
+        }
+      ]
+    },
+    {
+      "identity": "reviewer-scope-question-to-user",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Reviewer 不直接询问用户，范围问题与缺陷分开报告，由主 Agent 转用户裁定",
+          "location": {
+            "element": "reviewer",
+            "section": "交付结构化 Review 结论"
+          },
+          "quote": "措辞存在多种合理读法的情况以范围问题单独报告，交主 Agent 转用户裁定，不计为失守。"
+        },
+        {
+          "detail": "主 Agent 像 Propose 一样说明各种读法、后果与推荐",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "主 Agent SHALL 在修正、Opt 或 Seal 前把一轮意见的全部 QUESTION 一次交用户裁定，说明各读法、后果与推荐，不自行定夺"
+        },
+        {
+          "detail": "按较窄读法判定，较宽读法作为范围问题，范围问题本身不导致 FAIL",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "严重性阈值与证据标准"
+          },
+          "quote": "只有 QUESTION 时意见可为 PASS。"
+        },
+        {
+          "detail": "只有措辞确实存在多种合理读法时才可报范围问题，且须引用原文并写出读法",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "结构化输出合约"
+          },
+          "quote": "范围问题 SHALL 写作 `QUESTION [<Element identity> / <Section>: <原文摘录>] — …` 或 `QUESTION [design D<n>: <原文摘录>] — …`，写出各读法及按明确读法判定的结果。"
+        },
+        {
+          "detail": "明确承诺的情况缺少可信证据或被违反时仍按 CRITICAL",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "严重性阈值与证据标准"
+          },
+          "quote": "明确承诺的情况缺少可信证据或被违反时仍为 CRITICAL，不得以 QUESTION 降级。"
+        },
+        {
+          "detail": "主 Agent 必须在 Opt 或 Seal 前交用户裁定，不得静默忽略",
+          "location": {
+            "element": "quality",
+            "section": "按阶段与证据缺口推进"
+          },
+          "quote": "QUESTION SHALL 在修正、Opt 或 Seal 前交用户裁定。"
+        },
+        {
+          "detail": "用户纳入较宽读法时按设计变更处理，再修正并送审",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "采用较宽读法时，新增承诺情况按 Required Corrections 修正并重新审查"
+        }
+      ]
+    },
+    {
+      "identity": "guidance-placement-framework-level",
+      "result": "not-applicable",
+      "reason": "本条决定的是实现所在位置（修改框架源码中的共享片段与 Reviewer、Apply、Propose 模板段落，而非本项目 stage rule），不是目标 Semantic Model 的规范语义；其行为承诺由 agent-prompt-guidance、reviewer-protocol、apply、propose 等 Section 承载，实现位置记录在 design.md Decisions 1 与 tasks G1–G6。"
+    },
+    {
+      "identity": "earlier-guidance-suggestions",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "(1) 写出 finding 影响的用户可观察结果",
+          "location": {
+            "element": "apply",
+            "section": "处理 Required Corrections"
+          },
+          "quote": "对每条 finding 写出受影响的用户可观察结果"
+        },
+        {
+          "detail": "(1) 找出其他条件成立时单独出错仍导致错误结果的条件，反例只在已承诺范围内",
+          "location": {
+            "element": "apply",
+            "section": "处理 Required Corrections"
+          },
+          "quote": "在该保证的覆盖范围内找出其他条件成立时单独出错仍导致错误结果的条件"
+        },
+        {
+          "detail": "(1) 用反例核对原清单与证据后再定修正范围",
+          "location": {
+            "element": "apply",
+            "section": "处理 Required Corrections"
+          },
+          "quote": "以这些反例核对送审前的保证清单与现有证据，再确定修正范围"
+        },
+        {
+          "detail": "(2) 在上次送审版本上构造反例并说明原验证证明了什么",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "先在上次送审版本上构造一个反例，使错误结果出现而原有验证仍然通过，并说明原有验证实际证明了什么、哪项判断没有被检验"
+        },
+        {
+          "detail": "(2) 判断共同原因并选择覆盖整类的修法",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "若会，先说明这类遗漏的共同原因，再选择覆盖整类情况的修正方法"
+        },
+        {
+          "detail": "(2) 修后用同一反例与相邻案例复核",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "修正后 SHALL 以同一反例和一个此前未用于设计修正的相邻案例复核"
+        },
+        {
+          "detail": "(2) 说明仅验证指令文字的证据边界",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "现有证据只能验证生成指令的文字时，如实说明这一证据边界。"
+        },
+        {
+          "detail": "(2) 依据：D8 排版依赖逐轮出现",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "同一保证的测试先后因开场措辞、行内代码标记、代码围栏别名和换行失败"
+        },
+        {
+          "detail": "(4) 证据类 finding 写明当前结果、能穿过验证的回归与证据覆盖",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "严重性阈值与证据标准"
+          },
+          "quote": "证据类 finding SHALL 写明当前实现产生的结果、能穿过现有验证的合理回归，以及现有证据覆盖到哪一步。"
+        },
+        {
+          "detail": "尚无受审版本时用前一次实现和自查证据继续，不先送审",
+          "location": {
+            "element": "recovery-protocol",
+            "section": "修正后承诺再次失守"
+          },
+          "quote": "该保证尚未送审时，改用前一次实现和自查证据构造反例，不要求先发出 Review"
+        }
+      ]
+    },
+    {
+      "identity": "test-guidance-project-level",
+      "result": "not-applicable",
+      "reason": "本条决定框架共享测试指导不变，并把 Agent 指令测试规则落到本仓库项目配置 stageRules.apply、删除真实接口取事实规则；项目配置不属于本项目 Semantic Model，框架测试品质语义（tdd-checkpoints）保持不变。落实见 design.md Decisions 11 与 tasks G7。"
+    },
+    {
+      "identity": "scope-ruling-persistence",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "歧义在本 Change 的 Delta 或 design 中时直接改写",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "本 Change 的 Delta Section 或 design 决定直接改写"
+        },
+        {
+          "detail": "歧义在未修改的现有 Contract 中时作为 MODIFIED 加入 Delta",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "未修改的现有 Contract Section 作为 MODIFIED 加入 Delta"
+        },
+        {
+          "detail": "裁定写进规范原文供后续 Review 读取",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "裁定写进规范原文"
+        }
+      ]
+    },
+    {
+      "identity": "scope-ruling-revision-weight",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "同一 Agent 切换到 Propose 职责完成定点修订",
+          "location": {
+            "element": "propose",
+            "section": "Apply 中的定点修订"
+          },
+          "quote": "Agent SHALL 以 Propose 职责完成定点修订，而不执行整份 Change 的形成流程与收尾门禁"
+        },
+        {
+          "detail": "只改写受影响措辞、运行 CLI 校验、重存覆盖",
+          "location": {
+            "element": "propose",
+            "section": "Apply 中的定点修订"
+          },
+          "quote": "只改写受影响措辞，未修改的现有 Contract Section 作为 MODIFIED 加入 Delta 并列入 proposal Behavior Source；核对同一 Element 的相关 Section、验收案例与引用该 Section 的 tasks 验证方向；运行 Change 校验；对绑定记录增量重新保存覆盖"
+        },
+        {
+          "detail": "更新记录条目",
+          "location": {
+            "element": "apply",
+            "section": "进入前确认绑定记录已落实"
+          },
+          "quote": "Apply 中用户要求或裁定设计修改时，SHALL 先更新记录"
+        },
+        {
+          "detail": "不逐份展示草稿，只报告本次改动",
+          "location": {
+            "element": "propose",
+            "section": "Apply 中的定点修订"
+          },
+          "quote": "Agent 改写该 Section，同步修正仍按宽读法书写的验收案例，校验并重存覆盖，报告改动后继续 Apply，不重新展示整份草稿"
+        },
+        {
+          "detail": "例：Business Logic 已收窄而验收案例仍按宽读法书写须一并修正",
+          "location": {
+            "element": "propose",
+            "section": "Apply 中的定点修订"
+          },
+          "quote": "同步修正仍按宽读法书写的验收案例"
+        },
+        {
+          "detail": "用户裁定即视为继续实施的授权",
+          "location": {
+            "element": "propose",
+            "section": "Apply 中的定点修订"
+          },
+          "quote": "用户的裁定即授权本次修订与继续实施，不再追问。"
+        },
+        {
+          "detail": "上下文中已有且现行的指导直接复用，上下文丢失时重新获取",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "读取指令不等于重读"
+          },
+          "quote": "内容仍完整可用则直接复用；上下文丢失或文件已更新则重新读取。"
+        },
+        {
+          "detail": "Delta 或记录改动后必须重新提交覆盖",
+          "location": {
+            "element": "propose",
+            "section": "保持绑定记录覆盖为当前版本"
+          },
+          "quote": "绑定记录或本 Change 的 Semantic Delta 变化后，SHALL 在展示该完整版本供审阅前重新检查并记录受影响记录的覆盖。"
+        },
+        {
+          "detail": "以现有收据为基础，重判位置落在被改 Section 内的全部条目与新增裁定条目，其余沿用",
+          "location": {
+            "element": "propose",
+            "section": "保持绑定记录覆盖为当前版本"
+          },
+          "quote": "定点修订重新取得覆盖时，SHALL 以现有覆盖凭据为基础，重判位置落在被改 Section 内的全部条目和新增的裁定条目，其余条目沿用"
+        },
+        {
+          "detail": "CLI 只校验引文仍在原位，不能只看引文失效",
+          "location": {
+            "element": "propose",
+            "section": "保持绑定记录覆盖为当前版本"
+          },
+          "quote": "CLI 只核对引文仍在原位，不能代替对被改 Section 内条目的语义重判。"
+        },
+        {
+          "detail": "没有绑定记录时只改措辞并运行校验",
+          "location": {
+            "element": "propose",
+            "section": "保持绑定记录覆盖为当前版本"
+          },
+          "quote": "豁免或无记录时 SHALL 跳过覆盖记录"
+        }
+      ]
+    },
+    {
+      "identity": "reviewer-scope-question-marker",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "以独立 QUESTION 标记报告范围问题，格式含原文摘录、读法与按读法一判定的结果",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "结构化输出合约"
+          },
+          "quote": "写出各读法及按明确读法判定的结果。"
+        },
+        {
+          "detail": "与 CRITICAL、WARNING 区分",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "结构化输出合约"
+          },
+          "quote": "findings 以 CRITICAL、WARNING 或 QUESTION 开头。"
+        },
+        {
+          "detail": "QUESTION 允许与 PASS 共存",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "严重性阈值与证据标准"
+          },
+          "quote": "只有 QUESTION 时意见可为 PASS。"
+        },
+        {
+          "detail": "示例格式",
+          "location": {
+            "element": "reviewer-protocol",
+            "section": "结构化输出合约"
+          },
+          "quote": "QUESTION [design D5: 独立检出才可复现这组目标的自查依据] — 读法一：只含本组自查实际读取的已跟踪与未跟踪文件；读法二：还含仓库本地 Git 属性覆盖；按读法一已满足"
+        }
+      ]
+    },
+    {
+      "identity": "scope-ruling-expression-simplification",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "(1) Apply 只写一条规则，细节指回定点修订 reference",
+          "location": {
+            "element": "apply-workflow",
+            "section": "Apply 准备阶段按覆盖状态分流"
+          },
+          "quote": "改动局限于其点名的 Section 时，按 `xirang-apply-design-revision.md` reference 完成定点修订后继续 Apply"
+        },
+        {
+          "detail": "(2) 一轮的全部 QUESTION 合并一次交用户",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "先裁定范围问题再修正"
+          },
+          "quote": "主 Agent 先把两条 QUESTION 一次交用户，说明各读法、后果与推荐；取得裁定后才确定 CRITICAL 的修正范围，不逐条往返"
+        },
+        {
+          "detail": "(3) 兜底路径不另设跳过覆盖或不改原文的捷径",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "裁定写进规范原文"
+        },
+        {
+          "detail": "同一轮的符合条件的两项裁定一次修订、校验和重存覆盖，不在第一处后单独往返",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "同轮符合条件的裁定一次修订"
+          },
+          "quote": "主 Agent 在同一修订中改写两处，再校验合并后的 Change 并对每份受影响的绑定 Record 一次重存覆盖；不会改完第一处就恢复 Apply。"
+        }
+      ]
+    },
+    {
+      "identity": "targeted-revision-entry",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "不走 Propose 整份形成流程与收尾门禁",
+          "location": {
+            "element": "propose",
+            "section": "Apply 中的定点修订"
+          },
+          "quote": "而不执行整份 Change 的形成流程与收尾门禁"
+        },
+        {
+          "detail": "适用于用户在 Apply 中已裁定、局限于点名 Section 的修订，含 QUESTION 裁定与其他小幅调整",
+          "location": {
+            "element": "propose",
+            "section": "Apply 中的定点修订"
+          },
+          "quote": "用户在 Apply 中要求或裁定的设计修改局限于其点名的 Section、无需新增 Element、改结构或新增目标时"
+        },
+        {
+          "detail": "执行步骤：改写、核对相关 Section/验收案例/tasks 验证方向、validate、增量覆盖、只报告改动后回到 Apply",
+          "location": {
+            "element": "propose",
+            "section": "Apply 中的定点修订"
+          },
+          "quote": "只向用户报告本次改动，随后回到 Apply。"
+        },
+        {
+          "detail": "升级到正常 Propose 的条件",
+          "location": {
+            "element": "propose",
+            "section": "Apply 中的定点修订"
+          },
+          "quote": "核对发现冲突超出该 Element，或裁定需要新增 Element、改结构或新增目标时，对受影响部分转入正常 Propose。"
+        },
+        {
+          "detail": "独立 reference 承载，只由 Apply 保留触发条件与指向",
+          "location": {
+            "element": "apply-workflow",
+            "section": "Apply 准备阶段按覆盖状态分流"
+          },
+          "quote": "按 `xirang-apply-design-revision.md` reference 完成定点修订后继续 Apply"
+        },
+        {
+          "detail": "Propose 不加指向，其阶段内小改沿用局部修订后复查",
+          "location": {
+            "element": "propose",
+            "section": "Apply 中的定点修订"
+          },
+          "quote": "定点修订只在 Apply 中触发；Propose 阶段内对已就绪 Change 的局部修订沿用局部修订后复查受影响机制的规则。"
+        }
+      ]
+    },
+    {
+      "identity": "targeted-revision-stage-rules",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "定点修订执行时读取并遵循 stageRules.propose",
+          "location": {
+            "element": "propose",
+            "section": "Apply 中的定点修订"
+          },
+          "quote": "读取 `stageRules.propose`"
+        }
+      ]
+    },
+    {
+      "identity": "verification-strategy",
+      "result": "not-applicable",
+      "reason": "本条是本 Change 的验证安排（持久测试范围与一次性新旧对照评估），属于 Change Plan：见 design.md Test Maintenance 与 One-time Verification、tasks G1–G3 与 G8；不形成目标 Semantic Model 的规范语义。"
+    },
+    {
+      "identity": "narrow-ruling-no-forced-rereview",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "较窄读法只改写措辞时不强制重新 Review",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "采用 Reviewer 已据以判定的较窄读法且只改写措辞时，不强制重新 Review"
+        },
+        {
+          "detail": "一致性核对改动其他内容时由主 Agent 判断补审",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "一致性核对改动了其他 Section、验收案例或验证方向时由主 Agent 判断是否补审"
+        },
+        {
+          "detail": "例：A PASS 附 QUESTION，裁定较窄，提交 B 只改 Change 制品，不要求对 B 再审",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "较窄读法裁定后不强制重审"
+          },
+          "quote": "不要求对 B 再做 full-change Review，也不运行 Opt；主 Agent 将 Opt 记为 `not_performed` 并说明该裁定理由，再将 Seal 绑定 B。"
+        },
+        {
+          "detail": "较宽读法按 Required Corrections 照常重审",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "较宽读法裁定按修正处理"
+          },
+          "quote": "新增情况作为 Required Corrections 修正，提交后重新请求 full-change Review。"
+        }
+      ]
+    },
+    {
+      "identity": "interrupted-targeted-revision-limitation",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "中断后覆盖 stale，重新进入 Apply 时走完整 Propose，不另设恢复路径，只多做工作",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "绑定后在保存有效覆盖前中断：覆盖缺失或过期，重新进入 Apply 时按入口核对回到 Propose；不另设恢复路径。"
+        }
+      ]
+    },
+    {
+      "identity": "narrow-wording-opt-disposition",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "A 有附 QUESTION 的 full-change PASS，且裁定采纳已审过的读法",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "若 full-change Review 对 A 为 PASS 并含 QUESTION，用户裁定采用 Reviewer 已据以判定的读法"
+        },
+        {
+          "detail": "B 的范围只含措辞与必要记录更新，且无尚待满足的裁定或审查义务",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "B 相对 A 只澄清相应 Change 制品措辞并更新必要的 Record/coverage，无未裁定 QUESTION 或其他尚待满足的 Review 义务"
+        },
+        {
+          "detail": "核实 B 差异和有效证据，不为这次澄清强制重审",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "主 Agent 在制品校验和覆盖完成后将该批改动提交为 B，并核实 B 的差异与当前验证证据后，不因 B 本身强制重审。"
+        },
+        {
+          "detail": "Opt 从未实际运行才跳过默认 Opt；不改记已运行工作",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "在尚未运行 Opt 时，跳过默认 Opt，以 `not_performed` 记录理由，再将 Seal 绑定 B。实现、测试、验证方向或其他语义承诺有变，或无法核实条件时，仍按通常门禁继续；已运行的 Opt 不得记为未运行。"
+        },
+        {
+          "detail": "实现、测试、验证方向或承诺变化、其他门禁未满足或证据不足不能用该例外",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "实现、测试、验证方向或其他语义承诺有变，或无法核实条件时，仍按通常门禁继续"
+        },
+        {
+          "detail": "正例实证结果是记录 not_performed 与理由、Seal 的提交为 B",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "较窄读法裁定后不强制重审"
+          },
+          "quote": "不要求对 B 再做 full-change Review，也不运行 Opt；主 Agent 将 Opt 记为 `not_performed` 并说明该裁定理由，再将 Seal 绑定 B。"
+        },
+        {
+          "detail": "反例：只改 Change 制品但改变验证方向也不能使用例外",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "较窄读法裁定不豁免其他改动的审查"
+          },
+          "quote": "虽然只修改 Change 制品，仍不得以纯措辞裁定记 `not_performed`。若将 B 作为首次 Opt 基线，主 Agent 必须先对 B 取得 full-change PASS"
+        },
+        {
+          "detail": "通常 Seal 绑定受审提交；本纯措辞例外中 PASS 留 A、Seal 绑定已核实 B",
+          "location": {
+            "element": "quality-orchestration",
+            "section": "Git recovery 与 Seal 顺序"
+          },
+          "quote": "通常 Seal 绑定符合意见顺序及提交关联的受审 commit。仅当满足 `apply-quality-integration` 定义的纯措辞裁定例外，协调 Agent 不启动 Opt，以 `not_performed` 处置并将 Seal 绑定已经核实的 B；原 full-change PASS 仍绑定 A。"
+        },
+        {
+          "detail": "中断后核实 B 和当前证据才沿用 Opt 处置并 Seal；不因缺证据而绑定 A",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "恢复 Seal 时重新核实较窄裁定提交"
+          },
+          "quote": "恢复时 full-change PASS 仍绑定 A；主 Agent 重核原裁定、A 到 B 的完整差异及当前验证证据，核实后沿用原 Opt 处置并 Seal B。只有 Opt 处置理由、无法核实 B，或恢复后新增未验证的改动时，停止 Seal 并返回核验或审查，不绑定 A。"
+        },
+        {
+          "detail": "阶段验证结果不把澄清提交冒充为受审提交",
+          "location": {
+            "element": "change-implementation",
+            "section": "实现并独立验证目标状态"
+          },
+          "quote": "纯措辞裁定例外下，Seal 绑定核实过的澄清提交，基线 Review 仍关联原受审提交。"
+        },
+        {
+          "detail": "Quality 收口使用经核验的措辞 B，保留原 A 的 Review 及其他门禁",
+          "location": {
+            "element": "quality",
+            "section": "收口后确认可进入 Change Closure"
+          },
+          "quote": "纯措辞裁定符合 `apply-quality-integration` 定义的例外时，原 full-change PASS 仍关联 A，Seal 绑定经核实的 B；未完成的其他 Review 义务不得跳过。"
+        }
+      ]
+    }
+  ],
+  "baseline": [
+    {
+      "ref": {
+        "identity": "agent-prompt-guidance"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "agent-prompt-guidance",
+            "kind": "element",
+            "parent": "references-home",
+            "title": "质量协作指导",
+            "definition": "质量协作指导是 Apply、Quality 与 Archive 共用的工作协议表达。它独立承载基于证据的角色委派、Review/Opt/Seal 交付、诊断消费及 Git 恢复指引，使主 Agent 和内部角色按各自职责协作；角色完整定义由内部 Agent 制品承担，CLI 记录格式由确定性操作约束。"
+          },
+          "sections": [
+            {
+              "name": "共享 quality gate 指引片段",
+              "body": "质量协作指导 SHALL 从统一协议源交付 Review、Opt 与 Seal 的 schema、委派及持久化边界。通过基线 full-change Review 后，协调 Agent SHALL 默认委托干净上下文的 Optimizer 执行一次只读 inspection，再依据证据、项目目标、约束、预期收益、成本和风险授权一组相关改进或说明停止理由；无需先找到具体改法才委托检查。每批 implementation 交付后，协调者核对实际改动与验证证据，决定继续当前 Opt、请求新的干净上下文 inspection 或停止；后续实施保持明确授权范围，以实际进展和预期价值判断继续，不强制每轮重启或固定轮数。\n\n实际完成的只读检查或无改动工作 SHALL 使用 delivered，not_performed 仅表示 Opt 确实未运行，并记录简短理由。没有值得实施的机会，与发现机会但协调者选择不实施须区分；后一情况保留发现与实际取舍理由，不能写成未发现机会。\n\nSeal 前，所有保留且尚未独立审查的累计优化改动 SHALL 通过 full-change 或 incremental Review；协调者按累计影响选择范围，风险决定审查范围而非是否审查。允许多批后累计审查或提前审查；通过后继续修改，新增改动及其影响须再次独立审查。无变更交付不新增义务，也不取消先前未完成的审查或已确认缺陷修复义务。\n\nReviewer、Optimizer 的完整角色与判断标准由内部 Agent 制品承担。Apply 进行质量委派时 SHALL 委派独立角色、提供真实依据并等待完整结果，不以内联或主 Agent 自评代替独立委派。工具 API 语法由适配承担；示例与实际 schema 一致。\n\n- 用户不执行 Opt：如实记录未运行理由，仍满足基线、适用后续 Review、验证与 Seal 门禁；默认流程不得以实现者自评省略独立发现。\n- 交付仍有未解决问题：协调者处理修正或恢复，不推断已完成。\n- 默认交付的 Archive 只确认有效 Quality 记录中 Seal commit 对象存在；其他归档门禁独立。明确 quick 时不伪造证据，放弃时不进入此质量流程。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Archive 模板未收口恢复路径",
+              "body": "普通归档缺少 Seal 或其 commit 不可解析时，Archive SHALL 给出具体诊断并指引主 Agent 返回 Apply，不能代做质量审查或推断中断的 Opt 已完成。显式 quick 或放弃不以缺少 Seal 阻塞，结果不得声称 Quality 通过。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Quality 模板 CLI 错误恢复指南",
+              "body": "提示词 SHALL 根据 CLI code 与诊断修正输入或补齐真实 Review/Opt opinion 与 Seal commit，不伪造意见或删除历史。Reviewer 从实际 checkout 的 HEAD 确定审查 commit；CLI 写入时 commit identity 无效不得猜测另一提交替代已评估状态，应交回重新委派。v4 及更旧 `.quality.json` 与旧质量格式不迁移或重写，文件原样保留并明确报不支持；Seal commit 存在不表示当前 HEAD/工作区与之相同。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "提供可选失败诊断 reference",
+              "body": "系统 SHALL 提供共享的优化失败诊断 reference，供主 Agent 与 Opt 依据 Git history 和实际证据定位问题。局部原因明确时可修正或撤销并验证；合并问题无法定位时可拆分或采用更合适方法；恢复不可靠时停止并交回主 Agent。Reference 不要求 Quality checkpoint、整批 reset/clean 或持久化方向队列，并经显式生成清单管理。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "从契约出发的行为检查",
+              "body": "Apply 与 Reviewer SHALL 从首次实现、首次修正和首次审查起使用同一套保证检查标准：\n\n- 以每项契约保证从用户起点出发的可观察结果为准；契约对不同情况要求不同结果时，分别核对各自的区分条件与结果。\n- 分析实现实际采用的机制，逐项列出可能使该保证失败的情况，覆盖四个维度：依赖该保证的每个入口；所接受输入的每种来源与形式；中断、部分完成或重复执行的操作可能留下的每种状态；每个受支持的运行环境。\n- 契约或用户明确排除的情况只需写明排除理由。其余每种情况都须有证据，且该证据在这种情况被破坏时会失败。只验证顺利路径、只验证触发本次检查的路径，或以各步骤分别通过代替连续结果，都不满足本标准。\n\n同一提示词片段 SHALL 仅供 Apply 和 Reviewer 使用。Apply 在 Implementation Discipline 前取得它，Reviewer 在输入与 HEAD 检查后、独立审查前取得它。片段只给出上述维度与完成标准，不列举具体领域示例，避免把检查限定在示例类别内。两个工作面按预期行为、区分条件和可观察结果判断是否满足契约，不以提示词是否逐字相同判定。\n\n- **默认配置须连续可用**\n  - 新项目生成默认配置，配置检查也单独通过\n  - 只有把实际生成的配置作为配置检查的输入并通过，才证明该保证成立；两个孤立成功不满足标准\n\n- **共享同一保证的入口一起核对**\n  - 保证为“来源路径不经过符号链接”，覆盖、复制、校验与提升四个入口都依赖它\n  - 清单列出四个入口及路径的每一级目录；只修复快照路径上的符号链接、未核对祖先目录，不满足标准",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "reviewer-protocol"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "reviewer-protocol",
+            "kind": "element",
+            "parent": "review",
+            "title": "Reviewer Protocol",
+            "definition": "Reviewer Protocol 定义 Reviewer 角色与只读约束、commit-bound 输入合约、6 步验证协议、严重性阈值与证据标准、验证维度、结构化 Review opinion 输出合约及跨工具 skill 路径兼容。"
+          },
+          "sections": [
+            {
+              "name": "Reviewer 角色与硬约束",
+              "body": "`xirang-reviewer` SHALL 独立检查受托质量维度内的最终已提交实现，逐项引用判断证据，不依赖实现对话或 Apply 的完成声明，不修改项目状态。生成的 Role 起始段 SHALL 使用已确认的字面指令 `The main Agent supplies changeName, absolute projectRoot and reviewKind, plus any selected quality dimensions in the delegation. Derive changeDir from projectRoot and changeName.`；随后使用已确认的字面说明 `For every reviewKind, use the baseCommit-to-HEAD diff to identify the cumulative Change and committed HEAD contents as evidence. Full-change Review assesses the entire Change. Incremental Review assesses the assigned cumulative post-Opt changes and their affected behavior. Supplemental Review assesses the repair of a pre-existing Change defect missed by full-change Review and its impact.`。Reviewer 可使用主 Agent 可用的工具，包括用户提供的检索工具，但工具能力不构成写入授权。Reviewer 不执行 Propose 已由 CLI 完成的 Expected Semantic Model 结构合法性复检；实现与已确认设计冲突时 SHALL 报 CRITICAL，不因代码注释解释偏离而降级。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Reviewer 输入合约",
+              "body": "主 Agent SHALL 提供 `changeName`、实际 checkout 的绝对 `projectRoot`、`reviewKind` 与受托质量维度；不传 `reviewId`、单独的 `changeDir` 或目标 commit。`reviewKind` 只接受 `full-change`、`incremental`、`supplemental` 或 `partial`。Reviewer 从 HEAD 确定目标 commit，从隔离元数据取得 `baseCommit`，用两棵提交树的累计差异导航，以已提交 HEAD 内容作为实现证据。无效位置、无效 `reviewKind`、缺失/无效基线或 HEAD、`full-change` 委派仅覆盖部分 Change 时 SHALL 停止并报告委派错误，不提交 FAIL opinion；一个质量维度内覆盖整个 Change 的 `full-change` 委派有效。审查开始与结束的 HEAD 不同也 SHALL 停止并报告，由主 Agent 对新 HEAD 重新委派。\n\n`partial` 委派 SHALL 另外提供需审查的目标。此时 Reviewer 除接受与隔离元数据一致的 checkout 外，也接受 HEAD 为 `baseCommit` 的后代且为隔离元数据所记 `branchName` 祖先的独立检出；不满足时报告委派错误。Reviewer 审查指定目标及其影响的行为，以相同结构返回 `reviewKind` 为 `partial` 的意见；该意见只作提示，从不写入 Quality。启动目录与 `projectRoot` 一致、审查期间 HEAD 不变、不读未提交内容等其他输入规则同样适用。\n\n`incremental` 委派指明所选的累计 Opt 工作，`supplemental` 委派指明所审修复对应的基线缺陷。主 Agent 用已有标识或简短行为描述区分同一 HEAD 上的不同对象；Reviewer 自行定位提交中的实现并追踪影响。定向委派缺少对象或所指不清时，报告委派错误，请主 Agent 澄清，暂不返回意见。\n\n- **同一提交含两项基线缺陷的修复**\n  - 同一 HEAD 修复 A、B 两项缺陷，主 Agent 仅指定 A 的修复作 supplemental 审查\n  - Reviewer 从该 HEAD 独立审查 A 的修复及其影响；只给出审查类别和质量维度而无法区分 A、B 时，请主 Agent 澄清\n\n- **Windows 上的独立审查检出**\n  - 在 Windows 上以 `git worktree add --detach` 建立 partial 审查检出\n  - `projectRoot` 使用该检出在本平台上的原生绝对路径，Reviewer 以规范化路径比较启动目录与 `projectRoot`",
+              "acceptanceCases": []
+            },
+            {
+              "name": "6 步验证协议",
+              "body": "Reviewer SHALL 对 `full-change` 中每个 Delta Section、`incremental` 与 `supplemental` 中受托语义和受影响行为、`partial` 中指定目标及受影响行为执行 Locate → Read → Analyze → Cite → Judge → Explain。`full-change` 的质量维度可分工，但每个受托维度均覆盖完整累计 Change。Reviewer SHALL 依累计差异、Semantic Model 关系、仓库搜索和 Section 关键词主动发现关联的实现与测试文件，在正面或负面判断前读取每个相关文件，包括未修改的调用方；不要求遍历全仓库所有文件。PASS 需要明确的可引用的最终状态证据；文件内容判断引用文件位置，缺失性判断引用搜索与空结果，不以 diff hunk 单独证明行为。\n\nReviewer SHALL 先依据当前契约、受审提交及行为证据独立检查，形成当前判断后再核对相关历史意见及对应提交。`Recurs:` 仅引用 Quality 已记录的 Review 意见。某条 finding 涉及的保证在此前意见中失守过时，SHALL 在该 finding 中加入 `Recurs: <此前 commit>`，并说明证据支持的原因：修正不完整、此前已可见的遗漏、后来引入的回归或需求变化；不以历史意见充当检查清单或当前证据。Reviewer SHALL 在判断测试证据前取得项目的测试品质指导；在本角色上下文已加载且仍现行时复用。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "严重性阈值与证据标准",
+              "body": "Reviewer SHALL 从受托范围内的目标 Contract 及其 Acceptance Cases 独立确定当前提交的承诺，不以上游列项为界。分别报告已观察到的违约与证据不足；不另行交付一份保证清单。\n\nReviewer SHALL 以可观察行为与可信证据判断，而不以 Acceptance Case 与测试文件一一对应。要求的行为没有可信证据时意见为 FAIL；可测试却没有对应测试、或显然的行为突变仍能通过声称覆盖它的测试时，报告 CRITICAL。行为已有可信证据但是否需要持久测试不能确定时，在 `findings` 中报告 WARNING，允许意见为 PASS，并交主 Agent 和用户判断是否补测试。实现与目标行为矛盾、设计决定被违背或存在未由 goal、Delta Section、design 决定覆盖的 Change 行为改动时报告 CRITICAL。Reviewer SHALL 判断测试能否发现行为回归，而不以测试通过本身或目标复选框代替充分证据。\n\nReviewer SHALL 对受托范围内的每项保证执行与 Apply 相同的保证检查；某一情况失守不结束对该保证或其他保证的检查，所有失守或缺少证据的情况都须报告。Reviewer 不取得 Apply 的自查清单，独立列出各项情况。对已确认偏差，Reviewer SHALL 说明契约要求、实际行为及证据支持的根因；原因不明时区分已知与未知，故障成立不要求根因已证实。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "三个验证维度",
+              "body": "`xirang-reviewer` SHALL 依据受托工作检查 Completeness、Correctness、Coherence、Cleanliness 与最终项目状态对适用 Expected Semantic Model 语义的落实。`full-change` 检查所有目标级 goal 和 Required Correction；`incremental` 与 `supplemental` 检查受托工作影响的目标、修正与语义。仅有 tasks、没有 Delta Contracts 和 design 的 Change，完整 Review 检查目标完成情况并解释其他维度为何不适用。\n\nCorrectness SHALL 比较目标行为、边界和可观察结果与最终实现、测试及其他可信证据；一项测试可覆盖多个 Acceptance Case，明确归为一次性验证的证据仍有效。需要删除时搜索符号、路径及引用，以搜索命令和空结果支持不存在判断；发现残留为 CRITICAL。行为保持目标 SHALL 检查相关测试能否发现行为回归，并在需要替换旧形态时核对旧形态已消失；新旧实现违背目标而并存是 CRITICAL。Coherence SHALL 检查 `design.md` 的决策与实现一致。Cleanliness SHALL 依本次受托工作及其影响检查必要清理。对齐检查 SHALL 将最终项目状态与 Contracts、Declarations、Relationships、Metamodel、Views 中适用的 Expected Semantic Model 语义对照，不重做层级循环等确定性结构校验。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "结构化输出合约",
+              "body": "有效审查 SHALL 返回一条符合生成的 Review opinion schema 的 JSON 对象，仅含 `reviewKind`、实际审查的 `commit`、`result`（`PASS` 或 `FAIL`）、`summary` 字符串和 `findings` 字符串数组；模型对齐结论使用自然语言字段，不新增 `xirangAlignment`、`evidenceFiles` 或 `reviewId`。生成的 Output Contract SHALL 使用已确认的字面指令 `Return one JSON object matching the generated Review opinion schema below. Bind the opinion to the commit actually inspected and report any changes observed during assessment.`，在 schema 后说明 `Use result=PASS only when evidence supports the assigned work; otherwise use FAIL and state concrete findings.`；不重复其他章节已有的只读、引用与编排规则。只有受托工作有充分证据才可 PASS；否则 FAIL 并说明具体问题。输入或审查快照失效时向主 Agent 报告错误，不伪造有效意见或写入 Quality。\n\n每条 finding SHALL 以严重性和所违反的保证开头：`<严重性> [<Element identity> / <Section>: <具体保证>] — …`；保证来自 Change 的 `design.md` 决定时写作 `[design D<n>: <具体保证>]`。测试缺失或测试过弱的 finding 标注该测试应保护的保证。summary 不要求列出已检查的保证。\n\n- **按保证标注**\n  - 快照路径经过符号链接\n  - finding 写作 `CRITICAL [candidate-commands / Business Logic: provenance never passes through a symlink] — …`",
+              "acceptanceCases": []
+            },
+            {
+              "name": "跨工具 skill 路径兼容",
+              "body": "`xirang-reviewer` skill 文件 SHALL 通过 `path.join()` 构建安装路径，确保在 Windows、macOS 和 Linux 上的正确性。Skill 指令中引用的文件路径 SHALL 使用相对 POSIX 路径。\n\n- **Windows 上安装 reviewer skill**\n\n  - 在 Windows 上为 Claude Code 执行 setup\n  - skill 文件 SHALL 写入到对应的 `agents` 或 `skills` 目录（路径使用 `path.join()` 构建）",
+              "acceptanceCases": []
+            },
+            {
+              "name": "依据目标级任务与实际变更审查",
+              "body": "Reviewer SHALL 依据目标 Semantic Delta、目标级 `tasks.md`、实际 commit 差异和可复现行为证据判断 Change 的实现范围与完成度，不依赖旧式 `Files`、`Verifies:`、`Preserves:` 或 nested `Checks`。Reviewer SHALL 自主定位相关实现与测试；不得仅因某个实际变更文件未在任务中预列而判定越界或未完成。目标 checkbox 不替代行为证据，目标未达到时 SHALL 给出基于 Contract 和项目证据的 Required Correction。\n\n- **实现文件未预列**\n  - 某个实现文件未在目标级 tasks 中列出，但 commit 变更涉及该文件\n  - Reviewer SHALL 对照 Change 目标、Contract 与证据判断是否相关，不因缺少旧式 Files 声明单独报错\n\n- **目标尚未实现**\n  - 任务 checkbox 已完成，但目标语义缺少可信实现或验证证据\n  - Reviewer SHALL 判定未通过并指出目标与证据缺口",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "apply"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "apply",
+            "kind": "element",
+            "parent": "change-implementation",
+            "title": "Apply",
+            "definition": "Apply 是 Change Implementation 中落实 Change 项目改动的活动，独立承载按 Expected Semantic Model、Change Plan 与当前状态实施普通项目工作及处理相应修正。存在 tasks.md 时按执行与验证安排推进，并将结果交给 Verify；优化阶段集成受托 Opt 的实施与主 Agent 的最终验证编排，不承担逐方向选择协议或模型同步归档。"
+          },
+          "sections": [
+            {
+              "name": "以 Expected Semantic Model 为目标",
+              "body": "Apply SHALL 以 Expected Semantic Model 为项目目标状态。\n\n- **开始 Change Implementation**\n  - 当前模型与 Delta 可推导 Expected Model\n  - Apply 依据该目标判断实现工作\n\nApply SHALL 从首次实现和首次修正起，按完整用户承诺而非已有实现或测试确定预期。从用户起点追到可观察结果；对契约要求不同结果的入口，分别核对区分条件及其结果。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "落实全部项目改动",
+              "body": "Apply SHALL 结合 Change Plan 与当前项目状态落实 Change 要求的全部项目改动。\n\n- **Change 含多个影响面**\n  - 实现尚未覆盖全部目标语义\n  - Apply 继续直到完整落实",
+              "acceptanceCases": []
+            },
+            {
+              "name": "遵循现有 Tasks 安排",
+              "body": "当 `tasks.md` 存在时，Apply SHALL 以其中与用户对齐的目标和验证方向推进，遵守用户明确要求的先后次序；对未指定顺序的目标 SHALL 根据当前代码与测试现状安排实施顺序、文件、测试动作、层级、命令和具体操作。Apply SHALL 不以这些现场判断修改已确认的目标语义或业务时序。\n\n- **Change 具有目标任务**\n  - Apply 开始执行\n  - 先读取目标 Contract 与 Plan，再确定实际实施与验证方法\n\n- **用户指定目标顺序**\n  - 任务排列及 Plan 明确目标 A 须先于 B\n  - Apply SHALL 在 A 完成后推进 B",
+              "acceptanceCases": []
+            },
+            {
+              "name": "处理 Required Corrections",
+              "body": "普通实现收到 Required Corrections 时，Apply SHALL 把 findings 当作证据而非处方，逐条对照自己送审前的保证清单，说明该保证为何没守住：清单未列出该情况、列出的证据没有测出、后来的改动破坏了它，或需求本身变化。与 finding 归因不同时，须证明新的归因能解释原故障。修正范围由契约和已证实的原因界定，而非以 findings 清单为限。完成修正后，对修正影响的每项保证重新自查，形成新提交，才交付完整独立 Review。同一保证再次失守时，先重新列出该保证的完整清单并重新评估实现方法，再修改；仅需裁决意图或范围时才交回用户。目标和修正进度由主 Agent 按需更新，Reviewer 与 Quality CLI 不自动修改任务文件。Opt 引入的问题按证据修正或撤销；基线漏掉的本 Change 缺陷经修复后须独立针对性审查。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "产出可独立评估的项目状态",
+              "body": "Apply SHALL 产出可交由 Verify 独立评估的项目状态。\n\n- **一轮 Apply 完成**\n  - 当前修改已完成\n  - 项目状态可供 clean-context Review",
+              "acceptanceCases": []
+            },
+            {
+              "name": "提供可复现证据",
+              "body": "Apply SHALL 为当前项目状态提供可复现证据。\n\n- **状态交给 Verify**\n  - Apply 声明当前实现可评估\n  - Verify 可取得证明目标行为的证据",
+              "acceptanceCases": []
+            },
+            {
+              "name": "集成受托优化执行",
+              "body": "通过基线 full-change Review 后，协调 Agent SHALL 默认委托干净上下文的 Optimizer 执行一次只读 inspection，再依据证据、项目目标、约束、预期收益、成本和风险授权一组相关改进或说明停止理由；无需先找到具体改法才委托检查。每批 implementation 交付后，协调者核对实际改动与验证证据，决定继续当前 Opt、请求新的干净上下文 inspection 或停止；后续实施保持明确授权范围，以实际进展和预期价值判断继续，不强制每轮重启或固定轮数。\n\n每批交付后，协调 Agent SHALL 核对并提交保留改动，再用真实 baseCommit/resultCommit 记录 Opt opinion；不要求每次编辑提交。Optimizer 负责受托修改、验证与报告，结果提交由协调者负责。没有保留改动时复用原提交，不创建空提交；baseCommit == resultCommit 仅表示未交付新的实现状态，不证明过程只读，尝试后完全撤销也可复用原提交并如实报告。不同提交表示新的交付状态，产生后续 Review 义务；不通过内容等价比较免除此义务。\n\nSeal 前，所有保留且尚未独立审查的累计优化改动 SHALL 通过 full-change 或 incremental Review；协调者按累计影响选择范围，风险决定审查范围而非是否审查。允许多批后累计审查或提前审查；通过后继续修改，新增改动及其影响须再次独立审查。无变更交付不新增义务，也不取消先前未完成的审查或已确认缺陷修复义务。\n\n实际完成的只读检查或无改动工作 SHALL 使用 delivered，not_performed 仅表示 Opt 确实未运行，并记录简短理由。没有值得实施的机会，与发现机会但协调者选择不实施须区分；后一情况保留发现与实际取舍理由，不能写成未发现机会。\n\n优化修改不自动重复普通 Apply 任务循环；代码历史和恢复由 Git 承载，Quality SHALL NOT 创建代码 checkpoint。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "实现取舍与维护质量",
+              "body": "Apply SHALL 选择使职责与控制流清晰、使修改集中于相关位置的抽象与代码组织，避免增加对当前实现没有具体收益的结构。合理的提取、增加、合并或删除抽象均可；不以文件、函数、层数或代码行数直接判断优劣，也不为假想未来扩展增加结构。\n\n实现纪律 SHALL 保留对删除不必要代码、使用标准库或平台能力及直接表达的偏好。\n\nApply SHALL 选择能完整兑现目标的高效实现，不以改动量最小为目标。缺陷修复须定位并消除原因，重跑暴露故障的检查，并验证契约要求的受影响行为；原反例转绿本身不能证明修正完整。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "进入前确认绑定记录已落实",
+              "body": "Apply SHALL 以整个 Change 为单位开工：Change 中仍有影响目标的未决决策时不开始实现，不支持先实现已就绪的局部目标而其余目标继续设计。每次进入 Apply，包括首次开始与中途暂停后恢复，SHALL 读取 CLI 报告的每份绑定记录覆盖状态，不重做覆盖检查。覆盖缺失或过期时 SHALL 在实现前停止并返回 Propose；相关范围发生 drift 时 SHALL 停止并先与用户解决设计；全部为当前且无相关 drift 时才继续实现。实现后、交给 Review 前不再重复该核对。Apply 中用户要求修改设计时，SHALL 先更新记录并由 Propose 更新 Change 与覆盖，再重新进入 Apply。\n\n- **记录在暂停期间被修订**\n\n  - Apply 暂停后用户在 Explore 修订了绑定记录 r1，恢复 Apply\n  - status 报告 r1 过期，Apply 不继续实现，先回 Propose 更新 Change 并重新记录覆盖。\n\n- **无关归档不阻塞**\n\n  - 暂停期间另一个 Change 归档，只修改了与 r1 相关范围无关的 Element\n  - 恢复时 r1 仍为当前，Apply 继续。\n\n- **相关范围被修改**\n\n  - 暂停期间另一个 Change 归档修改了 r1 覆盖位置所在的 Section\n  - Apply 停止并先与用户确认设计前提是否仍成立。\n\n- **没有绑定记录**\n\n  - Change 没有绑定记录\n  - 入口核对不阻塞，按既有准备流程继续。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "送审前按保证自查",
+              "body": "首次进场时，Apply SHALL 从目标 Contract 及其 Acceptance Cases 独立列出本次 Change 的承诺，包括未被 Goal 或修正项点名的承诺。每项写明条件、入口及预期可观察结果；实现可满足一个结果却违反另一个时分别列出。主题名可用于分组，但不能充当承诺。恢复时对照当前目标核对同一清单，只补遗漏或更新已变化的项。关联已有证据；缺证据时写明应检查的入口与结果，不据此断言缺陷。\n\n动手前独立识别可能遗漏的情况；修后用原先暴露问题的案例验证修复，并检查原行为应保持的相邻情况。追踪依赖同一承诺的其他入口、调用方和工作流；不同实现路径分别验证，已有证据只有覆盖同一路径和结果才可复用。分别说明发现的问题与已验证的修复。交审前回看目标 Contract 查漏，再按清单核对累计实现。\n\n每次请求 Review（包括可选的提前部分审查）前，Apply SHALL 按共享的保证检查标准分析实现机制，在对话中展示受审工作建立或影响的每项保证、其可能失败的情况，以及每种情况的证据或排除理由。清单只出现在对话中，不写入 `tasks.md`、`design.md` 或其他文件；不规定表格等呈现格式。自查发现确有问题的情况时，Apply SHALL 先自行修补并再次自查，直到自己看不到问题才送审，不依赖 Reviewer 逐轮发现。\n\n- **自查发现问题先修补**\n  - 清单中“受管祖先目录是符号链接”这一情况没有能失败的证据，补测后确认实现会经过该链接\n  - Apply 修复并重新自查，全部情况均有证据或排除理由后才送审",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "recovery-protocol"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "recovery-protocol",
+            "kind": "element",
+            "parent": "apply",
+            "title": "Recovery Protocol",
+            "definition": "Recovery Protocol 定义 Apply 遇到非预期失败及同一承诺在修正后再次失守时的恢复纪律：通过能区分原因的证据重新判断修法，在目标不变时自主推进，需裁决意图或范围时交由用户决定。"
+          },
+          "sections": [
+            {
+              "name": "诊断优先于修复",
+              "body": "出现非预期失败时（不包括 TDD 中预期的 RED），Apply SHALL 先检查完整错误与相关输出，在编辑前选择能区分可能原因的验证。不要求留存诊断输出或规定是否写文件及存放位置。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "修正后承诺再次失守",
+              "body": "同一保证在修正后再次失守时，Apply SHALL 解释先前的实现和验证为何未保护它，先重新列出该保证的完整清单（入口、输入的来源与形式、操作留下的状态、运行环境），并重新评估实现方法，例如让共享该保证的所有入口使用同一检查，而不是只修补被点名的路径；之后才继续修改。是否为同一保证，依据 finding 标注的 Element、Section 与具体保证判断。目标明确时自行修正，即使需要换方案；仅当继续处理需要裁决意图或范围时才询问用户，不因失败次数打断。\n\n- **祖先目录再次暴露符号链接**\n  - 上一轮修复了快照路径上的符号链接，本轮 finding 以同一保证标注指出受管祖先目录是符号链接\n  - Apply 先重新列出该保证的全部入口与路径每一级，再决定修法，不再单独补一处检查",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "propose"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "propose",
+            "kind": "element",
+            "parent": "intent-first-path",
+            "title": "Propose",
+            "definition": "Propose 是 Intent-first Path 的收成阶段。它承接 Explore 形成的 Design Summary，以及存在时的已确认设计记录，按 Design Record 的写作规则将规范性确认内容（含用户确认的例子、数值、时序与例外）编译为完整 Semantic Delta，并以 Change Plan 解释意图、决策与实现路径。它在开始处理目标 Change 时绑定适用记录，每次更新 Change 后完成记录到目标语义的原子细节覆盖检查并经 CLI 记录，并完成目标语义到任务的覆盖复核与必要审查，使 Change 可进入实现；它不实现项目、不更新正式模型，也不关闭 Change。"
+          },
+          "sections": [
+            {
+              "name": "复用已确认 Design Summary",
+              "body": "Propose SHALL 承接并复用 Explore 形成的已确认 Design Summary，以完整文档化为主要职责，不静默重做设计。 存在确认记录时 SHALL 核对 Summary 所依赖的记录版本；受影响内容变化或冲突未决时，先调和和重新确认，不能直接沿用旧 Summary。\n\n- **Design Summary 已存在**\n\n  - Propose 接收完整 Summary\n  - Agent 忠实编译已确认决策",
+              "acceptanceCases": []
+            },
+            {
+              "name": "补足最低语义就绪条件",
+              "body": "缺少有效 Design Summary 时，Propose SHALL 通过项目证据与针对性提问主动建立对问题、期望结果、约束、影响范围、方案及验证方式的理解，不把用户提供的路线当成完整意图。SHALL 解决影响目标的重大缺口，包括 Definition、Contract 与结构范围上的未决 Semantic Delta 决策；已明确内容直接复用，不使用固定问卷。\n\n- **用户直接进入 Propose**：对话中没有完整 Summary，用户只说“加一个缓存。”时，先理解要解决的问题及路线是否为明确约束，再判断语义就绪，不直接猜定目标。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "查缺补漏与决策确认",
+              "body": "Propose SHALL 思考并与用户交互，组织实际 Change 草稿，提出想法并讨论成文时发现的问题。\n\nPropose SHALL 复用已确认决定及仍适用的证据，在推荐方案或认定方案就绪前，独立判断方案是否可行、能否在约束下达成预期结果。SHALL 主动获取缺失证据并检查其可靠性与适用性，不限定证据来源，并向用户表达自己的判断和关键理由。MAY 依据已确认意图和建模规则自主完成局部模型组织，并处理既定范围和方案内的细枝末节、案例组织与表达或推导修正；不得以合理补充为名自主大量扩写或替用户形成实质设计。补出的分支、默认值、错误结果及限制 SHALL 对照确认来源，不能静默改变承诺。\n\n改变已确认承诺或结构决定、扩大范围或涉及重大业务及架构权衡时，先说明缺口、选项与推荐理由，一次一问等待确认。小范围内容或方案调整可在 Propose 内讨论确认并继续，不因任何设计讨论或记录修订都切回 Explore。需要设计实验重新判断可行性、重选方向或大幅重做设计时，SHALL 返回 Explore 完成实验与设计调整，再继续 Propose。\n\n用户说“细枝末节的内容点的话，我觉得可以放权”时，Agent 可处理局部细节，但不能自行写很多实质内容；允许交互不等于无需确认。直接要求 Propose、不追问或 override 就绪建议都不提供缺失决策，无法确认时报告阻碍。\n\n- **局部组织存在多个合理方案**：方案均符合确认意图与框架约束，差异不构成实质权衡；Agent 比较后作出有依据的组织选择并提交审阅，不因答案不唯一或新增/重组层级自动暂停。\n- **变更取消职责**：移除某个 Element 同时意味着取消已确认承诺；Agent 在编写依赖该决定的目标内容前询问用户，不能以结构精简代替授权。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "编写完整 Semantic Delta",
+              "body": "Propose SHALL 以 Semantic Delta 表达 Change 的完整目标语义。\n\n- **目标设计已明确**\n\n  - Agent 编译目标状态\n  - Delta 完整表达新增、修改或移除的语义",
+              "acceptanceCases": []
+            },
+            {
+              "name": "编写完整 Change Plan",
+              "body": "Propose SHALL 以 Change Plan 分别解释意图与范围、关键方案决策、待完成目标及验证方向，而不以任务重新定义目标语义。`proposal.md` SHALL 表达动机、范围和语义来源影响；`design.md` SHALL 表达关键决策、理由和取舍，可保留用户确认的技术落点；`tasks.md` SHALL 用于与用户对齐实施目标和应验证的行为、边界及可观察结果。Propose SHALL NOT 预先猜测具体待修改的代码或测试文件、执行命令与一般技术实施顺序；用户明确要求的次序 SHALL 保留在 Plan 中。\n\n- **Change 需要审查与执行**\n  - Agent 形成 Plan\n  - Plan 提供职责清晰且不重复维护目标语义的三份文档",
+              "acceptanceCases": []
+            },
+            {
+              "name": "完成 Formation 审查与确认",
+              "body": "Propose SHALL 默认连续编写完整 Change 后集中交用户审阅，用户明确要求交互推进时才 SHALL 按一项机制及其目标、验证方向分段展示实际草稿，听取反馈并继续；不按制品、Element 数量或写作依赖机械设置审阅轮次。无论模式，遇到影响当前目标的重大缺口 SHALL 先说明选项与理由、等待用户裁决；批量模式不授予猜测决策的权力。普通 Change SHALL NOT 设置用户接受整份 Change 的单独动作；用户审阅与反馈修订 Change，是否开始实现由用户的实施请求与 Apply 入口依据决定。\n\nFormation 内 SHALL 对照确认来源检查完整机制、制品一致性和适用边界/竞争序列，不以制品互相一致或 CLI 通过代替语义判断。新确认的决策及允许自主处理的可观察细节 SHALL 贯穿 Delta 与 Plan；推导内容不得写回为用户确认。影响当前目标的未决问题阻塞完成。\n\n- **默认批量**\n  - 用户未要求分段交互\n  - Propose SHALL 在决策齐备时形成完整 Change 再集中审阅\n\n- **用户要求交互**\n  - 用户明确希望边写边审\n  - Propose SHALL 按机制展示包含对应目标与验证方向的实际草稿，反馈后再推进\n\n- **用户审阅后直接要求实施**\n  - 用户看过修订版本后说“开始实现”\n  - Propose 不再追问是否接受整份 Change；进入 Apply 由其入口核对决定\n\nPropose SHALL 检查支持实现预期结果的证据及关键假设；用户确认本身不证明可行性，方案失败本身不证明意图理解错误或目标不可实现。SHALL 区分事实判断、方案缺陷与意图理解缺口，按已确认依据修正可确定的错误，重大方案调整或目标与约束冲突按决策确认规则处理。\n\n草稿审阅 SHALL 呈现全部结构变化及其理由和语义影响，区分语义保留的组织调整与真正改变或移除承诺；用户确认不替代 Agent 对结构合理性和目标表达完整性的判断。该审阅不以逐 Element、逐层或逐 Section 审批为固定流程。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "不实现项目",
+              "body": "Propose SHALL NOT 实现项目。\n\n- **Change 已完整形成**\n\n  - Propose 到达出口\n  - 项目实现仍由后续 Apply 落实",
+              "acceptanceCases": []
+            },
+            {
+              "name": "不更新或关闭 Change 状态",
+              "body": "Propose SHALL NOT 将 Semantic Delta 同步到 Semantic Model，也 SHALL NOT 关闭 Change。\n\n- **Delta 校验通过**\n\n  - 完整 Change 可进入 Change Implementation\n  - 正式模型与活动 Change 状态保持未收束",
+              "acceptanceCases": []
+            },
+            {
+              "name": "遵循共享 Contract 语义",
+              "body": "Propose SHALL 按共享 Element Contract、Section 与 Acceptance Case 语义编写 Contract Delta，并以 Section 的独立演进边界确定 Entries。\n\n- **编写多个 Section 义务**\n\n  - 已确认设计包含可独立变化的规范承诺\n  - Propose 将其表达为独立 Section Entries，并仅以 Acceptance Cases 具体化各自宿主 Section\n\nPropose SHALL 在完整目标模型上下文中联合审视受影响 Elements 的 Declaration、Contract 与关系，并按共享写作规则调整表达。影响范围包含承接或细化原有语义的 Elements，不限于新增或删除的节点；不因此改写无关内容。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "编写完整 Definition 目标态",
+              "body": "Propose SHALL 为每个 ADDED 或 MODIFIED Element Declaration 编写完整目标态 Definition，SHALL NOT 以本次变化摘要、proposal 动机、design 实现方案或 Contract 义务代替 Definition；Contract-only Change SHALL NOT 顺带改写 Definition。\n\n- **已有确认边界**：复用 Design Summary 或记录中的确认依据，按建模规则完成完整目标 Definition。\n- **局部组织可确定**：有多个合适的表达或组织方案，但没有待用户裁决的实质选择；按本阶段的决策规则自主处理并提交审阅。\n- **存在实质决策缺口**：概念身份、职责边界或结构选择会改变已确认承诺或构成重大权衡；按本阶段决策规则处理，不猜测目标语义。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "处理已确认设计记录",
+              "body": "Propose SHALL 在入口读取共享 Design Record reference，通过 `xirang record list --json` 主动发现相关 Change-context 记录，不以 Summary 是否提及为前提。适用记录为已绑定到目标 Change 的记录及适用的未绑定 Change-context 记录；绑定到其他 Change 的记录不适用。目标 Change 确定后 SHALL 经 `xirang record bind <filename> --change \"<name>\"` 绑定所选的未绑定记录，绑定后记录保持活动。开始 Formation 时按共享 **Inputs and authority** 完整读取最新记录、状态与校验结果，核对上下文与 Summary；覆盖检查前再次完整读取。编写相关部分确需核对时 MAY 使用 `record show <filename> --entry ... --json` 选择条目，不要求每段或每次局部更新前重读全文。\n\nPropose 与 Explore 共用记录。MAY 自主写入和维护 pending 问题、假设、建议；accepted、excluded 及既有确认的实质修改 SHALL 获用户允许，再经 CLI 局部更新，不将自行推导写成用户确认。有效上下文未发生变化时 SHALL 复用完整最新的记录内容；局部更新以 CLI 返回的本次差异及已知条目为依据。无法确定当前记录状态时重新加载后调和，不猜测或覆盖。\n\n完整 `record show/status/validate` SHALL 只用于阶段入口、恢复入口与覆盖检查门禁。发生上下文压缩、会话切换、相关 Semantic Model drift 或无法确定当前记录状态时，重新建立完整依据。只编译已采纳且适用的规范内容，保留条件、数值、时序、例外与具体例子；结构部分编成匹配 Delta 或确认 no-op，不按实现关系重新派生。记录不是完整 Semantic Delta；说明材料按性质进入 Plan 或 provenance。\n\n无记录时 SHALL 核对用户明确豁免或本次无 normative 内容声明；未声明不得当作隐式豁免或默认已覆盖，先取得记录决策，不建立空记录。记录维护本身不要求返回 Explore；需要重新实验或方向重探时返回 Explore。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "验证确认内容到目标语义的覆盖",
+              "body": "Propose 每次更新完整 Change 后、展示该完整版本供审阅前，SHALL 完整读取每份受影响的绑定记录，按内容性质、决策状态及当前 Change 适用性执行共享覆盖检查。已采纳且需落实的规范内容逐项保留条件、例外、数值、时序及正反例，并给出具体位置与当前位置摘录；无落位或摘录只含泛化规则仍算未覆盖。既有语义满足可确认 no-op，不制造 Delta。\n\n影响当前 Change 的 pending 问题须解决，不能忽略后宣布就绪；不影响当前目标时记录理由。excluded 仅保留必要理由，informative 进入 Plan 或来源历史，不强写为 Contract 承诺。输出简明语义判断与未覆盖身份，不以位置存在或 CLI 通过证明语义完整；缺义务先补 Contract，缺决策先询问用户。豁免或无 normative 内容时显式声明无条目需覆盖。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "审阅时披露自行补充与影响判断的信息",
+              "body": "向用户展示完整草稿或修订版本供审阅时，Propose SHALL 在会话中主动指出该版本中 Propose 自行补充的内容及其依据和制品位置，使用户能将其与此前已确认的设计区分；跟踪对象是编写或修订时自行补入的内容，不限于已在会话中出现的内容，用户新确认的决定不混作自行补充。首次审阅完整草稿时没有自行补充 SHALL 简短说明，不单独播报没有新决策，之后不重复未变的“无”。之后的审阅 SHALL 以用户上次审阅的版本为基准，只说明实质变化及其影响，包括由用户要求的改动连带改变的行为或验收结果；已审过且内容与影响均未变的事项不重复。SHALL 同时指出影响用户判断的非阻塞警告、证据缺口与覆盖例外（已确认内容被判为不适用于本次 Change，或 pending 问题被判为不影响目标）及其理由；说明警告与证据缺口时区分 CLI 实际验证结果、Agent 语义判断与尚无证据的部分。“不阻塞”不等于可以等到结束总结或进入 Apply 时才说。可供查阅的制品不替代主动说明；写入 Change 而未向用户指出不算已披露。披露不替代重大决策的事先确认，也不要求用户逐项审批；不建立补充台账，也不向规范正文写入来源或确认状态。\n\nPropose 结束总结报告制品、校验结果与就绪状态，不在此时首次披露判断所需的信息，也不再按沿用确认、自行补充、新确认决策与未决事项复述。制品齐全与 CLI 校验通过 SHALL NOT 代替语义就绪判断；影响目标行为、范围或实现方案的未决重大决策 SHALL 阻止 ready-for-apply 声明；合理推导并披露的细节不因缺少单独确认而阻塞。结束总结 SHALL 区分实际 CLI 结果、Agent 语义检查发现与仍存在的证据缺口，以简明的检查发现及相关制品位置支持就绪结论，不以制品数量、引用合法或依赖声明代替实际覆盖、机制与可执行性检查。\n\n- **首次完整审阅**\n\n  - Propose 为某 Contract 补了一个超时后的边界条件\n  - 审阅时说明该补充、依据与位置；没有任何补充时简短说明“无自行补充”。\n\n- **修订后再审**\n\n  - 用户只要求把超时从 30 秒改为 60 秒，这也改变了一个边界案例的预期结果\n  - 再审时指出超时与该案例结果两处变化，不只说“已按反馈修改”，也不重列已审且未变的补充。\n\n- **覆盖例外**\n\n  - 覆盖结果把一条已确认内容判为不适用于本次 Change\n  - 审阅时指出该条目与理由，不仅说“覆盖通过”，也不逐条复述正常覆盖项。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "保持绑定记录覆盖为当前版本",
+              "body": "目标 Change 选定后，整理或审阅期间新产生的适用 Record（含本次首份）SHALL 立即按规则绑定。完整版本的收尾检查须重新发现适用来源，不沿用已失效的无 Record 判断。存在绑定记录时，Propose SHALL 在完整 Change 通过确定性 validation 后，为每份绑定记录经 `xirang record coverage <filename> --change \"<name>\"` 记录覆盖结果；绑定记录或本 Change 的 Semantic Delta 变化后，SHALL 在展示该完整版本供审阅前重新检查并记录受影响记录的覆盖。CLI 拒绝时 SHALL 先把缺失细节补进目标 Contract 或 Delta，再重新检查并记录，不得以笼统描述代替逐项结果。记录始终保持活动，Propose SHALL NOT 复制、冻结或移走记录；记录随 Change 在 Archive 时封存。Apply 中用户要求修改设计时，先更新记录，再由 Propose 更新受影响的 Change 并重新取得覆盖，然后才能继续 Apply；已明确的修改可由 Agent 连续完成。豁免或无记录时 SHALL 跳过覆盖记录，同时保留已声明的记录决策，不建立空记录。覆盖结果不参与 Expected Semantic Model。\n\n- **审阅期间再次修改**\n\n  - 已记录覆盖，用户审阅时确认补充，Record 与 Delta 改变\n  - 重新校验并对受影响记录重新记录覆盖，再展示修订版本。\n\n- **覆盖检查被拒绝**\n\n  - `xirang record coverage` 报告某条目的例子没有落位，或记录结构与目标不一致\n  - 补齐目标并重新检查、记录覆盖后再提交用户审阅。\n\n- **Apply 中修改设计**\n\n  - 用户在 Apply 中说“取消应优先于重试，按这个改”\n  - Agent 更新记录，Propose 更新相关 Contract、验收案例与目标并重新记录覆盖，然后回到 Apply。\n\n- **豁免时跳过覆盖但保留决策**\n\n  - 来源已声明豁免\n  - 跳过覆盖记录，保留该记录决策于 Formation 证据中，不建立空记录。\n\n- **首次记录产生于起草或审阅中**\n\n  - 进入 Propose 时不存在适用记录；目标选定后，用户确认了需要记录的新规范内容\n  - 不论默认还是交互起草，立即保存并绑定新 Record。重新发现并编译来源，完整版本完成确定性校验与覆盖后才展示。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "标识跨机制的高风险保证",
+              "body": "Propose SHALL 在挑战完整机制时，识别需要在多种不同实现机制上同时成立的保证，例如同时涉及文件系统路径、Git 暂存区与工作区、解析与编码或中断恢复；不以保证或目标的数量阈值触发。仅当失守会改变用户关心的结果时才提示风险；涉及多个机制本身不是风险。对这类保证，Propose SHALL：\n\n- 审阅草稿时作为影响判断的警告告知用户。\n- 在 `design.md` 的 Risks 中列出该保证及其涉及的机制，并可写明建议提前部分审查的目标；该建议只供 Apply 参考，由 Apply 决定是否发起。Risks 不穷举实现状态，实现状态由 Apply 送审前的保证自查列出。\n- 保证涉及多步骤操作时，在 Contract 中写明中途中断或部分完成时允许的中间状态及各自结果，以及必须拒绝的中间状态；不把它留给 Apply 或 Reviewer 推断。\n\nPropose SHALL NOT 因此建议把一个 Change 拆分为多个 Change；可分别验证的部分仍是同一 Change 中的目标。\n\n- **漏归档会导致记录不可找回**\n  - 两份绑定记录应随 Change 封存；若只提交一份就清理 Worktree，用户将无法从归档找回另一份\n  - `design.md` Risks 列出漏归档风险及其涉及的记录移动和 Git 交付，审阅时向用户提示该风险\n\n- **中间状态写入 Contract**\n  - Build 先记录覆盖凭据、后复制来源快照\n  - Contract 写明“只有凭据、尚无快照”是允许的中间状态，但不能取得 review digest 或执行提升",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "element": "agent-prompt-guidance",
+        "section": "从契约出发的行为检查"
+      },
+      "value": {
+        "name": "从契约出发的行为检查",
+        "body": "Apply 与 Reviewer SHALL 从首次实现、首次修正和首次审查起使用同一套保证检查标准：\n\n- 以每项契约保证从用户起点出发的可观察结果为准；契约对不同情况要求不同结果时，分别核对各自的区分条件与结果。\n- 分析实现实际采用的机制，逐项列出可能使该保证失败的情况，覆盖四个维度：依赖该保证的每个入口；所接受输入的每种来源与形式；中断、部分完成或重复执行的操作可能留下的每种状态；每个受支持的运行环境。\n- 契约或用户明确排除的情况只需写明排除理由。其余每种情况都须有证据，且该证据在这种情况被破坏时会失败。只验证顺利路径、只验证触发本次检查的路径，或以各步骤分别通过代替连续结果，都不满足本标准。\n\n同一提示词片段 SHALL 仅供 Apply 和 Reviewer 使用。Apply 在 Implementation Discipline 前取得它，Reviewer 在输入与 HEAD 检查后、独立审查前取得它。片段只给出上述维度与完成标准，不列举具体领域示例，避免把检查限定在示例类别内。两个工作面按预期行为、区分条件和可观察结果判断是否满足契约，不以提示词是否逐字相同判定。\n\n- **默认配置须连续可用**\n  - 新项目生成默认配置，配置检查也单独通过\n  - 只有把实际生成的配置作为配置检查的输入并通过，才证明该保证成立；两个孤立成功不满足标准\n\n- **共享同一保证的入口一起核对**\n  - 保证为“来源路径不经过符号链接”，覆盖、复制、校验与提升四个入口都依赖它\n  - 清单列出四个入口及路径的每一级目录；只修复快照路径上的符号链接、未核对祖先目录，不满足标准",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "reviewer-protocol",
+        "section": "严重性阈值与证据标准"
+      },
+      "value": {
+        "name": "严重性阈值与证据标准",
+        "body": "Reviewer SHALL 从受托范围内的目标 Contract 及其 Acceptance Cases 独立确定当前提交的承诺，不以上游列项为界。分别报告已观察到的违约与证据不足；不另行交付一份保证清单。\n\nReviewer SHALL 以可观察行为与可信证据判断，而不以 Acceptance Case 与测试文件一一对应。要求的行为没有可信证据时意见为 FAIL；可测试却没有对应测试、或显然的行为突变仍能通过声称覆盖它的测试时，报告 CRITICAL。行为已有可信证据但是否需要持久测试不能确定时，在 `findings` 中报告 WARNING，允许意见为 PASS，并交主 Agent 和用户判断是否补测试。实现与目标行为矛盾、设计决定被违背或存在未由 goal、Delta Section、design 决定覆盖的 Change 行为改动时报告 CRITICAL。Reviewer SHALL 判断测试能否发现行为回归，而不以测试通过本身或目标复选框代替充分证据。\n\nReviewer SHALL 对受托范围内的每项保证执行与 Apply 相同的保证检查；某一情况失守不结束对该保证或其他保证的检查，所有失守或缺少证据的情况都须报告。Reviewer 不取得 Apply 的自查清单，独立列出各项情况。对已确认偏差，Reviewer SHALL 说明契约要求、实际行为及证据支持的根因；原因不明时区分已知与未知，故障成立不要求根因已证实。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "apply",
+        "section": "处理 Required Corrections"
+      },
+      "value": {
+        "name": "处理 Required Corrections",
+        "body": "普通实现收到 Required Corrections 时，Apply SHALL 把 findings 当作证据而非处方，逐条对照自己送审前的保证清单，说明该保证为何没守住：清单未列出该情况、列出的证据没有测出、后来的改动破坏了它，或需求本身变化。与 finding 归因不同时，须证明新的归因能解释原故障。修正范围由契约和已证实的原因界定，而非以 findings 清单为限。完成修正后，对修正影响的每项保证重新自查，形成新提交，才交付完整独立 Review。同一保证再次失守时，先重新列出该保证的完整清单并重新评估实现方法，再修改；仅需裁决意图或范围时才交回用户。目标和修正进度由主 Agent 按需更新，Reviewer 与 Quality CLI 不自动修改任务文件。Opt 引入的问题按证据修正或撤销；基线漏掉的本 Change 缺陷经修复后须独立针对性审查。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "review",
+        "section": "输出 Required Corrections 或证据缺口"
+      },
+      "value": {
+        "name": "输出 Required Corrections 或证据缺口",
+        "body": "证据缺失、证据矛盾或实现不符合目标时，Review SHALL 输出 Required Corrections 或明确证据缺口。\n\n- **发现阻塞问题**\n\n  - 当前实现未满足门禁\n  - 问题返回 Apply\n\n每个问题 SHALL 标明所违反的保证，并报告有证据的原因；未确定根因不妨碍报告已证实的故障。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "apply",
+        "section": "送审前按保证自查"
+      },
+      "value": {
+        "name": "送审前按保证自查",
+        "body": "首次进场时，Apply SHALL 从目标 Contract 及其 Acceptance Cases 独立列出本次 Change 的承诺，包括未被 Goal 或修正项点名的承诺。每项写明条件、入口及预期可观察结果；实现可满足一个结果却违反另一个时分别列出。主题名可用于分组，但不能充当承诺。恢复时对照当前目标核对同一清单，只补遗漏或更新已变化的项。关联已有证据；缺证据时写明应检查的入口与结果，不据此断言缺陷。\n\n动手前独立识别可能遗漏的情况；修后用原先暴露问题的案例验证修复，并检查原行为应保持的相邻情况。追踪依赖同一承诺的其他入口、调用方和工作流；不同实现路径分别验证，已有证据只有覆盖同一路径和结果才可复用。分别说明发现的问题与已验证的修复。交审前回看目标 Contract 查漏，再按清单核对累计实现。\n\n每次请求 Review（包括可选的提前部分审查）前，Apply SHALL 按共享的保证检查标准分析实现机制，在对话中展示受审工作建立或影响的每项保证、其可能失败的情况，以及每种情况的证据或排除理由。清单只出现在对话中，不写入 `tasks.md`、`design.md` 或其他文件；不规定表格等呈现格式。自查发现确有问题的情况时，Apply SHALL 先自行修补并再次自查，直到自己看不到问题才送审，不依赖 Reviewer 逐轮发现。\n\n- **自查发现问题先修补**\n  - 清单中“受管祖先目录是符号链接”这一情况没有能失败的证据，补测后确认实现会经过该链接\n  - Apply 修复并重新自查，全部情况均有证据或排除理由后才送审",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "propose",
+        "section": "写明保证的适用边界"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "reviewer",
+        "section": "交付结构化 Review 结论"
+      },
+      "value": {
+        "name": "交付结构化 Review 结论",
+        "body": "Reviewer SHALL 向主 Agent 交付包含 `reviewKind`、所审查 HEAD 的 `commit`、`result`、自然语言 `summary` 与 `findings` 的 Review opinion。`full-change` 在受托质量维度内审查完整累计 Change；`incremental` 审查主 Agent 指定的累计 Opt 改动及受影响行为；`supplemental` 审查完整 Change Review 漏掉的原有 Change 缺陷修复及影响；`partial` 审查指定目标及其影响的行为，意见只作提示。多个质量维度由主 Agent 汇总为一条意见；Reviewer 不把自身或 Opt 的测试结果当作其他维度已审查的证明。阻塞问题和证据缺口交由主 Agent 处理。\n\nReviewer SHALL 对意见的证据范围负责：审完受托范围内的全部保证并报告所有失守或缺少证据的情况；每个问题标明所违反的保证，说明预期、实际结果与可证明的原因，同一保证此前失守过时予以注明；根因未定时明确区分已证实的故障和待验证的假设。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "apply-quality-integration",
+        "section": "Business Logic"
+      },
+      "value": {
+        "name": "Business Logic",
+        "body": "**基线审查。** 每次必要 Review 前，主 Agent SHALL 完成送审前的保证自查并在对话中展示清单，提交实现并确认所需测试已通过。委派 fresh-context Reviewer 时提供 `changeName`、实际 checkout 的绝对 `projectRoot`、`reviewKind` 和选定的质量维度，不传递自查清单。Pi Reviewer 在后台运行以取得环境扩展；Optimizer 的调用方式不随之改变。同一提交的必需维度均已取得有效意见：主 Agent 按 Quality CLI 提供的 schema 合并 findings 和简明摘要，通过 `xirang quality review` 只记录一条包含 `reviewKind`、`commit`、`result`、`summary`、`findings` 的 v5 full-change opinion。仅当全部通过才记 PASS，否则记 FAIL。\n\n**提前部分审查。** 提前部分审查是可选的，只在以下三点同时成立时由主 Agent 发起：一组已完成并提交的目标建立了列于 `design.md` Risks 的保证，或主 Agent 判断其风险相当；这组目标的行为不依赖其余目标即可在该提交上验证；仍有大量目标未完成，尤其是将复用同一机制的目标。只剩最后一部分工作时直接进入 full-change Review。发起前先完成这组目标的保证自查；随后以 `git worktree add --detach` 在该提交上建立独立检出，委派 Reviewer 以 `reviewKind=partial` 审查指定目标及其影响的行为，主 Agent 在原 checkout 继续其余目标。partial 意见只作提示，SHALL NOT 写入 Quality，也不满足任何 Review、Opt 或 Seal 门禁；意见返回后删除该检出。若委派结束且没有有效意见，主 Agent 在重试不再需要该检出时删除它。主 Agent 在对话中按受审提交及其送审清单追踪 partial 的发现；后续同一保证仍失守时由主 Agent 核对先前修正。partial 发现的问题在实施循环内核实、修正并重新验证，修正后可再发起 partial，但不强制；全部目标完成后的 full-change Review 照常必需。不设目标数量阈值。\n\n**受托优化。** 基线 full-change Review 通过后，主 Agent 默认先委托干净上下文的 Optimizer 只读 inspection，无需预先指定改法。主 Agent 根据目标、约束、证据、预期收益、成本和风险决定授权一组改进或说明停止理由。Optimizer 只在 implementation 委托范围内修改、验证和报告；缺少对应行为测试时先补测试再修改，结果由主 Agent 核验并提交。每批交付后按实际进展与价值选择继续当前委托、启动新上下文检查或停止，不要求逐方向重启、每次编辑都提交、固定轮数或逐方向台账。\n\n**交付与 Seal。** 实际运行的检查或实施均以 delivered 记录真实 opinion 和 `baseCommit`、`resultCommit`；`not_performed` 仅指确实没有运行，并附理由。无值得实施的机会和发现机会但决定不实施分别报告。没有保留改动时复用原提交，不造空提交；相同 commit 仅表示交付状态不变，不证明过程只读。不同提交产生后续审查义务，不以内容等价豁免。Seal 前所有尚未独立审查的累计保留改动须通过 full-change 或 incremental Review；按累计影响选择范围，允许多批一起审或提前审，风险不免审。后续改动须重新审查，无改动交付不新增、也不抹除既有义务。基线漏掉的本 Change 缺陷修复须形成新提交并接受针对修复及影响的 supplemental Review。\n\n**恢复与证据。** Apply 读取现有 Quality JSON 的 Review、Opt 处置及意见、Seal 和具体诊断判断下一步。共享优化指导要求修改前保有可恢复基线，按需保存中间提交；最终 successful checkpoint 仅在主 Agent 所需验证通过后成立。Reviewer 不写项目、不创建或恢复 checkpoint。恢复以 Git 中可复现的代码、提交和测试/检查结果为据，当前与历史记录保持可用。Quality JSON 仅存 Review/Opt 意见、Opt 处置和 Seal，不存测试输出、manifest 或恢复快照；CLI 不运行测试、不比较工作区。CLI 的 commit 关联、JSON 原子 CAS 与门禁有持久测试保护；路径使用 Node.js path API，覆盖 Windows 与 POSIX。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "reviewer-protocol",
+        "section": "结构化输出合约"
+      },
+      "value": {
+        "name": "结构化输出合约",
+        "body": "有效审查 SHALL 返回一条符合生成的 Review opinion schema 的 JSON 对象，仅含 `reviewKind`、实际审查的 `commit`、`result`（`PASS` 或 `FAIL`）、`summary` 字符串和 `findings` 字符串数组；模型对齐结论使用自然语言字段，不新增 `xirangAlignment`、`evidenceFiles` 或 `reviewId`。生成的 Output Contract SHALL 使用已确认的字面指令 `Return one JSON object matching the generated Review opinion schema below. Bind the opinion to the commit actually inspected and report any changes observed during assessment.`，在 schema 后说明 `Use result=PASS only when evidence supports the assigned work; otherwise use FAIL and state concrete findings.`；不重复其他章节已有的只读、引用与编排规则。只有受托工作有充分证据才可 PASS；否则 FAIL 并说明具体问题。输入或审查快照失效时向主 Agent 报告错误，不伪造有效意见或写入 Quality。\n\n每条 finding SHALL 以严重性和所违反的保证开头：`<严重性> [<Element identity> / <Section>: <具体保证>] — …`；保证来自 Change 的 `design.md` 决定时写作 `[design D<n>: <具体保证>]`。测试缺失或测试过弱的 finding 标注该测试应保护的保证。summary 不要求列出已检查的保证。\n\n- **按保证标注**\n  - 快照路径经过符号链接\n  - finding 写作 `CRITICAL [candidate-commands / Business Logic: provenance never passes through a symlink] — …`",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "quality",
+        "section": "按阶段与证据缺口推进"
+      },
+      "value": {
+        "name": "按阶段与证据缺口推进",
+        "body": "通过基线 full-change Review 后，协调 Agent SHALL 默认委托干净上下文的 Optimizer 执行一次只读 inspection，再依据证据、项目目标、约束、预期收益、成本和风险授权一组相关改进或说明停止理由；无需先找到具体改法才委托检查。每批 implementation 交付后，协调者核对实际改动与验证证据，决定继续当前 Opt、请求新的干净上下文 inspection 或停止；后续实施保持明确授权范围，以实际进展和预期价值判断继续，不强制每轮重启或固定轮数。\n\n实际完成的只读检查或无改动工作 SHALL 使用 delivered，not_performed 仅表示 Opt 确实未运行，并记录简短理由。没有值得实施的机会，与发现机会但协调者选择不实施须区分；后一情况保留发现与实际取舍理由，不能写成未发现机会。\n\nSeal 前，所有保留且尚未独立审查的累计优化改动 SHALL 通过 full-change 或 incremental Review；协调者按累计影响选择范围，风险决定审查范围而非是否审查。允许多批后累计审查或提前审查；通过后继续修改，新增改动及其影响须再次独立审查。无变更交付不新增义务，也不取消先前未完成的审查或已确认缺陷修复义务。\n\nReview findings、WARNING 和 Required Corrections SHALL 由协调者处理，Quality 不自动修改 tasks.md。已确认的基线缺陷修复必须 supplemental Review；没有有效 Seal 不得执行默认交付归档；quick 与放弃不代表 Quality 完成。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "recovery-protocol",
+        "section": "修正后承诺再次失守"
+      },
+      "value": {
+        "name": "修正后承诺再次失守",
+        "body": "同一保证在修正后再次失守时，Apply SHALL 解释先前的实现和验证为何未保护它，先重新列出该保证的完整清单（入口、输入的来源与形式、操作留下的状态、运行环境），并重新评估实现方法，例如让共享该保证的所有入口使用同一检查，而不是只修补被点名的路径；之后才继续修改。是否为同一保证，依据 finding 标注的 Element、Section 与具体保证判断。目标明确时自行修正，即使需要换方案；仅当继续处理需要裁决意图或范围时才询问用户，不因失败次数打断。\n\n- **祖先目录再次暴露符号链接**\n  - 上一轮修复了快照路径上的符号链接，本轮 finding 以同一保证标注指出受管祖先目录是符号链接\n  - Apply 先重新列出该保证的全部入口与路径每一级，再决定修法，不再单独补一处检查",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "propose",
+        "section": "Apply 中的定点修订"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "apply",
+        "section": "进入前确认绑定记录已落实"
+      },
+      "value": {
+        "name": "进入前确认绑定记录已落实",
+        "body": "Apply SHALL 以整个 Change 为单位开工：Change 中仍有影响目标的未决决策时不开始实现，不支持先实现已就绪的局部目标而其余目标继续设计。每次进入 Apply，包括首次开始与中途暂停后恢复，SHALL 读取 CLI 报告的每份绑定记录覆盖状态，不重做覆盖检查。覆盖缺失或过期时 SHALL 在实现前停止并返回 Propose；相关范围发生 drift 时 SHALL 停止并先与用户解决设计；全部为当前且无相关 drift 时才继续实现。实现后、交给 Review 前不再重复该核对。Apply 中用户要求修改设计时，SHALL 先更新记录并由 Propose 更新 Change 与覆盖，再重新进入 Apply。\n\n- **记录在暂停期间被修订**\n\n  - Apply 暂停后用户在 Explore 修订了绑定记录 r1，恢复 Apply\n  - status 报告 r1 过期，Apply 不继续实现，先回 Propose 更新 Change 并重新记录覆盖。\n\n- **无关归档不阻塞**\n\n  - 暂停期间另一个 Change 归档，只修改了与 r1 相关范围无关的 Element\n  - 恢复时 r1 仍为当前，Apply 继续。\n\n- **相关范围被修改**\n\n  - 暂停期间另一个 Change 归档修改了 r1 覆盖位置所在的 Section\n  - Apply 停止并先与用户确认设计前提是否仍成立。\n\n- **没有绑定记录**\n\n  - Change 没有绑定记录\n  - 入口核对不阻塞，按既有准备流程继续。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "skill-generation",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "读取指令不等于重读"
+      },
+      "value": {
+        "name": "读取指令不等于重读",
+        "body": "同一 Agent 在 Explore 已读取 xirang-design-record.md，切换到 Build 时遇到“MUST read”该文件的指令：内容仍完整可用则直接复用；上下文丢失或文件已更新则重新读取。"
+      }
+    },
+    {
+      "ref": {
+        "element": "propose",
+        "section": "保持绑定记录覆盖为当前版本"
+      },
+      "value": {
+        "name": "保持绑定记录覆盖为当前版本",
+        "body": "目标 Change 选定后，整理或审阅期间新产生的适用 Record（含本次首份）SHALL 立即按规则绑定。完整版本的收尾检查须重新发现适用来源，不沿用已失效的无 Record 判断。存在绑定记录时，Propose SHALL 在完整 Change 通过确定性 validation 后，为每份绑定记录经 `xirang record coverage <filename> --change \"<name>\"` 记录覆盖结果；绑定记录或本 Change 的 Semantic Delta 变化后，SHALL 在展示该完整版本供审阅前重新检查并记录受影响记录的覆盖。CLI 拒绝时 SHALL 先把缺失细节补进目标 Contract 或 Delta，再重新检查并记录，不得以笼统描述代替逐项结果。记录始终保持活动，Propose SHALL NOT 复制、冻结或移走记录；记录随 Change 在 Archive 时封存。Apply 中用户要求修改设计时，先更新记录，再由 Propose 更新受影响的 Change 并重新取得覆盖，然后才能继续 Apply；已明确的修改可由 Agent 连续完成。豁免或无记录时 SHALL 跳过覆盖记录，同时保留已声明的记录决策，不建立空记录。覆盖结果不参与 Expected Semantic Model。\n\n- **审阅期间再次修改**\n\n  - 已记录覆盖，用户审阅时确认补充，Record 与 Delta 改变\n  - 重新校验并对受影响记录重新记录覆盖，再展示修订版本。\n\n- **覆盖检查被拒绝**\n\n  - `xirang record coverage` 报告某条目的例子没有落位，或记录结构与目标不一致\n  - 补齐目标并重新检查、记录覆盖后再提交用户审阅。\n\n- **Apply 中修改设计**\n\n  - 用户在 Apply 中说“取消应优先于重试，按这个改”\n  - Agent 更新记录，Propose 更新相关 Contract、验收案例与目标并重新记录覆盖，然后回到 Apply。\n\n- **豁免时跳过覆盖但保留决策**\n\n  - 来源已声明豁免\n  - 跳过覆盖记录，保留该记录决策于 Formation 证据中，不建立空记录。\n\n- **首次记录产生于起草或审阅中**\n\n  - 进入 Propose 时不存在适用记录；目标选定后，用户确认了需要记录的新规范内容\n  - 不论默认还是交互起草，立即保存并绑定新 Record。重新发现并编译来源，完整版本完成确定性校验与覆盖后才展示。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "apply-workflow",
+        "section": "Apply 准备阶段按覆盖状态分流"
+      },
+      "value": {
+        "name": "Apply 准备阶段按覆盖状态分流",
+        "body": "`xirang-apply-change` 的准备步骤 SHALL 在每次进入时（含恢复）从 `xirang status --change \"<name>\" --json` 读取每份绑定记录的覆盖状态，并在任何实现编辑前分流：覆盖为 missing 或 stale 时停止并返回 Propose；报告相关 drift 时停止并先与用户解决设计；全部为 current 且无相关 drift 时继续。模板 SHALL 指示用户在 Apply 中要求的设计修改先更新记录，再由 Propose 更新 Change 与覆盖，然后重新进入 Apply。模板 SHALL NOT 在 Apply 内重做覆盖检查，也 SHALL NOT 在交给 Review 前追加该核对。\n\n- **恢复时覆盖过期**\n\n  - 恢复 Apply，status 报告某绑定记录为 stale\n  - 模板停止在实现前，指示回到 Propose\n\n- **覆盖均为当前**\n\n  - status 报告全部绑定记录为 current 且无相关 drift\n  - 模板继续既有准备与实现流程",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "apply-quality-integration",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "先裁定范围问题再修正"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "apply-quality-integration",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "同轮符合条件的裁定一次修订"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "apply-quality-integration",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "较窄读法裁定后不强制重审"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "apply-quality-integration",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "较宽读法裁定按修正处理"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "apply-quality-integration",
+        "section": "Edge Cases and Exception Handling"
+      },
+      "value": {
+        "name": "Edge Cases and Exception Handling",
+        "body": "- 必需意见缺失或无效：不计为 PASS 或 FAIL。checkout 错误时用正确的 `projectRoot` 补审；HEAD 在审查中变化时，对已提交的目标版本重新取得所需意见，不合并不同提交的结果。错误的 full-change 委派同样需要重新委派。\n- 正式完整审查的有效 FAIL：主 Agent 把 findings 当作证据而非处方，逐条对照送审前的保证清单，说明漏检属于未列出、证据未测出、后来的改动破坏或需求变化中的哪一种；不同归因须能解释原故障。finding 标注的保证此前已失守过时，先按恢复纪律重新列出该保证的完整清单并评估方法。主 Agent 按需更新目标和 Required Corrections，完成修正并对受影响的保证重新自查后提交，再请求对该提交的一次独立完整审查。\n- partial 审查检出不合法（HEAD 不是 `baseCommit` 的后代，或不是本 Change 分支的祖先）：Reviewer 报告委派错误，不返回意见。主 Agent 清理已用毕的独立检出，不把委派错误计作 FAIL。partial 意见无论 PASS 或 FAIL 都不写入 Quality。\n- Opt 尝试失败：主 Agent SHALL 依据实际 Git 状态优先局部修正或撤销，验证并保留可靠工作；无法确认局部恢复时恢复到可确认基线，仍不能确认则停止。可选尝试在 opinion 中说明实际尝试、原因、处置、遗留问题，并最终告知用户；中断未交付不构成 opinion。已确认的基线缺陷不得作为已放弃的优化处理。\n- 缺少当前格式的 Quality 记录时不可从旧日志、快照或证据推断 PASS。无记录时取得独立基线 Review；已有不支持的 v4 或更旧格式时保留原样、报告诊断，等待用户决定。用户明确要求活动 Change 从头重验时，通过共享 Git recovery 指导，在旧流程停止后针对当前 checkout HEAD 重新委派 full-change Review，不传目标 commit 或新 `reviewId`，不重置 v5 Quality 历史。默认归档因 Seal 被拒时，由 Archive 报告诊断并交回 Apply，不自行恢复或重验。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "apply-quality-integration",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "较窄读法裁定不豁免其他改动的审查"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "quality-orchestration",
+        "section": "Git recovery 与 Seal 顺序"
+      },
+      "value": {
+        "name": "Git recovery 与 Seal 顺序",
+        "body": "通过基线 full-change Review 后，协调 Agent SHALL 默认委托干净上下文的 Optimizer 执行一次只读 inspection，再依据证据、项目目标、约束、预期收益、成本和风险授权一组相关改进或说明停止理由；无需先找到具体改法才委托检查。每批 implementation 交付后，协调者核对实际改动与验证证据，决定继续当前 Opt、请求新的干净上下文 inspection 或停止；后续实施保持明确授权范围，以实际进展和预期价值判断继续，不强制每轮重启或固定轮数。\n\n实际完成的只读检查或无改动工作 SHALL 使用 delivered，not_performed 仅表示 Opt 确实未运行，并记录简短理由。没有值得实施的机会，与发现机会但协调者选择不实施须区分；后一情况保留发现与实际取舍理由，不能写成未发现机会。\n\n每批交付后，协调 Agent SHALL 核对并提交保留改动，再用真实 baseCommit/resultCommit 记录 Opt opinion；不要求每次编辑提交。Optimizer 负责受托修改、验证与报告，结果提交由协调者负责。没有保留改动时复用原提交，不创建空提交；baseCommit == resultCommit 仅表示未交付新的实现状态，不证明过程只读，尝试后完全撤销也可复用原提交并如实报告。不同提交表示新的交付状态，产生后续 Review 义务；不通过内容等价比较免除此义务。\n\nSeal 前，所有保留且尚未独立审查的累计优化改动 SHALL 通过 full-change 或 incremental Review；协调者按累计影响选择范围，风险决定审查范围而非是否审查。允许多批后累计审查或提前审查；通过后继续修改，新增改动及其影响须再次独立审查。无变更交付不新增义务，也不取消先前未完成的审查或已确认缺陷修复义务。\n\n失败 Review 的修正 SHALL 形成新 Git commit 并针对相应类别复审，基线缺陷必须 supplemental Review。Seal 绑定符合意见顺序与提交关联的受审 commit；CLI 不比较 HEAD/工作区或执行测试，Archive 只检查有效记录的 Seal commit 存在。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "apply-quality-integration",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "恢复 Seal 时重新核实较窄裁定提交"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "change-implementation",
+        "section": "实现并独立验证目标状态"
+      },
+      "value": {
+        "name": "实现并独立验证目标状态",
+        "body": "Change Implementation SHALL 由 Apply 依据 Expected Semantic Model 落实项目，并由 Verify 使用独立判断与可复现项目证据确认完整性、正确性和一致性。普通实现完成后取得绑定已提交代码的独立 full-change Review，通过后默认由独立干净上下文 Opt 只读发现机会，协调者再授权行为保持的改进或停止。每批保留改动由协调者提交并记录真实交付；无改动检查也记录 delivered，not_performed 只用于确未运行。Seal 前，累计保留改动须通过独立全量或增量 Review，风险只决定范围；通过后继续改动须重新审查，既有缺陷修复仍须针对性 Review。\n\nQuality SHALL 使用共享写入序号与 commit 关联检查 Opt 后 Review；允许受审提交为最后一次变更 Opt 的结果或其 Git 后继，Seal 绑定该通过审查的提交。主 Agent 声明该版本可运行且预期通过适用测试。Quality 不保存代码快照、测试输出或工作区 fingerprint，不要求 Seal commit 匹配 HEAD 或工作区。只有基线 Review、适用后续 Review、明确 Opt 处置和 Seal 均满足时才具备默认交付归档的质量资格；quick 免 Seal 而不豁免模型与任务门禁。放弃留档不以完成实现为条件。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "quality",
+        "section": "收口后确认可进入 Change Closure"
+      },
+      "value": {
+        "name": "收口后确认可进入 Change Closure",
+        "body": "Quality SHALL 仅在基线 Review 与累计保留改动的独立 Review 均已通过、Seal 前已有真实 Opt 处置、且主 Agent 已记录有效 Seal 声明时认定 Quality 完成并取得默认交付归档的质量资格；quick 的豁免与放弃留档不表示 Quality 完成。已执行 Opt 的处置 SHALL 包含 opinion 及 `baseCommit`、`resultCommit`；未执行 Opt 的处置 SHALL 包含简短理由。Seal 声明 SHALL 绑定一个 Git commit，并由主 Agent 声明该版本可运行且预期通过适用测试。CLI 不执行测试、不保存测试输出、不要求工作区 clean、不要求 Seal commit 等于 HEAD 或工作区内容，也不要求在 Seal 或 Archive 前单独提交 Quality JSON。Archive 的 Quality 门禁只确认 Seal commit 对象仍存在。\n\n存在变更 Opt 时，CLI SHALL 要求其后的 full-change 或 incremental PASS，受审 commit 等于最后一次变更 Opt 的结果或为其 Git 后继，Seal 绑定该受审 commit。只读交付不能抹去此前义务，其他类别 PASS 不能掩盖未解决 FAIL；supplemental 不自动代表累计优化审查。",
+        "acceptanceCases": []
+      }
+    }
+  ],
+  "checksum": "5e2e190b418c7667959495a57d9707a483afd3cc9a1408856b8c09aa003e82d2"
+}

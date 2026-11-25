@@ -7,7 +7,7 @@ import {
 
 // Shared only by Apply and Reviewer.
 export const CONTRACT_BEHAVIOR_GUIDANCE =
-  "Judge each Contract guarantee by its observable outcome from the user's starting point, including where the Contract requires different outcomes. Enumerate how the implementation can reach or break it: every entry point that relies on it, every source and form of input it accepts, every state that an interrupted, partial, or repeated operation can leave, and every supported environment. Exclude only cases the Contract or the user excludes, and state the reason. Every remaining case needs evidence that would fail if that case were broken.";
+  "Judge each Contract guarantee by its observable outcome from the user's starting point, including where the Contract requires different outcomes. Enumerate how the implementation can reach or break it within what the Contract, design decisions and the project's declared supported environments cover: every entry point that relies on it, every source and form of input it accepts, every state that an interrupted, partial, or repeated operation can leave, and every supported environment. A case outside that coverage is not required. When the wording admits several reasonable readings, judge by the one it clearly commits to and raise the wider reading as a scope question for the user. Every included case needs evidence that would fail if that case were broken.";
 
 /**
  * Fragment: Xirang philosophy

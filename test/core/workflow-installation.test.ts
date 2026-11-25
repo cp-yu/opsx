@@ -4,6 +4,7 @@ import os from 'os';
 import path from 'path';
 import { randomUUID } from 'crypto';
 import { getSkillTemplates } from '../../src/core/shared/skill-generation.js';
+import { runCLI } from '../helpers/run-cli.js';
 import {
   createWorkflowArtifactPlan,
   getPlannedToolArtifacts,
@@ -140,6 +141,9 @@ describe('workflow installation planning', () => {
       path.join(testDir, '.xirang', 'references', 'xirang-apply-step-1-preparation.md')
     );
     expect(artifacts.skillFiles).toContain(
+      path.join(testDir, '.xirang', 'references', 'xirang-apply-design-revision.md')
+    );
+    expect(artifacts.skillFiles).toContain(
       path.join(testDir, '.xirang', 'references', 'xirang-apply-step-4-optimization.md')
     );
     expect(artifacts.skillFiles).toContain(
@@ -153,6 +157,45 @@ describe('workflow installation planning', () => {
     );
     // Skills-only: no command files are planned
     expect(artifacts.commandFiles).toEqual([]);
+  });
+
+  it.each(['claude', 'pi', 'opencode', 'codex'])('materializes the Apply design revision reference for %s', async toolId => {
+    const plan = createWorkflowArtifactPlan(['apply'], testDir);
+    const artifactPath = path.join(testDir, '.xirang', 'references', 'xirang-apply-design-revision.md');
+    const artifacts = getPlannedToolArtifacts(testDir, toolId, plan);
+    expect(artifacts.skillFiles).toContain(artifactPath);
+
+    const result = await ArtifactSyncEngine.syncOne({ toolId, projectPath: testDir, workflows: ['apply'], version: 'test' });
+    expect(result.error).toBeUndefined();
+    expect((await fs.stat(artifactPath)).isFile()).toBe(true);
+  });
+
+  it.each([
+    { pathName: 'ordinary update after a version change', installedVersionChanged: true, flags: [] },
+    { pathName: 'forced update at the same version', installedVersionChanged: false, flags: ['--force'] },
+  ])('installs a missing Apply design revision reference via $pathName', async ({ installedVersionChanged, flags }) => {
+    const workspace = path.join(testDir, 'workspace');
+    await fs.mkdir(workspace);
+    const options = { cwd: workspace, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
+    const setup = await runCLI(['setup', '--tools', 'pi', '--project-definition', 'Apply reference update fixture.', '--json'], options);
+    expect(setup.exitCode, setup.stderr).toBe(0);
+
+    const reference = path.join(workspace, '.xirang', 'references', 'xirang-apply-design-revision.md');
+    await fs.unlink(reference);
+    if (installedVersionChanged) {
+      const skills = path.join(workspace, '.pi', 'skills');
+      for (const name of await fs.readdir(skills)) {
+        const file = path.join(skills, name, 'SKILL.md');
+        const content = await fs.readFile(file, 'utf8');
+        const older = content.replace(/^  generatedBy: .+$/m, '  generatedBy: "0.0.0"');
+        expect(older).not.toBe(content);
+        await fs.writeFile(file, older);
+      }
+    }
+
+    const update = await runCLI(['update', ...flags, '--json'], options);
+    expect(update.exitCode, update.stderr).toBe(0);
+    expect((await fs.stat(reference)).isFile()).toBe(true);
   });
 
   it.each(['claude', 'pi', 'opencode', 'codex'])('安装并更新 %s 的三角色且保留实验者model', async toolId => {
