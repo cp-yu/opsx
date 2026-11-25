@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "filename": "review-scope-boundary.md",
   "sourceVersion": "8329c590b6b5185eb50b0c098a7085ef09f360bb84e09428173d8c729dada97a",
-  "targetFingerprint": "3a2227989a4040e39691b07435e6ae298e255153c667d7ae4cf9c87b848a14be",
-  "recordedAt": "2026-11-25T13:56:19.975Z",
+  "targetFingerprint": "22484585cb82d7f0b984e970cdca698a8aecf93fa7be996bafb1dc8880821c8e",
+  "recordedAt": "2026-11-25T14:10:54.524Z",
   "entries": [
     {
       "identity": "scope-boundary-core-problem",
@@ -422,6 +422,15 @@
             "section": "Business Logic"
           },
           "quote": "裁定写进规范原文"
+        },
+        {
+          "detail": "同一轮的符合条件的两项裁定一次修订、校验和重存覆盖，不在第一处后单独往返",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "同轮符合条件的裁定一次修订"
+          },
+          "quote": "主 Agent 在同一修订中改写两处，再校验合并后的 Change 并对每份受影响的绑定 Record 一次重存覆盖；不会改完第一处就恢复 Apply。"
         }
       ]
     },
@@ -578,7 +587,7 @@
             "element": "apply-quality-integration",
             "section": "Business Logic"
           },
-          "quote": "主 Agent 核实 B 的差异与当前验证证据后，不因 B 本身强制重审"
+          "quote": "主 Agent 在制品校验和覆盖完成后将该批改动提交为 B，并核实 B 的差异与当前验证证据后，不因 B 本身强制重审。"
         },
         {
           "detail": "Opt 从未实际运行才跳过默认 Opt；不改记已运行工作",
@@ -1103,6 +1112,14 @@
       "ref": {
         "element": "apply-quality-integration",
         "section": "Key Acceptance Cases",
+        "acceptanceCase": "同轮符合条件的裁定一次修订"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "apply-quality-integration",
+        "section": "Key Acceptance Cases",
         "acceptanceCase": "较窄读法裁定后不强制重审"
       },
       "value": null
@@ -1135,5 +1152,5 @@
       "value": null
     }
   ],
-  "checksum": "3ee278e2737d2f1044b79cca2a15d32df1772b46c7d960e35557c0232b8f2f2d"
+  "checksum": "fa24fdda6e53b0a0b2f31a5f38854d7c26a5aab5c97c222560bc2c60b2d64eb0"
 }

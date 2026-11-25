@@ -6,7 +6,7 @@
 
 - Apply 与 Reviewer 共用的保证检查标准只纳入 Contract、design 决定与项目声明的支持环境所覆盖的情况；措辞存在多种合理读法时按明确承诺的读法判定，较宽读法作为范围问题交用户裁定。
 - Reviewer 以独立的 `QUESTION` 标记报告范围问题，只有 QUESTION 时不判 FAIL；证据类 finding 写明当前结果、能穿过现有验证的合理回归及现有证据覆盖到哪一步。
-- Apply 在修正、Opt 或 Seal 前把一轮意见的全部 QUESTION 一次交用户裁定；裁定写进规范原文。改动局限于点名 Section 时，Apply 通过新增的定点修订 reference 履行 Propose 职责：局部改写、一致性核对、校验与增量覆盖，不走 Propose 整份形成流程。较窄读法裁定不强制重新 Review；较宽读法的新增承诺按 Required Corrections 处理。
+- Apply 在修正、Opt 或 Seal 前把一轮意见的全部 QUESTION 一次交用户裁定，对确认结果一次修订；裁定写进规范原文。改动局限于点名 Section 时，Apply 通过新增的定点修订 reference 履行 Propose 职责：局部改写、一致性核对、校验与增量覆盖，不走 Propose 整份形成流程。较窄读法裁定不强制重新 Review；较宽读法的新增承诺按 Required Corrections 处理。
 - Apply 收到 Review finding 时，在保证覆盖范围内找出能单独导致错误的条件再定修正范围；同一保证再次失守时，在上次送审版本上构造反例、判断共同原因，修后以同一反例和一个相邻案例复核，并说明证据边界。
 - Propose 在保证的适用范围取决于入口、输入形式或环境时，写明覆盖与排除的部分。
 - 本仓库 `stageRules.apply` 增加 Agent 指令测试与证据层次的项目规则；框架共享测试指导不变。

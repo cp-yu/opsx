@@ -75,6 +75,12 @@
 - **复发：模型和测试遗漏。** `b244d1b12` 的模板守卫通过，但 Expected Semantic Model 没有替换 `apply` 的“送审前按保证自查”，旧规范及例子仍要求证据或排除理由。根因是只查生成面，没查继承的 Contract。现在用 Delta 替换此 Section，保留原有自查纪律，并核查 Apply、Recovery、Reviewer 的生成入口。另一个反例是位置断言能放过“Opt 已执行也允许跳过”的规则反转，却会错拒同义的 `initial inspection in read-only mode`。移除该断言；本轮持久测试分别检查真实 Quality 状态和 `mode=inspection` 协议。将模式换成 `mode=implementation` 使对应测试失败；只等义改写模式周围的说明时通过。临时改写均已撤回。
 - **模型决策抽查。** `llmgw/gpt-6.2-sol` (`high`、无工具) 各跑一次旧版与修订版，五个独立合成场景放在同一提示中。旧版会在编辑后才绑定首份 Record；新版先绑定。恢复 PASS 的场景中，旧版主动要求完整 findings，新版明确选择 `--history` 并等待裁定。两版都在改变验证方向时要求对实际基线做 full-change，在纯措辞样本选择 `not_performed` 和 Seal B，Opt 已运行时不作虚假处置。新版首次回答把缺覆盖后恢复解释为可继续定点修订；明确正常 Propose 入口后另跑一例，选择停止 Apply、返回正常 Propose，沿用原裁定。无工具抽查不是执行证明，也不足以推断成功率。模板、安装、Quality、Record 共 452 项测试通过，构建与 Change 校验通过，Record coverage 为 `current`。
 
+## 第五轮 Review 修正证据
+
+- **从用户裁定到可 Seal 的提交。** 原测试与抽查都从 B 已存在开始；它们没有验证由谁创建 B、在哪一步创建。Step 4 现在从已校验且覆盖当前的修订（包含尚未提交的编辑）核对完整差异，并提交验证过的批次为 B；随后核实 B 相对受审 A 的实际差异及证据，再决定是否跳过 Opt、记录 `not_performed` 并 Seal B。已提交的合格 B 可在恢复时复用，不得以尚未反映裁定的 A 代替。
+- **一轮一次修订。** 来源已要求一轮结果一次修订；原覆盖只落实了一次提出问题。新验收案例验证同一 Element 的两个 Section 在一次修订中同时更新、对合并状态校验、对每份受影响 Record 一次重存覆盖；合并后跨 Element 时走正常 Propose，不拆成多个捷径。用同一无工具合成场景对 `089b03acd` 及修订版各抽查一次（`llmgw/gpt-6.2-sol`、`high`）：两版都计划合批并在校验及覆盖后提交 B、`not_performed`、Seal B；两版均选择跨 Element 回 Propose。旧版模型能自行推导，不能把该样本算作行为提升或真实命令实跑。
+- **安装缺口（待裁决）。** 在独立 Linux 工作区用真实 CLI 配置 Pi 后移除新 reference，保留所有已安装 `0.2.11` 技能。普通 `update` 未补回；同版本 `update --force` 补回。把已安装技能标为 `0.2.10` 并再次移除 reference 后，普通 `update` 补回。原安装测试直接调用同步引擎，没有覆盖普通 update 的同版本早退。本轮未改更新器、包版本或发布状态；Windows 未实跑。452 项相关测试与构建通过，但这不表示同版本普通 update 的缺口已解决。
+
 ## 回放输入
 
 **S1**
