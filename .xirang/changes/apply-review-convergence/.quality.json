@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 36,
+  "revision": 37,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -414,6 +414,18 @@
         "CRITICAL [reviewer-protocol / 严重性阈值与证据标准: 继续检查全部受托保证并区分违约与证据缺口] — 当前指引正确要求发现一处失守后继续审全。我在临时副本中改为首个失败即停止，四个相关测试文件仍 49/49 通过。另一次删除 `Recurs:` 后解释此前失守类型的要求，只保留标记，五个相关文件仍 61/61 通过。测试名声称审全，断言实际只保护 `Recurs:` 标记和退役措辞；G7 也未证明两种不同的回归都能被发现。见 .xirang/changes/apply-review-convergence/elements/reviewer-protocol.md:27–37、.pi/agents/xirang-reviewer.md:50–68、test/skills/reviewer-skill-content.test.ts:56–72。"
       ],
       "recordedRevision": 36
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "26bfba6147c034a3aeda11b0b8efa58296988740",
+      "result": "FAIL",
+      "summary": "已独立审查从 e31d673aea7358f3a108c85019a259fa7609afa3 到该 HEAD 的累计 Change，覆盖 Completeness、Correctness、Coherence 和 Cleanliness。阻断项是显式重验的自查衔接、partial 的提交模式取证，以及 Archive 失败路径的行为证据。HEAD 未移动，工作区和暂存区干净，未修改项目、Git 或 Quality；累计 diff --check 通过。四项授权会话按既定边界采信：三个 Apply 到达拟派发点但没有实际派发，Reviewer 只审查实验夹具。G6 按用户审阅验收，G7 按修订范围验收；没有把缺少提示词逐字测试、同输入新旧版 A/B 或稳定性证明当作阻断项。",
+      "findings": [
+        "CRITICAL [apply / 送审前按保证自查: 显式从头重验也须先展示绑定当前提交的自查] — 目标 Contract 要求每次送审前都展示受审保证、各情况的证据或排除理由，并先修复已确认的问题（.xirang/changes/apply-review-convergence/elements/apply.md:12–21）。普通 Step 3 明确要求这样做（.xirang/references/xirang-apply-step-3-review.md:4–10），但显式重验从 Apply Flow 直接进入 Quality Recovery；该恢复指引在测试和提交之后直接要求委派，只点名沿用 Step 3 的启动目录、目标提交和意见有效性检查，未把清单设为这条入口的前置条件（.pi/skills/xirang-apply-change/SKILL.md:22–29、59–61；.xirang/references/xirang-quality-recovery.md:4–8；src/core/templates/workflows/apply-change.ts:179–187）。因此专用恢复路径本身允许在未展示当前提交清单时派发；未观察到真实会话走这条路径。git grep -niE 'fresh re-verification|quality-recovery|pre-delegation|guarantee list' HEAD -- test 找到的相应测试只检查新 full-change、输入字段和 Step 3 路径（test/core/templates/apply-change.test.ts:140–157）；授权的重复 FAIL 会话是普通修正，不是显式从头重验。Recurs: 24262500728bdf1e4952588a2883e08fafbe5a22。普通送审已有针对性会话证据，显式重验是同一门槛此前未核对的入口。",
+        "CRITICAL [design D5: 固定提交中的必需工件必须是 Git 普通文件] — 生成的规则在读到真实提交模式 120000 时会拒绝派发，缺口在取证测试：夹具在文件系统把链接物化为普通文件时，把除 100755 外的跟踪模式都映射成 100644，即使在提交侧读取也是如此（test/helpers/partial-review-inputs.ts:20–30、75–80、138–143）。在 core.symlinks=false 的检出中，Git 可以把已提交链接物化成内容为链接目标名的普通文件；三个快照就可能一致地把不合格工件当普通文件。只读内存探针执行了 HEAD 的派发规则：传入真实 120000 得到 defer，传入夹具折叠后的模式得到 launch（.xirang/references/xirang-apply-step-3-review.md:18–26、49–60）。现有用例覆盖三侧都缺文件和 POSIX 链接链，但未覆盖这种模式与物化类型不一致（test/core/templates/apply-change.test.ts:208–225、293–347；git grep -niE 'core\\.symlinks|regular file.*(partial|review)|link.*required' HEAD -- test/core/templates/apply-change.test.ts test/helpers/partial-review-inputs.ts 无匹配）。这是确定的取证缺口，不是已观察到的真实误派发。Recurs: 24262500728bdf1e4952588a2883e08fafbe5a22。上次指出的同时缺件已拒绝；同一必需输入保证仍缺少对文件类型的可靠取证。",
+        "CRITICAL [change-archive / 归档提交保留 Record 移动结果: 正文有实质变化时不得宣告交付或清理] — HEAD 的指引已把基准捕获移到提交和钩子之前，并要求在独立 clone 中验证归档提交及不同的接收提交（.pi/skills/xirang-archive-change/SKILL.md:38–46；src/core/templates/workflows/archive-change.ts:109–114、144–147）。尚未取得的是能检出这些保护失效的行为证据：集成测试自己实现捕获和 clone，只跑 --quick、Worktree 和快进成功路径，还断言接收 HEAD 等于归档提交；它不执行生成工作面的失败判定（test/integration/record-workflow.test.ts:297–356）。因此它能验证 CRLF/LF 正常交付，却不能发现归档工作面改为钩子后取基准、使用发送方配置取得假一致、或接收提交正文改变后仍报告成功并清理。git grep -niE 'archivedBaseline|record.*(smudge|hook|filter)|receiving commit|archive.*(squash|no-ff)|post-commit.*(record|archive)' HEAD -- test 仅定位到该成功夹具的相关代码；模板测试也未执行这些失败路径（test/core/templates/archive-change.test.ts:76–113）。四项获准会话均未运行 Archive。这里要求的是能区分正文损坏与允许的换行变化的行为证据，不要求提示词逐字测试，也未认定当前指引仍会让历史复现通过。Recurs: 24262500728bdf1e4952588a2883e08fafbe5a22。此前两处指引缺陷已修正，失败路径的证据缺口仍在。"
+      ],
+      "recordedRevision": 37
     }
   ],
   "opt": null,

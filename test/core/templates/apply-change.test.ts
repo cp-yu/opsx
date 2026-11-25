@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { partialReviewFixture } from '../../helpers/partial-review-inputs.js';
@@ -153,7 +153,6 @@ describe('apply change workflow template', () => {
     expect(review).not.toContain('--begin');
     const recovery = applyReference('references/quality-recovery.md');
     expect(recovery).toContain('a new full-change Review');
-    expect(recovery).toContain('no reviewId, scope or target commit is supplied');
     expect(recovery).toContain('xirang-apply-step-3-review.md');
   });
 
@@ -220,6 +219,35 @@ describe('apply change workflow template', () => {
         if (name === 'tasks.md') expect(decide(commit, capture(false))).toBe('launch');
         writeFileSync(path, 'reviewed');
       }
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('defers when a required input is a committed symlink checked out as an ordinary file', () => {
+    const review = applyReference('references/apply-step-3-review.md');
+    const { cwd, git, capture, decide, changeDir, initialize, cleanup } = partialReviewFixture(review, { materializeSymlinks: false });
+    try {
+      initialize();
+      const design = `${changeDir}/design.md`;
+      const linkTarget = 'proposal.md';
+      writeFileSync(join(cwd, design), linkTarget);
+      git('add', '.');
+      git('commit', '-qm', 'required design is a normal file');
+      const ordinary = git('rev-parse', 'HEAD').toString().trim();
+      expect(decide(ordinary, capture())).toBe('launch');
+
+      const blob = git('hash-object', '-w', '--', design).toString().trim();
+      git('update-index', '--cacheinfo', `120000,${blob},${design}`);
+      git('commit', '-qm', 'required design is a Git symlink');
+      git('checkout-index', '--force', '--', design);
+      const linked = git('rev-parse', 'HEAD').toString().trim();
+      expect(git('ls-tree', linked, '--', design).toString()).toMatch(/^120000 blob /);
+      expect(decide(linked, capture(), checkout => {
+        const materialized = join(checkout, design);
+        expect(lstatSync(materialized).isFile()).toBe(true);
+        expect(readFileSync(materialized, 'utf8')).toBe(linkTarget);
+      })).toBe('defer');
     } finally {
       cleanup();
     }

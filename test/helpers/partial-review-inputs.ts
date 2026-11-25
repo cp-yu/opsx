@@ -5,7 +5,7 @@ import { basename, dirname, isAbsolute, join, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { markdownDecision } from './markdown-script.js';
 
-export function partialReviewFixture(review: string) {
+export function partialReviewFixture(review: string, { materializeSymlinks = true } = {}) {
   const captureInputs = markdownDecision(review, 'partial-input-snapshot').runInNewContext();
   const dispatchRule = markdownDecision(review, 'partial-review-dispatch').runInNewContext();
   const root = mkdtempSync(join(tmpdir(), 'xirang-review-inputs-'));
@@ -76,8 +76,13 @@ export function partialReviewFixture(review: string) {
         if (stat.isSymbolicLink()) {
           followLink(name);
         } else if (stat.isFile()) {
-          const executable = committed || process.platform === 'win32' ? trackedMode(path) === '100755' : Boolean(stat.mode & 0o100);
-          inputs.set(name, { mode: executable ? '100755' : '100644', bytes: readFileSync(path) });
+          const tracked = trackedMode(path);
+          const executable = process.platform === 'win32' ? tracked === '100755' : Boolean(stat.mode & 0o100);
+          const mode = committed || tracked === '120000' ? tracked : executable ? '100755' : '100644';
+          if (mode !== '120000' && mode !== '100644' && mode !== '100755') {
+            throw new Error(`Cannot verify file mode for ${name}`);
+          }
+          inputs.set(name, { mode, bytes: readFileSync(path) });
         } else {
           throw new Error(`Unsupported input ${name}`);
         }
@@ -137,6 +142,7 @@ export function partialReviewFixture(review: string) {
     }
     try {
       isolatedGit(pristine, 'init', '--quiet');
+      if (!materializeSymlinks) isolatedGit(pristine, 'config', 'core.symlinks', 'false');
       isolatedGit(pristine, 'fetch', '--quiet', '--no-tags', '--no-recurse-submodules', cwd, commit);
       isolatedGit(pristine, 'checkout', '--quiet', '--detach', commit);
       pinnedSubmodules(pristine, commit, '');
@@ -155,6 +161,7 @@ export function partialReviewFixture(review: string) {
   ];
   const initialize = () => {
     git('init', '-q');
+    if (!materializeSymlinks) git('config', 'core.symlinks', 'false');
     git('config', 'user.name', 'fixture');
     git('config', 'user.email', 'fixture@example.invalid');
     git('config', 'commit.gpgSign', 'false');
