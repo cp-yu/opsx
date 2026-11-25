@@ -205,6 +205,26 @@ describe('apply change workflow template', () => {
     expect(review).toContain('Never record a partial opinion in Quality.');
   });
 
+  it('does not allow matching omissions of required partial review inputs', () => {
+    const review = applyReference('references/apply-step-3-review.md');
+    const { cwd, git, capture, decide, changeDir, initialize, cleanup } = partialReviewFixture(review);
+    try {
+      initialize();
+      for (const name of ['.apply-isolation.json', 'proposal.md', 'design.md', 'tasks.md']) {
+        const path = join(cwd, changeDir, name);
+        rmSync(path);
+        git('add', '-A');
+        git('commit', '-qm', `without ${name}`);
+        const commit = git('rev-parse', 'HEAD').toString().trim();
+        expect(decide(commit, capture()), name).toBe('defer');
+        if (name === 'tasks.md') expect(decide(commit, capture(false))).toBe('launch');
+        writeFileSync(path, 'reviewed');
+      }
+    } finally {
+      cleanup();
+    }
+  });
+
   it('allows partial review only when the selected commit reproduces the group inputs', () => {
     const review = applyReference('references/apply-step-3-review.md');
     const { cwd, git, capture, checkout, dispatch, decide, files, changeDir, evidencePaths, initialize, cleanup } = partialReviewFixture(review);
@@ -480,9 +500,11 @@ describe('apply change workflow template', () => {
         if (cwd === target) return detachedRead;
         throw new Error(`Unexpected history checkout ${cwd}`);
       };
-      return decideDispatch(implementationRoot, target, 'selected', { paths: [], inputs: new Map() }, 'example', runXirang,
+      const required = ['.apply-isolation.json', 'proposal.md', 'design.md'];
+      const inputs = new Map(required.map(file => [file, { mode: '100644', content: 'reviewed' }]));
+      return decideDispatch(implementationRoot, target, 'selected', { paths: required, required, inputs }, 'example', runXirang,
         (_dir: string, ...args: string[]) => args.includes('--verify') ? 'selected' : args.includes('--abbrev-ref') ? 'HEAD' : '',
-        () => new Map(), () => new Map(), isDeepStrictEqual);
+        () => new Map(inputs), () => new Map(inputs), isDeepStrictEqual);
     };
     expect(decide(implementation, detached)).toEqual(launch);
     expect(decide(implementation, implementation)).toEqual(defer);

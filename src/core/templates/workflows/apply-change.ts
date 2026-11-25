@@ -105,14 +105,15 @@ On FAIL, treat findings as evidence, not prescribed fixes. Compare each finding 
 
 Early partial Review is optional. During the implementation loop, request it after committing a group of completed goals only when all of these hold: the group establishes a guarantee listed in design.md Risks or that you judge comparably risky; its behavior can be verified without the remaining goals; and substantial goals remain, especially goals that will reuse the same mechanism. For the last remaining work, proceed directly to full-change Review instead.
 
-For the group self-check, capture the inputs actually used, including untracked files and everything under selected directories. Use repository-relative Git paths and preserve path names losslessly when enumerating inputs; if any selected path cannot be represented, defer rather than omit it. For each path retain its content and Git mode, including the executable bit, link target for a symbolic link, or commit ID for a gitlink. When resolving links, record every intermediate link and its target, not just the entry link and final destination. Include the files or directory entries actually consumed, their modes and enclosing gitlink revisions. Compare values as they would be materialized for the reviewed entry point. If an input or an execution condition cannot be faithfully represented or verified, defer partial Review. Keep the snapshot transient. Use it only for a successful self-check against those inputs; if inputs change during the check, repeat it or defer. Both readers throw on an incomplete or failed read.
+For the group self-check, capture the inputs actually used, including untracked files and everything under selected directories. The isolation record, proposal, design and applicable tasks must be regular files in the fixed commit and detached checkout; matching absence does not qualify. Use repository-relative Git paths and preserve path names losslessly when enumerating inputs; if any selected path cannot be represented, defer rather than omit it. For each path retain its content and Git mode, including the executable bit, link target for a symbolic link, or commit ID for a gitlink. When resolving links, record every intermediate link and its target, not just the entry link and final destination. Include the files or directory entries actually consumed, their modes and enclosing gitlink revisions. Compare values as they would be materialized for the reviewed entry point. If an input or an execution condition cannot be faithfully represented or verified, defer partial Review. Keep the snapshot transient. Use it only for a successful self-check against those inputs; if inputs change during the check, repeat it or defer. Both readers throw on an incomplete or failed read.
 
 \`\`\`js partial-input-snapshot
 (function (changeDir, tasksApplicable, modelPaths, evidencePaths, readGroupInputs) {
-  const changeInputs = ['.apply-isolation.json', 'proposal.md', 'design.md',
-    ...(tasksApplicable ? ['tasks.md'] : []), 'metamodel', 'elements', 'relationships', 'views'];
-  const paths = [...changeInputs.map(name => changeDir + '/' + name), ...modelPaths, ...evidencePaths];
-  return { paths, inputs: readGroupInputs(paths, { includeUntracked: true }) };
+  const required = ['.apply-isolation.json', 'proposal.md', 'design.md',
+    ...(tasksApplicable ? ['tasks.md'] : [])].map(name => changeDir + '/' + name);
+  const deltaPaths = ['metamodel', 'elements', 'relationships', 'views'].map(name => changeDir + '/' + name);
+  const paths = [...required, ...deltaPaths, ...modelPaths, ...evidencePaths];
+  return { paths, required, inputs: readGroupInputs(paths, { includeUntracked: true }) };
 })
 \`\`\`
 
@@ -138,6 +139,8 @@ Derive the committed input map independently from the immutable reviewCommit tre
     if (!historiesMatch || !stillPinned()) return defer;
     const committed = readCommittedInputs(reviewCommit, groupCheck.paths);
     const inputs = readCheckoutInputs(detachedRoot, groupCheck.paths, { includeUntracked: true });
+    const isFile = entry => entry?.mode === '100644' || entry?.mode === '100755';
+    if (groupCheck.required.some(path => !isFile(committed.get(path)) || !isFile(inputs.get(path)))) return defer;
     const changes = gitAt(detachedRoot, '--literal-pathspecs', 'status', '--porcelain', '--ignored',
       '--untracked-files=all', '--ignore-submodules=none', '--', ...groupCheck.paths);
     if (changes || !isDeepStrictEqual(committed, groupCheck.inputs) || !isDeepStrictEqual(committed, inputs)) {

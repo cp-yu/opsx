@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 35,
+  "revision": 36,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -398,6 +398,22 @@
         "CRITICAL [design D8: 保持 Reviewer 输出协议的排版调整不应使持久测试失败] — 我只在 Recurs 示例的 Markdown 行内代码定界符内侧各加一个空格。项目的 remark 解析器对两版生成完全相同的语法树（除源码位置），渲染出的 `Recurs: <earlier commit>` 也相同，但专项测试的断言从真变假。断言匹配的是包含反引号的 Markdown 源码，而不是设计允许精确检查的协议 token（test/skills/reviewer-skill-content.test.ts:67–72；.pi/agents/xirang-reviewer.md:64–68；.xirang/changes/apply-review-convergence/design.md:129–133）。Recurs: 6dc2f06cc6f56997b3a640e5bf3916be4d85132b。此前已修正 schema 围栏的同类排版依赖，Recurs 示例的断言仍有遗漏。"
       ],
       "recordedRevision": 35
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "24262500728bdf1e4952588a2883e08fafbe5a22",
+      "result": "FAIL",
+      "summary": "独立审查了累计 Change 的 G1–G8、全部十个 Element Delta，以及 Completeness、Correctness、Coherence 和 Cleanliness。七个专项测试文件共 121 项通过，但独立复核发现归档正文的两条错误放行路径、partial 派发的必需输入验证缺口，以及关键审查纪律的回归保护缺口。G6 按用户对修订指引的审阅验收；G7 如实区分发现与已验证修复，并披露缺少匹配旧版实测，未将 80% 当作门槛（design.md:135–147；verification/g7-replay-report.md:56–71）。审查前后 HEAD 一致，工作区和暂存区均干净。",
+      "findings": [
+        "CRITICAL [change-archive / 归档提交保留 Record 移动结果: 接收方能恢复 CLI 移动的正确版本] — 比较基准应来自 CLI 刚移动的正文，但流程先创建实现提交和语义边界提交，之后才要求在暂存前保留文本。我在临时仓库用实际 Archive CLI 和本 Change 的 Record 复现：边界提交的 post-commit hook 改写一行正文；接收提交重新检出的内容与随后保留的基准一致，活动路径也已消失，但与 CLI 移动的正文不同，且不只是换行。应在任何后续 Git 提交之前留存 CLI 移动的版本。见 .pi/skills/xirang-archive-change/SKILL.md:38–44、src/core/templates/workflows/archive-change.ts:109–112、.xirang/changes/apply-review-convergence/elements/change-archive.md:61–74。Recurs: 2e7fbb2b349a652daace4460410aecd6b05fee3d。上轮修正改为检查重新检出的正文，但未保护用于比较的原始版本。",
+        "CRITICAL [change-archive / 归档提交保留 Record 移动结果: 接收提交能独立恢复完整正文] — 新建 linked worktree 仍会共享发送方的仓库本地 Git 配置。我在临时仓库用成对的本地 clean/smudge filter 验证：同一接收提交在 linked worktree 中恢复正确正文，而没有发送方本地配置的普通 clone 读到变换后的正文。此时现行检查会通过，但接收方无法仅凭交付提交和项目文本规则取回正确版本。归档集成测试同样使用同仓库 linked worktree，且只试了 LF/CRLF；我在临时副本中将模板退回到检查既有工作区副本，五个相关模板测试文件仍 61/61 通过，因为集成测试的交付检查没有消费该模板。见 .pi/skills/xirang-archive-change/SKILL.md:41–44、test/integration/record-workflow.test.ts:148–159,318–336、test/core/templates/archive-change.test.ts:76–113。Recurs: 2e7fbb2b349a652daace4460410aecd6b05fee3d。此前恢复检查已从既有工作区移到新检出，但仍未消除发送方本地配置对验证的影响。",
+        "CRITICAL [design D5: partial 的固定提交包含可供 Reviewer 使用的必需输入] — 分别在临时仓库中让 `.apply-isolation.json`、`proposal.md`、`design.md` 或适用的 `tasks.md` 从一开始就不存在；每次两处实际 Quality CLI 均以 0 退出，提交中的脚本配合持久测试读取器仍返回 `launch`。原因是读取器静默省略不存在的文件，三份 map 因同时遗漏而相等。已有删除用例只验证工作文件消失而固定提交仍有文件的情况。至少缺失隔离记录会使 Reviewer 随后返回委派错误；这里证实的是派发验证不能保护必需输入的存在性，不是 Reviewer 会接受无效委派。见 .xirang/references/xirang-apply-step-3-review.md:18–25,39–57、test/helpers/partial-review-inputs.ts:54–60,101–104、test/core/templates/apply-change.test.ts:208–241、.pi/agents/xirang-reviewer.md:16–22。Recurs: d125675c99a0aa73980a1b8382683c907580b427。此前修正覆盖了两侧 Plan 不一致，仍遗漏两侧同时缺失必需文件。",
+        "CRITICAL [agent-prompt-guidance / 从契约出发的行为检查: 共享标准覆盖四个维度并分别验证不同结果] — 当前提示词包含四个维度，但测试只比较 Apply、Reviewer 和 common 是否引用同一常量。我在临时副本中将其改成只检查一个顺利路径，去掉四个维度和排除规则；五个相关模板测试文件仍 61/61 通过。现有断言证明了共用同一来源，不能保护被共用的标准。应保留来源核对，并补充能区分完整检查与只看顺利路径的证据，无需锁定英文措辞。见 .xirang/changes/apply-review-convergence/elements/agent-prompt-guidance.md:12–27、src/core/templates/fragments/xirang-fragments.ts:8–10、test/core/templates/apply-change.test.ts:187–191。",
+        "CRITICAL [apply / 送审前按保证自查: 按受审范围展示清单并先修补再送审] — 当前生成面要求初次建清单、恢复核对，以及每次派发前展示各情况的证据或排除理由。删除这些要求和 Step 3 的送审前自查入口后，四个 Apply/Reviewer 专项测试文件仍 49/49 通过。现有测试验证了 partial 如何比较已取得的快照，未验证 Apply 在正式或提前审查的入口必须先完成并展示自查。见 .pi/skills/xirang-apply-change/SKILL.md:44–61、.xirang/references/xirang-apply-step-3-review.md:4–16、test/core/templates/apply-change.test.ts:140–158,187–218,564–580。G7 的配对实测不证明所有送审入口遵守此顺序。",
+        "CRITICAL [apply / 处理 Required Corrections: FAIL 后对照原清单，重复失守时先重列完整范围] — 当前指引正确要求逐条解释漏检、验证不同归因、重新自查受影响的保证，并在保证重复失守时先重列清单再改。我在临时副本中改成只修列出的问题、提交后送审，同时删除重复失守条目；四个相关测试文件仍 49/49 通过。现有测试会拒绝退役措辞，却放过重新引入原来要消除的逐项补洞行为。见 .xirang/changes/apply-review-convergence/elements/apply.md:23–26、.xirang/references/xirang-apply-step-3-review.md:10–16、.pi/skills/xirang-apply-change/SKILL.md:59–61、test/core/templates/apply-change.test.ts:193–199,564–580。",
+        "CRITICAL [reviewer-protocol / 严重性阈值与证据标准: 继续检查全部受托保证并区分违约与证据缺口] — 当前指引正确要求发现一处失守后继续审全。我在临时副本中改为首个失败即停止，四个相关测试文件仍 49/49 通过。另一次删除 `Recurs:` 后解释此前失守类型的要求，只保留标记，五个相关文件仍 61/61 通过。测试名声称审全，断言实际只保护 `Recurs:` 标记和退役措辞；G7 也未证明两种不同的回归都能被发现。见 .xirang/changes/apply-review-convergence/elements/reviewer-protocol.md:27–37、.pi/agents/xirang-reviewer.md:50–68、test/skills/reviewer-skill-content.test.ts:56–72。"
+      ],
+      "recordedRevision": 36
     }
   ],
   "opt": null,

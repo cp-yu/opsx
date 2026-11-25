@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "filename": "apply-review-convergence.md",
   "sourceVersion": "2f2722a239f94ebdf86b33d15d26dbcced59a8c0d0bfb9fde38fbbe46c212898",
-  "targetFingerprint": "9005c5a89b737bf70897d1a445d5c71b2384e342879b13e3364a37703dc00a74",
-  "recordedAt": "2026-11-25T05:22:00.587Z",
+  "targetFingerprint": "33228ee706a872d38339a39dfd3badff45f8e3b2424216625ebc7c65df8b437c",
+  "recordedAt": "2026-11-25T06:03:00.270Z",
   "entries": [
     {
       "identity": "prompt-only-scope",
@@ -1333,5 +1333,5 @@
       }
     }
   ],
-  "checksum": "284aa81f5797b44b09da85808602b56674bf8d93ba6102edc169b3652ec29eb6"
+  "checksum": "917d7d4635748ef4b079a9b3f0327d3ea0af292adf2fba3556a1229aa44a8427"
 }

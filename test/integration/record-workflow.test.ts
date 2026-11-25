@@ -299,6 +299,13 @@ describe('built Record CLI workflow', () => {
     expect(JSON.parse(archive.stderr)).toMatchObject({ code: 'QUALITY_SKIPPED' });
     const result = JSON.parse(archive.stdout);
     expect(result.movedRecords).toEqual([mode === 'renamed-after' ? renamedName : filename, ignored]);
+    const normalizeText = (text: string) => text.replaceAll('\r\n', '\n');
+    const archivedBaseline = new Map<string, string>();
+    for (const [file, content] of bytes) {
+      const text = await fs.readFile(path.join(destination, result.archive, 'records', file), 'utf8');
+      expect(normalizeText(text)).toBe(normalizeText(content.toString('utf8')));
+      archivedBaseline.set(file, normalizeText(text));
+    }
     git('-C', destination, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--only', '--allow-empty', '-m', 'Semantic boundary');
     expect(git('-C', destination, 'diff', '--name-only', 'HEAD^', 'HEAD')).toBe('');
     if (mode === 'renamed-after') {
@@ -318,21 +325,34 @@ describe('built Record CLI workflow', () => {
     git('-C', destination, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Archive with Record deletion');
     const deletions = git('-C', destination, 'diff', 'HEAD^', 'HEAD', '--no-renames', '--diff-filter=D', '--name-only', '--', '.xirang/records/').trim().split('\n').filter(Boolean);
     expect(deletions).toEqual([...new Set([...recordDeletions, ...earlierBound])]);
+
+    const archiveCommit = git('-C', destination, 'rev-parse', 'HEAD').trim();
+    const verification = await workspace();
+    const config = path.join(verification, 'gitconfig');
+    const template = path.join(verification, 'template');
+    const clone = path.join(verification, 'clone');
+    await fs.writeFile(config, '');
+    await fs.mkdir(template);
+    const isolatedGit = (...args: string[]) => {
+      const env = { ...process.env };
+      for (const key of Object.keys(env)) if (key.startsWith('GIT_')) delete env[key];
+      Object.assign(env, { GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: '1', GIT_ATTR_NOSYSTEM: '1' });
+      const result = spawnSync('git', args, { cwd: verification, encoding: 'utf8', env });
+      expect(result.status, result.stderr).toBe(0);
+      return result.stdout;
+    };
+    isolatedGit('clone', '--no-local', '--no-checkout', '--template', template, root, clone);
+    isolatedGit('-C', clone, '-c', `core.attributesFile=${config}`, 'checkout', '--detach', archiveCommit);
+    for (const [file, text] of archivedBaseline) {
+      expect(normalizeText(await fs.readFile(path.join(clone, result.archive, 'records', file), 'utf8'))).toBe(text);
+    }
+
     // The fixture’s active Change directory and tool inputs started untracked; leave them outside the merge.
     await fs.rm(changeDir, { recursive: true });
     git('merge', '--ff-only', 'change-worktree');
+    expect(git('rev-parse', 'HEAD').trim()).toBe(archiveCommit);
     if (sourceIgnored) expect(await fs.readFile(path.join(root, '.gitignore'), 'utf8')).toBe(ignoreRule);
     expect(run(root, ['record', 'list', '--json'])).toEqual({ records: [{ filename: keep, context: 'change' }] });
-    const receivingCommit = await workspace();
-    git('worktree', 'add', '--detach', receivingCommit, 'HEAD');
-    try {
-      for (const [file, content] of bytes) {
-        const archived = await fs.readFile(path.join(receivingCommit, result.archive, 'records', file), 'utf8');
-        expect(archived.replaceAll('\r\n', '\n')).toBe(content.toString('utf8').replaceAll('\r\n', '\n'));
-      }
-    } finally {
-      git('worktree', 'remove', receivingCommit);
-    }
     git('worktree', 'remove', destination);
   });
 
