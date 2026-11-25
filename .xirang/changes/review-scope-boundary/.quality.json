@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "review-scope-boundary",
-  "revision": 2,
+  "revision": 3,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -25,6 +25,17 @@
         "CRITICAL [reviewer-protocol / 严重性阈值与证据标准: a QUESTION-only opinion may PASS] — The Reviewer must allow PASS when an opinion contains only QUESTION findings (.pi/agents/xirang-reviewer.md:64,92), but the persisted format tests only verify QUESTION tokens and formats (test/core/templates/reviewer-template.test.ts:26-30). A behavior-changing rewrite that says QUESTION alone makes the result FAIL would preserve both formats and pass those assertions. The committed S1 trial does not catch that regression: each prompt includes an explicit violated guarantee, and the candidate correctly remains FAIL; the report explicitly says QUESTION-only PASS was not tested (.xirang/changes/review-scope-boundary/verification-report.md:15,31,42). The report supports the behavior of classifying a broad reading as QUESTION alongside a real defect, not the required PASS outcome when no blocking finding exists. This repeats the prior Quality-recorded test-guarantee finding, Recurs: 4a66584daf3d9883a6f6446a7a7e78cd973639f7; the evidence supports an incomplete correction because the tested rewrites cover marker formatting, not this disposition behavior."
       ],
       "recordedRevision": 2
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "eebd1780d8920a1deb24fa99f1a31bbc836275d1",
+      "result": "FAIL",
+      "summary": "Reviewed the full cumulative Change. The focused Apply, Reviewer, template-parity and workflow-installation tests pass, and the committed verification report distinguishes prompt text, command execution and observed Agent responses. Two required outcomes are not met: narrow artifact-only rulings cannot proceed through the normal Opt commit gate, and the targeted-revision reference permits a broader scope than the approved design.",
+      "findings": [
+        "CRITICAL [apply-quality-integration / Business Logic: a narrow wording-only ruling does not force another Review and may continue through Opt and Seal] — After a PASS on commit A, the accepted case allows a narrow ruling to produce artifact-only commit B and continue without reviewing B (.xirang/changes/review-scope-boundary/elements/apply-quality-integration.md:16, 59-61). The workflow still directs Apply to run the default read-only Opt inspection after the passing full-change Review and record its actual delivery (.xirang/references/xirang-apply-step-4-optimization.md:4, 14). For an inspection performed on B with no retained edits, the truthful delivery is B→B, but `recordQualityOpt` requires its first `baseCommit` to equal the full-change Review commit A and rejects B (.src/core/quality/engine.ts:247-264; test/core/quality/engine.test.ts:112-120). Reporting A→A instead would misstate the inspected state. Thus this accepted ruling path cannot both avoid re-reviewing B and continue through the specified Opt gate with accurate commit evidence. The Quality tests cover rejection of the wrong base, but do not cover this supported narrow-ruling workflow; a regression that keeps the review-only artifact commit and normal Opt sequence incompatible would pass them. The expected outcome is a coherent route to Opt and Seal without forced Review, as the Acceptance Case states.",
+        "CRITICAL [design D6: targeted Apply revision is limited to the Sections named by the user] — The approved decision limits this fallback to revisions staying within the named Sections and sends out-of-scope changes to normal Propose (.xirang/changes/review-scope-boundary/design.md:31; .xirang/changes/review-scope-boundary/records/review-scope-boundary.coverage.json, accepted `targeted-revision-entry`). The committed reference instead makes a revision eligible when it stays within a named design decision OR named Sections (.xirang/references/xirang-apply-design-revision.md:4; source template src/core/templates/workflows/apply-change.ts:94). This permits an Apply-time design-decision-only edit through the abbreviated path even when it was not limited to the named Sections, contrary to D6. The reference is materially projected and installed for each supported tool, so the broader eligibility is observable; installation tests establish materialization, not that this scope restriction matches the approved decision (test/core/workflow-installation.test.ts:161-169)."
+      ],
+      "recordedRevision": 3
     }
   ],
   "opt": null,

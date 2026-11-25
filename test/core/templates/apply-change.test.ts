@@ -31,6 +31,7 @@ describe('apply change workflow template', () => {
       expect(surface).not.toContain('Exclude only cases the Contract or the user excludes');
       expect(surface).not.toContain('the evidence or exclusion reason for each case');
       expect(surface).not.toContain('its evidence or exclusions have been shown');
+      expect(surface).not.toContain('named design decision or named Sections');
     }
   });
 

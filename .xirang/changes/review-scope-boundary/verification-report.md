@@ -55,6 +55,12 @@
 
 原版轨迹摘录：`"result": "PASS"`，`"findings": ["QUESTION [design D5: …] …"]`。反向样本未稳定产生 FAIL；不能据此断言反向改写的具体影响。原始样本在本机 `/tmp/xirang-question-only.GBy63b/`。初始 S1 混合意见仍验证明确违约时为 FAIL。持久测试继续保护格式及明确退役的措辞，不靠英文句式验证处置。
 
+## 第三轮 Review 修正证据
+
+已确认的 `targeted-revision-entry` 只允许定点修订用户在一个 Element 中点名的 Section。旧入口和 reference 却将点名的 design decision 视为独立的适用条件；原安装测试只能证明 reference 被生成，不能发现这项扩大。入口与 reference 都已收窄：只点名决定时转 Propose；有符合条件的 Section 时，仅按需同步对应决定，保持 Plan 一致。全部 Apply references 的守卫禁止这条退役措辞。
+
+在隔离的临时 Git 项目中用真实 Quality CLI 验证了另一项 finding：full-change PASS 绑定 A，A 到 B 只改 `design.md`；B→B 的 delivered Opt 被 `OPT_COMMIT_SEQUENCE_INVALID` 拒绝。若实际未运行 Opt，记录 `not_performed` 后 Seal 可绑定 B，状态为 `all_done`。这是现有门禁的观察结果，不是对跳过 Opt 方案的设计确认。
+
 ## 回放输入
 
 **S1**
