@@ -10,7 +10,7 @@
 - Apply 收到 Review finding 时，在保证覆盖范围内找出能单独导致错误的条件再定修正范围；同一保证再次失守时，在上次送审版本上构造反例、判断共同原因，修后以同一反例和一个相邻案例复核，并说明证据边界。
 - Propose 在保证的适用范围取决于入口、输入形式或环境时，写明覆盖与排除的部分。
 - 本仓库 `stageRules.apply` 增加 Agent 指令测试与证据层次的项目规则；框架共享测试指导不变。
-- 刷新受管工作面；不修改 CLI、Quality JSON 结构或其他确定性门禁。
+- 刷新受管工作面：跨版本用普通 `xirang update`，同版本用 `xirang update --force`；不修改 CLI、包版本、Quality JSON 结构或其他确定性门禁。
 
 ## Source Impact
 

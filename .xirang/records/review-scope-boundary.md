@@ -251,6 +251,10 @@ entries:
     nature: normative
     decision: accepted
     content: 用户选择方案一：full-change Review 对 A 判 PASS 并提出 QUESTION，用户采用 Reviewer 已据以判定的较窄读法，B 相对 A 仅澄清对应 Change 制品措辞及更新必要的 Record/coverage，且没有未裁定的 QUESTION 或其他未完成的 Review 义务。核实 B 的差异及当前验证证据后，不因措辞澄清强制重审；Opt 尚未运行时跳过默认 Opt，记录 not_performed 及理由，将 Seal 绑定 B。实现、测试、验证方向或其他承诺有变、其他门禁未满足或无法核实条件时，不使用此例外；已运行的 Opt 不得记为未运行。暂不改变 CLI 的 Opt 基线关联；支持纯制品后续提交上的 Opt 另记 Roadmap。用户回复：这个记录到 Roadmap 中，现在选择一。
+  - identity: apply-reference-update-scope
+    nature: informative
+    decision: accepted
+    content: 用户选择保留现有更新器与包版本，不要求普通 update 同版本自动修补缺失制品。交付核对区分两条既有公开路径：工作区已安装制品版本与运行 CLI 不同，使用普通 xirang update；版本相同而需刷新或补回新 Apply reference，使用 xirang update --force。后续同版本普通 update 自动补齐缺失制品另记 Roadmap，不在本 Change 实现。用户原话：保留 1，这个一样新增记录到 Roadmap。
 structure:
   elements: []
   relationships: []

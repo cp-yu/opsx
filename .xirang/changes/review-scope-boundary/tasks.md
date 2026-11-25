@@ -8,9 +8,9 @@
   - Contract: `reviewer-protocol` / Section "严重性阈值与证据标准"
   - Verify: 各工具生成的 Reviewer 制品含 `QUESTION [<Element> / <Section>: <quoted wording>]` 与 `QUESTION [design D<n>: <quoted wording>]` 两种标注、只有 QUESTION 不判 FAIL、findings 可以 CRITICAL、WARNING 或 QUESTION 开头；证据类 finding 要求写明当前结果、能穿过现有验证的回归与证据覆盖到哪一步；明确承诺的违约仍为 CRITICAL。
 
-- [ ] G3: Apply 在修正、Opt 或 Seal 前一次收齐 QUESTION 交用户裁定，并按范围分流到定点修订
+- [x] G3: Apply 在修正、Opt 或 Seal 前一次收齐 QUESTION 交用户裁定，并按范围分流到定点修订
   - Contract: `apply-quality-integration` / Section "Business Logic"
-  - Verify: Step 3 要求修正、Opt 或 Seal 前一次把全部 QUESTION 交用户并说明读法、后果与推荐，同轮裁定按合并后的范围一次修订、校验并重存覆盖，较宽读法的新增情况按 Required Corrections 处理；Step 1 对 Apply 中的设计修改按“局限于点名 Section”分流；`xirang-apply-design-revision.md` 在 apply 模板中显式注册，`xirang update` 在 Windows 与 POSIX 上均把它写入 `.xirang/references/`，内容含触发条件、读取 `stageRules.propose`、裁定即授权、改写与一致性核对、Change 校验、增量覆盖（重判被改 Section 内条目与裁定条目）、只报告改动后回到 Apply，以及超出 Element 或需结构、目标变化时升级；Propose skill 不指向该 reference；生成行数仍在上限内。较窄裁定经校验与覆盖后先提交 B，不能用仍有待提交澄清的 A 决定 Opt 或 Seal；再对照 A PASS 与 B 的实际差异：只有获准的措辞和必要记录更新、证据仍有效且无其他待审或已运行 Opt 时，Step 4 跳过默认 inspection，记录 `not_performed`，再由 Step 5 Seal B；验证方向变化时仍走普通流程。用实际 Quality 门禁确认 B 作为首次 Opt 基线被拒、按真实未运行处置能 Seal B。发生会话中断时，验证普通状态无 findings、历史能恢复 QUESTION，未裁定时各入口不前进；首次 Record 在编辑前绑定，中断后缺覆盖则回正常 Propose；不符合措辞例外时，首次 Opt 的实际基线须有同提交的 full-change PASS。
+  - Verify: Step 3 要求修正、Opt 或 Seal 前一次把全部 QUESTION 交用户并说明读法、后果与推荐，同轮裁定按合并后的范围一次修订、校验并重存覆盖，较宽读法的新增情况按 Required Corrections 处理；Step 1 对 Apply 中的设计修改按“局限于点名 Section”分流；`xirang-apply-design-revision.md` 在 apply 模板中显式注册；在已有配置的工作区对两条公开命令验证它写入 `.xirang/references/`：跨版本普通 `xirang update`，同版本 `xirang update --force`；测试纳入 Windows 与 POSIX 的现有 CI 矩阵，不要求同版本普通 update 补齐缺失制品。reference 内容含触发条件、读取 `stageRules.propose`、裁定即授权、改写与一致性核对、Change 校验、增量覆盖（重判被改 Section 内条目与裁定条目）、只报告改动后回到 Apply，以及超出 Element 或需结构、目标变化时升级；Propose skill 不指向该 reference；生成行数仍在上限内。较窄裁定经校验与覆盖后先提交 B，不能用仍有待提交澄清的 A 决定 Opt 或 Seal；再对照 A PASS 与 B 的实际差异：只有获准的措辞和必要记录更新、证据仍有效且无其他待审或已运行 Opt 时，Step 4 跳过默认 inspection，记录 `not_performed`，再由 Step 5 Seal B；验证方向变化时仍走普通流程。用实际 Quality 门禁确认 B 作为首次 Opt 基线被拒、按真实未运行处置能 Seal B。发生会话中断时，验证普通状态无 findings、历史能恢复 QUESTION，未裁定时各入口不前进；首次 Record 在编辑前绑定，中断后缺覆盖则回正常 Propose；不符合措辞例外时，首次 Opt 的实际基线须有同提交的 full-change PASS。
 
 - [x] G4: Apply 从 Review finding 推导反例再确定修正范围
   - Contract: `apply` / Section "处理 Required Corrections"

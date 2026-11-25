@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "review-scope-boundary.md",
-  "sourceVersion": "8329c590b6b5185eb50b0c098a7085ef09f360bb84e09428173d8c729dada97a",
+  "sourceVersion": "24d32e4737688dcf48d6cc08c515e7d1d4baddd2a348728d82d3776aee0e1528",
   "targetFingerprint": "22484585cb82d7f0b984e970cdca698a8aecf93fa7be996bafb1dc8880821c8e",
-  "recordedAt": "2026-11-25T14:10:54.524Z",
+  "recordedAt": "2026-11-25T14:15:34.349Z",
   "entries": [
     {
       "identity": "scope-boundary-core-problem",
@@ -1152,5 +1152,5 @@
       "value": null
     }
   ],
-  "checksum": "fa24fdda6e53b0a0b2f31a5f38854d7c26a5aab5c97c222560bc2c60b2d64eb0"
+  "checksum": "9d2801f4fa229b0ddfe3b0a019cacacc3dfa5a5b3d9da88a843fb5747a484ad5"
 }

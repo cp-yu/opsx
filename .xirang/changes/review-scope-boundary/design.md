@@ -38,6 +38,7 @@
 11. **项目级规则。** 本仓库 `stageRules.apply` 增加 Agent 指令测试的双向改写检查与三层证据，委派 Reviewer 时随委派传入。框架测试指导不变；“判断依赖的 Git/文件系统/CLI 事实通过实际接口取得”删除——现有 Mock 边界规则已部分覆盖，证据只来自本项目两个实例。
 12. **按层去重。** 复发处理的完整机制只在 `recovery-protocol` 表述；`apply` 与 `apply-quality-integration` 只说明按恢复纪律处理。QUESTION 编排的完整机制在 `apply-quality-integration`；`quality`、`review`、`reviewer` 在各自层级说明职责与结果，`reviewer-protocol` 给出格式。
 13. **措辞权限。** 下列片段是已确认基线；Apply 可为衔接上下文微调措辞，但不得改变其承诺。Review 按承诺而非逐字一致判定。
+14. **安装边界。** 保留更新器与包版本。已配置工作区跨版本升级走普通 `xirang update`；同版本刷新或补回缺失的 Apply reference 用 `xirang update --force`。本 Change 不要求同版本普通 `update` 自行识别或补回缺失制品；该能力另记 Roadmap。
 
 ## 供 Apply 复用的提示词
 
@@ -133,7 +134,7 @@ When a guarantee's reach depends on entry points, input forms or environments, s
 
 ## Test Maintenance
 
-- 按项目规则，只为协议 token、显式注册的生成产物和明确退役的措辞保留精确文本测试：Reviewer 生成面包含 `QUESTION` 标记；Apply 生成面指向 `xirang-apply-design-revision.md`，且 `xirang update` 物化该 reference；共享片段不再包含退役句 “Exclude only cases the Contract or the user excludes”。
+- 按项目规则，只为协议 token、显式注册的生成产物和明确退役的措辞保留精确文本测试：Reviewer 生成面包含 `QUESTION` 标记；Apply 生成面指向 `xirang-apply-design-revision.md`，且通过公开命令验证跨版本 `xirang update` 和同版本 `xirang update --force` 物化该 reference；共享片段不再包含退役句 “Exclude only cases the Contract or the user excludes”。
 - 不为解释性文字、标题顺序或示例措辞写快照测试；复用现有生成面一致性与行数上限检查（`SKILL.md` ≤ 200 行、reference ≤ 500 行）。
 - 现有测试未绑定被替换措辞，无需删除旧断言；实施时如发现绑定，按上述原则处理。
 
