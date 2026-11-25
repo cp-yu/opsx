@@ -47,6 +47,9 @@ rules:
     - Use existing constants and lists - don't invent detection mechanisms
     - Prefer explicit lookups over pattern matching or regex
     - If we generate it, we track it by name in a constant
+stageRules:
+  apply:
+    - 当本次改动需要验证 Agent 的实际行为时，读取并使用项目的 `.pi/skills/harness-optimization-methodology/SKILL.md`。
 proseLanguage: 中文
 git:
   merge:

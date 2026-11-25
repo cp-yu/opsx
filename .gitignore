@@ -152,6 +152,7 @@ CLAUDE.md
 .pi/*
 !.pi/skills/
 .pi/skills/*
+!.pi/skills/harness-optimization-methodology/
 !.pi/skills/xirang-build/
 !.pi/skills/xirang-common/
 !.pi/skills/xirang-project-decomposition/
