@@ -12,24 +12,6 @@ import {
   QUALITY_ERROR_RECOVERY_GUIDE,
 } from '../fragments/xirang-fragments.js';
 
-const OPTIMIZATION_FAILURE_DIAGNOSIS_REFERENCE = `
-# Diagnosing Optimization Failures
-
-Use these methods when they help identify an optimization failure. They have no mandatory order, required bisection or automatic whole-group rollback; choose a better method when the evidence warrants it.
-
-Start with the actual failing behavior, command output or independent Review finding and the state that produced it. Compare with the reviewed baseline or another known state when useful to distinguish an optimization regression from a defect already present. Preserve evidence before modifying what you need to understand.
-
-When a local test or final Review identifies the problematic change, inspect it, repair or reverse that part, and run affected verification while retaining reliable improvements. When a merged group is unclear, possible methods include a smaller reproducer, data-flow tracing, boundary inputs, comparing individual changes, splitting or bisection. Individual tests may pass while the combination fails; inspect shared state, call ordering, assumptions and combined behavior.
-
-An optional attempt may be abandoned with its reason and treatment reported to the main Agent. Keep failed attempts distinct from retained benefits; verify the resulting code directly and disclose remaining uncertainty.
-
-If partial reversal is unreliable, restore an identifiable state without discarding unrelated work or history. Stop when recovery cannot be established; never fabricate a successful result.
-
-A defect already present in this Change before optimization is not optional abandonment. Give the evidence to main; confirmed defects require repair and independent targeted Review of the problem and its impact before completion. Unrelated historical defects and requirement conflicts also return to main rather than silently expanding scope or changing intent.
-
-The final decision still belongs to main: local success supports recovery and delivery, while completion depends on cumulative required verification, current evidence applicability and reliable recovery. Read \`.xirang/references/xirang-quality-cli.md\` for actual payloads and version handling.
-`.trim();
-
 const APPLY_STEP_1_PREPARATION_REFERENCE = `
 # Apply Step 1: Preparation
 
@@ -198,8 +180,6 @@ After Seal succeeds, Archive may run its independent gates. Do not separately co
 `.trim();
 
 
-void APPLY_STEP_1_PREPARATION_REFERENCE;
-
 const QUALITY_RECOVERY_REFERENCE_CONTENT_V3 = `
 # Quality Recovery
 
@@ -208,16 +188,6 @@ After interruption, confirm the previous writer has stopped. Read current status
 For explicitly requested fresh re-verification, first confirm prior Review/Opt writers and pending results have stopped, then re-read status and reconcile current code and commits. If the prior flow, isolation baseline or current HEAD cannot be established, stop and report the evidence gap. Otherwise obtain a new full-change Review through Step 3 even when an earlier opinion exists. Start at Step 3's pre-delegation guarantee check and complete it for the commit being sent before delegating. Existing opinions remain history; do not rewrite or reset prior state.
 
 Continue through the existing stage protocols: project-root files \`.xirang/references/xirang-apply-step-3-review.md\`, \`.xirang/references/xirang-apply-step-4-optimization.md\` and \`.xirang/references/xirang-apply-step-5-seal.md\`. Obtain references only for the step being resumed. Read \`.xirang/references/xirang-quality-cli.md\` for payloads and revision handling. If ownership, recovery or evidence applicability is unclear, stop dependent actions and report the concrete gap.
-`.trim();
-
-const APPLY_STEP_1_PREPARATION_REFERENCE_V3 = `
-# Apply Step 1: Preparation
-
-Select the Change and announce its name. Run \`xirang status --change "<name>" --json\`, \`xirang config project --select proseLanguage --select apply --json\`,. Query \`xirang quality status "<name>" --json\` only when current conclusions or missing Quality gates are needed. Read the configured prose language and isolation method. Load the shared Semantic Model context, then inspect the Change artifacts, affected semantic identities and implementation evidence.
-
-Inspect Quality status as read-only context. When a Review exists, complete Step 3's QUESTION gate before resuming corrections, Opt or Seal. Obtain a missing independent full-change Review through Step 3. After any implementation or correction, reassess the actual commit and obtain the required Review. Continue to Step 4 for Opt disposition and cumulative verification; you select scope while the CLI checks post-Opt ordering and commit association. For interrupted work, follow Quality Recovery and preserve .quality.json plus all legacy Quality files.
-
-Validate existing .apply-isolation.json before proceeding. Reuse it unchanged only when its branch/worktree and baseCommit match the actual workspace. If absent, select and establish one isolation method using Step 2. Do not overwrite isolation identity or silently change the baseline.
 `.trim();
 
 const APPLY_STEP_4_OPTIMIZATION_REFERENCE_V3 = `
@@ -252,8 +222,6 @@ Repair or reverse optional regressions locally, verify recovery and retain relia
 Read .xirang/references/xirang-quality-cli.md for schemas and diagnostics. CLI-assigned recordedRevision and commit ancestry link later Review to the last change-producing delivery; CLI does not evaluate prose quality or run tests. When implementation and required verification are complete, continue to Step 5. Do not invoke retired delegation, verification, conclusion or checkpoint commands.
 `.trim();
 
-void APPLY_STEP_1_PREPARATION_REFERENCE_V3;
-
 const OPTIMIZATION_FAILURE_DIAGNOSIS_REFERENCE_V3 = `
 # Diagnosing Optimization Failures
 
@@ -261,8 +229,6 @@ Start with the observed failing behavior, test output or independent Review find
 
 A confirmed defect in this Change requires repair and independent Review, not optional abandonment. Report requirement conflicts and uncertain ownership or recovery to the main Agent. If reliable restoration cannot be established, stop and report the evidence gap. Do not use blanket reset/clean or delete legacy Quality records.
 `.trim();
-
-void OPTIMIZATION_FAILURE_DIAGNOSIS_REFERENCE;
 
 const QUALITY_CLI_REFERENCE_V3 = `${QUALITY_CLI_JSON_SCHEMA_REFERENCE}\n\n${QUALITY_ERROR_RECOVERY_GUIDE}`;
 
