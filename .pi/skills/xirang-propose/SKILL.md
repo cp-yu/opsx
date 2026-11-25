@@ -60,14 +60,7 @@ Explain why each coverage exception applies. During review, distinguish observed
 
 ### Draft review risk check
 
-Before presenting a draft for feedback, challenge the known mechanisms relevant to that draft and identify guarantees that must hold across several distinct implementation mechanisms. Use the following handoff in either review mode: present the draft and its cross-mechanism risks together to the user, then ask for feedback. Include the actual risks as warnings, not just a link to the Risks section. In an interactive review, include risks crossing the current group and other known groups; do not wait for those groups to be drafted or for the closing gate. If a later draft or closing check reveals a relevant risk or materially changes it, raise it before asking for further feedback or reporting readiness.
-
-```js draft-review-handoff
-(function (draft, risks, presentToUser, requestFeedback) {
-  presentToUser({ draft, warnings: risks });
-  return requestFeedback();
-})
-```
+Before asking for feedback, tell the user what could go wrong for them if a guarantee fails across mechanisms. Name the guarantee and the consequence in the draft review; a link to Risks is not a warning. Using several mechanisms is not itself a risk. For a group draft, include interactions with other known groups. Raise newly discovered or materially changed risks before further feedback or readiness.
 
 List each guarantee and the mechanisms it crosses in `design.md` Risks, optionally suggesting goals for early partial Review. When the guarantee spans several steps, state in the Contract which interrupted or partial states are allowed and their outcomes, and which states must be rejected. Keep independently verifiable work as goals of this Change rather than recommending a split into separate Changes.
 

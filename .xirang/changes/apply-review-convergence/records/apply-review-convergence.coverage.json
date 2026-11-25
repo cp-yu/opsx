@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "apply-review-convergence.md",
-  "sourceVersion": "2b694dbb6c425bead9e6ce30952a8c97dcee677aefbff467cb7b1c04abe2893d",
-  "targetFingerprint": "871ab2d50543c16a9b49d31659887344a497a5bc4a2f9d0b278a480a37b01e66",
-  "recordedAt": "2026-11-24T13:38:35.384Z",
+  "sourceVersion": "2f2722a239f94ebdf86b33d15d26dbcced59a8c0d0bfb9fde38fbbe46c212898",
+  "targetFingerprint": "ad231b2529a39a53471190a7e18638013b023eeb5733306bf4446359cb7b6ac8",
+  "recordedAt": "2026-11-25T04:44:34.354Z",
   "entries": [
     {
       "identity": "prompt-only-scope",
@@ -280,12 +280,12 @@
           "quote": "Risks 不穷举实现状态，实现状态由 Apply 送审前的保证自查列出"
         },
         {
-          "detail": "归档副本字节例",
+          "detail": "漏封记录使用户无法找回",
           "location": {
             "element": "propose",
             "section": "标识跨机制的高风险保证"
           },
-          "quote": "`design.md` Risks 列出该保证及其涉及的暂存区、工作区与合并策略"
+          "quote": "若只提交一份就清理 Worktree，用户将无法从归档找回另一份"
         },
         {
           "detail": "多步骤操作在 Contract 写明允许与拒绝的中间状态",
@@ -318,6 +318,14 @@
             "section": "标识跨机制的高风险保证"
           },
           "quote": "Propose SHALL NOT 因此建议把一个 Change 拆分为多个 Change"
+        },
+        {
+          "detail": "多个机制本身不是风险",
+          "location": {
+            "element": "propose",
+            "section": "标识跨机制的高风险保证"
+          },
+          "quote": "仅当失守会改变用户关心的结果时才提示风险；涉及多个机制本身不是风险"
         }
       ]
     },
@@ -742,6 +750,28 @@
             "acceptanceCase": "提前部分审查不计入 Quality"
           },
           "quote": "仅有这条 advisory 历史时，后续 Reviewer 不标 `Recurs:`"
+        }
+      ]
+    },
+    {
+      "identity": "archive-text-content",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "归档版本、完整文本与活动路径",
+          "location": {
+            "element": "change-archive",
+            "section": "归档提交保留 Record 移动结果"
+          },
+          "quote": "归档正确版本的完整内容，并从活动目录移走"
+        },
+        {
+          "detail": "仅换行不同不阻塞，不做 Git 字节保护",
+          "location": {
+            "element": "change-archive",
+            "section": "归档提交保留 Record 移动结果"
+          },
+          "quote": "仅 LF/CRLF 不同不算失败，不为此修改 Git 属性或核对 blob 字节"
         }
       ]
     }
@@ -1290,7 +1320,18 @@
         "acceptanceCase": "提前部分审查不计入 Quality"
       },
       "value": null
+    },
+    {
+      "ref": {
+        "element": "change-archive",
+        "section": "归档提交保留 Record 移动结果"
+      },
+      "value": {
+        "name": "归档提交保留 Record 移动结果",
+        "body": "默认或 quick 新交付中的 Record 移动 SHALL 作为归档制品而非实现或 semantic boundary 的一部分提交。Archive 工作面 SHALL 用 CLI 的 `movedRecords` 定位归档副本与各自活动路径：同一归档提交包含原样归档副本与 Git 跟踪的对应活动路径删除；并包含交付前工作区已删除、可由最后跟踪的路由头证明属于本 Change 的活动路径（例如隔离后改名的旧路径）。不纳入其它活动 Record，不通过名称猜测归属。已暂存的相关 Record 删除 SHALL 留在归档提交；残余实现提交限定实现路径，semantic boundary 不使用已有暂存内容。归档提交前发现暂存区还有无关内容时停止，不擅自清掉或一并提交。归档工作面 SHALL 保护复制字节不受 Git 文本及内容过滤影响，提交前以拟提交树属性核对检出字节与暂存 blob，提交后以实际归档提交树再次核对归档 blob、检出字节及删除，再合并或报告交付（包括无需合并时）。不使用当前工作区属性替代提交树的属性。合并后（无合并模式为归档提交后）SHALL 核对接收工作区中的实际副本和活动路径；不一致不声称交付完成，不清理 Worktree 或分支。不得为了覆盖更近的规则改写已封存 Change 制品。放弃与查询已有归档均不进入 Git 交接。\n\n- **Worktree 交付跟踪的绑定 Record**\n\n  - 原分支跟踪 `r.md`，交付 Worktree 中 r 与 Change 已封存，另有与本次无关的活动 Record\n  - Agent 将 r 的归档副本与活动路径删除纳入同一归档提交；合并后原分支只保留 r 的归档副本，无关记录保持活动；删除干净的 Worktree 不需要强制清理。\n\n\n- **隔离后改名并归档 CRLF 来源**\n\n  - Worktree 隔离后将已跟踪的绑定 `old.md` 改名为 `new.md`；来源为有效 CRLF Record，Git 对普通文本启用 LF 规范化，另有不属于该 Change 的活动记录删除\n  - Archive 回执只列出实际移动的 `new.md`；Agent 另从交付前的 Git 归属证据确认已删除的 `old.md`。归档提交保存 `new.md` 的精确字节及 `old.md` 的删除，但不纳入不相关删除；合并后活动列表没有这两个名称。",
+        "acceptanceCases": []
+      }
     }
   ],
-  "checksum": "5e4db4b468d634054870611c6a5505e178b1e47b4b932b7cebd780aa9d31def7"
+  "checksum": "b21cbfed4920a62e4f5caf72e0551ff1ba39392eb33875e8376e6520103c2724"
 }

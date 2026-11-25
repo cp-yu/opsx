@@ -308,20 +308,14 @@ describe('built Record CLI workflow', () => {
     expect(tracked.status, tracked.stderr).toBe(0);
     const recordDeletions = tracked.stdout.split('\0').filter(Boolean);
     expect(recordDeletions).toEqual(mode === 'renamed-after' ? [] : [relative(filename).split(path.sep).join('/')]);
-    const attr = path.join('.xirang', 'changes', 'archive', '.gitattributes');
-    await fs.writeFile(path.join(destination, attr), '**/records/*.md -text -filter -ident -working-tree-encoding\n');
     const alreadyStaged = new Set(git('-C', destination, 'diff', '--cached', '--no-renames', '--diff-filter=D', '--name-only').trim().split('\n').filter(Boolean));
     const unstagedDeletions = [...new Set([...recordDeletions, ...earlierBound])].filter(file => !alreadyStaged.has(file));
-    git('-C', destination, 'add', '-A', '--', result.archive, attr, '.xirang/model', targetChange, ...unstagedDeletions);
-    const archivedPaths = [...bytes.keys()].map(file => path.posix.join(result.archive.split(path.sep).join('/'), 'records', file));
-    const rawIds = archivedPaths.map(file => git('-C', destination, 'hash-object', '--no-filters', '--', file).trim());
-    expect(archivedPaths.map(file => git('-C', destination, 'rev-parse', `:${file}`).trim())).toEqual(rawIds);
+    git('-C', destination, 'add', '-A', '--', result.archive, '.xirang/model', targetChange, ...unstagedDeletions);
     if (mode === 'renamed-after') {
       expect(git('-C', destination, 'diff', '--cached', '--name-only', '--', relative(keep))).toBe('');
       git('-C', destination, 'restore', '--', relative(keep));
     }
     git('-C', destination, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-m', 'Archive with Record deletion');
-    expect(archivedPaths.map(file => git('-C', destination, 'rev-parse', `HEAD:${file}`).trim())).toEqual(rawIds);
     const deletions = git('-C', destination, 'diff', 'HEAD^', 'HEAD', '--no-renames', '--diff-filter=D', '--name-only', '--', '.xirang/records/').trim().split('\n').filter(Boolean);
     expect(deletions).toEqual([...new Set([...recordDeletions, ...earlierBound])]);
     // The fixture’s active Change directory and tool inputs started untracked; leave them outside the merge.
@@ -329,14 +323,15 @@ describe('built Record CLI workflow', () => {
     git('merge', '--ff-only', 'change-worktree');
     if (sourceIgnored) expect(await fs.readFile(path.join(root, '.gitignore'), 'utf8')).toBe(ignoreRule);
     expect(run(root, ['record', 'list', '--json'])).toEqual({ records: [{ filename: keep, context: 'change' }] });
-    for (const [file, content] of bytes) expect(await fs.readFile(path.join(root, result.archive, 'records', file))).toEqual(content);
+    for (const [file, content] of bytes) {
+      const archived = await fs.readFile(path.join(root, result.archive, 'records', file), 'utf8');
+      expect(archived.replaceAll('\r\n', '\n')).toBe(content.toString('utf8').replaceAll('\r\n', '\n'));
+    }
     git('worktree', 'remove', destination);
   });
 
-  it.each([
-    '.xirang/records/transferred.md',
-    '.xirang/changes/archive/2020-01-01-sample/records/snapshot.md',
-  ])('checks the proposed and committed trees rather than live attributes for %s', async file => {
+  it('checks transfer against proposed and committed attributes rather than live attributes', async () => {
+    const file = path.join('.xirang', 'records', 'transferred.md').split(path.sep).join('/');
     const root = await workspace();
     const destination = await workspace();
     const git = (cwd: string, args: string[], env = process.env) => {

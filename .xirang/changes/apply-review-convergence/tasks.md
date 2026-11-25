@@ -15,9 +15,12 @@
 - [x] G5: 提供不写入 Quality 的可选 partial 提前审查
   - Contract: `apply-quality-integration` / Section "Business Logic"
   - Verify: Step 3 仅在三个条件同时成立时发起 partial、最后一部分工作直接 full-change；用 `git worktree add --detach` 建立检出并在审完后删除；Reviewer 接受 `partial`，检出 HEAD 不是 `baseCommit` 后代或不是分支祖先时报告委派错误；partial 意见从不写入 Quality、不满足任何门禁，full-change Review 照常必需；Windows 与 POSIX 均以原生绝对路径委派。
-- [x] G6: Propose 标识跨机制的高风险保证
+- [ ] G6: Propose 标识跨机制的高风险保证
   - Contract: `propose` / Section "标识跨机制的高风险保证"
   - Verify: 交互式分组草稿与默认完整草稿均在征求反馈前识别并提示跨机制风险；收尾复核查漏。跨机制保证列入 `design.md` Risks 并可建议提前审查的目标，多步骤操作在 Contract 中写明允许与拒绝的中间状态；不建议拆分 Change。
 - [x] G7: 以已有回放、配对盲测和证据局限完成一次性评估
   - Contract: `agent-prompt-guidance` / Section "从契约出发的行为检查"
   - Verify: 区分桌面推演与实测、独立发现与已验证修复，报告命中、误报或未裁定项、无关改动和已知成本；明确缺少匹配的旧版实测，不以单轮结果证明稳定达标或新指导优于旧版。
+- [x] G8: 按文本内容交付归档记录
+  - Contract: `change-archive` / Section "归档提交保留 Record 移动结果"
+  - Verify: 接收方能找到每份绑定记录的正确完整内容；相关活动路径消失，无关记录保持不变，只有换行格式变化不阻塞交付。

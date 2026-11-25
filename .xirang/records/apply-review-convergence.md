@@ -18,7 +18,7 @@ entries:
     nature: normative
     decision: accepted
     content: |
-      本次只通过提示词改进 Apply、Reviewer 与 Propose 的行为，不修改 CLI、Quality JSON 结构或其他确定性门禁。
+      本次改进 Apply、Reviewer 与 Propose 指导，并简化文本 Record 的归档交付要求及配套配置和验证，不修改 CLI、Quality JSON 结构或其他确定性门禁。
       用户判断：即使修改 CLI 也无法解决模型不执行既有判断的问题；除更换模型外，修改提示词是目前能做的。
   - identity: finding-commitment-annotation
     nature: normative
@@ -45,9 +45,9 @@ entries:
     decision: accepted
     content: |
       Propose 形成完整 Change 时，不用固定数量触发，而按以下条件判断：Change 中的保证需要在多种不同的实现机制上同时成立（例如文件系统路径、Git 暂存区与工作区、解析与编码、中断恢复）。
-      满足条件时：
+      只有失败会改变用户关心的结果时才作为风险；仅涉及多个机制不构成风险。满足条件时：
       - 审阅草稿时把这些高风险保证作为影响判断的警告告知用户。
-      - 在 design.md 的 Risks 中列出高风险保证及其涉及的机制，例如“归档副本在 Git 合并后保持原字节”涉及暂存区、工作区与合并策略。这只是 Apply 列清单的起点，不在设计阶段穷举实现状态。
+      - 在 design.md 的 Risks 中列出高风险保证及其涉及的机制，例如漏归档一份绑定记录，用户将无法在归档中找到它。这只是 Apply 列清单的起点，不在设计阶段穷举实现状态。
       - 列入 Risks 的高风险保证涉及多步骤操作时，Contract 写明中途中断或部分完成时哪些中间状态允许及各自结果，哪些必须拒绝。中间状态是否允许会改变业务结果与用户恢复方式，属于设计层边界，不留给 Apply 或 Reviewer 推断。对照例：第 15 轮“先记录凭据、后复制快照”的中间状态，按此应在 Propose 阶段写入 Contract。
       - 可在 design.md 的 Risks 中写明建议提前部分审查的 goal（例如“→ G2 完成后建议提前部分审查”），仅作建议，由 Apply 决定。不标在 tasks.md：其解析器要求每个 goal 下只有一行 Contract 与一行 Verify，Contract 行格式固定；Verify 虽为自由文本，但只承载行为、边界与可观察结果，混入审查安排会混淆概念。用户：“不过好像加在design中会是更合理的？”
       Propose 不建议把 Change 拆分为多个 Change（见 multi-change-split-delivery）。Section 间矛盾沿用现有联合核对的自查规则，不新增规则。
@@ -193,6 +193,10 @@ entries:
     nature: normative
     decision: accepted
     content: Reviewer 独立判断后，Recurs 只引用 Quality 已记录的历史意见。仅由 partial 指出的重复问题，由主 Agent 在对话中按该次受审提交和送审清单追踪并核实修正；不新增 CLI、文件或补交历史的委派步骤。
+  - identity: archive-text-content
+    nature: normative
+    decision: accepted
+    content: 文本设计记录的原样封存指归档正确版本的完整内容，并从活动目录移走。仅 LF/CRLF 不同不算失败，不为此修改 Git 属性或核对 blob 字节。
 structure:
   elements: []
   relationships: []

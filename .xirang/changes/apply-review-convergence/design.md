@@ -118,6 +118,10 @@ An early partial Review under Step 3 is not a change-level Review.
 - Identify guarantees that must hold across several distinct implementation mechanisms. Warn the user about them in draft review, and list each in design.md Risks with the mechanisms it crosses and, where useful, the goals suggested for early partial Review. When such a guarantee spans a multi-step operation, the Contract states which interrupted or partially completed states are allowed, with their outcomes, and which are rejected.
 ```
 
+### 文本记录归档
+
+交付正确版本的完整记录并移除活动路径；遵循项目的 Git 文本规则，不为换行格式配置额外属性或比较 blob。Build 来源快照、覆盖指纹、隔离传递不变。Propose 先说明失败会怎样影响用户，不把使用多个机制本身列为风险。
+
 ## 平台说明
 
 partial 审查检出由 `git worktree add --detach` 建立。Windows 与 POSIX 都使用该检出在本平台上的原生绝对路径作为 `projectRoot`；Reviewer 沿用现有规则，以规范化路径比较启动目录与 `projectRoot`。本 Change 不新增路径解析代码。
