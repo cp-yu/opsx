@@ -10,7 +10,7 @@
 
 - [x] G3: Apply 在修正、Opt 或 Seal 前一次收齐 QUESTION 交用户裁定，并按范围分流到定点修订
   - Contract: `apply-quality-integration` / Section "Business Logic"
-  - Verify: Step 3 要求修正、Opt 或 Seal 前一次把全部 QUESTION 交用户并说明读法、后果与推荐，较宽读法的新增情况按 Required Corrections 处理；Step 1 对 Apply 中的设计修改按“局限于点名 Section”分流；`xirang-apply-design-revision.md` 在 apply 模板中显式注册，`xirang update` 在 Windows 与 POSIX 上均把它写入 `.xirang/references/`，内容含触发条件、读取 `stageRules.propose`、裁定即授权、改写与一致性核对、Change 校验、增量覆盖（重判被改 Section 内条目与裁定条目）、只报告改动后回到 Apply，以及超出 Element 或需结构、目标变化时升级；Propose skill 不指向该 reference；生成行数仍在上限内。
+  - Verify: Step 3 要求修正、Opt 或 Seal 前一次把全部 QUESTION 交用户并说明读法、后果与推荐，较宽读法的新增情况按 Required Corrections 处理；Step 1 对 Apply 中的设计修改按“局限于点名 Section”分流；`xirang-apply-design-revision.md` 在 apply 模板中显式注册，`xirang update` 在 Windows 与 POSIX 上均把它写入 `.xirang/references/`，内容含触发条件、读取 `stageRules.propose`、裁定即授权、改写与一致性核对、Change 校验、增量覆盖（重判被改 Section 内条目与裁定条目）、只报告改动后回到 Apply，以及超出 Element 或需结构、目标变化时升级；Propose skill 不指向该 reference；生成行数仍在上限内。较窄裁定后对照 A PASS 与 B 的实际差异：只有获准的措辞和必要记录更新、证据仍有效且无其他待审或已运行 Opt 时，Step 4 跳过默认 inspection，记录 `not_performed`，再由 Step 5 Seal B；验证方向变化时仍走普通流程。用实际 Quality 门禁确认 B 作为首次 Opt 基线被拒、按真实未运行处置能 Seal B。
 
 - [x] G4: Apply 从 Review finding 推导反例再确定修正范围
   - Contract: `apply` / Section "处理 Required Corrections"

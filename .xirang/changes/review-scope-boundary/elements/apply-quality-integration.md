@@ -19,6 +19,8 @@ definition: Apply Quality Integration 是 Apply 编排实现质量确认的能�
 
 **受托优化。** 基线 full-change Review 通过后，主 Agent 默认先委托干净上下文的 Optimizer 只读 inspection，无需预先指定改法。主 Agent 根据目标、约束、证据、预期收益、成本和风险决定授权一组改进或说明停止理由。Optimizer 只在 implementation 委托范围内修改、验证和报告；缺少对应行为测试时先补测试再修改，结果由主 Agent 核验并提交。每批交付后按实际进展与价值选择继续当前委托、启动新上下文检查或停止，不要求逐方向重启、每次编辑都提交、固定轮数或逐方向台账。
 
+若 full-change Review 对 A 为 PASS 并含 QUESTION，用户裁定采用 Reviewer 已据以判定的读法，且 B 相对 A 只澄清相应 Change 制品措辞并更新必要的 Record/coverage，无未裁定 QUESTION 或其他尚待满足的 Review 义务，则主 Agent 核实 B 的差异与当前验证证据后，不因 B 本身强制重审。在尚未运行 Opt 时，跳过默认 Opt，以 `not_performed` 记录理由，再将 Seal 绑定 B。实现、测试、验证方向或其他语义承诺有变，或无法核实条件时，仍按通常门禁继续；已运行的 Opt 不得记为未运行。
+
 **交付与 Seal。** 实际运行的检查或实施均以 delivered 记录真实 opinion 和 `baseCommit`、`resultCommit`；`not_performed` 仅指确实没有运行，并附理由。无值得实施的机会和发现机会但决定不实施分别报告。没有保留改动时复用原提交，不造空提交；相同 commit 仅表示交付状态不变，不证明过程只读。不同提交产生后续审查义务，不以内容等价豁免。Seal 前所有尚未独立审查的累计保留改动须通过 full-change 或 incremental Review；按累计影响选择范围，允许多批一起审或提前审，风险不免审。后续改动须重新审查，无改动交付不新增、也不抹除既有义务。基线漏掉的本 Change 缺陷修复须形成新提交并接受针对修复及影响的 supplemental Review。
 
 **恢复与证据。** Apply 读取现有 Quality JSON 的 Review、Opt 处置及意见、Seal 和具体诊断判断下一步。共享优化指导要求修改前保有可恢复基线，按需保存中间提交；最终 successful checkpoint 仅在主 Agent 所需验证通过后成立。Reviewer 不写项目、不创建或恢复 checkpoint。恢复以 Git 中可复现的代码、提交和测试/检查结果为据，当前与历史记录保持可用。Quality JSON 仅存 Review/Opt 意见、Opt 处置和 Seal，不存测试输出、manifest 或恢复快照；CLI 不运行测试、不比较工作区。CLI 的 commit 关联、JSON 原子 CAS 与门禁有持久测试保护；路径使用 Node.js path API，覆盖 Windows 与 POSIX。
@@ -58,7 +60,11 @@ definition: Apply Quality Integration 是 Apply 编排实现质量确认的能�
 
 #### Acceptance Case: 较窄读法裁定后不强制重审
 
-full-change Review 对提交 A 返回 PASS 并附一条 QUESTION。用户裁定采用 Reviewer 已据以判定的较窄读法；主 Agent 以定点修订只改写该 Section 措辞，形成只改 Change 制品的提交 B。不要求对 B 再做 full-change Review，主 Agent 可继续 Opt 与 Seal。
+full-change Review 对提交 A 返回 PASS 并附一条 QUESTION。用户裁定采用 Reviewer 已据以判定的较窄读法；主 Agent 以定点修订只改写该 Section 措辞，形成只改 Change 制品的提交 B。B 只含该措辞澄清及必要的 Record/coverage 更新，没有其他 Review 义务，且 Opt 尚未运行。核实 B 的差异与当前验证证据后，不要求对 B 再做 full-change Review，也不运行 Opt；主 Agent 将 Opt 记为 `not_performed` 并说明该裁定理由，再将 Seal 绑定 B。
+
+#### Acceptance Case: 较窄读法裁定不豁免其他改动的审查
+
+同一裁定下，B 还改变了 `tasks.md` 的验证方向。虽然只修改 Change 制品，仍由主 Agent 判断并完成所需审查，照常处理 Opt；不得以纯措辞裁定记 `not_performed`。
 
 #### Acceptance Case: 较宽读法裁定按修正处理
 

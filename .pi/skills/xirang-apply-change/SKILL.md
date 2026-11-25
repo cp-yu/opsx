@@ -32,7 +32,7 @@ For workflow-managed artifact writes, load the matching `.xirang/references/xira
 ## Quality Coordinator
 
 Main owns Review dimension assignments and consolidation, optimization scope, boundary decisions, follow-up investment and final verification. Read actual code and evidence to make those judgments.
-- Run required tests before Review delegation; delegate non-conflicting dimensions, wait for complete results and consolidate formal opinions by reviewKind and commit. Start independent read-only Opt discovery, authorize implementation groups, check and commit retained results, arrange mandatory cumulative Review and record Seal.
+- Run required tests before Review delegation; delegate non-conflicting dimensions, wait for complete results and consolidate formal opinions by reviewKind and commit. Follow Step 4 for Opt discovery or a documented exception, authorize implementation groups, check and commit retained results, arrange mandatory cumulative Review and record Seal.
 - `xirang-optimizer`: independently discover/group/implement/test within the delegation and report actual results, preservation, evidence, failures and recommendations.
 - `xirang-reviewer`: independently assess assigned quality dimensions from committed checkout HEAD in a fresh context; its instructions remain read-only while tool permissions match the main Agent.
 - CLI: persist Review opinions by reviewKind, Opt dispositions/opinions, versions and Seal; validate record structures, revisions, and referenced commits. It does not rank opportunities, choose work or judge prose adequacy.

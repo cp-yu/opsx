@@ -247,6 +247,10 @@ entries:
     content: |-
       测试指导不做框架级修改。用户判断这两项是本项目遇到的问题，不是共性问题。其中“为 Agent 指令写持久测试时各试一处有代表性的行为改写（须失败）与等义改写（须通过），精确措辞断言只留给协议内容”降为项目级，写入本仓库 `stageRules.apply`，需要 Reviewer 遵守时由主 Agent 在委派中传入；“判断依赖 Git/文件系统/CLI 事实时通过实际接口取得”删除——已部分由现有 Mock 边界规则覆盖，证据仅来自本项目两个实例。框架 TEST_QUALITY_GUIDANCE 不变。
       用户原话：（对第 3 项）这两个是项目遇到的问题，感觉不适合框架级处理。不认为是共性问题／你说的 a 方案 可以的，位置 b 确实删除吧
+  - identity: narrow-wording-opt-disposition
+    nature: normative
+    decision: accepted
+    content: 用户选择方案一：full-change Review 对 A 判 PASS 并提出 QUESTION，用户采用 Reviewer 已据以判定的较窄读法，B 相对 A 仅澄清对应 Change 制品措辞及更新必要的 Record/coverage，且没有未裁定的 QUESTION 或其他未完成的 Review 义务。核实 B 的差异及当前验证证据后，不因措辞澄清强制重审；Opt 尚未运行时跳过默认 Opt，记录 not_performed 及理由，将 Seal 绑定 B。实现、测试、验证方向或其他承诺有变、其他门禁未满足或无法核实条件时，不使用此例外；已运行的 Opt 不得记为未运行。暂不改变 CLI 的 Opt 基线关联；支持纯制品后续提交上的 Opt 另记 Roadmap。用户回复：这个记录到 Roadmap 中，现在选择一。
 structure:
   elements: []
   relationships: []

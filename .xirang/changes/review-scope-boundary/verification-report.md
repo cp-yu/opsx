@@ -59,7 +59,13 @@
 
 已确认的 `targeted-revision-entry` 只允许定点修订用户在一个 Element 中点名的 Section。旧入口和 reference 却将点名的 design decision 视为独立的适用条件；原安装测试只能证明 reference 被生成，不能发现这项扩大。入口与 reference 都已收窄：只点名决定时转 Propose；有符合条件的 Section 时，仅按需同步对应决定，保持 Plan 一致。全部 Apply references 的守卫禁止这条退役措辞。
 
-在隔离的临时 Git 项目中用真实 Quality CLI 验证了另一项 finding：full-change PASS 绑定 A，A 到 B 只改 `design.md`；B→B 的 delivered Opt 被 `OPT_COMMIT_SEQUENCE_INVALID` 拒绝。若实际未运行 Opt，记录 `not_performed` 后 Seal 可绑定 B，状态为 `all_done`。这是现有门禁的观察结果，不是对跳过 Opt 方案的设计确认。
+在隔离的临时 Git 项目中用真实 Quality CLI 验证了另一项 finding：full-change PASS 绑定 A，A 到 B 只改 `design.md`；B→B 的 delivered Opt 被 `OPT_COMMIT_SEQUENCE_INVALID` 拒绝。若实际未运行 Opt，记录 `not_performed` 后 Seal 可绑定 B，状态为 `all_done`。这是现有门禁的观察结果，不是当时对跳过 Opt 方案的设计确认。
+
+**用户裁定后的修正。** 用户选择保留现有 CLI 门禁。Apply Step 4 在启动默认 inspection 前检查 A→B：已审读法的纯措辞澄清及必要 Record/coverage 更新，没有其他待审义务，且未运行 Opt 时，复核 B 的证据、记录 `not_performed` 并 Seal B。只改 Change 文件也可能改变验证义务，不能据路径推断符合例外。支持 B 作为首次 Opt 基线留待后续 Change。
+
+- **生成指令。** 构建与 `xirang update --force` 刷新已配置的 Pi 引用；Step 4 的测试检查在默认检查之前给出例外的 `not_performed`。暂把处置改成 `delivered` 时该测试失败；等义改写检查当前证据、记录理由和进入 Seal 的句子时通过；两项临时改写均已撤回。该测试不证明全部适用条件或 Agent 遵循。
+- **真实门禁。** `test/core/quality/engine.test.ts` 用临时 Git 仓库实际提交 A 和只改 `design.md` 的 B：含 QUESTION 的 PASS 保留在 A，B→B 的 `delivered` 被拒，随后 `not_performed` 和 Seal B 成功，状态 `all_done`；既有测试仍覆盖 A→A 的正常无改动 Opt 与保留改动的审查门禁。模板、Quality 和公开命令相关的 322 项测试通过；Change 校验成功、Record coverage 为 `current`。本轮测试在 Linux 上运行。
+- **Agent 决策抽查。** 以 `llmgw/gpt-6.2-sol`、`high` 思考、无工具，用最终生成 Step 4 分别运行一次纯措辞样本和验证方向反例。纯措辞样本回答 `require_new_review: false`、`dispatch_opt: false`、`record_opt: not_performed`、Seal `B`；在 `tasks.md` 将真实 CLI 结果验证改为可用 mock 的反例中，回答需 Review、不可跳过默认 Opt、不可立即 Seal B。这是合成输入上的决策观察；模型未执行命令或委派，未估计稳定性。
 
 ## 回放输入
 

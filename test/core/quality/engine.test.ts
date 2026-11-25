@@ -122,6 +122,32 @@ describe('quality v5 single-file protocol', () => {
       .rejects.toMatchObject({ code: 'STALE_QUALITY_REVISION' });
   });
 
+  it('keeps the passing Review on A when a wording-only successor B is sealed without Opt', async () => {
+    const designPath = path.join(changeDir, 'design.md');
+    await fs.writeFile(designPath, 'Check supported inputs.\n');
+    await execFileAsync('git', ['add', '--', designPath], { cwd: root });
+    await execFileAsync('git', ['commit', '-qm', 'ambiguous design wording'], { cwd: root });
+    const a = (await execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: root })).stdout.trim();
+    const review = await recordQualityReview({ changeDir, projectRoot: root, expectedRevision: 0,
+      reviewKind: 'full-change', commit: a, result: 'PASS', summary: 'Supported inputs pass.',
+      findings: ['QUESTION [design D1: Check supported inputs.] Include optional inputs?'] });
+
+    await fs.writeFile(designPath, 'Check supported required inputs.\n');
+    await execFileAsync('git', ['add', '--', designPath], { cwd: root });
+    await execFileAsync('git', ['commit', '-qm', 'clarify the reviewed wording'], { cwd: root });
+    const b = (await execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: root })).stdout.trim();
+    await expect(recordQualityOpt({ changeDir, projectRoot: root, expectedRevision: review.revision,
+      disposition: 'delivered', opinions: [{ opinionId: 'inspection', baseCommit: b, resultCommit: b,
+        summary: 'No changes.', findings: [] }] })).rejects.toMatchObject({ code: 'OPT_COMMIT_SEQUENCE_INVALID' });
+    const opt = await recordQualityOpt({ changeDir, projectRoot: root, expectedRevision: review.revision,
+      disposition: 'not_performed', reason: 'User ruling only clarified the reviewed wording.' });
+    const sealed = await recordQualitySeal({ changeDir, projectRoot: root, expectedRevision: opt.revision,
+      seal: { commit: b, canRun: true, testsExpectedToPass: true, testScope: 'supported inputs', assessment: 'Verified.' } });
+    expect(sealed.reviews).toMatchObject([{ reviewKind: 'full-change', commit: a, result: 'PASS' }]);
+    expect(sealed.seal?.commit).toBe(b);
+    expect((await readQualityRecordStatus(changeDir, root)).status).toBe('all_done');
+  });
+
   it('requires cumulative post-Opt Review and binds Seal to the reviewed descendant', async () => {
     const review = (revision: number, at: string, result: 'PASS' | 'FAIL' = 'PASS', reviewKind: 'full-change' | 'incremental' | 'supplemental' = 'incremental') =>
       recordQualityReview({ changeDir, projectRoot: root, expectedRevision: revision, reviewKind, commit: at, result, summary: 'Independent assessment.', findings: [] });

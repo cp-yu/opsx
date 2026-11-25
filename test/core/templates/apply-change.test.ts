@@ -181,6 +181,13 @@ describe('apply change workflow template', () => {
     expect(seal).toContain('Git descendant');
   });
 
+  it('places the wording exception disposition before the fail-closed default Opt gate', () => {
+    const opt = applyReference('references/apply-step-4-optimization.md');
+    const disposition = opt.indexOf('`not_performed`');
+    expect(disposition).toBeGreaterThanOrEqual(0);
+    expect(disposition).toBeLessThan(opt.indexOf('initial read-only inspection'));
+  });
+
   it('routes isolation without loading mutually exclusive method references', () => {
     const instructions = getApplyChangeSkillTemplate().instructions;
     const preparation = applyReference('references/apply-step-1-preparation.md') + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model-context.md')!.content;

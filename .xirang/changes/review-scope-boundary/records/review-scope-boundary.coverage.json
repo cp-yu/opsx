@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "review-scope-boundary.md",
-  "sourceVersion": "6cd53e4799d9905c537c02891a4e3d8608f4a8759356187a2e852dab3fdbf615",
-  "targetFingerprint": "951aed49fd1e701172685ec28b70da3658daa9f22ece51ab08401fe686ad0eed",
-  "recordedAt": "2026-11-25T11:10:40.355Z",
+  "sourceVersion": "8329c590b6b5185eb50b0c098a7085ef09f360bb84e09428173d8c729dada97a",
+  "targetFingerprint": "a10cb34bca3e4dab0c218392a37b93d86677460da2bf677645dbbf4b8902549f",
+  "recordedAt": "2026-11-25T13:34:43.431Z",
   "entries": [
     {
       "identity": "scope-boundary-core-problem",
@@ -517,7 +517,7 @@
             "section": "Key Acceptance Cases",
             "acceptanceCase": "较窄读法裁定后不强制重审"
           },
-          "quote": "不要求对 B 再做 full-change Review，主 Agent 可继续 Opt 与 Seal。"
+          "quote": "不要求对 B 再做 full-change Review，也不运行 Opt；主 Agent 将 Opt 记为 `not_performed` 并说明该裁定理由，再将 Seal 绑定 B。"
         },
         {
           "detail": "较宽读法按 Required Corrections 照常重审",
@@ -541,6 +541,70 @@
             "section": "Edge Cases and Exception Handling"
           },
           "quote": "定点修订在重新保存覆盖前中断：覆盖变为 stale，重新进入 Apply 时按入口核对回到 Propose 完整流程；只多做工作，不产生错误结果，不另设恢复路径。"
+        }
+      ]
+    },
+    {
+      "identity": "narrow-wording-opt-disposition",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "A 有附 QUESTION 的 full-change PASS，且裁定采纳已审过的读法",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "若 full-change Review 对 A 为 PASS 并含 QUESTION，用户裁定采用 Reviewer 已据以判定的读法"
+        },
+        {
+          "detail": "B 的范围只含措辞与必要记录更新，且无尚待满足的裁定或审查义务",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "B 相对 A 只澄清相应 Change 制品措辞并更新必要的 Record/coverage，无未裁定 QUESTION 或其他尚待满足的 Review 义务"
+        },
+        {
+          "detail": "核实 B 差异和有效证据，不为这次澄清强制重审",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "主 Agent 核实 B 的差异与当前验证证据后，不因 B 本身强制重审"
+        },
+        {
+          "detail": "Opt 从未实际运行才跳过默认 Opt；不改记已运行工作",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "在尚未运行 Opt 时，跳过默认 Opt，以 `not_performed` 记录理由，再将 Seal 绑定 B。实现、测试、验证方向或其他语义承诺有变，或无法核实条件时，仍按通常门禁继续；已运行的 Opt 不得记为未运行。"
+        },
+        {
+          "detail": "实现、测试、验证方向或承诺变化、其他门禁未满足或证据不足不能用该例外",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Business Logic"
+          },
+          "quote": "实现、测试、验证方向或其他语义承诺有变，或无法核实条件时，仍按通常门禁继续"
+        },
+        {
+          "detail": "正例实证结果是记录 not_performed 与理由、Seal 的提交为 B",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "较窄读法裁定后不强制重审"
+          },
+          "quote": "不要求对 B 再做 full-change Review，也不运行 Opt；主 Agent 将 Opt 记为 `not_performed` 并说明该裁定理由，再将 Seal 绑定 B。"
+        },
+        {
+          "detail": "反例：只改 Change 制品但改变验证方向也不能使用例外",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "较窄读法裁定不豁免其他改动的审查"
+          },
+          "quote": "虽然只修改 Change 制品，仍由主 Agent 判断并完成所需审查，照常处理 Opt；不得以纯措辞裁定记 `not_performed`。"
         }
       ]
     }
@@ -1042,7 +1106,15 @@
         "body": "- 必需意见缺失或无效：不计为 PASS 或 FAIL。checkout 错误时用正确的 `projectRoot` 补审；HEAD 在审查中变化时，对已提交的目标版本重新取得所需意见，不合并不同提交的结果。错误的 full-change 委派同样需要重新委派。\n- 正式完整审查的有效 FAIL：主 Agent 把 findings 当作证据而非处方，逐条对照送审前的保证清单，说明漏检属于未列出、证据未测出、后来的改动破坏或需求变化中的哪一种；不同归因须能解释原故障。finding 标注的保证此前已失守过时，先按恢复纪律重新列出该保证的完整清单并评估方法。主 Agent 按需更新目标和 Required Corrections，完成修正并对受影响的保证重新自查后提交，再请求对该提交的一次独立完整审查。\n- partial 审查检出不合法（HEAD 不是 `baseCommit` 的后代，或不是本 Change 分支的祖先）：Reviewer 报告委派错误，不返回意见。主 Agent 清理已用毕的独立检出，不把委派错误计作 FAIL。partial 意见无论 PASS 或 FAIL 都不写入 Quality。\n- Opt 尝试失败：主 Agent SHALL 依据实际 Git 状态优先局部修正或撤销，验证并保留可靠工作；无法确认局部恢复时恢复到可确认基线，仍不能确认则停止。可选尝试在 opinion 中说明实际尝试、原因、处置、遗留问题，并最终告知用户；中断未交付不构成 opinion。已确认的基线缺陷不得作为已放弃的优化处理。\n- 缺少当前格式的 Quality 记录时不可从旧日志、快照或证据推断 PASS。无记录时取得独立基线 Review；已有不支持的 v4 或更旧格式时保留原样、报告诊断，等待用户决定。用户明确要求活动 Change 从头重验时，通过共享 Git recovery 指导，在旧流程停止后针对当前 checkout HEAD 重新委派 full-change Review，不传目标 commit 或新 `reviewId`，不重置 v5 Quality 历史。默认归档因 Seal 被拒时，由 Archive 报告诊断并交回 Apply，不自行恢复或重验。",
         "acceptanceCases": []
       }
+    },
+    {
+      "ref": {
+        "element": "apply-quality-integration",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "较窄读法裁定不豁免其他改动的审查"
+      },
+      "value": null
     }
   ],
-  "checksum": "a5ca372a78c7624dc12fcae55510807c4247c441cfc6c712e900ee077dd6419b"
+  "checksum": "ab9513c86acb12641a24d08078837bae98055cb056c18240e375dadf9677f1ea"
 }
