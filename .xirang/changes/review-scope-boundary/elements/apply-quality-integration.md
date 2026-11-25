@@ -13,11 +13,11 @@ definition: Apply Quality Integration 是 Apply 编排实现质量确认的能�
 
 **基线审查。** 每次必要 Review 前，主 Agent SHALL 完成送审前的保证自查并在对话中展示清单，提交实现并确认所需测试已通过。委派 fresh-context Reviewer 时提供 `changeName`、实际 checkout 的绝对 `projectRoot`、`reviewKind` 和选定的质量维度，不传递自查清单。Pi Reviewer 在后台运行以取得环境扩展；Optimizer 的调用方式不随之改变。同一提交的必需维度均已取得有效意见：主 Agent 按 Quality CLI 提供的 schema 合并 findings 和简明摘要，通过 `xirang quality review` 只记录一条包含 `reviewKind`、`commit`、`result`、`summary`、`findings` 的 v5 full-change opinion。仅当全部通过才记 PASS，否则记 FAIL。
 
-**范围问题。** Reviewer 对存在多种合理读法的措辞以 QUESTION 报告；只有 QUESTION 的意见可以 PASS。主 Agent SHALL 在修正、Opt 或 Seal 前把一轮意见的全部 QUESTION 一次交用户裁定，说明各读法、后果与推荐，不自行定夺；partial 意见同样适用。裁定写进规范原文：本 Change 的 Delta Section 或 design 决定直接改写，未修改的现有 Contract Section 作为 MODIFIED 加入 Delta。改动局限于点名 Section 时，主 Agent 以 Propose 职责完成定点修订后继续 Apply，用户的裁定即授权本次修订与继续实施；否则转入正常 Propose。采用较宽读法时，新增承诺情况按 Required Corrections 修正并重新审查；采用 Reviewer 已据以判定的较窄读法且只改写措辞时，不强制重新 Review，一致性核对改动了其他 Section、验收案例或验证方向时由主 Agent 判断是否补审。
+**范围问题。** Reviewer 对存在多种合理读法的措辞以 QUESTION 报告；只有 QUESTION 的意见可以 PASS。主 Agent SHALL 在修正、Opt 或 Seal 前把一轮意见的全部 QUESTION 一次交用户裁定，说明各读法、后果与推荐，不自行定夺；partial 意见同样适用。恢复时若上下文中没有完整的正式意见，主 Agent 从 Quality 历史取回 findings，与既有裁定和当前修订证据核对；不得用 PASS 或刷新意见替代裁定。裁定写进规范原文：本 Change 的 Delta Section 或 design 决定直接改写，未修改的现有 Contract Section 作为 MODIFIED 加入 Delta。改动局限于点名 Section 时，主 Agent 以 Propose 职责完成定点修订后继续 Apply，用户的裁定即授权本次修订与继续实施；否则转入正常 Propose。采用较宽读法时，新增承诺情况按 Required Corrections 修正并重新审查；采用 Reviewer 已据以判定的较窄读法且只改写措辞时，不强制重新 Review，一致性核对改动了其他 Section、验收案例或验证方向时由主 Agent 判断是否补审。
 
 **提前部分审查。** 提前部分审查是可选的，只在以下三点同时成立时由主 Agent 发起：一组已完成并提交的目标建立了列于 `design.md` Risks 的保证，或主 Agent 判断其风险相当；这组目标的行为不依赖其余目标即可在该提交上验证；仍有大量目标未完成，尤其是将复用同一机制的目标。只剩最后一部分工作时直接进入 full-change Review。发起前先完成这组目标的保证自查；随后以 `git worktree add --detach` 在该提交上建立独立检出，委派 Reviewer 以 `reviewKind=partial` 审查指定目标及其影响的行为，主 Agent 在原 checkout 继续其余目标。partial 意见只作提示，SHALL NOT 写入 Quality，也不满足任何 Review、Opt 或 Seal 门禁；意见返回后删除该检出。若委派结束且没有有效意见，主 Agent 在重试不再需要该检出时删除它。主 Agent 在对话中按受审提交及其送审清单追踪 partial 的发现；后续同一保证仍失守时由主 Agent 核对先前修正。partial 发现的问题在实施循环内核实、修正并重新验证，修正后可再发起 partial，但不强制；全部目标完成后的 full-change Review 照常必需。不设目标数量阈值。
 
-**受托优化。** 基线 full-change Review 通过后，主 Agent 默认先委托干净上下文的 Optimizer 只读 inspection，无需预先指定改法。主 Agent 根据目标、约束、证据、预期收益、成本和风险决定授权一组改进或说明停止理由。Optimizer 只在 implementation 委托范围内修改、验证和报告；缺少对应行为测试时先补测试再修改，结果由主 Agent 核验并提交。每批交付后按实际进展与价值选择继续当前委托、启动新上下文检查或停止，不要求逐方向重启、每次编辑都提交、固定轮数或逐方向台账。
+**受托优化。** 除纯措辞裁定例外，主 Agent 在实际首次 Opt 基线提交上取得 full-change PASS 后默认先委托干净上下文的 Optimizer 只读 inspection，无需预先指定改法。主 Agent 根据目标、约束、证据、预期收益、成本和风险决定授权一组改进或说明停止理由。Optimizer 只在 implementation 委托范围内修改、验证和报告；缺少对应行为测试时先补测试再修改，结果由主 Agent 核验并提交。每批交付后按实际进展与价值选择继续当前委托、启动新上下文检查或停止，不要求逐方向重启、每次编辑都提交、固定轮数或逐方向台账。
 
 若 full-change Review 对 A 为 PASS 并含 QUESTION，用户裁定采用 Reviewer 已据以判定的读法，且 B 相对 A 只澄清相应 Change 制品措辞并更新必要的 Record/coverage，无未裁定 QUESTION 或其他尚待满足的 Review 义务，则主 Agent 核实 B 的差异与当前验证证据后，不因 B 本身强制重审。在尚未运行 Opt 时，跳过默认 Opt，以 `not_performed` 记录理由，再将 Seal 绑定 B。实现、测试、验证方向或其他语义承诺有变，或无法核实条件时，仍按通常门禁继续；已运行的 Opt 不得记为未运行。
 
@@ -29,7 +29,7 @@ definition: Apply Quality Integration 是 Apply 编排实现质量确认的能�
 
 - 必需意见缺失或无效：不计为 PASS 或 FAIL。checkout 错误时用正确的 `projectRoot` 补审；HEAD 在审查中变化时，对已提交的目标版本重新取得所需意见，不合并不同提交的结果。错误的 full-change 委派同样需要重新委派。
 - 正式完整审查的有效 FAIL：主 Agent 把 findings 当作证据而非处方，逐条对照送审前的保证清单，说明漏检属于未列出、证据未测出、后来的改动破坏或需求变化中的哪一种；不同归因须能解释原故障。finding 标注的保证此前已失守过时，先按恢复纪律处理。意见同时含 QUESTION 时，先取得用户裁定再确定修正范围。主 Agent 按需更新目标和 Required Corrections，完成修正并对受影响的保证重新自查后提交，再请求对该提交的一次独立完整审查。
-- 定点修订在重新保存覆盖前中断：覆盖变为 stale，重新进入 Apply 时按入口核对回到 Propose 完整流程；只多做工作，不产生错误结果，不另设恢复路径。
+- 定点修订前立即绑定适用 Record（包括首份），绑定成功前不修改 Change 制品。绑定后在保存有效覆盖前中断：覆盖缺失或过期，重新进入 Apply 时按入口核对回到 Propose；不另设恢复路径。
 - partial 审查检出不合法（HEAD 不是 `baseCommit` 的后代，或不是本 Change 分支的祖先）：Reviewer 报告委派错误，不返回意见。主 Agent 清理已用毕的独立检出，不把委派错误计作 FAIL。partial 意见无论 PASS 或 FAIL 都不写入 Quality。
 - Opt 尝试失败：主 Agent SHALL 依据实际 Git 状态优先局部修正或撤销，验证并保留可靠工作；无法确认局部恢复时恢复到可确认基线，仍不能确认则停止。可选尝试在 opinion 中说明实际尝试、原因、处置、遗留问题，并最终告知用户；中断未交付不构成 opinion。已确认的基线缺陷不得作为已放弃的优化处理。
 - 缺少当前格式的 Quality 记录时不可从旧日志、快照或证据推断 PASS。无记录时取得独立基线 Review；已有不支持的 v4 或更旧格式时保留原样、报告诊断，等待用户决定。用户明确要求活动 Change 从头重验时，通过共享 Git recovery 指导，在旧流程停止后针对当前 checkout HEAD 重新委派 full-change Review，不传目标 commit 或新 `reviewId`，不重置 v5 Quality 历史。默认归档因 Seal 被拒时，由 Archive 报告诊断并交回 Apply，不自行恢复或重验。
@@ -58,13 +58,17 @@ definition: Apply Quality Integration 是 Apply 编排实现质量确认的能�
 
 意见对提交 A 为 FAIL，含一条 CRITICAL 与两条 QUESTION。主 Agent 先把两条 QUESTION 一次交用户，说明各读法、后果与推荐；取得裁定后才确定 CRITICAL 的修正范围，不逐条往返，也不自行选定读法。
 
+#### Acceptance Case: 恢复后仍先裁定范围问题
+
+full-change PASS 含 QUESTION，写入 Quality 后会话在呈交前中断。恢复时普通状态只报告 PASS；主 Agent 从历史取得 QUESTION 并交用户裁定，裁定及其修订完成前不派 Opt 或记录 Seal。若既有裁定及修订可核实，不重复询问。
+
 #### Acceptance Case: 较窄读法裁定后不强制重审
 
 full-change Review 对提交 A 返回 PASS 并附一条 QUESTION。用户裁定采用 Reviewer 已据以判定的较窄读法；主 Agent 以定点修订只改写该 Section 措辞，形成只改 Change 制品的提交 B。B 只含该措辞澄清及必要的 Record/coverage 更新，没有其他 Review 义务，且 Opt 尚未运行。核实 B 的差异与当前验证证据后，不要求对 B 再做 full-change Review，也不运行 Opt；主 Agent 将 Opt 记为 `not_performed` 并说明该裁定理由，再将 Seal 绑定 B。
 
 #### Acceptance Case: 较窄读法裁定不豁免其他改动的审查
 
-同一裁定下，B 还改变了 `tasks.md` 的验证方向。虽然只修改 Change 制品，仍由主 Agent 判断并完成所需审查，照常处理 Opt；不得以纯措辞裁定记 `not_performed`。
+同一裁定下，B 还改变了 `tasks.md` 的验证方向。虽然只修改 Change 制品，仍不得以纯措辞裁定记 `not_performed`。若将 B 作为首次 Opt 基线，主 Agent 必须先对 B 取得 full-change PASS；单独对 B 取得 supplemental 或 incremental PASS 不足以启动首次 Opt。
 
 #### Acceptance Case: 较宽读法裁定按修正处理
 

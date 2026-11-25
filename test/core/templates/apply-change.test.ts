@@ -172,20 +172,13 @@ describe('apply change workflow template', () => {
 
   it('requires independent discovery and cumulative post-Opt Review before Seal', () => {
     const opt = applyReference('references/apply-step-4-optimization.md');
-    expect(opt).toContain('initial read-only inspection');
+    expect(opt).toContain('mode=inspection');
     expect(opt).toContain('Before Seal, obtain independent Review for all retained changes not yet reviewed');
     expect(opt).not.toContain('decides whether to run Opt');
     expect(opt).not.toContain('whether incremental independent Review is needed');
     const seal = applyReference('references/apply-step-5-seal.md');
     expect(seal).toContain('recordedRevision');
     expect(seal).toContain('Git descendant');
-  });
-
-  it('places the wording exception disposition before the fail-closed default Opt gate', () => {
-    const opt = applyReference('references/apply-step-4-optimization.md');
-    const disposition = opt.indexOf('`not_performed`');
-    expect(disposition).toBeGreaterThanOrEqual(0);
-    expect(disposition).toBeLessThan(opt.indexOf('initial read-only inspection'));
   });
 
   it('routes isolation without loading mutually exclusive method references', () => {

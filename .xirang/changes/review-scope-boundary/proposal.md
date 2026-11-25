@@ -27,7 +27,7 @@ None
 - `reviewer`：交付意见时区分范围问题，证据类 finding 的内容。
 - `reviewer-protocol`：QUESTION 的判定效力、格式与证据类 finding 的写法。
 - `quality`：协调者在修正、Opt 或 Seal 前把 QUESTION 交用户裁定。
-- `apply`：先处理 QUESTION、从 finding 推导反例再定修正范围；Apply 中设计修改按范围分流到定点修订或 Propose。
+- `apply`：先处理 QUESTION、从 finding 推导反例再定修正范围；Apply 中设计修改按范围分流，送审自查仅列范围内情况。
 - `apply-quality-integration`：QUESTION 裁定、定点修订与较窄读法不强制重审的编排，相关异常与验收案例。
 - `recovery-protocol`：同一保证再次失守时的反例复核、共同原因与证据边界。
 - `apply-workflow`：准备步骤对 Apply 中设计修改的分流。

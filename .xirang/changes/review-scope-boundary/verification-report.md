@@ -67,6 +67,14 @@
 - **真实门禁。** `test/core/quality/engine.test.ts` 用临时 Git 仓库实际提交 A 和只改 `design.md` 的 B：含 QUESTION 的 PASS 保留在 A，B→B 的 `delivered` 被拒，随后 `not_performed` 和 Seal B 成功，状态 `all_done`；既有测试仍覆盖 A→A 的正常无改动 Opt 与保留改动的审查门禁。模板、Quality 和公开命令相关的 322 项测试通过；Change 校验成功、Record coverage 为 `current`。本轮测试在 Linux 上运行。
 - **Agent 决策抽查。** 以 `llmgw/gpt-6.2-sol`、`high` 思考、无工具，用最终生成 Step 4 分别运行一次纯措辞样本和验证方向反例。纯措辞样本回答 `require_new_review: false`、`dispatch_opt: false`、`record_opt: not_performed`、Seal `B`；在 `tasks.md` 将真实 CLI 结果验证改为可用 mock 的反例中，回答需 Review、不可跳过默认 Opt、不可立即 Seal B。这是合成输入上的决策观察；模型未执行命令或委派，未估计稳定性。
 
+## 第四轮 Review 修正证据
+
+- **QUESTION 的恢复入口。** 原指引只从在场的意见取 QUESTION；普通 Quality status 只显示最近意见结果和提交。命令测试实际写入带 QUESTION 的 PASS，确认普通状态不返回 findings，而 `--history` 能恢复它。现在 Preparation、Recovery、Opt、Seal 都引用 Step 3 的同一门禁：缺完整意见就读历史，依据确认及已修订制品判断哪些问题已解决，不因 PASS 或后来的意见而跳过，已核实的裁定不重复询问。
+- **首份 Record。** 临时项目实际创建首份 Record；未绑定时 Change status 不显示它，先绑定后立即检查、以及编辑 Delta 后尚未记录覆盖时均报告 `missing`，提交覆盖后转 `current`。指引改为编辑制品前绑定，重新进入 Apply 时若覆盖缺失或过期，回正常 Propose，不继续定点捷径。实跑验证的是 CLI 状态，不是 Agent 决策。
+- **首次 Opt 基线。** 引擎实跑：A 通过 full-change，B 改变验证方向；即使 B 获得 supplemental 和 incremental PASS，首次 B→B 交付仍被拒。B 的 full-change PASS 记录后，同一交付成功。纯措辞的相邻用例仍保留 A 的 PASS、记录 `not_performed` 并 Seal B。
+- **复发：模型和测试遗漏。** `b244d1b12` 的模板守卫通过，但 Expected Semantic Model 没有替换 `apply` 的“送审前按保证自查”，旧规范及例子仍要求证据或排除理由。根因是只查生成面，没查继承的 Contract。现在用 Delta 替换此 Section，保留原有自查纪律，并核查 Apply、Recovery、Reviewer 的生成入口。另一个反例是位置断言能放过“Opt 已执行也允许跳过”的规则反转，却会错拒同义的 `initial inspection in read-only mode`。移除该断言；本轮持久测试分别检查真实 Quality 状态和 `mode=inspection` 协议。将模式换成 `mode=implementation` 使对应测试失败；只等义改写模式周围的说明时通过。临时改写均已撤回。
+- **模型决策抽查。** `llmgw/gpt-6.2-sol` (`high`、无工具) 各跑一次旧版与修订版，五个独立合成场景放在同一提示中。旧版会在编辑后才绑定首份 Record；新版先绑定。恢复 PASS 的场景中，旧版主动要求完整 findings，新版明确选择 `--history` 并等待裁定。两版都在改变验证方向时要求对实际基线做 full-change，在纯措辞样本选择 `not_performed` 和 Seal B，Opt 已运行时不作虚假处置。新版首次回答把缺覆盖后恢复解释为可继续定点修订；明确正常 Propose 入口后另跑一例，选择停止 Apply、返回正常 Propose，沿用原裁定。无工具抽查不是执行证明，也不足以推断成功率。模板、安装、Quality、Record 共 452 项测试通过，构建与 Change 校验通过，Record coverage 为 `current`。
+
 ## 回放输入
 
 **S1**

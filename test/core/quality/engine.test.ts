@@ -148,6 +148,27 @@ describe('quality v5 single-file protocol', () => {
     expect((await readQualityRecordStatus(changeDir, root)).status).toBe('all_done');
   });
 
+  it('requires a full-change PASS at the revised first Opt base, not supplemental or incremental PASS', async () => {
+    const review = (revision: number, reviewKind: 'full-change' | 'incremental' | 'supplemental', at: string) =>
+      recordQualityReview({ changeDir, projectRoot: root, expectedRevision: revision, reviewKind, commit: at,
+        result: 'PASS', summary: 'Verification passed.', findings: [] });
+    const a = await review(0, 'full-change', commit);
+    const tasks = path.join(changeDir, 'tasks.md');
+    await fs.writeFile(tasks, 'Verify the real CLI outcome and exit status.\n');
+    await execFileAsync('git', ['add', '--', tasks], { cwd: root });
+    await execFileAsync('git', ['commit', '-qm', 'change verification directions'], { cwd: root });
+    const b = (await execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: root })).stdout.trim();
+    const deliver = (revision: number) => recordQualityOpt({ changeDir, projectRoot: root, expectedRevision: revision,
+      disposition: 'delivered', opinions: [{ opinionId: 'first-inspection', baseCommit: b, resultCommit: b,
+        summary: 'No retained changes.', findings: [] }] });
+    const supplemental = await review(a.revision, 'supplemental', b);
+    await expect(deliver(supplemental.revision)).rejects.toMatchObject({ code: 'OPT_COMMIT_SEQUENCE_INVALID' });
+    const incremental = await review(supplemental.revision, 'incremental', b);
+    await expect(deliver(incremental.revision)).rejects.toMatchObject({ code: 'OPT_COMMIT_SEQUENCE_INVALID' });
+    const full = await review(incremental.revision, 'full-change', b);
+    expect((await deliver(full.revision)).opt).toMatchObject({ disposition: 'delivered', opinions: [{ baseCommit: b, resultCommit: b }] });
+  });
+
   it('requires cumulative post-Opt Review and binds Seal to the reviewed descendant', async () => {
     const review = (revision: number, at: string, result: 'PASS' | 'FAIL' = 'PASS', reviewKind: 'full-change' | 'incremental' | 'supplemental' = 'incremental') =>
       recordQualityReview({ changeDir, projectRoot: root, expectedRevision: revision, reviewKind, commit: at, result, summary: 'Independent assessment.', findings: [] });
