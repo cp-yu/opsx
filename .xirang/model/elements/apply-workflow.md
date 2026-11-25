@@ -42,11 +42,15 @@ Apply 阶段在所有 task 完成且 Seal 通过后，SHALL 显式输出下一�
 
 ### Section: Apply 完成全部 Tasks 后统一进入 Change 级 Review
 
-`xirang-apply-change` workflow SHALL 将每个目标作为实施与验证闭环；单个目标完成 SHALL NOT 触发 Review、Optimization 或 workflow handoff。全部未完成目标与 Required Corrections 完成后 SHALL 进入 Change-level Review；普通实现与基线 Review 产生的修正 SHALL 在 recovery 完成后重新接受 Change-level Review；Optimization 的累计保留改动 SHALL 在 Seal 前独立 Review，按影响选择全量或增量，允许累计多批后审查；Seal 证据缺口须补齐，基线缺陷修复必须针对性独立 Review，不强制每项优化重做整 Change Review。
+`xirang-apply-change` workflow SHALL 将每个目标作为实施与验证闭环；单个目标完成 SHALL NOT 触发 Change-level Review、Optimization 或 workflow handoff。一组已完成目标满足提前部分审查条件时，主 Agent 可发起可选的 `partial` Review；它不是 Change-level Review，不切换阶段、不写入 Quality，也不替代全部完成后的 Change-level Review。全部未完成目标与 Required Corrections 完成后 SHALL 进入 Change-level Review；普通实现与基线 Review 产生的修正 SHALL 在 recovery 完成后重新接受 Change-level Review；Optimization 的累计保留改动 SHALL 在 Seal 前独立 Review，按影响选择全量或增量，允许累计多批后审查；Seal 证据缺口须补齐，基线缺陷修复必须针对性独立 Review，不强制每项优化重做整 Change Review。
 
 - **普通目标完成不提前切换阶段**
   - 一个目标的实际验证已通过并勾选
   - Apply SHALL 保持 Phase 0，直到全部目标与 Required Corrections 完成
+
+- **提前部分审查不改变阶段**
+  - 一组高风险目标完成并提交，主 Agent 在独立检出上发起 partial Review
+  - Apply SHALL 继续其余目标并保持 Phase 0；partial 意见不进入 Quality
 
 - **全部完成后统一 Review**
   - 所有目标与 Required Corrections 已完成
@@ -84,7 +88,7 @@ Apply 阶段在所有 task 完成且 Seal 通过后，SHALL 显式输出下一�
 - **隔离前已改名的跟踪 Record**
 
   - 源 HEAD 跟踪绑定的 `old.md`，隔离前用户改为 `new.md` 并重新记录覆盖
-  - Worktree 传递 `new.md` 与 `old.md` 的删除，验证绑定集合后在源清理前提交路径变化。归档并合并后两个名称均不出现在活动目录，归档保存 `new.md` 原始字节。
+  - Worktree 传递 `new.md` 与 `old.md` 的删除，验证绑定集合后在源清理前提交路径变化。归档并合并后两个名称均不出现在活动目录，归档保存 `new.md` 的完整文本。
 
 - **隔离前改名、原绑定仅存在于暂存区**
 

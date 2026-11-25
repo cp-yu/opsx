@@ -136,7 +136,7 @@ archive 流程 SHALL 通过统一 prompt/runtime projection 消费 `git` 配置�
 - 默认检查有效的 Quality Seal；`--quick` 仅豁免 Seal，明确报告跳过，绝不声称 Quality 已通过。两者均校验 Delta、完整目标模型和写入前基线，在同一次调用内应用待写模型单元并将 Change 原样移至 `.xirang/changes/archive/YYYY-MM-DD-<change>/`。没有模型写入时仅封存。正常交付工作流对未完成制品列出警告并要求确认；任务有未勾选目标时提示继续，默认不继续，`--yes` 可显式继续。没有任务文件或全部完成时不触发未完成任务询问。
 - `--abandon` 不检查 Seal、制品完成度或 Delta 合法性，不应用 Delta，不回退或合并实现。对任意实现进度均可封存，包括有提交、任务已勾选或制品不完整。有目标已勾选时先提示 `tasks.md` 的 `## Goals` 中可核实的已勾选目标数/目标总数，不据此推断 Apply 阶段或代码完成度；没有可用进度仍须确认。放弃默认询问一次，拒绝或回车不作改动；`--yes` 跳过询问，不隐藏进度。将活动目录原样移至 `.xirang/changes/archive/abandoned/YYYY-MM-DD-<change>/`；不补写状态文件，不进入交付后的 Git 流程。
 - 三种模式 SHALL 在移动 Change 的同一次调用内，将绑定到该 Change 的每份活动 Record 原样移入该 Change 的归档目录，使其不再出现在活动记录中；不检查这些 Record 的覆盖结果或落实情况，未绑定的 Record 保持不变。
-- 返回实际归档位置和必要诊断；一次新归档确实移动 Record 时，JSON 结果 SHALL 在 `movedRecords` 给出准确文件名。无移动或只查询既有归档时不输出该字段。不输出虚构的验证结果。活动目录不存在且已有归档可定位时只返回该路径，不再次应用、不再次触发 Git 交接。Windows、macOS、Linux 上按路径组件构造两个目的目录，保留文件字节和链接类型；在 POSIX 上还保留目录项和链接目标的原始字节以及目录权限。
+- 返回实际归档位置和必要诊断；一次新归档确实移动 Record 时，JSON 结果 SHALL 在 `movedRecords` 给出准确文件名。无移动或只查询既有归档时不输出该字段。不输出虚构的验证结果。活动目录不存在且已有归档可定位时只返回该路径，不再次应用、不再次触发 Git 交接。Windows、macOS、Linux 上按路径组件构造两个目的目录，保留文件内容和链接类型，文本 Record 不区分 LF 与 CRLF；在 POSIX 上还保留目录项和链接目标的原始字节以及目录权限。
 
 ### Section: Edge Cases and Exception Handling
 
@@ -176,7 +176,7 @@ tasks.md 中已有 2/5 个目标勾选完成时，先提示 2/5，再询问一�
 
 #### Acceptance Case: Windows 上按结果留档
 
-从 Windows 项目路径归档同一份制品时，默认和 quick 使用 archive 下的日期目录，abandon 使用 archive 下的 abandoned 子目录；两者均保留文件的原始字节。
+从 Windows 项目路径归档同一份制品时，默认和 quick 使用 archive 下的日期目录，abandon 使用 archive 下的 abandoned 子目录；两者均保留制品内容。
 
 #### Acceptance Case: 绑定 Record 随 Change 封存
 
@@ -188,7 +188,7 @@ Change C 绑定 r1、r2，r2 的覆盖已过期，另有未绑定的 r3。默认
 
 ### Section: 归档提交保留 Record 移动结果
 
-默认或 quick 新交付中的 Record 移动 SHALL 作为归档制品而非实现或 semantic boundary 的一部分提交。Archive 工作面 SHALL 用 CLI 的 `movedRecords` 定位归档副本与各自活动路径：同一归档提交包含原样归档副本与 Git 跟踪的对应活动路径删除；并包含交付前工作区已删除、可由最后跟踪的路由头证明属于本 Change 的活动路径（例如隔离后改名的旧路径）。不纳入其它活动 Record，不通过名称猜测归属。已暂存的相关 Record 删除 SHALL 留在归档提交；残余实现提交限定实现路径，semantic boundary 不使用已有暂存内容。归档提交前发现暂存区还有无关内容时停止，不擅自清掉或一并提交。归档工作面 SHALL 保护复制字节不受 Git 文本及内容过滤影响，提交前以拟提交树属性核对检出字节与暂存 blob，提交后以实际归档提交树再次核对归档 blob、检出字节及删除，再合并或报告交付（包括无需合并时）。不使用当前工作区属性替代提交树的属性。合并后（无合并模式为归档提交后）SHALL 核对接收工作区中的实际副本和活动路径；不一致不声称交付完成，不清理 Worktree 或分支。不得为了覆盖更近的规则改写已封存 Change 制品。放弃与查询已有归档均不进入 Git 交接。
+默认或 quick 新交付中的 Record 移动 SHALL 作为归档制品而非实现或 semantic boundary 的一部分提交。Archive 工作面 SHALL 用 CLI 的 `movedRecords` 定位归档副本与各自活动路径：同一归档提交包含原样归档副本与 Git 跟踪的对应活动路径删除；并包含交付前工作区已删除、可由最后跟踪的路由头证明属于本 Change 的活动路径（例如隔离后改名的旧路径）。不纳入其它活动 Record，不通过名称猜测归属。已暂存的相关 Record 删除 SHALL 留在归档提交；残余实现提交限定实现路径，semantic boundary 不使用已有暂存内容。归档提交前发现暂存区还有无关内容时停止，不擅自清掉或一并提交。文本 Record 的原样封存指归档正确版本的完整内容，并从活动目录移走。仅 LF/CRLF 不同不算失败，不为此修改 Git 属性或核对 blob 字节。Archive 工作面 SHALL 在 CLI 成功移动 Record 后立即留存完整正文作为基准，早于后续暂存、提交及其钩子。归档提交在合并前 SHALL 使用不继承发送方 Git 配置及属性覆盖的独立检出，与该基准核对正文；若接收提交不同于归档提交，SHALL 对接收提交执行同样核对。验证使用提交内的项目属性，并核对接收提交和工作区的对应活动路径。无法检出、内容缺失或改变、活动副本仍存在时，不声称交付完成，不清理交付 Worktree 或分支。放弃与查询已有归档均不进入 Git 交接。
 
 - **Worktree 交付跟踪的绑定 Record**
 
@@ -196,7 +196,7 @@ Change C 绑定 r1、r2，r2 的覆盖已过期，另有未绑定的 r3。默认
   - Agent 将 r 的归档副本与活动路径删除纳入同一归档提交；合并后原分支只保留 r 的归档副本，无关记录保持活动；删除干净的 Worktree 不需要强制清理。
 
 
-- **隔离后改名并归档 CRLF 来源**
+- **隔离后改名并按项目换行规则交付**
 
   - Worktree 隔离后将已跟踪的绑定 `old.md` 改名为 `new.md`；来源为有效 CRLF Record，Git 对普通文本启用 LF 规范化，另有不属于该 Change 的活动记录删除
-  - Archive 回执只列出实际移动的 `new.md`；Agent 另从交付前的 Git 归属证据确认已删除的 `old.md`。归档提交保存 `new.md` 的精确字节及 `old.md` 的删除，但不纳入不相关删除；合并后活动列表没有这两个名称。
+  - Archive 回执只列出实际移动的 `new.md`；Agent 另从交付前的 Git 归属证据确认已删除的 `old.md`。归档提交保存 `new.md` 的完整文本及 `old.md` 的删除，但不纳入不相关删除；合并后活动列表没有这两个名称。

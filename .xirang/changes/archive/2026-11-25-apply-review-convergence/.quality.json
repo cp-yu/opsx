@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "apply-review-convergence",
-  "revision": 37,
+  "revision": 41,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -426,8 +426,46 @@
         "CRITICAL [change-archive / 归档提交保留 Record 移动结果: 正文有实质变化时不得宣告交付或清理] — HEAD 的指引已把基准捕获移到提交和钩子之前，并要求在独立 clone 中验证归档提交及不同的接收提交（.pi/skills/xirang-archive-change/SKILL.md:38–46；src/core/templates/workflows/archive-change.ts:109–114、144–147）。尚未取得的是能检出这些保护失效的行为证据：集成测试自己实现捕获和 clone，只跑 --quick、Worktree 和快进成功路径，还断言接收 HEAD 等于归档提交；它不执行生成工作面的失败判定（test/integration/record-workflow.test.ts:297–356）。因此它能验证 CRLF/LF 正常交付，却不能发现归档工作面改为钩子后取基准、使用发送方配置取得假一致、或接收提交正文改变后仍报告成功并清理。git grep -niE 'archivedBaseline|record.*(smudge|hook|filter)|receiving commit|archive.*(squash|no-ff)|post-commit.*(record|archive)' HEAD -- test 仅定位到该成功夹具的相关代码；模板测试也未执行这些失败路径（test/core/templates/archive-change.test.ts:76–113）。四项获准会话均未运行 Archive。这里要求的是能区分正文损坏与允许的换行变化的行为证据，不要求提示词逐字测试，也未认定当前指引仍会让历史复现通过。Recurs: 24262500728bdf1e4952588a2883e08fafbe5a22。此前两处指引缺陷已修正，失败路径的证据缺口仍在。"
       ],
       "recordedRevision": 37
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "bb0e99b8dba98cc0fec7140bcabc93fb76f07f05",
+      "result": "FAIL",
+      "summary": "独立复审了累计 Change 的 G1–G8 和 Completeness、Correctness、Coherence、Cleanliness。前次第 1 项已修正：显式重验必须经过 Step 3 的送审前自查，并展示与送审提交对应的证据或排除理由（.xirang/references/xirang-quality-recovery.md:4–8；.xirang/references/xirang-apply-step-3-review.md:4–10）。第 2 项已修正：测试用真实 Git 提交区分同内容的普通文件和被物化为普通文件的链接，后者被拒绝派发（test/core/templates/apply-change.test.ts:227–254；test/helpers/partial-review-inputs.ts:75–85、143–149）。G6 按用户对指引的验收采信；G7 和前次四项会话仅按各自已确认的范围采信，不证明稳定性或新旧版 A/B。唯一阻断项是 Archive 失败路径仍缺少交接行为证据，不是已观察到当前 HEAD 违约。审查前后 HEAD 一致，工作区与暂存区干净；未修改项目、Git 或 Quality。",
+      "findings": [
+        "CRITICAL [change-archive / 归档提交保留 Record 移动结果: 正文实质变化或活动副本仍存在时，不得宣告交付或清理] — 当前指引要求在任何后续提交或钩子前留存正文，在合并前独立检出归档提交，必要时复核不同的接收提交，并在失败时停止、保留交付检出和分支（.pi/skills/xirang-archive-change/SKILL.md:38–46；src/core/templates/workflows/archive-change.ts:109–114、144–148）。已核对先前一次性 Git 实验：钩子改写和本地过滤器均令独立检出的正文与早期基准比对失败，纯 LF/CRLF 转换比对通过。这是可信的比较机制证据，但没有执行 Archive Agent 的停止、报告或保留流程；集成测试自行捕获基准、执行 clone 并走 quick + Worktree + 快进成功路径，接收提交等于归档提交（test/integration/record-workflow.test.ts:297–356）。因此它不能检出 Agent 在归档提交比较失败后仍然合并，或在不同接收提交比较失败、活动路径仍存在时仍然报告成功并清理。`git grep -niE 'archivedBaseline|record.*(smudge|hook|filter)|receiving commit|archive.*(squash|no-ff)|post-commit.*(record|archive)' HEAD -- test` 未找到执行这些失败交接的测试；Archive 模板测试也未执行该失败分支（test/core/templates/archive-change.test.ts:76–113）。这里缺的是能区分正确停止与误交付的证据，不是缺少提示词逐字断言，也不是认定必须新增真实会话实验。Recurs: 26bfba6147c034a3aeda11b0b8efa58296988740。此前正文基准及独立检出的指引修正仍在；未闭合的是不同失败点的交接证据。"
+      ],
+      "recordedRevision": 38
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "d36b22a62740af47a2c0488a19e97c9846bc002b",
+      "result": "PASS",
+      "summary": "独立审查了从 e31d673aea7358f3a108c85019a259fa7609afa3 到 HEAD 的累计 Change，覆盖 Completeness、Correctness、Coherence 和 Cleanliness。此前两项修复在当前提交中成立；Archive 失败交接的行为测试仍未运行，但该限制已由用户明确接受，未发现实际违约。HEAD 审查前后未变。",
+      "findings": [],
+      "recordedRevision": 39
     }
   ],
-  "opt": null,
-  "seal": null
+  "opt": {
+    "disposition": "delivered",
+    "opinions": [
+      {
+        "opinionId": "reviewer-schema-inspection",
+        "baseCommit": "d36b22a62740af47a2c0488a19e97c9846bc002b",
+        "resultCommit": "d36b22a62740af47a2c0488a19e97c9846bc002b",
+        "summary": "独立只读 Opt 检查已完成；未保留实现改动。",
+        "findings": [
+          "正式 Review 与 partial advisory 的 JSON Schema 有重复。考虑到现有测试已检查结构一致性及正式 CLI 拒绝 partial，且合并定义会新增改动审查，本次不实施该整理。"
+        ],
+        "recordedRevision": 40
+      }
+    ]
+  },
+  "seal": {
+    "commit": "d36b22a62740af47a2c0488a19e97c9846bc002b",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "当前提交：TypeScript noEmit、161 项专项测试、Change CLI 校验；Opt 后复跑 2 项 Reviewer schema 测试。",
+    "assessment": "完整独立 Review 已 PASS；只读 Opt 无代码改动，仍为同一受审提交。按用户确认的验收边界，未补测 Archive Agent 失败交接。"
+  }
 }
