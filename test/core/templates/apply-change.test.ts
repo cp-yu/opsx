@@ -24,11 +24,14 @@ const applyReference = (path: string) => {
 
 describe('apply change workflow template', () => {
   it('does not project retired scope instructions into Apply or Reviewer', () => {
-    const retired = 'Exclude only cases the Contract or the user excludes';
-    const apply = getApplyChangeSkillTemplate().instructions;
-    expect(apply).not.toContain(retired);
-    expect(apply).not.toContain('the evidence or exclusion reason for each case');
-    expect(getReviewerSubagentTemplate().prompt).not.toContain(retired);
+    const apply = getApplyChangeSkillTemplate();
+    const surfaces = [apply.instructions, ...apply.referenceFiles!.map(file => file.content), getReviewerSubagentTemplate().prompt];
+
+    for (const surface of surfaces) {
+      expect(surface).not.toContain('Exclude only cases the Contract or the user excludes');
+      expect(surface).not.toContain('the evidence or exclusion reason for each case');
+      expect(surface).not.toContain('its evidence or exclusions have been shown');
+    }
   });
 
   it('keeps the generated apply reference set complete', () => {

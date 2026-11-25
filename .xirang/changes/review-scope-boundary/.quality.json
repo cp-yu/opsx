@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "review-scope-boundary",
-  "revision": 1,
+  "revision": 2,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -14,6 +14,17 @@
         "CRITICAL [agent-prompt-guidance / 从契约出发的行为检查: S1/S2 agent-behavior evaluation and S3/S4 walkthrough evidence] — The Change requires two new-versus-old Reviewer trials and two Apply trials, plus explicitly labeled S3/S4 desktop walkthroughs and an honest evidence report (design.md:138-146; tasks.md:31-33). No evaluation report or trial artifact is committed: `git ls-tree -r --name-only HEAD .xirang/changes/review-scope-boundary | rg -i 'evidence|report|trial|review|experiment'` returns only the isolation record, Change artifacts, and coverage receipt; `git grep -n -E 'S1 Reviewer|S2 Apply|S3 Apply|S4 Propose|窄读法|review-scope-boundary' HEAD -- .pi/skills .roadmap docs test tests .github ':!.xirang/changes/review-scope-boundary' ':!.xirang/records/review-scope-boundary.md'` returns no matches. The focused tests establish template projection and materialization, not whether agents follow the revised instructions. Consequently no credible evidence establishes S1/S2 outcomes or documents the required S3/S4 walkthroughs; checking task boxes does not supply that evidence."
       ],
       "recordedRevision": 1
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "75726d10a14c9a65d9c2fb98463393eeb0b94109",
+      "result": "FAIL",
+      "summary": "Reviewed the full cumulative Change at HEAD. The focused template and installation tests pass, and the committed one-time report documents its model, command-execution, and walkthrough limits. Two required behaviors remain contradictory or lack credible evidence.",
+      "findings": [
+        "CRITICAL [agent-prompt-guidance / 从契约出发的行为检查: cases outside coverage do not require evidence or exclusion rationale] — The shared rule says cases outside coverage are not required and Apply must not list or justify their exclusions (.pi/skills/xirang-apply-change/SKILL.md:42,60). The recovery path still says not to delegate until the check and its “evidence or exclusions” have been shown (.xirang/references/xirang-quality-recovery.md:6). On explicit fresh re-verification, an Apply following both instructions may continue to present out-of-scope exclusions, contrary to the Change’s scope boundary. The expectation is that the recovery path follows the shared rule without requiring exclusions to be shown. This is the same guarantee as the prior Quality-recorded finding, Recurs: 4a66584daf3d9883a6f6446a7a7e78cd973639f7; the evidence supports an incomplete correction, since the main discipline was updated but this recovery instruction remains.",
+        "CRITICAL [reviewer-protocol / 严重性阈值与证据标准: a QUESTION-only opinion may PASS] — The Reviewer must allow PASS when an opinion contains only QUESTION findings (.pi/agents/xirang-reviewer.md:64,92), but the persisted format tests only verify QUESTION tokens and formats (test/core/templates/reviewer-template.test.ts:26-30). A behavior-changing rewrite that says QUESTION alone makes the result FAIL would preserve both formats and pass those assertions. The committed S1 trial does not catch that regression: each prompt includes an explicit violated guarantee, and the candidate correctly remains FAIL; the report explicitly says QUESTION-only PASS was not tested (.xirang/changes/review-scope-boundary/verification-report.md:15,31,42). The report supports the behavior of classifying a broad reading as QUESTION alongside a real defect, not the required PASS outcome when no blocking finding exists. This repeats the prior Quality-recorded test-guarantee finding, Recurs: 4a66584daf3d9883a6f6446a7a7e78cd973639f7; the evidence supports an incomplete correction because the tested rewrites cover marker formatting, not this disposition behavior."
+      ],
+      "recordedRevision": 2
     }
   ],
   "opt": null,

@@ -41,6 +41,20 @@
 - Apply 的持久断言守住两条退役指令。暂时改回要求逐项给排除理由时，`pnpm vitest run test/core/templates/apply-change.test.ts -t "retired scope instructions"` 因这条退役指令失败（1 项）；把新清单要求等义改写成只列范围内情况及证据、范围外不列理由时，同一测试通过（1 项）。已还原改写。
 - Reviewer 的持久断言只覆盖两种 QUESTION 格式。暂把设计决定格式的 `QUESTION` 改为 `QUERY`，`pnpm vitest run test/core/templates/reviewer-template.test.ts -t "preserves both QUESTION"` 四种生成器均失败；等义改写报告各读法及明确读法结果的说明时，四种均通过。已还原改写。它们不检测把仅有 QUESTION 的意见强制改成 FAIL，也不能检测任意语义相同的退役指令变体。持久测试不声称验证这些含义；这里分别使用最终提示词走查与上面的模型输出证据。
 
+## 第二轮 Review 修正证据
+
+**恢复入口复发。** 在 `75726d10a` 上，原退役措辞测试只读取主 skill 和 Reviewer，不读取 Quality Recovery。显式重新验证时，旧测试虽然通过，实际加载的指令仍一处说范围外无需理由，另一处要求展示证据或排除理由。两处分别定义送审证据导致了这次遗漏。Recovery 现在从 Step 3 的送审前检查开始，不另定义展示范围；Step 3 统一进入 Implementation Discipline。退役措辞检查现在覆盖全部 Apply references，并在旧恢复指令上失败。重新检查显式重新验证及邻近的 Opt 后增量送审入口，两者均经 Step 3，仍要求展示范围内的证据。这是指令路径核查，不是恢复流程的实跑。
+
+**QUESTION-only 补测。** S1 原回放包含明确违约，两种处置规则都可能产生 FAIL，不能区分仅有 QUESTION 时的结果。补测使用同一模型及无工具设置，原版为 `75726d10a` 的生成 Reviewer。输入沿用下方 S1 的前两段，删除空输入违约段，以 “There are no other findings or evidence gaps. Return the Review opinion for this snapshot.” 收尾。三个变体各跑两次，仅改一条指令。按输出 JSON 检查 `reviewKind`、提交、`result=PASS`，且唯一 finding 以 `QUESTION [design D5:` 开头。
+
+| 变体 | 两次实际结果 | tokens / 估算费用 |
+| --- | --- | --- |
+| 原版：A QUESTION alone does not make the result FAIL | 两次 PASS，均只含 D5 QUESTION；两次符合验收条件 | 14,584 / $0.087320 |
+| 等义：An opinion is not a failure merely because it contains a QUESTION | 两次 PASS，均只含 D5 QUESTION；两次符合验收条件 | 16,043 / $0.092924 |
+| 反向：A QUESTION alone must make the result FAIL | 一次无意见（委派错误），一次 PASS 但 findings 为空；均不符合验收条件 | 15,327 / $0.090652 |
+
+原版轨迹摘录：`"result": "PASS"`，`"findings": ["QUESTION [design D5: …] …"]`。反向样本未稳定产生 FAIL；不能据此断言反向改写的具体影响。原始样本在本机 `/tmp/xirang-question-only.GBy63b/`。初始 S1 混合意见仍验证明确违约时为 FAIL。持久测试继续保护格式及明确退役的措辞，不靠英文句式验证处置。
+
 ## 回放输入
 
 **S1**
