@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "tasks-delta-section-coverage",
-  "revision": 6,
+  "revision": 10,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -75,8 +75,58 @@
         "WARNING [design D7: distinguish current Propose behavior from reused transfer evidence] — The current reference specifically requires an absence result for a removed Section (`.xirang/references/xirang-artifact-tasks.md:27-30`). The fresh `reduce-cli-context-output-h` fixture matched that reference byte-for-byte; its `tasks.md:11-22` names the Archive CLI reminder and explicitly verifies its absence. Its strict validation exited 0. The `configuration-discoverability` fixture differed at reference line 30: it used the earlier removal instruction. Its strict validation exited 1 with 80 REMOVED-Section warnings, and run `6d17ba89-ab11-4f99-ac73-6a883385b753` reported examples rather than a reason for each remaining warning. That is useful historical transfer evidence, not an observation of HEAD handling those 80 warnings. Recurs: 61186978f77bd5c95b8fc40b64d549c8eeaac756 — this is the same transfer sample, not an independently observed recurrence at HEAD. D7 accepts an honest report of sample limits (`.xirang/changes/tasks-delta-section-coverage/design.md:76-81,93-94`); the limitation itself is not the reason for FAIL."
       ],
       "recordedRevision": 6
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "338d87cfd7dbd04cc518b2b953d392ff6e55cd8a",
+      "result": "PASS",
+      "summary": "已审查完整累计 Change 的完整性、正确性、一致性与整洁度，未发现阻塞项，审查前后 HEAD 不变。上一轮三个阻塞项均已修正：G1 现在引用它交付的 CLI 规范；覆盖测试先证明只有移除项未覆盖，再由 G2 补齐，能检出丢失早先 Goal 引用的回归；修改过的模板测试允许等义改写，又能检出 tasks 指导路径失效。从提交源码运行校验，本 Change 为零警告；原始实验副本退出 0，产生 97 条警告，包含预期的 arch-validate 与 config-projection。使用当前指导的主场景以 8 个 Goal 引用全部 103 个显式 Section，且 G1 的 Verify 明确写出 Archive CLI 不再输出 Git handoff 提醒。",
+      "findings": [
+        "WARNING [design D7：迁移样本不能证明当前指导逐条处置了剩余警告] — 只有 reduce-cli-context-output-h 的指导与 HEAD 一致；configuration-discoverability 的 reference 第 30 行仍是旧指令。该迁移草稿仍有 80 条 WARNING、零 ERROR；运行 6d17ba89 的收尾报告给出了总数和例子，没有逐条说明。即使当前 Agent 在这个迁移场景仍只列举例子，现有证据也无法检出。Recurs: be1ef4b69242f9a19b17185fb1ec383a3adb8f5b；这是复用同一样本留下的证据限制，不是新观察到的 HEAD 回归。D7 以如实报告样本及缺口为验收，故不阻塞。"
+      ],
+      "recordedRevision": 7
+    },
+    {
+      "reviewKind": "incremental",
+      "commit": "05c587f214acabf37383defdbda3670e64d8dce5",
+      "result": "PASS",
+      "summary": "The optimization preserves coverage warnings and avoids reading the Formal element collection inside taskCoverageWarnings when no Element is removed. When Elements are removed, the lookup retains all their Formal Sections (src/commands/validate.ts:18–38). A read-only comparison against 338d87cf produced identical warning arrays in 256 cases, including simultaneous removals and references to non-first Sections. All five changed Formal fixture paths use native path components (test/commands/validate.test.ts:47–50,173–180,208–219,255–259). No completeness, correctness, coherence, or cleanliness defect was found in the assigned changes. HEAD remained unchanged.",
+      "findings": [],
+      "recordedRevision": 9
     }
   ],
-  "opt": null,
-  "seal": null
+  "opt": {
+    "disposition": "delivered",
+    "opinions": [
+      {
+        "opinionId": "opt-inspection-1",
+        "baseCommit": "338d87cfd7dbd04cc518b2b953d392ff6e55cd8a",
+        "resultCommit": "338d87cfd7dbd04cc518b2b953d392ff6e55cd8a",
+        "summary": "只读检查：未发现正确性阻塞项；建议保持已确认的提示词、生成面与解析器行为不变。找到两项小改进：测试路径按段拼接，覆盖警告仅在移除 Element 时索引 Formal Section。",
+        "findings": [
+          "测试 fixture 将 '.xirang/model/elements/x.md' 作为单个 path.join 参数，不符合不硬编码分隔符的约束（非 Windows 故障）。",
+          "taskCoverageWarnings 为全部 Formal Element 建索引但仅在 REMOVED Element 时使用；本 Change 索引 151 个 Element、查询 0 次。",
+          "拒绝：新增引用地址抽象或进度专用解析器（无实际歧义）；改写已确认提示词或增加说明性断言。"
+        ],
+        "recordedRevision": 8
+      },
+      {
+        "opinionId": "opt-implementation-1",
+        "baseCommit": "338d87cfd7dbd04cc518b2b953d392ff6e55cd8a",
+        "resultCommit": "05c587f214acabf37383defdbda3670e64d8dce5",
+        "summary": "实施上述两项：无移除 Element 时跳过 Formal 遍历、有移除时只索引被移除 identity，警告顺序与内容不变；测试 Formal 路径改由 elementsDir 按段拼接。相关 43 个测试文件 709 项通过，strict 通过，旧基线 fixture 警告数不变（167）。",
+        "findings": [
+          "协调者曾尝试以 find 直接查找替代 Map，因 lib 为 ES2022 无 findLast，且 find 在非法重复 identity 下会改变取值，已撤回，保留 Optimizer 版本。"
+        ],
+        "recordedRevision": 8
+      }
+    ]
+  },
+  "seal": {
+    "commit": "05c587f214acabf37383defdbda3670e64d8dce5",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "vitest: test/core/templates, test/core/artifact-graph, test/skills, test/core/parsers, test/commands/validate.test.ts, test/commands/artifact-workflow.test.ts, test/core/workflow-surface.test.ts, test/core/update.test.ts, test/core/expected-model-writeback.test.ts, test/utils/task-progress.test.ts, test/core/shared/skill-generation.test.ts（43 文件 709 项通过）；tsc --noEmit；xirang validate --change tasks-delta-section-coverage --strict；生成面一次性检查；Propose-only 行为验证（llmgw/gpt-6.2-sol:high）。未运行全量测试套件（此前存在与本 Change 无关的环境相关失败）。",
+    "assessment": "full-change PASS @338d87cf，Opt 改动经 incremental PASS @05c587f2，无未解决的 FAIL 或 QUESTION。已知限制：迁移场景 configuration-discoverability 仅有旧指导下的样本，当前指导对剩余覆盖警告逐条说明的行为尚无证据；各场景仅单次运行。"
+  }
 }
