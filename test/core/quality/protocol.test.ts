@@ -8,6 +8,8 @@ import {
 import {
   QUALITY_CLI_JSON_SCHEMA_REFERENCE, QUALITY_ERROR_RECOVERY_GUIDE,
 } from '../../../src/core/templates/fragments/xirang-fragments.js';
+import { clarificationDiagnostics, optSequenceDiagnostic } from '../../../src/core/quality/diagnostics.js';
+import { markdownCodeBlocks } from '../../helpers/markdown-script.js';
 import { runCLI } from '../../helpers/run-cli.js';
 
 function renderedSchema(name: keyof typeof commandSchemas) {
@@ -29,6 +31,24 @@ describe('quality protocol projection', () => {
     const schema = renderedSchema(name);
     expect(schema).toEqual(z.toJSONSchema(commandSchemas[name], { io: 'input' }));
     expect(renderQualityCliReference()).toContain(renderQualityPayloadSchema(name));
+  });
+
+  it('projects usable JSON examples for every write shape and the engine diagnostic guidance', async () => {
+    for (const [name, help, variants] of [
+      ['review', renderReviewHelp(), [{ reviewKind: 'full-change' }, { reviewKind: 'clarification' }]],
+      ['opt', renderOptHelp(), [{ disposition: 'delivered' }, { disposition: 'not_performed' }]],
+      ['seal', renderSealHelp(), [{ canRun: true, testsExpectedToPass: true }]],
+    ] as const) {
+      const blocks = markdownCodeBlocks(help, 'json').map(block => JSON.parse(block));
+      const examples = blocks.filter(value => !('$schema' in value));
+      expect(examples.map(example => commandSchemas[name].parse(example))).toMatchObject(variants);
+      expect(renderQualityCliReference()).toContain(help);
+      const result = await runCLI(['quality', name, '--help']);
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(result.stdout).toContain(help);
+    }
+    for (const { code, message } of Object.values(clarificationDiagnostics)) expect(renderReviewHelp()).toContain(`${code}: ${message}`);
+    expect(renderOptHelp()).toContain(`${optSequenceDiagnostic.code}: ${optSequenceDiagnostic.message}`);
   });
 
   it('uses runtime options and projects matching payload schemas into command help', async () => {

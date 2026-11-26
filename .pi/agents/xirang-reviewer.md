@@ -81,7 +81,7 @@ Return one JSON object matching the generated Review opinion schema below. Bind 
 {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"reviewKind":{"type":"string","enum":["full-change","incremental","supplemental"]},"commit":{"type":"string","minLength":1},"result":{"type":"string","enum":["PASS","FAIL"]},"summary":{"type":"string","minLength":1},"findings":{"type":"array","items":{"type":"string","minLength":1}}},"required":["reviewKind","commit","result","summary","findings"],"additionalProperties":false}
 ```
 
-For reviewKind=partial, the Quality schema above covers only CLI-recorded review kinds. Return an opinion matching the following advisory schema with reviewKind=partial; do not submit it to the Quality CLI.
+For reviewKind=partial, the schema above covers only independently reviewed formal opinions. Return an opinion matching the following advisory schema with reviewKind=partial; do not submit it to the Quality CLI.
 
 **partial advisory opinion**
 

@@ -2,7 +2,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { compileChange, readFormalSemanticModel } from './change-compiler.js';
 import { XIRANG_DIR_NAME } from './config.js';
-import { readQualityRecordStatus } from './quality/engine.js';
+import { latestEffectiveClarification, readQualityRecordStatus } from './quality/engine.js';
 import { formatTaskStatus, getTaskProgressForChange } from '../utils/task-progress.js';
 import { diagnostic } from '../utils/output.js';
 
@@ -14,6 +14,7 @@ interface ChangeInfo {
   totalTasks: number;
   lastModified: Date;
   qualityStatus?: 'clean' | 'dirty' | 'MISSING';
+  qualityClarification?: { commit: string; basedOn: string };
 }
 
 interface ListOptions {
@@ -25,10 +26,13 @@ interface ListOptions {
 async function readQualityStatus(
   changeDir: string,
   projectRoot: string
-): Promise<NonNullable<ChangeInfo['qualityStatus']>> {
+): Promise<Pick<ChangeInfo, 'qualityStatus' | 'qualityClarification'>> {
   const status = await readQualityRecordStatus(changeDir, projectRoot);
-  if (status.qualityStatus === 'missing') return 'MISSING';
-  return status.status === 'all_done' ? 'clean' : 'dirty';
+  const clarification = latestEffectiveClarification(status.record.reviews);
+  return {
+    qualityStatus: status.qualityStatus === 'missing' ? 'MISSING' : status.status === 'all_done' ? 'clean' : 'dirty',
+    ...(clarification ? { qualityClarification: { commit: clarification.commit, basedOn: clarification.basedOn } } : {}),
+  };
 }
 
 async function getLastModified(dirPath: string): Promise<Date> {
@@ -94,7 +98,7 @@ export class ListCommand {
       const progress = await getTaskProgressForChange(changesDir, changeDir);
       const changePath = path.join(changesDir, changeDir);
       const lastModified = await getLastModified(changePath);
-      const qualityStatus = json ? await readQualityStatus(changePath, targetPath) : undefined;
+      const quality = json ? await readQualityStatus(changePath, targetPath) : undefined;
       let title = changeDir;
       let deltaCount = 0;
 
@@ -120,7 +124,7 @@ export class ListCommand {
         completedTasks: progress.completed,
         totalTasks: progress.total,
         lastModified,
-        qualityStatus,
+        ...quality,
       });
     }
 
@@ -142,6 +146,7 @@ export class ListCommand {
           ? 'no-goals'
           : change.completedTasks === change.totalTasks ? 'complete' : 'in-progress',
         qualityStatus: change.qualityStatus ?? 'MISSING',
+        ...(change.qualityClarification ? { qualityClarification: change.qualityClarification } : {}),
       }));
       console.log(JSON.stringify({ changes: jsonOutput }));
       return;

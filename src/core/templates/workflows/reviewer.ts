@@ -2,7 +2,7 @@ import { INTERNAL_COMMON_PREREQUISITE, MODEL_CONTEXT_ENTRY, TEST_QUALITY_ENTRY }
 import { CONTRACT_BEHAVIOR_GUIDANCE } from '../fragments/xirang-fragments.js';
 import type { SubagentTemplate } from '../../shared/subagent-generation.js';
 import { reviewKindSchema } from '../../quality/command-schema.js';
-import { renderQualityPayloadSchema } from '../../quality/protocol.js';
+import { renderReviewerOpinionSchema } from '../../quality/protocol.js';
 
 const PARTIAL_REVIEW_SCHEMA = `**partial advisory opinion**
 
@@ -83,9 +83,9 @@ After the independent assessment, compare your findings only with prior Quality-
 
 Return one JSON object matching the generated Review opinion schema below. Bind the opinion to the commit actually inspected and report any changes observed during assessment.
 
-${renderQualityPayloadSchema('review')}
+${renderReviewerOpinionSchema()}
 
-For reviewKind=partial, the Quality schema above covers only CLI-recorded review kinds. Return an opinion matching the following advisory schema with reviewKind=partial; do not submit it to the Quality CLI.
+For reviewKind=partial, the schema above covers only independently reviewed formal opinions. Return an opinion matching the following advisory schema with reviewKind=partial; do not submit it to the Quality CLI.
 
 ${PARTIAL_REVIEW_SCHEMA}
 

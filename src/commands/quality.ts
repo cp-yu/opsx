@@ -1,10 +1,12 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Command } from 'commander';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { XIRANG_DIR_NAME } from '../core/config.js';
 import {
   QualityEngineError,
+  type QualityDiagnostic,
+  latestEffectiveClarification,
   readQualityRecordStatus,
   recordQualityOpt,
   recordQualityReview,
@@ -73,10 +75,12 @@ async function status(name: string, options: { history?: boolean }): Promise<num
   const context = await resolveContext(name);
   const result = await readQualityRecordStatus(context.changeDir, context.projectRoot);
   const { record, ...summary } = result;
-  const reviews = Object.fromEntries(['full-change', 'incremental', 'supplemental'].flatMap(kind => {
+  const reviews: Record<string, { result: 'PASS' | 'FAIL'; commit: string; basedOn?: string }> = Object.fromEntries(['full-change', 'incremental', 'supplemental'].flatMap(kind => {
     const last = record.reviews.filter(r => r.reviewKind === kind).at(-1);
     return last ? [[kind, { result: last.result, commit: last.commit }]] : [];
   }));
+  const clarification = latestEffectiveClarification(record.reviews);
+  if (clarification) reviews.clarification = { result: clarification.result, commit: clarification.commit, basedOn: clarification.basedOn };
   const latestOpt = record.opt?.disposition === 'delivered' ? record.opt.opinions.at(-1) : undefined;
   console.log(JSON.stringify({ ...summary, reviews, opt: record.opt ? { disposition: record.opt.disposition, ...(latestOpt ? { baseCommit: latestOpt.baseCommit, resultCommit: latestOpt.resultCommit } : {}) } : null, seal: record.seal ? { commit: record.seal.commit } : null, ...(options.history ? { record } : {}) }));
   return 0;
@@ -108,8 +112,29 @@ async function readPayload(options: QualityOptions): Promise<unknown> {
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
-  if (!result.success) throw new QualityEngineError('INVALID_INPUT', result.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`).join('; '));
-  return result.data;
+  if (result.success) return result.data;
+  const diagnostics = result.error.issues.flatMap(issue => payloadDiagnostics(issue, value));
+  throw new QualityEngineError('INVALID_INPUT', diagnostics.map(d => `${d.path}: ${d.message}`).join('; '), diagnostics);
+}
+
+function payloadDiagnostics(issue: z.core.$ZodIssue, payload: unknown): QualityDiagnostic[] {
+  const location = issue.path.join('.');
+  const source = issue.path.reduce<unknown>((value, key) =>
+    value !== null && typeof value === 'object' && Object.hasOwn(value, key) ? Reflect.get(value, key) : undefined, payload);
+  const type = source === undefined ? 'missing' : source === null ? 'null' : Array.isArray(source) ? 'array' : typeof source;
+  const details = { code: 'INVALID_INPUT', path: location || '$', message: issue.message };
+  if (issue.code === 'unrecognized_keys') return issue.keys.map(key => ({
+    ...details, path: location ? `${location}.${key}` : key, expected: 'no unknown field', actual: 'present', fix: `Remove the ${key} field.`,
+  }));
+  const expected = issue.code === 'invalid_type' ? issue.expected
+    : issue.code === 'invalid_value' ? issue.values.map(value => JSON.stringify(value)).join(' or ')
+    : issue.code === 'too_small' ? `${issue.origin} with at least ${issue.minimum} ${issue.origin === 'array' ? 'entries' : 'characters'}`
+    : 'a value matching the command payload schema';
+  const actual = issue.code === 'invalid_value' && typeof source === 'string' ? JSON.stringify(source.slice(0, 100))
+    : issue.code === 'too_small' && (typeof source === 'string' || Array.isArray(source)) ? `${type} of length ${typeof source === 'string' ? source.trim().length : source.length}`
+    : type;
+  const target = location ? `the ${location} field` : 'the payload';
+  return [{ ...details, expected, actual, fix: `Provide ${expected} for ${target}.` }];
 }
 
 function requiredRevision(value: string | undefined): number {
@@ -130,5 +155,3 @@ async function run(handler: () => Promise<number>): Promise<void> {
     console.error(JSON.stringify({ code: error.code, message: error.message, diagnostics: error.diagnostics }));
   }
 }
-
-void XIRANG_DIR_NAME;

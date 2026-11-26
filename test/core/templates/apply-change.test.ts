@@ -1,6 +1,9 @@
 import { chmodSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import remarkGfm from 'remark-gfm';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
 import { partialReviewFixture } from '../../helpers/partial-review-inputs.js';
 import { markdownDecision } from '../../helpers/markdown-script.js';
 import { runCLI } from '../../helpers/run-cli.js';
@@ -168,6 +171,44 @@ describe('apply change workflow template', () => {
     const recovery = applyReference('references/quality-recovery.md');
     expect(recovery).toContain('a new full-change Review');
     expect(recovery).toContain('xirang-apply-step-3-review.md');
+  });
+
+  it('routes wording recovery using one authoritative next-action table', () => {
+    const reference = applyReference('references/apply-step-4-optimization.md');
+    const { children } = unified().use(remarkParse).use(remarkGfm).parse(reference);
+    const start = children.findIndex(node => node.type === 'heading' &&
+      node.children.some(inline => inline.type === 'inlineCode' && inline.value === 'wording-clarification'));
+    const end = children.findIndex((node, index) => index > start && node.type === 'heading');
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const tables = children.slice(start + 1, end).filter(node => node.type === 'table');
+    expect(tables).toHaveLength(1);
+    const [table] = tables;
+    const [header, ...rows] = table.children.map(row => row.children.map(cell => cell.children.map(inline =>
+      'value' in inline ? inline.value : '').join('').trim()));
+    const inputs = ['stage', 'commitmentsChanged', 'verifiedForIntendedState', 'effectiveClarification', 'optRecorded'];
+    expect(header).toHaveLength(inputs.length + 1);
+    expect(header).toEqual(expect.arrayContaining(inputs));
+    const columns = inputs.map(input => header.indexOf(input));
+    const actionColumn = header.findIndex(column => !inputs.includes(column));
+
+    const route = (stage: 'opt' | 'seal', changed: boolean, verified: boolean, recorded: boolean, opt: boolean) => {
+      const facts = [stage, changed, verified, recorded, opt].map(String);
+      const applicable = rows.filter(row => facts.every((fact, i) => row[columns[i]] === '*' || row[columns[i]] === fact));
+      expect(applicable, JSON.stringify(facts)).toHaveLength(1);
+      return applicable[0][actionColumn];
+    };
+    expect(route('opt', false, true, false, false)).toBe('record-clarification(A,B)');
+    expect(route('opt', false, true, true, false)).toBe('opt(mode=inspection, baseCommit=B)');
+    expect(route('opt', false, true, true, true)).toBe('resume-existing-opt');
+    expect(route('seal', false, true, true, false)).toBe('return-to-step-4');
+    expect(route('seal', false, true, true, true)).toBe('seal(B)');
+    for (const stage of ['opt', 'seal'] as const) {
+      expect(route(stage, false, false, false, false)).toBe('verify(B)');
+      expect(route(stage, false, false, true, stage === 'seal')).toBe('verify(B)');
+      expect(route(stage, true, true, true, stage === 'seal')).toBe('full-change-review(B)');
+      expect(route(stage, false, true, false, true)).toBe('full-change-review(B)');
+    }
   });
 
   it('requires independent discovery and cumulative post-Opt Review before Seal', () => {

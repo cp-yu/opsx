@@ -89,3 +89,4 @@ definition: List Command 定义 `xirang list` 的行为：扫描活动 changes�
 - **新记录不存在**：`.quality.json` 不存在时 `qualityStatus` SHALL 为 `MISSING`；旧 snapshot/log/evidence 不作为新协议记录。
 - **不比较实现状态**：HEAD 或工作区内容与 Seal commit 不同、工作区非 clean，均不得单独改变 `qualityStatus`。
 - **原 status 字段不变**：输出的 `status` 字段 SHALL 保持与原有逻辑一致（基于 task count）。
+- **措辞澄清关联**：存在有效 clarification 时 SHALL 输出 `qualityClarification: {commit, basedOn}`，其中 `commit` 是最新有效澄清的提交，`basedOn` 是实际受审提交；不存在有效澄清（包括被后续 full-change 取代）时省略该字段。该关联不改变 `qualityStatus`。
