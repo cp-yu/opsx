@@ -13,6 +13,6 @@
   - Contract: `propose-workflow` / Section "Propose 按 TDD 闭环划分 Tasks"
   - Verify: 重新生成的 tasks 写作 reference、tasks 模板、Propose 与 Apply skill 含 design D6 第 1、2、4 处的新内容，旧的单引用说法不再出现（一次性检查，不加逐字匹配的持久测试；已有逐字断言旧说法的测试按项目规则更新或删除）。行为证据见 G4。
 
-- [ ] G4: Propose 收尾把未引用 WARNING 当作覆盖缺口处理
+- [x] G4: Propose 收尾把未引用 WARNING 当作覆盖缺口处理
   - Contract: `post-propose-validation` / Section "计划一致性复核"
   - Verify: 生成的 Propose skill 第 10 步含 design D6 第 3 处的处理方式（一次性检查）。按 `.pi/skills/harness-optimization-methodology/` 以 `llmgw/gpt-6.2-sol`（high）只评估 Propose：以 `reduce-cli-context-output` 删除 tasks.md 后为固定输入，基线用改前指导、新版本用改后指导加 CLI，另用一个未参与设计的已归档 Change 检验迁移；新版本对未被引用的 Section 要么补引用并在 Verify 中覆盖其结果，要么说明无需实现，且不按 Section 拆碎目标、不在 tasks 中新造语义；报告两版的覆盖结果与成本差异，不做 Apply + Reviewer 端到端评估。
