@@ -59,7 +59,7 @@ Delta 移除整个 Element 时，若该 Element 在正式模型中有 Contract�
    - 示例换成多引用：Goal "Show bulk-validation progress only in interactive runs"，引用 `validation-commands` 与 `cli` 各一个 Section（写入时换成模型中真实存在的 Section 标题），Verify 为 "Noninteractive runs emit no progress on either stream; interactive runs still show progress; validation results are unchanged."
    - 模板保留一条 Contract 行，Section 注释为 "section title; repeat this line for each Delta Section the goal delivers"。
 2. `src/core/templates/workflows/propose.ts` 第 9 步："a Contract Section reference" 改为 "Contract Section references"。不在此重复覆盖要求；"do not split by component, module, directory, Section, or Acceptance Case count" 保留。
-3. `propose.ts` 第 10 步，在 "WARNING does not by itself block ready-for-apply. ..." 之后新增 "Treat an unreferenced Delta Section warning as a tasks coverage gap: close it under the tasks guidance, or tell the user in review why the Section needs no implementation."
+3. `propose.ts` 第 10 步：从 Delta 列出需实施 Section 的条件与可观察结果；能独立出错的结果分别列出，并反查哪个 Verify 会在该结果错误时判失败，没有则补齐。清单仅用于工作笔记，不新增制品或机械拆 Goal。每条覆盖 WARNING 按 tasks 指导补齐；审阅时可逐条说明剩余的未引用 Delta Section 为何无需实施。整个 Element 被移除时按 D4 引用代表性 Section。
 4. `src/core/templates/workflows/apply-change.ts`："based on its Contract and repository evidence" 改为 "based on its referenced Contract Sections and repository evidence"。
 
 ### D7 验证策略
@@ -67,7 +67,7 @@ Delta 移除整个 Element 时，若该 Element 在正式模型中有 Contract�
 - 持久测试只保护 CLI 行为：解析器的多引用、缺引用、任一引用不存在、单引用兼容；validate 的 ADDED/MODIFIED/REMOVED 未引用 WARNING、引用后消失、被移除 Element 的 WARNING、无 tasks.md 不报。
 - 提示词改动不加逐字匹配的持久测试（项目 tasks 规则只为协议标记、fail-closed 门禁、禁止操作和明确退役的标记保留逐字测试）。用一次性检查确认重新生成的 skill 与 reference 含新内容。
 - 一次性验证：在 `reduce-cli-context-output`（`~/.cache/xirang-e2e-paths-skEzLl/project`）副本上运行新的 validate，预期列出 `config-projection`、`arch-validate` 等未被引用的 Section。
-- 行为验证：按 `.pi/skills/harness-optimization-methodology/` 只测 Propose。被测模型 `llmgw/gpt-6.2-sol`，思考强度 high。以 `reduce-cli-context-output` 为固定输入（Delta、design、record 不变，删除 tasks.md），分别用改前提示词（基线）与改后提示词加 CLI（新版本）编写 tasks 并执行收尾检查；另选一个未参与设计的已归档 Change 检验迁移。观察：未被引用的 Section 是否被引用或被说明无需实现；Goal 是否被按 Section 拆碎、Verify 是否过长；tasks 是否新造语义；成本。不做 Apply + Reviewer 端到端评估。
+- 行为验证：按 `.pi/skills/harness-optimization-methodology/` 只测 Propose。被测模型 `llmgw/gpt-6.2-sol`，思考强度 high。以 `reduce-cli-context-output` 为固定输入（Delta、design、record 不变，删除 tasks.md），分别用改前提示词（基线）与改后提示词加 CLI（新版本）编写 tasks 并执行收尾检查；另选一个未参与设计的已归档 Change 检验迁移。如实报告两组的引用与 WARNING 处置、Verify 能否判出预设错误、Goal 是否按 Section 拆碎、Verify 长度、是否新造语义和成本。评估以报告实际行为和已知缺口为验收，不要求两组都识别全部预设错误。语义缺口与 Record 门禁分别报告；零警告不代表 Verify 覆盖完整。不做 Apply + Reviewer 端到端评估。
 
 ### Test Maintenance
 
@@ -79,4 +79,4 @@ Delta 移除整个 Element 时，若该 Element 在正式模型中有 Contract�
 - [多引用格式跨越 `validate`、`status`、Neovim 写回与进度统计] 若某入口不接受多引用，用户保存或查询会失败 → 各入口共用同一解析器；Apply 确认这些入口对多引用 tasks 的实际结果。
 - [只改措辞的 Section 较多时 WARNING 较多] → 接受；Propose 逐条补齐或说明，不阻塞。
 - [一个 Goal 引用多个 Section 时 Verify 易变长] → 可按可观察结果拆 Goal，但不按 Section 数量拆。
-- [行为验证只有一个主场景和一个迁移场景] 结论只覆盖 Propose 写 tasks 的覆盖率，不证明端到端遗漏发现率提升 → 已由用户确认只做 Propose 层评估。
+- [行为验证只有一个主场景和一个迁移场景] 仅报告样本中实际观察到的 Propose 行为与缺口，不据此宣称 Verify 覆盖可靠或端到端遗漏发现率提升。

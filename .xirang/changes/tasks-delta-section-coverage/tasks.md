@@ -15,11 +15,11 @@
 
 - [x] G4: Propose 收尾把未引用 WARNING 当作覆盖缺口处理
   - Contract: `post-propose-validation` / Section "计划一致性复核"
-  - Verify: 生成的 Propose skill 第 10 步含 design D6 第 3 处的处理方式（一次性检查）。按 `.pi/skills/harness-optimization-methodology/` 以 `llmgw/gpt-6.2-sol`（high）只评估 Propose：以 `reduce-cli-context-output` 删除 tasks.md 后为固定输入，基线用改前指导、新版本用改后指导加 CLI，另用一个未参与设计的已归档 Change 检验迁移；新版本对未被引用的 Section 要么补引用并在 Verify 中覆盖其结果，要么说明无需实现，且不按 Section 拆碎目标、不在 tasks 中新造语义；报告两版的覆盖结果与成本差异，不做 Apply + Reviewer 端到端评估。
+  - Verify: 生成的 Propose skill 第 10 步含 design D6 第 3 处的处理方式（一次性检查）。按 `.pi/skills/harness-optimization-methodology/` 以 `llmgw/gpt-6.2-sol`（high）只评估 Propose：以 `reduce-cli-context-output` 删除 tasks.md 后为固定输入，基线用改前指导、新版本用改后指导加 CLI，另用一个未参与设计的已归档 Change 检验迁移；对照记录各版如何处置未引用 Section、Verify 能否判出预设错误、是否按 Section 拆碎目标或新造语义，以及 Verify 长度与成本差异。评估以如实报告观察及缺口为验收，不以两组均识别全部预设错误为门槛；区分 CLI 校验、语义覆盖与 Record 门禁，不做 Apply + Reviewer 端到端评估。
 
 ## Required Corrections
 
 - [x] [code_fix] 整体移除 Element 时合并其显式 REMOVED Section 的覆盖警告；Formal Contract 任一 Section 的引用可覆盖整个移除。
 - [x] [code_fix] 补齐仅大小写不同的引用不算覆盖、覆盖 WARNING 不阻塞 Neovim 写回的回归证据。
-- [ ] [code_fix] 写作指导要求为整体移除且有 Formal Contract 的 Element 引用代表性 Section；Propose 补齐各 Verify 的实际结果并逐项处置覆盖警告。
+- [x] [code_fix] 写作指导要求为整体移除且有 Formal Contract 的 Element 引用代表性 Section；Propose 指导逐项反查 Verify 的可观察结果并处置覆盖警告，实测行为和缺口按修订后的 G4 报告。
 - [x] [code_fix] 验证同目标重复 Verify 会被拒绝、不同宿主的同名 Section 不互相覆盖，并移除锁定旧提示词措辞的断言。

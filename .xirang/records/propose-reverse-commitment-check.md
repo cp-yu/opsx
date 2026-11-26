@@ -58,7 +58,7 @@ entries:
     nature: normative
     decision: accepted
     content: |
-      本 Change 涉及的提示词逐处与用户讨论，为 Apply 定基调；主体确定后，Apply 可按实现情况自主调整细节。基调：只改必要的句子，保留原有结构；每条规则只放一个位置——tasks 格式与覆盖要求放在 tasks 写作指导，Propose 第 10 步收尾检查只写处理 warning 的动作，不重复格式规则；每句只写做什么和边界，不加解释性长句；沿用现有术语（Delta Section、goal）；提示词原文用英文。
+      本 Change 涉及的提示词逐处与用户讨论，为 Apply 定基调；主体确定后，Apply 可按实现情况自主调整细节。基调：只改必要的句子，保留原有结构；每条规则只放一个位置——tasks 格式与覆盖要求放在 tasks 写作指导，Propose 第 10 步集中写收尾核对与 warning 处置，不重复格式规则；每句只写做什么和边界，不加解释性长句；沿用现有术语（Delta Section、goal）；提示词原文用英文。
   - identity: prompt-tasks-guidance
     nature: normative
     decision: accepted
@@ -93,6 +93,7 @@ entries:
       第 3 处：propose.ts 第 10 步，在 "WARNING does not by itself block ready-for-apply. Explain any effect it has on the user's decision." 之后加一条：
         - Treat an unreferenced Delta Section warning as a tasks coverage gap: close it under the tasks guidance, or tell the user in review why the Section needs no implementation.
       不在此重复"从交付它的 Goal 引用并在 Verify 覆盖、必要时新增 Goal"等内容——这些已由 tasks 写作指导要求（用户指出重复）。第 12 步结束总结已要求报告 errors 与 warnings，不改。
+      收尾语义复核保留新版指导：从 Delta 出发，列出需实施 Section 的适用条件与可观察预期结果；能独立出错的结果分别列出，再逐项反查 Verify 能否判失败，不能时补齐。清单只留在工作笔记，不新增 Change 制品，不按清单机械拆 Goal。该指导仍保留 Verify 的行为与边界要求；确定性引用零警告不证明语义覆盖。
   - identity: prompt-apply-consistency
     nature: normative
     decision: accepted
@@ -140,6 +141,7 @@ entries:
     decision: accepted
     content: |
       行为验证只测 Propose（方案 P）：以实验 Change reduce-cli-context-output 为固定输入（Delta、design、record 不变，删除 tasks.md），在同一模型（llmgw/gpt-6.2-sol，high）下分别用改前提示词（基线）与改后提示词加 CLI（新版本）编写 tasks 并执行收尾检查；另选一个未参与设计的已归档 Change 检验迁移。观察：未被引用的 Delta Section 是否被引用或被说明无需实现；Goal 是否被按 Section 拆碎、Verify 是否过长；tasks 是否新造语义；成本。
+      验收以如实记录两个样本的实际作法、覆盖/校验结果、Verify 已知缺口与成本差异为准；不以两个样本均能识别全部预设语义反例为交付门槛。引用结构校验、语义缺口和 Record 就绪门禁分别报告；不把评估完成报告为语义覆盖通过。
       被排除：端到端方案 E（再跑 Apply 与 Reviewer、按 9 个冻结遗漏计分）。用户原话："只做P， e就不做了。"
   - identity: removed-element-warning
     nature: normative

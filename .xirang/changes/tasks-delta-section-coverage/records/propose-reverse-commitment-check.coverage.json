@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "propose-reverse-commitment-check.md",
-  "sourceVersion": "301105f1d1debfc22ee0e0a69e6ed8135b811f1b5a8cc442fb4bfb22c4b1c5ea",
+  "sourceVersion": "98e5a5e8e5800972d19083c5e0a8f2019ac9e0c47b8b69862f71c0f496844d89",
   "targetFingerprint": "fb9918117857b0f99a9cd2b6f4e4caa31b58ad221dfd6a9ab5184c9eb43f2758",
-  "recordedAt": "2026-11-26T09:20:08.514Z",
+  "recordedAt": "2026-11-26T11:11:53.252Z",
   "entries": [
     {
       "identity": "reverse-check-recommendation",
@@ -935,5 +935,5 @@
       "value": null
     }
   ],
-  "checksum": "68e6ee9816aa43a9a04f49228f9c52bfc8da1ee98d61f0c7a772a63a49285fdc"
+  "checksum": "3965c2a8d0798eb5a17793b1b42e42f7281ac8207de24f0f9522ed5880935116"
 }
