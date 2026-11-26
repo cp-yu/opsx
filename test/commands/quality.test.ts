@@ -54,6 +54,36 @@ describe('quality v5 public CLI', () => {
     expect(await fs.readdir(changeDir)).toEqual(before);
   });
 
+  it('projects the effective clarification without replacing the independent review or losing history', async () => {
+    await record('review', { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: ['QUESTION [design D1: Input scope] Which inputs?'] }, 0);
+    await fs.writeFile(path.join(changeDir, 'design.md'), 'Required inputs only.');
+    await execFileAsync('git', ['add', '--', path.join(changeDir, 'design.md')], { cwd: root });
+    await execFileAsync('git', ['commit', '-qm', 'clarify wording'], { cwd: root });
+    const b = (await execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: root })).stdout.trim();
+    const clarification = { reviewKind: 'clarification', commit: b, basedOn: commit, result: 'PASS', summary: 'Clarified.', findings: [] };
+    const { basedOn: _omitted, ...withoutBase } = clarification;
+    for (const invalid of [withoutBase, { ...clarification, result: 'FAIL' }, { ...clarification, reviewKind: 'full-change' }]) {
+      const result = await cli(['review', 'c1', '--version', '1', '--json', '--input', JSON.stringify(invalid)]);
+      expect(result.exitCode).toBe(2);
+      expect(await payload(result)).toMatchObject({ code: 'INVALID_INPUT' });
+    }
+    expect(await record('review', clarification, 1)).toEqual({ revision: 2 });
+    expect(await payload(await cli(['status', 'c1', '--json']))).toMatchObject({ status: 'needs_optimize', reviews: {
+      'full-change': { commit, result: 'PASS' }, clarification: { commit: b, basedOn: commit, result: 'PASS' },
+    } });
+    const list = async () => {
+      const result = await runCLI(['list', '--json'], { cwd: root });
+      expect(result.exitCode, result.stderr).toBe(0);
+      return JSON.parse(result.stdout).changes[0];
+    };
+    expect(await list()).toMatchObject({ qualityStatus: 'dirty', qualityClarification: { commit: b, basedOn: commit } });
+    await record('review', { reviewKind: 'full-change', commit: b, result: 'PASS', summary: 'Re-reviewed.', findings: [] }, 2);
+    const resumed = await payload(await cli(['status', 'c1', '--history', '--json']));
+    expect(resumed.reviews).not.toHaveProperty('clarification');
+    expect(resumed.record.reviews[1]).toMatchObject(clarification);
+    expect(await list()).not.toHaveProperty('qualityClarification');
+  });
+
   it('records commit-bound Review by kind, explicit Opt disposition and Seal with CAS revisions', async () => {
     const tasksBefore = await fs.readFile(path.join(changeDir, 'tasks.md'));
     const findings = ['QUESTION [design D1: Supported inputs] Does this also include optional inputs?'];

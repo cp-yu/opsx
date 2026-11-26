@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { commandSchemas, qualityOptionMetadata } from './command-schema.js';
+import { commandSchemas, qualityOptionMetadata, reviewerOpinionSchema } from './command-schema.js';
 
 export const QUALITY_SUBCOMMANDS = ['review', 'opt', 'seal', 'status'] as const;
 export const QUALITY_EXIT_CODES = [
@@ -13,14 +13,18 @@ type OptionName = keyof typeof qualityOptionMetadata;
 
 function option(name: OptionName): string { return qualityOptionMetadata[name].flags; }
 
-export function renderQualityPayloadSchema(name: SchemaName): string {
-  const schema = z.toJSONSchema(commandSchemas[name], { io: 'input' });
-  return `**${name}**\n\n\`\`\`json\n${JSON.stringify(schema)}\n\`\`\``;
+export function renderQualityPayloadSchema(name: SchemaName, schema: z.ZodType = commandSchemas[name]): string {
+  const jsonSchema = z.toJSONSchema(schema, { io: 'input' });
+  return `**${name}**\n\n\`\`\`json\n${JSON.stringify(jsonSchema)}\n\`\`\``;
+}
+
+export function renderReviewerOpinionSchema(): string {
+  return renderQualityPayloadSchema('review', reviewerOpinionSchema);
 }
 
 export function renderQualityOverview(command = 'xirang quality'): string {
   return [
-    'Quality stores commit-bound Review opinions by reviewKind, an explicit Opt disposition and a main-agent Seal in one .quality.json record (schemaVersion 5).',
+    'Quality stores commit-bound Review opinions and wording clarification records by reviewKind, an explicit Opt disposition and a main-agent Seal in one .quality.json record (schemaVersion 5).',
     'The CLI assigns each opinion recordedRevision from its atomic CAS write revision. Multiple Opt opinions in one transaction share that revision and retain array order. It validates structure, write ordering, Git commits and post-Opt Review ancestry. Callers do not supply opinion revisions. It does not run tests, compare HEAD/workspace freshness, edit tasks.md or choose whether Opt is needed.',
     `Subcommands: ${QUALITY_SUBCOMMANDS.map(name => `${command} ${name}`).join(', ')}`,
     ...Object.values(qualityOptionMetadata).map(item => `${item.flags}: ${item.label}`),
@@ -35,7 +39,7 @@ export function renderQualityErrorRecovery(): string {
 export function renderReviewHelp(): string {
   return [
     `xirang quality review <change-name> ${option('version')} ${option('input')}|${option('from')}`,
-    'Record one Reviewer opinion by reviewKind, bound to an existing Git commit. Review findings and any task corrections remain with the main Agent. Revisions are compare-and-swap tokens.',
+    'Record one commit-bound Reviewer opinion or a main-Agent clarification. A clarification must reference the latest full-change PASS with a QUESTION, bind its distinct Git descendant, and precede any Opt disposition. The commit diff may only touch this Change directory or add or update Design Records bound to it in the commits. Clarification is not an independent Review. Revisions are compare-and-swap tokens.',
     renderQualityPayloadSchema('review'),
   ].join('\n\n');
 }
@@ -43,7 +47,7 @@ export function renderReviewHelp(): string {
 export function renderOptHelp(): string {
   return [
     `xirang quality opt <change-name> ${option('version')} ${option('input')}|${option('from')}`,
-    'Record actual delivered Opt opinions bound to baseCommit/resultCommit, including inspections with equal commits; not_performed means Opt did not run and cannot replace delivered history. Each base follows the prior delivery or a later passing Review on its result or descendant; within a batch, follow the preceding result. The coordinator commits retained changes first. The CLI does not select the disposition or run tests.',
+    'Record actual delivered Opt opinions bound to baseCommit/resultCommit, including inspections with equal commits; not_performed means Opt did not run and cannot replace delivered history. The first base is the latest effective clarification commit, or the latest full-change PASS commit if none. Each subsequent base follows the prior delivery or a later passing Review on its result or descendant; within a batch, follow the preceding result. The coordinator commits retained changes first. The CLI does not select the disposition or run tests.',
     renderQualityPayloadSchema('opt'),
   ].join('\n\n');
 }
@@ -51,7 +55,7 @@ export function renderOptHelp(): string {
 export function renderSealHelp(): string {
   return [
     `xirang quality seal <change-name> ${option('version')} ${option('input')}|${option('from')}`,
-    'The main Agent declares canRun, testsExpectedToPass, testScope and assessment for an existing commit. After the last changed Opt delivery, require a later full-change/incremental PASS on its result or Git descendant and bind Seal to that reviewed commit. A later no-change Opt does not clear the obligation; supplemental alone does not satisfy it. Unresolved failures still block Seal. POST_OPT_REVIEW_REQUIRED means obtain the missing independent Review; SEAL_REVIEW_COMMIT_MISMATCH means use the reviewed commit. Seal does not compare that commit to HEAD or the workspace.',
+    'The main Agent declares canRun, testsExpectedToPass, testScope and assessment for an existing commit. After the last changed Opt delivery, require a later full-change/incremental PASS on its result or Git descendant and bind Seal to that reviewed commit. A later no-change Opt does not clear the obligation; neither supplemental nor clarification satisfies it. Unresolved failures still block Seal. POST_OPT_REVIEW_REQUIRED means obtain the missing independent Review; SEAL_REVIEW_COMMIT_MISMATCH means use the reviewed commit. Seal does not compare that commit to HEAD or the workspace.',
     renderQualityPayloadSchema('seal'),
   ].join('\n\n');
 }

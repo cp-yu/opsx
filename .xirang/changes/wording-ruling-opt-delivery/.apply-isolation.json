@@ -1,0 +1,65 @@
+{
+  "method": "worktree",
+  "branchName": "wording-ruling-opt-delivery",
+  "originalBranch": "main",
+  "baseCommit": "16bb9ec1078a64298715d55023a8bd5d5dc10e26",
+  "worktreePath": "/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec/.worktrees/wording-ruling-opt-delivery",
+  "sourceRoot": "/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec",
+  "transferredFiles": [
+    {
+      "path": ".xirang/changes/wording-ruling-opt-delivery/design.md",
+      "sourceState": "present",
+      "sourceHash": "9ebef0f7955f3058a9074f00fa6bf89c2a5be21dcf176a0b1535c3784c8a1d2a"
+    },
+    {
+      "path": ".xirang/changes/wording-ruling-opt-delivery/elements/apply-quality-integration.md",
+      "sourceState": "present",
+      "sourceHash": "4106cdff785e3b3bafb939db717fdb177809a75b0c2548cf55f223306d17829f"
+    },
+    {
+      "path": ".xirang/changes/wording-ruling-opt-delivery/elements/change-implementation.md",
+      "sourceState": "present",
+      "sourceHash": "25b450ce37b59c0144692616613edc6f775abfe1e25417d02c600362cf662cff"
+    },
+    {
+      "path": ".xirang/changes/wording-ruling-opt-delivery/elements/quality-cli-gate.md",
+      "sourceState": "present",
+      "sourceHash": "5aa083752685113fcd577b9d456cdece4e31bd7a5ce201c497b8f844249e5cd0"
+    },
+    {
+      "path": ".xirang/changes/wording-ruling-opt-delivery/elements/quality.md",
+      "sourceState": "present",
+      "sourceHash": "c798f07e3419ac5483f7ac9c906baeea37eb7a4a86c3287671f4788963cae8da"
+    },
+    {
+      "path": ".xirang/changes/wording-ruling-opt-delivery/elements/quality-orchestration.md",
+      "sourceState": "present",
+      "sourceHash": "e16f9e845376b4673e4a33594a0cf35b603160f6bc5c4dfebef6df2bf16501ea"
+    },
+    {
+      "path": ".xirang/changes/wording-ruling-opt-delivery/proposal.md",
+      "sourceState": "present",
+      "sourceHash": "92e5403acee64d580793a0a016b62999cada07ad77d5715412a2e0db04f61ff0"
+    },
+    {
+      "path": ".xirang/changes/wording-ruling-opt-delivery/records/wording-ruling-opt-delivery.coverage.json",
+      "sourceState": "present",
+      "sourceHash": "2d743a65e1c9a441a261d91ce7abf5ffda91a8c5f6f0969fac507d15f7164228"
+    },
+    {
+      "path": ".xirang/changes/wording-ruling-opt-delivery/tasks.md",
+      "sourceState": "present",
+      "sourceHash": "36a56881d449345e23c8acbf563a60da1d746ebd078628ec6893d64c16f8817e"
+    },
+    {
+      "path": ".xirang/changes/wording-ruling-opt-delivery/.xirang.yaml",
+      "sourceState": "present",
+      "sourceHash": "af173719efaf96c02c987f95fd5909a8c157a23a729ce63a898843d4437c2a3b"
+    },
+    {
+      "path": ".xirang/records/wording-ruling-opt-delivery.md",
+      "sourceState": "present",
+      "sourceHash": "1c8b200e5a5453d975a06ec0fb9075830ecd9de510d06664d11fe2e659262707"
+    }
+  ]
+}

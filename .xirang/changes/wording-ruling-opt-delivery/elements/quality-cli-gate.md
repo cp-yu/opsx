@@ -40,10 +40,12 @@ CLI 不执行测试、不比较 HEAD 或工作区、不修改 tasks、不保存�
 
 1. `basedOn` 等于写入顺序中最新一条 full-change 意见的 commit，该意见为 PASS，且其 findings 中至少一条以 `QUESTION [` 开头；
 2. A 是 B 的 Git 祖先，且 A 不等于 B；
-3. A 到 B 的提交树差异中，每个变化路径都位于本 Change 的 `.xirang/changes/<name>/` 目录内；重命名按删除旧路径与新增新路径分别判定；
+3. A 到 B 的提交树差异只允许本 Change 的 `.xirang/changes/<name>/` 目录内的改动，以及 `.xirang/records/<filename>` 下绑定当前 Change 的正式 Record 的新增或更新；重命名按删除旧路径与新增新路径分别判定；
 4. 当前记录尚无任何 Opt 处置（delivered 或 not_performed）。
 
 同一 A 上 MAY 写入多条 clarification。recordedRevision 大于最新 full-change 的 clarification 为有效 clarification；记录新的 full-change 后，此前的 clarification 全部失效。clarification 不是独立审查：它不能满足任何 Review 门禁或 Opt 后补审，也不能解决任何类别的 FAIL。
+
+**活动 Record 例外。** CLI SHALL 读取 A、B 的提交树，不使用工作区内容。B 中的例外路径必须是有效文件名、普通 Git 文件且内容为绑定当前 Change 的有效 Design Record；同路径在 A 中若存在也必须满足这些条件。删除 Record、改动其他 Change 或未绑定的 Record SHALL 被拒绝。
 
 **路径边界判定。** 路径检查 SHALL 以 Git 报告的仓库相对路径为准：在 Change 目录内取得其仓库相对前缀（POSIX `/` 分隔），对 A 到 B 的每个变化路径按完整路径段比较是否位于该前缀之下，不以子串包含判断。Windows 与 POSIX 上对同一提交差异得出相同结论；与 Change 目录同名前缀的其他目录（如 `<name>-old/`）不属于本 Change。
 
@@ -74,7 +76,7 @@ baseCommit SHALL 按以下规则承接：
 |---|---|
 | clarification 的 basedOn 不是最新 full-change 的 commit、该 full-change 不是 PASS 或没有 `QUESTION [` 开头的 finding | 拒绝写入，返回对应的稳定诊断，记录不变 |
 | B 不是 A 的后代，或 A 等于 B | 拒绝写入 |
-| A 到 B 有任一变化路径位于本 Change 目录之外（包括移入或移出该目录的重命名） | 拒绝写入 |
+| A 到 B 有任一变化路径既不位于本 Change 目录内，也不符合活动 Record 例外 | 拒绝写入 |
 | 已记录 delivered 或 not_performed 后再写 clarification | 拒绝写入；主 Agent 改走对 B 的 full-change Review |
 | clarification 带 result FAIL、缺少 basedOn，或其他 reviewKind 带 basedOn | 输入形状非法 |
 | 存在有效 clarification 时首条 Opt 以 A 或更早的 clarification 为 baseCommit | 以提交顺序不合法拒绝 |
@@ -116,6 +118,10 @@ A 的 full-change PASS 含 QUESTION。依次写入 clarification(B, basedOn A) �
 #### Acceptance Case: 不满足条件的澄清被拒绝
 
 以下每种情况单独发生时，clarification 写入都被拒绝且 revision 不变：A 的 full-change PASS 没有 QUESTION；B 改动了 `src/core/quality/engine.ts`；B 改动了 `.xirang/changes/demo-old/tasks.md`；B 等于 A；B 不是 A 的后代；已记录 not_performed；A 之后又记录了对 D 的 full-change，而 basedOn 仍为 A。
+
+#### Acceptance Case: 只接受提交树中绑定当前 Change 的 Record
+
+对 Change `demo`，B 新增绑定 `demo` 的有效 Record，或更新 A 中已绑定 `demo` 的 Record，其他改动只在本 Change 目录内时可以写入澄清。若 B 改动了另一个 Change 的 Record、未绑定 Record、删除了 Record，或把 A 中属于他处的 Record 改绑为 `demo`，则拒绝且不写入；即使工作区另有同名且正确绑定的文件，结果仍不变。
 
 #### Acceptance Case: 新的完整审查使旧澄清失效
 

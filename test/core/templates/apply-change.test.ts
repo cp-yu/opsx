@@ -170,6 +170,14 @@ describe('apply change workflow template', () => {
     expect(recovery).toContain('xirang-apply-step-3-review.md');
   });
 
+  it('projects clarification as a pre-Opt path without retaining the skip instruction', () => {
+    const optimization = applyReference('references/apply-step-4-optimization.md');
+    expect(optimization).toContain('`reviewKind: clarification`');
+    expect(optimization).toContain('`basedOn: A`');
+    expect(optimization).not.toContain('go directly to Step 5 to Seal B');
+    expect(applyReference('references/apply-step-5-seal.md')).not.toContain('wording-only exception');
+  });
+
   it('requires independent discovery and cumulative post-Opt Review before Seal', () => {
     const opt = applyReference('references/apply-step-4-optimization.md');
     expect(opt).toContain('mode=inspection');

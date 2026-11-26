@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "wording-ruling-opt-delivery.md",
-  "sourceVersion": "1c8b200e5a5453d975a06ec0fb9075830ecd9de510d06664d11fe2e659262707",
-  "targetFingerprint": "4f0f5504ae062f5004c7d5995d72525c9cf954a8ecc491d97f88892d4063ca9c",
-  "recordedAt": "2026-11-26T08:27:11.048Z",
+  "sourceVersion": "0d3a858fd4c19996fd6f0eca44bd91c39f01ecae33859ea7616ae0eb5606b447",
+  "targetFingerprint": "6da8fb4113fda3fefb932eeb14f0a630adf6373105d7ad784af17a59acaf670a",
+  "recordedAt": "2026-11-26T09:01:13.826Z",
   "entries": [
     {
       "identity": "clarified-from-link",
@@ -42,12 +42,12 @@
           "quote": "A 是 B 的 Git 祖先，且 A 不等于 B"
         },
         {
-          "detail": "A→B 改动只位于本 Change 目录内",
+          "detail": "A→B 路径限于 Change 目录及当前 Change 的绑定 Record 新增、更新",
           "location": {
             "element": "quality-cli-gate",
             "section": "Business Logic"
           },
-          "quote": "A 到 B 的提交树差异中，每个变化路径都位于本 Change 的 `.xirang/changes/<name>/` 目录内"
+          "quote": "A 到 B 的提交树差异只允许本 Change 的 `.xirang/changes/<name>/` 目录内的改动，以及 `.xirang/records/<filename>` 下绑定当前 Change 的正式 Record 的新增或更新"
         },
         {
           "detail": "Opt 尚未运行",
@@ -199,12 +199,12 @@
           "quote": "以澄清提交为首次 Opt 基线并照常默认检查"
         },
         {
-          "detail": "核对由写入 clarification 时的 CLI 检查承担",
+          "detail": "CLI 在写入时确定性核对路径",
           "location": {
             "element": "apply-quality-integration",
             "section": "Business Logic"
           },
-          "quote": "CLI 只确定性保证 A 到 B 没有改动本 Change 目录以外的文件"
+          "quote": "CLI 只确定性保证 A 到 B 的差异限于本 Change 目录及绑定当前 Change 的正式 Record 新增或更新"
         }
       ]
     },
@@ -429,6 +429,44 @@
             "section": "Business Logic"
           },
           "quote": "`xirang quality status` SHALL 只读解析 v5 Quality JSON"
+        }
+      ]
+    },
+    {
+      "identity": "active-bound-record-path-exception",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "只增加绑定当前 Change 的 Record 新增或更新例外",
+          "location": {
+            "element": "quality-cli-gate",
+            "section": "Business Logic"
+          },
+          "quote": "A 到 B 的提交树差异只允许本 Change 的 `.xirang/changes/<name>/` 目录内的改动，以及 `.xirang/records/<filename>` 下绑定当前 Change 的正式 Record 的新增或更新"
+        },
+        {
+          "detail": "CLI SHALL 读取 A、B 的提交树，不使用工作区内容",
+          "location": {
+            "element": "quality-cli-gate",
+            "section": "Business Logic"
+          },
+          "quote": "CLI SHALL 读取 A、B 的提交树，不使用工作区内容"
+        },
+        {
+          "detail": "B 中的例外路径必须是有效文件名、普通 Git 文件且内容为绑定当前 Change 的有效 Design Record；同路径在 A 中若存在也必须满足这些条件",
+          "location": {
+            "element": "quality-cli-gate",
+            "section": "Business Logic"
+          },
+          "quote": "B 中的例外路径必须是有效文件名、普通 Git 文件且内容为绑定当前 Change 的有效 Design Record；同路径在 A 中若存在也必须满足这些条件"
+        },
+        {
+          "detail": "删除 Record、改动其他 Change 或未绑定的 Record SHALL 被拒绝",
+          "location": {
+            "element": "quality-cli-gate",
+            "section": "Business Logic"
+          },
+          "quote": "删除 Record、改动其他 Change 或未绑定的 Record SHALL 被拒绝"
         }
       ]
     }
@@ -903,5 +941,5 @@
       }
     }
   ],
-  "checksum": "e4fa7399b2d98230d44f340353f0a4db7a0274409832d8b8124496e69481505f"
+  "checksum": "eb67876b3f42ecd8529bc4e81e5363f95f0be43e91e009de08100e6414564011"
 }

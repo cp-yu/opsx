@@ -1,10 +1,13 @@
+import { isUtf8 } from 'node:buffer';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
-import { reviewSchema, optSchema, type ReviewPayload, type OptPayload } from './command-schema.js';
+import { reviewSchema, reviewerOpinionSchema, clarificationSchema, optSchema, type ReviewPayload, type Clarification, type OptPayload } from './command-schema.js';
+import { parseDesignRecord } from '../record/document.js';
+import { validateRecordFilename, projectRelativePosix } from '../record/paths.js';
 
 const execFileAsync = promisify(execFile);
 export const QUALITY_FILE = '.quality.json';
@@ -58,7 +61,10 @@ export interface QualityRecordWriteOptions {
 }
 
 const recordedRevision = z.number().int().positive();
-const storedReviewSchema = reviewSchema.extend({ recordedRevision });
+const storedReviewSchema = z.union([
+  reviewerOpinionSchema.extend({ recordedRevision }),
+  clarificationSchema.extend({ recordedRevision }),
+]);
 const optOpinionSchema = optSchema.options[1].shape.opinions.element.extend({ recordedRevision });
 const sealSchema = z.object({
   commit: z.string().min(1), canRun: z.literal(true), testsExpectedToPass: z.literal(true),
@@ -203,23 +209,88 @@ async function requireExistingCommit(projectRoot: string, commit: string): Promi
 
 export async function recordQualityReview(input: {
   changeDir: string; projectRoot: string; expectedRevision: number;
-  reviewKind: QualityReviewOpinion['reviewKind']; commit: string;
-  result: 'PASS' | 'FAIL'; summary: string; findings: string[];
-}): Promise<QualityRecord> {
-  const commit = await requireExistingCommit(input.projectRoot, input.commit);
-  const current = await readQualityRecord(input.changeDir);
-  if (current.revision !== input.expectedRevision) fail('STALE_QUALITY_REVISION', `Expected revision ${input.expectedRevision}, current revision is ${current.revision}.`);
-  const opinion = reviewSchema.safeParse({
-    reviewKind: input.reviewKind, commit, result: input.result, summary: input.summary, findings: input.findings,
-  });
+} & ReviewPayload): Promise<QualityRecord> {
+  const { changeDir, projectRoot, expectedRevision, ...payload } = input;
+  const commit = await requireExistingCommit(projectRoot, payload.commit);
+  const current = await readQualityRecord(changeDir);
+  if (current.revision !== expectedRevision) fail('STALE_QUALITY_REVISION', `Expected revision ${expectedRevision}, current revision is ${current.revision}.`);
+  const opinion = reviewSchema.safeParse({ ...payload, commit });
   if (!opinion.success) fail('INVALID_REVIEW_OPINION', opinion.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
-  const latestOfKind = current.reviews.filter(review => review.reviewKind === opinion.data.reviewKind).at(-1);
-  if (latestOfKind?.result === 'FAIL' && opinion.data.result === 'PASS' && latestOfKind.commit === commit) {
-    fail('REVIEW_COMMIT_NOT_ADVANCED', 'A passing re-review after failure must bind a different Git commit.');
+  if (opinion.data.reviewKind === 'clarification') {
+    await validateClarification({ changeDir, projectRoot }, current, opinion.data);
+  } else {
+    const latestOfKind = current.reviews.filter(review => review.reviewKind === opinion.data.reviewKind).at(-1);
+    if (latestOfKind?.result === 'FAIL' && opinion.data.result === 'PASS' && latestOfKind.commit === commit) {
+      fail('REVIEW_COMMIT_NOT_ADVANCED', 'A passing re-review after failure must bind a different Git commit.');
+    }
   }
-  return transactQualityRecord(input.changeDir, input.expectedRevision, record => ({
+  return transactQualityRecord(changeDir, expectedRevision, record => ({
     ...record, reviews: [...record.reviews, { ...opinion.data, recordedRevision: record.revision + 1 }], seal: null,
   }));
+}
+
+async function validateClarification(input: { changeDir: string; projectRoot: string }, current: QualityRecord, clarification: Clarification): Promise<void> {
+  const fullChange = [...current.reviews].reverse().find(review => review.reviewKind === 'full-change');
+  if (!fullChange || fullChange.result !== 'PASS' || fullChange.commit !== clarification.basedOn || !fullChange.findings.some(finding => finding.startsWith('QUESTION ['))) {
+    fail('CLARIFICATION_FULL_CHANGE_REQUIRED', 'Clarification must reference the latest passing full-change Review with a QUESTION finding.');
+  }
+  if (current.opt !== null) fail('CLARIFICATION_OPT_ALREADY_RECORDED', 'Clarification cannot be recorded after an Opt disposition.');
+  const base = await requireExistingCommit(input.projectRoot, clarification.basedOn);
+  if (base === clarification.commit || !await isAncestor(input.projectRoot, base, clarification.commit)) {
+    fail('CLARIFICATION_COMMIT_SEQUENCE_INVALID', 'Clarification commit must be a distinct descendant of its basedOn commit.');
+  }
+  const { projectRoot, changeDir } = input;
+  let prefix: string;
+  let diff: string;
+  try {
+    // Read both the prefix and diff from the same repository. An embedded
+    // repository in the working Change directory cannot redefine its prefix.
+    const { stdout } = await execFileAsync('git', ['rev-parse', '--show-prefix'], { cwd: projectRoot });
+    prefix = stdout.replace(/\r?\n$/, '');
+    ({ stdout: diff } = await execFileAsync('git', [
+      'diff-tree', '-r', '--no-commit-id', '--raw', '--no-abbrev', '--no-renames', '--no-relative',
+      '--ignore-submodules=none', '-z', base, clarification.commit,
+    ], { cwd: projectRoot }));
+  } catch {
+    fail('CLARIFICATION_PATH_CHECK_FAILED', 'Unable to read the committed clarification diff.');
+  }
+  const changePrefix = `${prefix}${projectRelativePosix(projectRoot, changeDir)}/`;
+  const recordsPrefix = `${prefix}.xirang/records/`;
+  const entries = diff.split('\0');
+  for (let index = 0; index < entries.length - 1; index += 2) {
+    const [oldMode, newMode, oldBlob, newBlob, status] = entries[index].slice(1).split(' ');
+    const changedPath = entries[index + 1];
+    if (changedPath?.startsWith(changePrefix)) continue;
+    if (changedPath?.startsWith(recordsPrefix) && (status === 'A' || status === 'M') &&
+      await isBoundRecordDiff(projectRoot, current.changeId, changedPath.slice(recordsPrefix.length), oldMode, newMode, oldBlob, newBlob, status)) continue;
+    fail('CLARIFICATION_PATH_SCOPE_INVALID', 'Clarification may only change this Change directory or add or update its bound Design Records.');
+  }
+}
+
+async function isBoundRecordDiff(projectRoot: string, changeId: string, filename: string,
+  oldMode: string, newMode: string, oldBlob: string, newBlob: string, status: 'A' | 'M',
+): Promise<boolean> {
+  const regular = (mode: string) => mode === '100644' || mode === '100755';
+  if (!regular(newMode) || (status === 'M' && !regular(oldMode))) return false;
+  try {
+    validateRecordFilename(filename);
+    for (const oid of status === 'A' ? [newBlob] : [oldBlob, newBlob]) {
+      const { stdout } = await execFileAsync('git', ['cat-file', 'blob', oid], { cwd: projectRoot, encoding: 'buffer' });
+      if (!isUtf8(stdout) || parseDesignRecord(stdout.toString('utf8')).metadata.change !== changeId) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The most recent clarification of the current full-change opinion, not historical ones. */
+export function latestEffectiveClarification(reviews: readonly QualityReviewOpinion[]) {
+  const newestFirst = [...reviews].reverse();
+  const fullChange = newestFirst.find(review => review.reviewKind === 'full-change');
+  if (fullChange?.result !== 'PASS') return undefined;
+  return newestFirst.find((review): review is Clarification & { recordedRevision: number } => review.reviewKind === 'clarification' &&
+    review.basedOn === fullChange.commit && review.recordedRevision > fullChange.recordedRevision);
 }
 
 function latestReviewsByKind(reviews: QualityReviewOpinion[]): Map<QualityReviewOpinion['reviewKind'], QualityReviewOpinion> {
@@ -247,10 +318,10 @@ export async function recordQualityOpt(input: {
   const prior = current.opt?.disposition === 'delivered' ? current.opt.opinions : [];
   const previousIds = new Set(prior.map(item => item.opinionId));
   const last = prior.at(-1);
-  let expectedBase = last?.resultCommit ?? fullChange.commit;
+  let expectedBase = last?.resultCommit ?? latestEffectiveClarification(current.reviews)?.commit ?? fullChange.commit;
   if (last) {
     for (const review of current.reviews) {
-      if (review.result === 'PASS' && review.recordedRevision > last.recordedRevision && await isAncestor(input.projectRoot, last.resultCommit, review.commit)) {
+      if (review.reviewKind !== 'clarification' && review.result === 'PASS' && review.recordedRevision > last.recordedRevision && await isAncestor(input.projectRoot, last.resultCommit, review.commit)) {
         expectedBase = review.commit;
       }
     }
@@ -260,7 +331,7 @@ export async function recordQualityOpt(input: {
     const opinion = optSchema.options[1].shape.opinions.element.safeParse(raw);
     if (!opinion.success) fail('INVALID_OPT_OPINION', opinion.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
     if (previousIds.has(opinion.data.opinionId) || validated.some(item => item.opinionId === opinion.data.opinionId)) fail('DUPLICATE_OPT_ID', 'Opt opinion identity already exists.');
-    if (opinion.data.baseCommit !== expectedBase) fail('OPT_COMMIT_SEQUENCE_INVALID', 'Each Opt baseCommit must match the prior reviewed or delivered result commit.');
+    if (opinion.data.baseCommit !== expectedBase) fail('OPT_COMMIT_SEQUENCE_INVALID', 'Each Opt baseCommit must match the reviewed, clarified or delivered baseline commit.');
     await requireExistingCommit(input.projectRoot, opinion.data.baseCommit);
     const resultCommit = await requireExistingCommit(input.projectRoot, opinion.data.resultCommit);
     validated.push({ ...opinion.data, resultCommit, recordedRevision: current.revision + 1 });
@@ -291,7 +362,7 @@ async function postOptReviewGap(record: QualityRecord, projectRoot: string, seal
   if (!changed) return;
   let covered = false;
   for (const review of latestReviewsByKind(record.reviews).values()) {
-    if (review.result !== 'PASS' || review.reviewKind === 'supplemental' || review.recordedRevision <= changed.recordedRevision) continue;
+    if (review.result !== 'PASS' || (review.reviewKind !== 'full-change' && review.reviewKind !== 'incremental') || review.recordedRevision <= changed.recordedRevision) continue;
     if (!await isAncestor(projectRoot, changed.resultCommit, review.commit)) continue;
     covered = true;
     if (!sealCommit || review.commit === sealCommit) return;

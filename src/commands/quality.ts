@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { XIRANG_DIR_NAME } from '../core/config.js';
 import {
   QualityEngineError,
+  latestEffectiveClarification,
   readQualityRecordStatus,
   recordQualityOpt,
   recordQualityReview,
@@ -73,10 +74,12 @@ async function status(name: string, options: { history?: boolean }): Promise<num
   const context = await resolveContext(name);
   const result = await readQualityRecordStatus(context.changeDir, context.projectRoot);
   const { record, ...summary } = result;
-  const reviews = Object.fromEntries(['full-change', 'incremental', 'supplemental'].flatMap(kind => {
+  const reviews: Record<string, { result: 'PASS' | 'FAIL'; commit: string; basedOn?: string }> = Object.fromEntries(['full-change', 'incremental', 'supplemental'].flatMap(kind => {
     const last = record.reviews.filter(r => r.reviewKind === kind).at(-1);
     return last ? [[kind, { result: last.result, commit: last.commit }]] : [];
   }));
+  const clarification = latestEffectiveClarification(record.reviews);
+  if (clarification) reviews.clarification = { result: clarification.result, commit: clarification.commit, basedOn: clarification.basedOn };
   const latestOpt = record.opt?.disposition === 'delivered' ? record.opt.opinions.at(-1) : undefined;
   console.log(JSON.stringify({ ...summary, reviews, opt: record.opt ? { disposition: record.opt.disposition, ...(latestOpt ? { baseCommit: latestOpt.baseCommit, resultCommit: latestOpt.resultCommit } : {}) } : null, seal: record.seal ? { commit: record.seal.commit } : null, ...(options.history ? { record } : {}) }));
   return 0;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { markdownCodeBlocks, markdownDecision } from '../../helpers/markdown-script.js';
 
 import { generateSubagentContent } from '../../../src/core/shared/subagent-generation.js';
 import { getReviewerSubagentTemplate } from '../../../src/core/templates/workflows/reviewer.js';
@@ -28,6 +29,17 @@ describe('reviewer subagent template', () => {
 
     expect(prompt).toContain('QUESTION [<Element> / <Section>: <quoted wording>]');
     expect(prompt).toContain('QUESTION [design D<n>: <quoted wording>]');
+  });
+
+  it('excludes main-Agent clarification from Reviewer delegation and output', () => {
+    const prompt = getReviewerSubagentTemplate().prompt;
+    const eligible = markdownDecision(prompt, 'reviewer-checkout-eligibility').runInNewContext();
+    expect(eligible('clarification', 'change', 'change', 'none')).toBe(false);
+    expect(eligible('full-change', 'change', 'change', 'none')).toBe(true);
+    const [schema] = markdownCodeBlocks(prompt, 'json').map(block => JSON.parse(block));
+    expect(schema.properties.reviewKind.enum).toEqual(['full-change', 'incremental', 'supplemental']);
+    expect(schema.additionalProperties).toBe(false);
+    expect(schema.properties).not.toHaveProperty('basedOn');
   });
 
   it('uses checkout-derived review kind and rejects stale delegation metadata', () => {

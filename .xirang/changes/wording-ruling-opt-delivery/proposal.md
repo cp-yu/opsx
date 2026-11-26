@@ -4,7 +4,7 @@ full-change Review 对 A 给出 PASS 并附 QUESTION，用户采用 Reviewer 已
 
 ## What Changes
 
-- Quality 审查链新增主 Agent 写入的 `clarification` 记录（`basedOn: A`），CLI 在写入时确定性检查 A 的带 QUESTION 的 full-change PASS、Git 祖先关系、A→B 只改动本 Change 目录以及尚无 Opt 处置。
+- Quality 审查链新增主 Agent 写入的 `clarification` 记录（`basedOn: A`），CLI 在写入时确定性检查 A 的带 QUESTION 的 full-change PASS、Git 祖先关系、A→B 只改动本 Change 目录或新增、更新绑定当前 Change 的正式 Record以及尚无 Opt 处置。
 - 存在有效 clarification 时，首次 Opt 必须以最新 clarification 的 commit 为起点；clarification 不构成独立审查，不能满足任何 Review 门禁或 Opt 后补审。
 - 删除“纯措辞裁定跳过默认 Opt、记 `not_performed` 并 Seal B”的特殊路径，改为写入 clarification 后按普通流程默认 Opt。
 - `quality-cli-gate` 重构为 4+N 业务规格（`capability-specification`），保留其全部既有承诺。

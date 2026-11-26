@@ -5,13 +5,24 @@ const findings = z.array(text);
 
 export const reviewKindSchema = z.enum(['full-change', 'incremental', 'supplemental']);
 
-export const reviewSchema = z.object({
+export const reviewerOpinionSchema = z.object({
   reviewKind: reviewKindSchema,
   commit: text,
   result: z.enum(['PASS', 'FAIL']),
   summary: text,
   findings,
 }).strict();
+
+export const clarificationSchema = z.object({
+  reviewKind: z.literal('clarification'),
+  commit: text,
+  basedOn: text,
+  result: z.literal('PASS'),
+  summary: text,
+  findings,
+}).strict();
+
+export const reviewSchema = z.union([reviewerOpinionSchema, clarificationSchema]);
 
 export const optSchema = z.discriminatedUnion('disposition', [
   z.object({ disposition: z.literal('not_performed'), reason: text }).strict(),
@@ -37,6 +48,7 @@ export const qualityOptionMetadata = {
 } as const;
 
 export const commandSchemas = { review: reviewSchema, opt: optSchema, seal: sealSchema };
+export type Clarification = z.infer<typeof clarificationSchema>;
 export type ReviewPayload = z.infer<typeof reviewSchema>;
 export type OptPayload = z.infer<typeof optSchema>;
 export type SealPayload = z.infer<typeof sealSchema>;

@@ -74,6 +74,11 @@ entries:
     content: |
       本 Change 同时把 `quality-cli-gate` 局部重构为 4+N 业务规格：Kind 由 `element` 改为 `capability-specification`，整份 Contract 改写为 Scope and Non-goals、Business Logic、Edge Cases and Exception Handling、Key Acceptance Cases 四个固定 Section 及必要的附加 Section；保留其现有全部承诺（Review/Opt/Seal 记录与门禁、Status 输出、统一输出与诊断、协议单一来源投影、Seal 声明记录、拒绝退役协议），并加入 clarification 相关承诺。`quality-orchestration`、`quality`、`change-implementation` 属于协议或阶段，不改造格式。
       用户原话："2 直接改吧。"
+  - identity: active-bound-record-path-exception
+    nature: normative
+    decision: accepted
+    content: |
+      修正既有条目的目录限制：活动 Record 原文在 `.xirang/records/<filename>`，只有 coverage 在 Change 目录内。除本 Change 目录外，只允许新增或更新绑定到当前 Change 的正式 Record 文件；在 Git 提交 B 中必须是有效且绑定当前 Change 的普通文件，若 A 已存在该文件，则 A 中也须是绑定当前 Change 的有效普通 Record。CLI 从 A、B 的提交内容核对，不采信工作区；不允许删除 Record、改动其他 Change 或未绑定的 Record、实现或测试文件。是否只是将用户裁定写入措辞与必要记录仍由主 Agent 判断。用户确认："ok的"。
 structure:
   elements: []
   relationships: []

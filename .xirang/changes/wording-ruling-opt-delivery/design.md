@@ -30,15 +30,17 @@
 
 ### D2 写入条件与路径边界机制
 
-写入 clarification 时依次检查：最新 full-change 为 PASS、commit 等于 basedOn、findings 中至少一条以 `QUESTION [` 开头；`git merge-base --is-ancestor A B` 成立且 A 不等于 B；A 到 B 的变化路径全部位于本 Change 目录；当前 `opt` 为 null。每项失败使用各自稳定的诊断 code。
+写入 clarification 时依次检查：最新 full-change 为 PASS、commit 等于 basedOn、findings 中至少一条以 `QUESTION [` 开头；`git merge-base --is-ancestor A B` 成立且 A 不等于 B；A 到 B 的变化路径限于本 Change 目录与绑定当前 Change 的正式 Record 新增或更新；当前 `opt` 为 null。每项失败使用各自稳定的诊断 code。
 
-路径边界的实现：在 Change 目录内运行 `git rev-parse --show-prefix` 取得其仓库相对前缀（Git 始终输出 `/` 分隔，末尾带 `/`），再用 `git diff --name-only --no-renames -z A B` 列出全部变化路径，逐条用字符串前缀比较完整前缀（前缀本身以 `/` 结尾，因此 `demo-old/` 不会匹配 `demo/`）。选择这一方式而非 `path.relative(toplevel, changeDir)`，是为了避免 macOS `/private` 软链接、Windows 盘符大小写和 8.3 短名导致的路径不一致；`--no-renames` 保证移入或移出目录的重命名同时报告新旧两个路径；`-z` 避免非 ASCII 文件名被转义。
+路径边界的实现：从 Quality CLI 的项目目录运行 `git rev-parse --show-prefix`，拼接项目内按 Git `/` 格式表达的 Change 相对路径，再用 `git diff-tree -r --no-commit-id --raw --no-abbrev --no-renames --no-relative --ignore-submodules=none -z A B` 列出全部变化路径，逐条用字符串前缀比较完整前缀（前缀本身以 `/` 结尾，因此 `demo-old/` 不会匹配 `demo/`）。选择这一方式而非 `path.relative(toplevel, changeDir)`，是为了避免 macOS `/private` 软链接、Windows 盘符大小写和 8.3 短名导致的路径不一致；`--no-renames` 保证移入或移出目录的重命名同时报告新旧两个路径；`-z` 避免非 ASCII 文件名被转义。
 
-平台说明：Git 在 Windows 上同样输出 `/` 分隔的仓库相对路径，比较不经过 `path.sep`；在大小写不敏感的文件系统上，前缀与 diff 路径都来自 Git 索引的记录大小写，二者一致。
+活动 Record 位于 `.xirang/records/`，coverage 位于 Change 目录。对活动 Record 例外，使用 Git raw diff 的两侧模式和 blob ID 读取提交对象，复用正式 Record 文件名与文档解析；B 必须绑定当前 Change，若 A 有同路径则也必须绑定当前 Change。不使用工作区字节，不允许删除。
+
+平台说明：Git 在 Windows 上同样输出 `/` 分隔的仓库相对路径，比较不经过 `path.sep`；在大小写不敏感的文件系统上，路径段以 Git 提交中记录的大小写比较，不折叠路径名。
 
 ### D3 Reviewer 工作面与 clarification 的 schema 分离
 
-`command-schema.ts` 中保留 Reviewer 可交付的 reviewKind 枚举（`full-change`、`incremental`、`supplemental`）与 Reviewer 意见 schema；另建 clarification schema，`xirang quality review` 的输入为二者的判别联合。`reviewer.ts` 继续只使用 Reviewer 意见 schema 与原枚举，Reviewer 生成文本不出现 clarification 或 basedOn；Apply 的 Quality 执行 reference 与 help 从联合 schema 生成，因此包含 clarification。
+`command-schema.ts` 中保留 Reviewer 可交付的 reviewKind 枚举（`full-change`、`incremental`、`supplemental`）与 Reviewer 意见 schema；另建 clarification schema，`xirang quality review` 的输入为按 reviewKind 区分的两种互斥载荷形状。`reviewer.ts` 继续只使用 Reviewer 意见 schema 与原枚举，Reviewer 生成文本不出现 clarification 或 basedOn；Apply 的 Quality 执行 reference 与 help 从联合 schema 生成，因此包含 clarification。
 
 备选：直接把 `clarification` 加进现有 `reviewKindSchema`。这会让 `reviewer.ts` 第 35 行的 reviewKind 检查和第 86 行投影的输出 schema 自动接受 clarification，违反 `reviewer-protocol` 的委派约束。
 
@@ -70,9 +72,9 @@
 
 ## Risks / Trade-offs
 
-- [保证：clarification 永不计作独立审查；跨越 CLI Opt/Seal 门禁、Status 与 Reviewer 工作面投影] 任一读取方把它当作 Review，都会让未经审查的改动通过 Seal，或让 Reviewer 被要求交付 clarification。→ D3 分离 schema，D5 显式排除，并为“只有 clarification 时 Seal 变更 Opt 结果被拒绝”与 Reviewer 生成文本不含 clarification 设置验证；该组目标适合在实现后提前 partial Review。
+- [保证：clarification 永不计作独立审查；跨越 CLI Opt/Seal 门禁、Status 与 Reviewer 工作面投影] 任一读取方把它当作 Review，都会让未经审查的改动通过 Seal，或让 Reviewer 被要求交付 clarification。→ D3 分离 schema，D5 显式排除，并为“只有 clarification 时 Seal 变更 Opt 结果被拒绝”与 Reviewer 的委派校验与输出 schema 不接受 clarification 设置验证；该组目标适合在实现后提前 partial Review。
 - [保证：只有措辞澄清才能写 clarification；跨越 CLI 路径检查与 Apply 指引判断] CLI 只能保证代码和测试没变；若主 Agent 在裁定时顺手改了 tasks 的验证方向或验收结果，CLI 仍会接受，导致语义变化跳过审查。→ Apply 指引明确这一层由主 Agent 判断，并保留“改了验证方向不得写 clarification”的反例；这是已向用户披露并接受的残余风险。
-- [路径边界在不同平台的一致性] 若实现改用文件系统路径拼接，Windows 反斜杠或软链接会造成误判。→ D2 只比较 Git 输出的路径，并要求 Windows CI 验证。
+- [路径边界在不同平台的一致性] 若实现改用文件系统路径拼接，Windows 反斜杠或软链接会造成误判。→ D2 只比较 Git 输出的路径，在本次适用环境验证边界，不单设 Windows CI 任务。
 - [4+N 重构遗漏原承诺] 整份 Contract 改写可能丢失细节。→ 收尾对照原 8 个 Section 逐条核对承诺去向（见 D7）。
 
 ## Migration Plan
