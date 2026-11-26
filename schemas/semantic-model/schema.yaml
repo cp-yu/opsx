@@ -151,7 +151,7 @@ artifacts:
       **Required structure:**
       - Use one `## Goals` section with one or more `- [ ] G<n>: <goal>` entries.
       - Each goal MUST include one or more nested `Contract: `<identity>` / Section "<title>"` references and one `Verify:` line stating what the referenced Sections leave open — which part this goal delivers, results of the change itself (removal, migration, behavior that must stay unchanged), or combined and environment-specific results. Do not restate the Contract.
-      - Every ADDED, MODIFIED or REMOVED Delta Section that needs implementation MUST be referenced by some goal. For a removed Element with a Formal Contract, a goal MUST reference at least one of its Formal Sections and make the removal observable in its Verify direction.
+      - Every ADDED, MODIFIED or REMOVED Delta Section that needs implementation MUST be referenced by some goal. For a removed Element with a Formal Contract, a goal MUST reference at least one of its Formal Sections. A goal that references a removed Section or Element MUST state in its Verify that the removed behavior no longer occurs.
       - Use goal checkboxes as the only ordinary progress markers. Keep Required Corrections in their separate section.
       - Encode ordering only when explicitly confirmed by the user; ordinary technical dependency order belongs to Apply.
       - Do not include Files, Sections, Checks, test actions, test layers, commands, or execution logs.

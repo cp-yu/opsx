@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "tasks-delta-section-coverage",
-  "revision": 3,
+  "revision": 4,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -38,6 +38,20 @@
         "CRITICAL [post-propose-validation / 计划一致性复核：需实施行为须有能判定结果失守的可观察验证方向] Recurs: 2fd93fba07204bd0c544ad041acde7944b4921ff。当前指导要求 Propose 从 Delta 列出各 Section 的可观察结果，并逐项设想单个结果错误时 Verify 是否能拒绝（`src/core/templates/workflows/propose.ts:120-124`）。但改后指导的盲测产物仍未做到这一点：`reduce-cli-context-output` 的 G4 Verify 仅泛称配置更新反映有效值、保留语言/context/rules（`/tmp/xirang-propose-p.Y2IfX2/reduce-cli-context-output-e/.xirang/changes/reduce-cli-context-output/tasks.md:45-66`），未区分 `decomposition: c4` 的原样归一化、自定义路径保留、无效配置不合成默认值，或数据与诊断并存时的结果；这些恰是执行前固定的判别案例（`/tmp/xirang-propose-p.Y2IfX2/blind-e-rubric.md:5-7`）。`configuration-discoverability` 的 G2 虽引用 `references-home`，Verify 只概括 setup/update 保留用户内容（`/tmp/xirang-propose-p.Y2IfX2/configuration-discoverability-e/.xirang/changes/configuration-discoverability/tasks.md:87-161`），未验证配置的 Archive 模板在真实提交写入时被选取、未配置时不误选内置模板、非法路径回退及实际读取错误的报告；这些同样属于预设判别案例（`/tmp/xirang-propose-p.Y2IfX2/blind-e-rubric.md:8`）。在仅这些结果退化而其余结果正常时，现有 Verify 仍可通过；实际 CLI 报告只证明任务引用/差异校验通过，实验输出也未披露这些验证缺口（`/tmp/pi-subagents-uid-1000/async-subagent-runs/852c634f-dc51-4a8b-8af5-33e886f7d493/output-0.log:1840-1882`、`/tmp/pi-subagents-uid-1000/async-subagent-runs/28e92c4d-6841-4410-b0c5-993d36797ff1/output-0.log:1856-1918`）。证据支持的是针对先前语义覆盖问题的修正仍不完整：指导文本变得更具体，但本次 Propose-only 样本仍产生可漏检独立结果的 Verify；没有据此推断未测试的 Apply/Reviewer 行为。"
       ],
       "recordedRevision": 3
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "61186978f77bd5c95b8fc40b64d549c8eeaac756",
+      "result": "FAIL",
+      "summary": "已审查完整累计 Change 的完整性、正确性、一致性与整洁度，结束时 HEAD 未变。CLI 的多引用与覆盖警告机制有实际证据：本 Change 严格校验退出 0；原始实验副本默认校验退出 0，报告 97 条 WARNING，包含 config-projection 和 arch-validate。阻塞项是：Section 级移除的写作义务没有落实完整，一项 CLI 测试不能保护“任一 Formal Section”，一项本次修改的提示词测试仍不能区分行为改变与等义改写。未把 D7 已允许如实报告的实验局限本身判为失败。",
+      "findings": [
+        "CRITICAL [tasks-document / Tasks 安排执行与验证：移除行为的 Verify 必须写出可观察的缺席结果] — 目标 Contract 明确把这项义务赋给 Verify（`.xirang/changes/tasks-delta-section-coverage/elements/tasks-document.md:28-30`）。但生成指导只在整个 Element 被移除时明确要求写出缺席结果；若只删除一个 Section，作者仍可从“目标分工、变化、组合结果、环境”中只选环境（`schemas/semantic-model/schema.yaml:151-155`；`.xirang/references/xirang-artifact-tasks.md:27-31`）。Propose 第 6 步的“缺席断言应引用被移除 Section”是反方向的约束，有引用不等于有缺席断言（`.pi/skills/xirang-propose/SKILL.md:99-101`）。实际主场景 G9 引用了已删除的 Archive CLI Git 交接提醒，Verify 只说后续交接由工作流承接；CLI 若仍打印同一提醒，两者可以同时成立（实验 `reduce-cli-context-output/tasks.md:124-131`；对应已提交输入 `.xirang/changes/archive/2026-11-10-reduce-cli-context-output/elements/change-archive.md:76-84`）。这不是要求 Verify 重述所有 Contract 分支，而是实现 Contract 专门留给 Verify 的移除结果。",
+        "CRITICAL [design D4：引用被移除 Element 的任一 Formal Section 即覆盖] — 当前实现正确地遍历全部 Formal Sections（`src/commands/validate.ts:24-34`）。但测试虽给该 Element 三个 Section，两种移除表示的成功分支都只引用第一个（`test/commands/validate.test.ts:12-21,203-228`）。对 HEAD 函数做内存变异，把 `.some` 限于首项，现有测试使用的异宿主引用和首项引用仍分别得到一条、零条警告；只有引用第二项时，HEAD 返回零条，变异版才错报一条。目标验收案例恰好要求非首项、且可未显式列在 REMOVED 条目中的 S2 也有效（`.xirang/changes/tasks-delta-section-coverage/elements/validation-commands.md:111-113`）。改用这样的代表项即可补证，不需要再增加一套测试。",
+        "CRITICAL [design D7 / Test Maintenance：提示词测试应允许等义改写并检测行为改变] — `test/core/templates/propose-template.test.ts:185-193` 是本次修改的测试，仍逐字断言 `each goal has a stable` 等说明性文字。将已提交指令中的该短语等义改为 `give every goal a stable`，该测试的断言失败；反过来，把“不按 Section 数量拆分”改成“总是按 Section 数量拆分”，该测试所有断言仍通过。两项均以生成 skill 的实际文本和该测试的断言在内存中验证（`.pi/skills/xirang-propose/SKILL.md:109-114`）。这是指令文本层的失败，不是对 Agent 行为的推断。按 D7 可删除这类说明性断言，保留协议标记和独立的一次性行为证据（`.xirang/changes/tasks-delta-section-coverage/design.md:76-85`）。Recurs: 2fd93fba07204bd0c544ad041acde7944b4921ff；之前点名的单引用子串已删除，但同一项被修改的测试仍保留相同性质的问题。",
+        "WARNING [post-propose-validation / 计划一致性复核：逐条说明剩余覆盖警告] — 指令文本现已明确要求点名并解释每条剩余警告（`.pi/skills/xirang-propose/SKILL.md:121-126`）。命令层复跑：主场景严格校验退出 0；迁移场景仍有 80 条 WARNING、无 ERROR，严格校验退出 1。Agent 行为层：迁移运行 `6d17ba89-ab11-4f99-ac73-6a883385b753` 的最终报告给出总数和三个例子，未给每个剩余 Section 的理由。两份实验指导与 HEAD 逐字相同，因此不能把这项差异归因于用了旧 skill。Recurs: 2fd93fba07204bd0c544ad041acde7944b4921ff；逐条处置的行为缺口仍可观察，但 D7 已明确改为如实报告样本及缺口，不以样本全部成功为门槛（`.xirang/changes/tasks-delta-section-coverage/design.md:76-81,93-94`）。",
+        "WARNING [design D1：当前 Plan 应能区分已完成的旧要求与新的 Verify 职责] — 本 Change 的 G2 Verify 仍大段复述它引用的验收案例，而且已勾选的 Required Correction 仍写着“逐项反查 Verify 的可观察结果”（`.xirang/changes/tasks-delta-section-coverage/tasks.md:7-10,22-27`），而同一份 Plan 的 G4 又明确说逐项反查已移除（同文件第 18-20 行；`design.md:26-32,70-73`）。这不要求迁移旧单引用任务，也不否定历史修复；但保留作历史记录时，应让读者能看出哪条要求已被取代，而不是从勾选状态推断当前指导同时兑现了相反的要求。"
+      ],
+      "recordedRevision": 4
     }
   ],
   "opt": null,

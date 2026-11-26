@@ -58,7 +58,7 @@ Delta 移除整个 Element 时，若该 Element 在正式模型中有 Contract�
    - 开头一句改为 "Each goal identifies an intended outcome and references the Contract Sections it delivers."（Verify 只在 Required structure 定义一次）
    - Required structure：
      - "Each goal MUST include one or more nested `Contract: `<identity>` / Section "<title>"` references and one `Verify:` line stating what the referenced Sections leave open — which part this goal delivers, results of the change itself (removal, migration, behavior that must stay unchanged), or combined and environment-specific results. Do not restate the Contract."
-     - 新增 "Every ADDED, MODIFIED or REMOVED Delta Section that needs implementation MUST be referenced by some goal."（整体移除 Element 的代表性引用按 D4）
+     - 新增 "Every ADDED, MODIFIED or REMOVED Delta Section that needs implementation MUST be referenced by some goal."（整体移除 Element 的代表性引用按 D4；引用被移除 Section 或 Element 的目标须在 Verify 写出 "the removed behavior no longer occurs"，对应 tasks-document「Tasks 安排执行与验证」的移除场景）
    - Conversion rule 改为 "Derive goals from the confirmed target semantics. Draw goal boundaries by observable outcome, not by Section or Acceptance Case count; one goal may deliver several Sections."
    - 示例换成多引用：Goal "Show bulk-validation progress only in interactive runs"，引用 `validation-commands` 与 `cli` 各一个模型中真实存在的 Section，Verify 为 "Covers bulk validation only; validation results and exit codes stay unchanged in both modes."
    - 模板保留一条 Contract 行，Section 注释为 "section title; repeat this line for each Delta Section the goal delivers"；Verify 注释为 "see Required structure"。

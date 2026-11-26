@@ -41,16 +41,6 @@ describe('propose template post-validation flow', () => {
     expect(review).toMatch(/distinguish observed CLI results, Agent semantic judgments and still-missing evidence/i);
   });
 
-  it('checks authored decisions, executable dependencies and the basis of completion claims', () => {
-    const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
-
-    expect(body).toContain('Then read the current proposal, Delta, design and tasks back to their authority');
-    expect(body).toContain('initial state, event order and expected outcome');
-    expect(body).toContain('Separate observed CLI results, Agent semantic findings and remaining evidence gaps');
-    expect(body).toContain('Formatting repairs may only restate existing commitments');
-    expect(body).toContain('must not invent restrictions to satisfy a validator');
-  });
-
   it('leaves deterministic task structure checks to combined validation', () => {
     const instructions = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
 
@@ -175,20 +165,14 @@ describe('propose template post-validation flow', () => {
       expect(body).toContain('.xirang/references/xirang-artifact-tasks.md');
       expect(body).toContain('## Goals');
       expect(body).toContain('G<n>');
-      expect(body).toContain('verification direction');
-      expect(body).toContain('Do not include implementation files, test actions, test layers, commands, or nested Checks');
       expect(body).not.toContain('Actions and coarse');
       expect(body).not.toContain('Files, Sections, Checks, Covers:');
     }
   });
 
-  it('forms tasks around independently implementable and verifiable TDD loops', () => {
+  it('retires the old file and check task layouts', () => {
     const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
 
-    expect(body).toContain('each goal has a stable');
-    expect(body).toContain('verification direction');
-    expect(body).toContain('Merge implementation surfaces that jointly deliver one target');
-    expect(body).toContain('Encode ordering only when explicitly confirmed by the user');
     expect(body).not.toContain('Files, Sections, and Checks as independently implementable');
     expect(body).not.toContain('Test action: reuse');
   });

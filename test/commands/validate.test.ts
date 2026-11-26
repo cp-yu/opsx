@@ -202,7 +202,7 @@ describe('top-level validate command', () => {
 
   it.each(['Declaration only', 'explicit Section removals'])('warns once for an uncovered removed Element (%s)', async representation => {
     const removedSections = representation === 'explicit Section removals'
-      ? '\n## REMOVED Sections\n\n### Section: Another\n\n### Section: Also removed\n' : '';
+      ? '\n## REMOVED Sections\n\n### Section: Alpha module SHALL produce deterministic output\n\n### Section: Also removed\n' : '';
     const dir = await writeChangeDelta(testDir, 'removed-elements', {
       'proposal.md': '# Remove elements\n',
       'elements/alpha.id.md': '---\noperation: REMOVED\nentity: element-declaration\nidentity: alpha.id\n---\n' + removedSections,
@@ -213,8 +213,8 @@ describe('top-level validate command', () => {
     await fs.writeFile(path.join(testDir, '.xirang/model/elements/empty.md'), elementUnit({ identity: 'empty' }));
     await fs.writeFile(path.join(testDir, '.xirang/model/elements/kept.md'), elementUnit({ identity: 'kept', sections: ALPHA_CONTRACT }));
     const tasks = path.join(dir, 'tasks.md');
-    const write = (host: string) => fs.writeFile(tasks, '## Goals\n\n- [ ] G1: Retain observable behavior\n'
-      + `  - Contract: \`${host}\` / Section "Alpha module SHALL produce deterministic output"\n`
+    const write = (host: string, section = 'Alpha module SHALL produce deterministic output') => fs.writeFile(tasks, '## Goals\n\n- [ ] G1: Retain observable behavior\n'
+      + `  - Contract: \`${host}\` / Section "${section}"\n`
       + '  - Verify: The resulting behavior is observable.\n');
     const validate = () => runCLI(['validate', '--change', 'removed-elements', '--json'], { cwd: testDir });
     await write('kept');
@@ -224,7 +224,8 @@ describe('top-level validate command', () => {
     expect(JSON.parse(regular.stderr).issues).toEqual([expect.objectContaining({
       path: 'tasks.md', level: 'WARNING', identity: 'alpha.id', message: expect.stringContaining('alpha.id'),
     })]);
-    await write('alpha.id');
+    // A non-first Formal Section that is not listed among explicit REMOVED entries still covers the removal.
+    await write('alpha.id', 'Another');
     expect(await validate()).toMatchObject({ exitCode: 0, stderr: '' });
   });
 
