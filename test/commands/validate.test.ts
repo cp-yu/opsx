@@ -179,13 +179,13 @@ describe('top-level validate command', () => {
       'elements/alpha.id.md': `${ALPHA_DELTA}\n## MODIFIED Sections\n\n### Section: ${modified}\nAlpha SHALL keep its updated policy.\n\n## REMOVED Sections\n\n### Section: ${removed}\n`,
     });
     const tasks = path.join(dir, 'tasks.md');
-    const write = (...titles: string[]) => fs.writeFile(tasks, [
-      '## Goals', '', '- [ ] G1: Verify changed behavior',
+    const write = (...goals: string[][]) => fs.writeFile(tasks, ['## Goals', '', ...goals.flatMap((titles, index) => [
+      `- [ ] G${index + 1}: Verify changed behavior`,
       ...titles.map(title => `  - Contract: \`alpha.id\` / Section "${title}"`),
       '  - Verify: The updated behavior is observable.', '',
-    ].join('\n'));
+    ])].join('\n'));
     const validate = (...flags: string[]) => runCLI(['validate', '--change', 'c1', '--json', ...flags], { cwd: testDir });
-    await write('Unchanged');
+    await write(['Unchanged']);
     const regular = await validate();
     expect(regular.exitCode).toBe(0);
     expect(regular.stderr).not.toBe('');
@@ -194,7 +194,11 @@ describe('top-level validate command', () => {
       message: expect.stringContaining(`alpha.id#${title}`),
     })));
     expect(await validate('--strict')).toMatchObject({ exitCode: 1, stderr: regular.stderr });
-    await write(added, modified, removed);
+    // Coverage is the union of references across goals.
+    await write([added, modified]);
+    const partial = await validate();
+    expect(JSON.parse(partial.stderr).issues).toEqual([expect.objectContaining({ identity: `alpha.id#${removed}` })]);
+    await write([added, modified], [removed]);
     expect(await validate('--strict')).toMatchObject({ exitCode: 0, stderr: '' });
     await fs.rm(tasks);
     expect(await validate('--strict')).toMatchObject({ exitCode: 0, stderr: '' });

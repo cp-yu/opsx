@@ -2,7 +2,9 @@
 
 - [x] G1: 任务结构接受一个目标的多条 Contract 引用
   - Contract: `tasks-document` / Section "任务粒度对齐规范容器"
-  - Verify: 覆盖读取任务结构的四个入口：`validate`、`status`、Neovim 写回与任务进度统计；只有一条引用的现有 tasks 无需迁移、照常通过。
+  - Contract: `validation-commands` / Section "任务目标校验"
+  - Contract: `validation-commands` / Section "Key Acceptance Cases"
+  - Verify: 负责所引 Section 中的多引用解析与逐条引用校验（覆盖 WARNING 属 G2）；覆盖读取任务结构的四个入口：`validate`、`status`、Neovim 写回与任务进度统计；只有一条引用的现有 tasks 无需迁移、照常通过。
 
 - [x] G2: validate 对未被引用的 Delta Section 与被移除 Element 报 WARNING
   - Contract: `validation-commands` / Section "任务目标校验"
@@ -29,3 +31,6 @@
 - [x] [code_fix] 移除 Element 的覆盖测试改为引用非首项、且未显式列为 REMOVED 的 Formal Section。
 - [x] [code_fix] 删除本 Change 修改过的 Propose 模板测试中锁定说明性文字的断言，保留结构 token、路径与退役标记。
 - [x] [artifact_fix] G1、G2 的 Verify 按新定位精简；标明第 3 条 Required Correction 的逐项反查已被取代。
+- [x] [artifact_fix] G1 补引用它交付的 `validation-commands` Section，G2 保留覆盖 WARNING 范围。
+- [x] [code_fix] 覆盖测试补充跨目标引用合并的中间状态与清零。
+- [x] [code_fix] 删除 Propose 模板测试中剩余的说明性措辞断言。

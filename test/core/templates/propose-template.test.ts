@@ -160,8 +160,6 @@ describe('propose template post-validation flow', () => {
 
   it('uses current schema templates for lightweight proposal/design/tasks checks', () => {
     for (const body of getProposeBodies()) {
-      expect(body).toContain('proposal and design references already loaded');
-      expect(body).toContain('proposal and design references already loaded');
       expect(body).toContain('.xirang/references/xirang-artifact-tasks.md');
       expect(body).toContain('## Goals');
       expect(body).toContain('G<n>');
