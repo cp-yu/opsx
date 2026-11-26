@@ -68,7 +68,7 @@
 
 - `test/core/quality/engine.test.ts` 中 “keeps the passing Review on A when a wording-only successor B is sealed without Opt” 断言 B 上首条 Opt 被拒绝、只能 `not_performed`，与新目标冲突，改写为 clarification 后从 B 开始 Opt 的用例。
 - 同文件 “requires a full-change PASS at the revised first Opt base, not supplemental or incremental PASS” 仍成立（无 clarification 时），保留。
-- 从生成指引执行措辞澄清决策，覆盖验证→写入→从 B inspection、已完成 Opt 不重复、承诺变化转 full-change Review 及证据不适用时停止。该验证不等于观察 Agent 实际遵循。
+- 从生成指引的同一张动作路由表核对措辞澄清决策，覆盖验证→写入→从 B inspection、已完成 Opt 不重复、承诺变化转 full-change Review 及证据不适用时停止。动作路由表是唯一分流定义，避免与平行说明互相矛盾；该验证不等于观察 Agent 实际遵循。
 
 ## Risks / Trade-offs
 

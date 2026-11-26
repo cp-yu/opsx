@@ -15,3 +15,7 @@
 - [x] G4: Apply 在纯措辞裁定后写入澄清并按普通流程默认 Opt
   - Contract: `apply-quality-integration` / Section "Business Logic"
   - Verify: 生成的 Apply Step 4、Step 5 与相关入口不再指示纯措辞裁定跳过 Opt、记 `not_performed` 后 Seal B，而是提交并核实 B、写入 `basedOn` 为 A 的 clarification，再以 B 为基线默认 inspection；指引写明 CLI 只检查路径，B 改变验证方向、验收结果或其他承诺时不得写 clarification，须对 B 取得 full-change PASS；恢复时以已记录的 clarification 与 Git 中的 B 为据，不能确定 B 时不回退绑定 A。受管生成面与源模板一致。
+
+## Required Corrections
+
+- [x] [artifact_fix] `apply-quality-integration / Business Logic`：已核实的措辞澄清须在 B 上开始默认 inspection；初次、恢复和直接进入共用一份出现在生成指引中的动作路由，不能并存一套相互矛盾的跳过说明。
