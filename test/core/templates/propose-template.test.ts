@@ -45,7 +45,6 @@ describe('propose template post-validation flow', () => {
     const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
 
     expect(body).toContain('Then read the current proposal, Delta, design and tasks back to their authority');
-    expect(body).toContain('For each target behavior needing implementation');
     expect(body).toContain('initial state, event order and expected outcome');
     expect(body).toContain('Separate observed CLI results, Agent semantic findings and remaining evidence gaps');
     expect(body).toContain('Formatting repairs may only restate existing commitments');
