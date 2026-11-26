@@ -8,12 +8,35 @@ import { isInteractive } from '../utils/interactive.js';
 import { validationContractElementIds, getActiveChangeIds } from '../utils/item-discovery.js';
 import { nearestMatches } from '../utils/match.js';
 import type { ValidationIssue, ValidationReport } from '../core/validation/types.js';
-import { readFormalSemanticModel, compileChangeDelta, type CompiledChange } from '../core/change-compiler.js';
+import { readFormalSemanticModel, compileChangeDelta, type CompiledChange, type CompiledDelta } from '../core/change-compiler.js';
 import { isUnreadableUnit, readDeltaFiles, type ParsedModel } from '../core/model/parser.js';
 import { formalModuleOf, type ModelIndex } from '../core/model/index-map.js';
 import { DIAGNOSTIC_UNIT, type ModelDiagnostic } from '../core/model/types.js';
 import { conciseDiffEntries, renderChangeDiff } from '../core/change-diff-renderer.js';
-import { readChangeTasks, validateTaskStructure, type TaskSectionLookup } from '../core/parsers/task-structure.js';
+import { readChangeTasks, validateTaskStructure } from '../core/parsers/task-structure.js';
+
+function taskCoverageWarnings({ base, delta }: CompiledDelta, references: ReadonlySet<string>): ValidationIssue[] {
+  const removedElements = new Set(delta.entries
+    .filter(entry => entry.entity === 'element-declaration' && entry.operation === 'REMOVED')
+    .map(entry => entry.identity));
+  const formalSections = new Map(removedElements.size === 0 ? [] : base.model.elements
+    .filter(({ declaration }) => removedElements.has(declaration.identity))
+    .map(({ declaration, sections }) => [declaration.identity, sections]));
+  const warnings: ValidationIssue[] = [];
+  for (const { entity, identity, operation } of delta.entries) {
+    let message: string;
+    if (entity === 'section') {
+      if (references.has(identity) || (operation === 'REMOVED' && removedElements.has(identity.split('#', 1)[0]))) continue;
+      message = `unreferenced-delta-section: No goal references Delta Section "${identity}" (${operation}).`;
+    } else if (entity === 'element-declaration' && operation === 'REMOVED') {
+      const sections = formalSections.get(identity);
+      if (!sections?.length || sections.some(({ name }) => references.has(`${identity}#${name}`))) continue;
+      message = `unreferenced-removed-element: No goal references a Formal Section of removed Element "${identity}".`;
+    } else continue;
+    warnings.push({ level: 'WARNING', path: 'tasks.md', identity, message });
+  }
+  return warnings;
+}
 
 type ItemType = 'change' | 'contract';
 
@@ -212,7 +235,8 @@ export class ValidateCommand {
     const deltaReadDiagnostics: ModelDiagnostic[] = [];
     const files = await readDeltaFiles(changeDir, deltaReadDiagnostics);
     const formal = base ?? await readFormalSemanticModel(process.cwd(), true);
-    const { compiled, taskSectionLookup } = await compileChangeDelta(process.cwd(), id, { base: formal, deltaFiles: files, deltaReadDiagnostics });
+    const change = await compileChangeDelta(process.cwd(), id, { base: formal, deltaFiles: files, deltaReadDiagnostics });
+    const { compiled } = change;
     const notation = await validator.validateChangeDeltaSpecs(changeDir, {
       files, hasUnreadableUnits: deltaReadDiagnostics.length > 0,
       reportedDiagnostics: compiled.diagnostics,
@@ -236,10 +260,10 @@ export class ValidateCommand {
       },
     };
     return { report: mergeValidationReports(notationReport, compilerReport,
-      await this.validateTasksStructure(changeDir, taskSectionLookup)), compiled };
+      await this.validateTasksStructure(changeDir, change)), compiled };
   }
 
-  private async validateTasksStructure(changeDir: string, lookup: () => TaskSectionLookup): Promise<ValidationReport> {
+  private async validateTasksStructure(changeDir: string, change: CompiledDelta): Promise<ValidationReport> {
     let content: string | undefined;
     try {
       content = await readChangeTasks(changeDir);
@@ -254,14 +278,16 @@ export class ValidateCommand {
       return { valid: true, issues: [], summary: { errors: 0, warnings: 0, info: 0 } };
     }
 
-    const result = validateTaskStructure(content, lookup());
-    const issues = result.issues.map((issue) => ({
+    const result = validateTaskStructure(content, change.taskSectionLookup());
+    const issues: ValidationIssue[] = result.issues.map((issue) => ({
       level: issue.severity === 'error' ? 'ERROR' as const : 'WARNING' as const,
       path: 'tasks.md',
       ...(issue.line ? { line: issue.line } : {}),
       ...(issue.identity ? { identity: issue.identity } : {}),
       message: `${issue.code}: ${issue.message}`,
     }));
+
+    issues.push(...taskCoverageWarnings(change, result.references));
 
     return {
       valid: result.valid,

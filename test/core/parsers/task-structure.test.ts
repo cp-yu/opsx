@@ -94,6 +94,13 @@ describe('validateTaskStructure', () => {
     expect(validateTaskStructure(extraField).issues).toContainEqual(expect.objectContaining({ code: 'unsupported-task-format' }));
   });
 
+  it('rejects a second Verify field on the same goal', () => {
+    const content = targetTasks.replace('\n- [x] G2:', '\n  - Verify: Another direction.\n- [x] G2:');
+    const result = validateTaskStructure(content);
+    expect(result.valid).toBe(false);
+    expect(result.issues).toEqual([expect.objectContaining({ code: 'unsupported-task-format', line: 6 })]);
+  });
+
   it('rejects goal entries without a verification direction', () => {
     const result = validateTaskStructure(`## Goals\n\n- [ ] G1: Implement behavior\n  - Contract: \`some-element\` / Section "Behavior"\n`);
     expect(result.valid).toBe(false);

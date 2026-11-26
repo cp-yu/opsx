@@ -6,6 +6,7 @@ import { writebackExpectedModel } from '../../src/core/expected-model-writeback.
 import { compileChangeDelta } from '../../src/core/change-compiler.js';
 import { splitFrontmatter } from '../../src/core/model/frontmatter.js';
 import { serializeSemanticModel, serializeElementUnit } from '../../src/core/model/serializer.js';
+import { runCLI } from '../helpers/run-cli.js';
 import { elementUnit, minimalModel, writeChangeDelta, writeProjectModel } from '../helpers/model-fixture.js';
 import type { ModelElement } from '../../src/core/model/types.js';
 
@@ -37,6 +38,12 @@ describe('Expected Model text writeback', () => {
   }
 
   it('saves Definition and visible context edits, ignores structural fields and preserves other sources and Formal model', async () => {
+    await fs.writeFile(path.join(path.dirname(source), '..', 'tasks.md'), [
+      '## Goals', '', '- [ ] G1: Adjust the visible plan',
+      '  - Contract: `item` / Section "Existing"',
+      '  - Contract: `item` / Section "Context"',
+      '  - Verify: The expected text keeps both rules.', '',
+    ].join('\r\n'));
     const formal = await fs.readFile(path.join(root, '.xirang', 'model', 'elements', 'item.md'), 'utf8');
     const otherPath = path.join(path.dirname(source), 'other.md');
     const other = await fs.readFile(otherPath, 'utf8');
@@ -57,6 +64,24 @@ describe('Expected Model text writeback', () => {
     ]));
     expect(await fs.readFile(otherPath, 'utf8')).toBe(other);
     expect(await fs.readFile(path.join(root, '.xirang', 'model', 'elements', 'item.md'), 'utf8')).toBe(formal);
+  });
+
+  it('saves an Expected Model edit even though the Change has a coverage warning', async () => {
+    await fs.writeFile(path.join(path.dirname(source), '..', 'tasks.md'), [
+      '## Goals', '', '- [ ] G1: Verify a separate rule',
+      '  - Contract: `item` / Section "Context"',
+      '  - Verify: The context rule remains observable.', '',
+    ].join('\n'));
+    const validation = await runCLI(['validate', '--change', 'demo', '--json'], { cwd: root });
+    expect(validation.exitCode).toBe(0);
+    expect(JSON.parse(validation.stderr).issues).toEqual([
+      expect.objectContaining({ level: 'WARNING', path: 'tasks.md', identity: 'item#Existing' }),
+    ]);
+    const target = await expected();
+    target.sections[0].body = 'Item SHALL use revised text.';
+    await expect(writebackExpectedModel(root, 'demo', relative, serializeElementUnit(target)))
+      .resolves.toMatchObject({ changed: true });
+    expect((await expected()).sections[0].body).toBe('Item SHALL use revised text.');
   });
 
   it('rejects a present empty task plan without writing the Delta', async () => {

@@ -39,7 +39,15 @@ Formal、Delta、预览、校验与交付 SHALL 按同一 Markdown 边界区分�
 
 ### Section: 任务目标校验
 
-`tasks.md` SHALL 使用目标级布局：每个目标具有非空目标、可观察验证方向及一个可更新的完成状态。引用的 Element identity 与 Section 须存在于目标或 Formal Contract；不要求路径式锚点、Acceptance Case 或一对一 Check。校验不要求预列文件、命令、测试动作或证据，不从文件清单推测冲突，也不从目标排列推断用户顺序或技术依赖。用户指定的顺序由 Propose 与 Apply 对照确认来源及 Plan 审查。不符合上述目标级格式的任务内容 SHALL 报错。
+`tasks.md` SHALL 使用目标级布局：每个目标具有非空目标、一条或多条 Contract Section 引用、一条可观察验证方向及一个可更新的完成状态。多条引用以重复的 `- Contract: `<identity>` / Section "<title>"` 行表达，`- Verify:` 仍为一条。每条引用的 Element identity 与 Section 须存在于目标或 Formal Contract，任一条不存在即报错；只有一条引用的目标照常有效。不要求路径式锚点、Acceptance Case 或一对一 Check。校验不要求预列文件、命令、测试动作或证据，不从文件清单推测冲突，也不从目标排列推断用户顺序或技术依赖。用户指定的顺序由 Propose 与 Apply 对照确认来源及 Plan 审查。不符合上述目标级格式的任务内容 SHALL 报错。
+
+Change 存在 `tasks.md` 时，校验 SHALL 以本 Change Semantic Delta 的 Section 条目与全部目标引用做显式比对：
+
+- ADDED、MODIFIED 或 REMOVED Section 未被任何目标引用时，逐条报 WARNING，写明 Element identity 与 Section 标题。
+- Element Declaration 为 REMOVED、该 Element 在 Formal 模型中有 Contract，且其 Formal Section 均未被引用时，只报一条 WARNING，写明该 Element；被移除 Element 没有 Contract 时不报。Delta 同时声明移除该 Element 的 Section 时，覆盖仍按整个 Element 判断，不额外报 Section WARNING。
+- Section 匹配沿用引用校验的宿主 identity 与 trim 后区分大小写的标题。
+
+没有 `tasks.md` 时不做任务校验，也不报这些 WARNING。这些 WARNING 只提示覆盖缺口，不判断 Section 是否需要实现；按既有规则不使默认校验失败，也不阻止依赖 Change 校验的目标模型写回，仅在 `--strict` 下视为 error。
 
 ### Section: Key Acceptance Cases
 
@@ -119,3 +127,19 @@ Read [the guide](/guide "MUST")
 #### Acceptance Case: 目标格式与无差量声明
 
 引用有效 Section 且有验证方向的目标不因没有文件或命令而失败；目标缺少验证方向时报错。四分区为空时有 .delta-noop 不报无差量，缺少该标记则报错。
+
+#### Acceptance Case: 一个目标引用多个 Section
+
+G1 有两条 Contract 行，分别指向存在的 `A` / Section "S1" 与 `B` / Section "S2"，并有一条验证方向：任务校验通过。把第二条改为不存在的 `B` / Section "Missing"：报错并指出这条引用。只有一条有效引用的目标仍然通过。
+
+#### Acceptance Case: 未被引用的 Delta Section 报警告
+
+Delta 对 `A` 新增 S1、修改 S2、移除 S3；tasks 只有 G1 引用 `A` / Section "S1"。默认校验退出 0，并有两条 WARNING，分别写明 `A` 的 S2 与 S3。为 G1 补引用 S2，并新增 G2 引用 S3（S3 仍在 Formal Contract 中）后，这两条 WARNING 不再出现。存在任一此类 WARNING 时，`--strict` 使校验失败。
+
+#### Acceptance Case: 移除整个 Element 只报一条
+
+Delta 只有 `B` 的 Declaration REMOVED，`B` 在 Formal 模型中有 S1、S2、S3；tasks 没有引用 `B`：只报一条写明 `B` 的 WARNING，不按 S1、S2、S3 各报一条。任一目标引用 `B` / Section "S2" 后不再报。若 Delta 同时列出 `B` 的 S1、S3 为 REMOVED，仍只报一条写明 `B` 的 WARNING；引用未显式列出的 S2 也不再报。被移除的 `C` 在 Formal 模型中没有 Contract：不报。
+
+#### Acceptance Case: 没有 tasks.md 不检查覆盖
+
+Snack 形成的 Change 没有 `tasks.md`，Delta 修改了 `A` 的 S1：校验不报未被引用的 WARNING。

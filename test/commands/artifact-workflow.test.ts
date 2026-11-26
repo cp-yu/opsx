@@ -147,11 +147,13 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
     });
     it('reports goal counts and Quality state without echoing goals', async () => {
       const dir = await createTestChange('goal-state', ['proposal', 'design', 'semantic-delta', 'tasks']);
+      const tasks = path.join(dir, 'tasks.md');
+      await fs.writeFile(tasks, (await fs.readFile(tasks, 'utf8')).replace('  - Verify:',
+        '  - Contract: `another-element` / Section "Another rule"\n  - Verify:'));
       let result = await runCLI(['status', '--change', 'goal-state', '--json'], { cwd: tempDir });
       let data = JSON.parse(result.stdout);
       expect(data).toMatchObject({ state: 'ready', goals: { total: 1, completed: 0, remaining: 1 } });
       expect(result.stdout).not.toContain('Complete the implementation goal');
-      const tasks = path.join(dir, 'tasks.md');
       await fs.writeFile(tasks, (await fs.readFile(tasks, 'utf8')).replace('[ ]', '[x]'));
       result = await runCLI(['status', '--change', 'goal-state', '--json'], { cwd: tempDir });
       data = JSON.parse(result.stdout);

@@ -1,8 +1,8 @@
 ## Goals
 
 - [ ] G1: <!-- outcome-oriented implementation goal -->
-  - Contract: `<!-- element identity -->` / Section "<!-- section title -->"
-  - Verify: <!-- behavior, relevant boundary, and expected observable result -->
+  - Contract: `<!-- element identity -->` / Section "<!-- section title; repeat this line for each Delta Section the goal delivers -->"
+  - Verify: <!-- see Required structure -->
 
 ## Required Corrections
 

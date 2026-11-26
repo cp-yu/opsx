@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 5,
+  "changeId": "tasks-delta-section-coverage",
+  "revision": 10,
+  "reviews": [
+    {
+      "reviewKind": "full-change",
+      "commit": "1da78241a2a07c0078da92ee663be3bf558b1352",
+      "result": "FAIL",
+      "summary": "The multi-reference parser, Delta coverage warnings, and Propose guidance are implemented, and the controlled Propose runs show improved Section coverage. Two required behaviors lack tests that would catch plausible regressions: case-sensitive Section matching and allowing Neovim writeback when coverage warnings exist. The assigned CLI evidence passes; the full suite has unrelated environment-dependent failures.",
+      "findings": [
+        "CRITICAL [validation-commands / Section: 任务目标校验: Section matching is case-sensitive after trimming] — The Contract requires matching by host identity and trimmed, case-sensitive Section title. The parser trims the reference and stores it verbatim in the Set at `src/core/parsers/task-structure.ts:157-171`, so a case-insensitive comparison regression could make a reference to a differently capitalized title suppress the missing-section error or coverage warning. Current tests verify trimming and exact-title matching (`test/commands/validate.test.ts:149-158`) but do not test a case-only mismatch; `git grep -n -E 'case-sensitive|case sensitivity|toUpperCase\\\\(\\\\)|toLowerCase\\\\(\\\\)' HEAD -- test/commands/validate.test.ts test/core/parsers/task-structure.test.ts test/core/expected-model-writeback.test.ts test/utils/task-progress.test.ts` returned no matches. Such a regression would pass the current verification. Add a CLI behavior test that changes only the title's case and asserts the reference remains invalid and the Delta Section remains uncovered.",
+        "CRITICAL [validation-commands / Section: 任务目标校验: coverage warnings do not block Neovim Expected Model writeback] — The Contract says these warnings do not affect writeback, which blocks only task-structure errors. `src/core/expected-model-writeback.ts:142-145` filters parser issues by error severity, while the changed writeback test supplies references for both Sections (`test/core/expected-model-writeback.test.ts:39-45`), so it never exercises a valid but unreferenced Delta Section. A regression that starts rejecting writeback on a coverage warning would pass existing tests. Add a writeback test with a valid tasks file that omits a Delta Section reference and assert the edited Delta is still saved; CLI warning tests alone do not cover this separate write path.",
+        "QUESTION [validation-commands / Section: 任务目标校验: “Delta 只有 Declaration 的 REMOVED”] — D4 specifies a whole-Element removal represented only by a Declaration REMOVED and requires one Element warning. The compiler also accepts a Declaration REMOVED alongside REMOVED Section entries (`test/core/model/delta.test.ts:289-299`). Under the narrow wording, the compound representation is outside the stated case; under the broader reading, it should still produce only the Element warning. On HEAD, a committed-source probe showed both an `unreferenced-removed-element` and an `unreferenced-delta-section` warning for that compound input (`src/commands/validate.ts:21-30`). Clarify whether this valid redundant representation is covered by the one-warning guarantee."
+      ],
+      "recordedRevision": 1
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "2fd93fba07204bd0c544ad041acde7944b4921ff",
+      "result": "FAIL",
+      "summary": "独立复审了整个累计 Change；HEAD 未变，未写入项目或 Quality。从已提交快照复跑 7 个相关套件，276 个测试通过；本 Change 的严格校验无诊断，真实样本按预期报告 97 条覆盖 WARNING。上一轮的大小写、Neovim 写回及整体移除合并问题均已覆盖。Propose 实验中，用同一验证器比较，主场景的未引用警告从 90 降到 0，迁移场景从 167 降到 86；迁移运行确实根据警告补了引用，但引用数不能证明验证方向完整。单次运行的记录成本分别约为 $4.81→$3.61 和 $6.82→$8.34，不支持普遍成本结论。未将全量日志中的依赖及 LikeC4 构建环境失败计为本 Change 的缺陷，也未要求 Apply + Reviewer 端到端试验。",
+      "findings": [
+        "CRITICAL [tasks-document / 任务粒度对齐规范容器：整体移除且有 Formal Contract 时必须引用其中一个 Section]：目标规范在 `.xirang/changes/tasks-delta-section-coverage/elements/tasks-document.md:12-14` 无条件要求代表性引用，但 tasks 写作指导只涵盖显式 Section 条目（`schemas/semantic-model/schema.yaml:149-154`；`.xirang/references/xirang-artifact-tasks.md:25-30`）。对仅有 Declaration REMOVED 的输入，Propose 第 10 步把整体移除警告也纳入可说明「无需实现」的分支（`src/core/templates/workflows/propose.ts:124-128`；生成 skill 第 121-125 行），却没有要求从 Formal Contract 选一条引用。CLI 正确保持 WARNING 非阻塞；缺的是写作端的义务。迁移实验中 Agent 实际补齐了 7 个整体移除引用，这证明该运行走了补齐分支，不证明生成指导排除了仅披露而不引用的做法。",
+        "CRITICAL [post-propose-validation / 计划一致性复核：有效引用不能替代可观察验证，每项剩余缺口须补齐或说明]：G4 要求验证实际 Propose 行为（`.xirang/changes/tasks-delta-section-coverage/tasks.md:16-18`；对应 Delta 第 14-16、38-44 行）。主场景候选的 G2 引用了 `config-projection / 原样投影结构拆分选择`，但其 Verify 没有检查结构形成工作流能从 `config project` 取得解析后的 `decomposition` 路径，也没有检查非法配置时省略、而非注入默认值（实验 `reduce-cli-context-output-b` 的 `tasks.md:10-31`；已提交归档输入 `.xirang/changes/archive/2026-11-10-reduce-cli-context-output/elements/config-projection.md:57-82`）。丢掉这个结果仍可满足 G2 的 Verify，并保留零覆盖警告。迁移场景确有从 106 条警告降到 86 条的修复轨迹，但收尾只概括称剩余旧条款由新条款承接或属纯重排，没有说明每项为何不需实现；例如 `references-home#git.commitMessage 路径覆盖路由` 仍报警，候选 G8/G10 的 Verify 没有验证配置后读取用户模板、未配置时读取内置模板的不同结果（实验 `configuration-discoverability-b` 的 `tasks.md:123-174`、运行 `21c24bd5` 的 `output-0.log:3611-3624,4231-4236`；已提交归档输入 `.xirang/changes/archive/2026-11-14-configuration-discoverability/elements/references-home.md:29-37,63-79`）。现有证据证明了引用覆盖改善和部分警告驱动修复，不能证明要求的语义闭环。",
+        "CRITICAL [design D7 / Test Maintenance：更新或删除绑定旧说法的模板断言]：新指导允许多条引用（`src/core/templates/workflows/propose.ts:112-117`），但 `test/core/templates/propose-template.test.ts:172-195` 两处仍以 `Contract Section reference` 作子串断言。独立变异验证中，把第 9 步改回 `a Contract Section reference`，45 项全部通过；换成等义的 `references to the Contract Sections it delivers`，反而在第 179、191 行失败。现有断言锁定了非协议措辞，既不能防止恢复单引用限制，也不允许等义改写。",
+        "CRITICAL [validation-commands / 任务目标校验：每个 Goal 只允许一条 Verify]：当前 `src/core/parsers/task-structure.ts:157-175` 会拒绝第二条 Verify，但没有反例保护这一约束。`test/core/parsers/task-structure.test.ts:89-101` 检查了换行、未知字段和缺失 Verify，`test/commands/validate.test.ts:136-158` 检查了多引用配一条 Verify。对这些测试及状态、进度测试搜索 `duplicate.*verif|second.*verif|two.*verif` 无结果。去掉 `hasVerify` 门禁后，5 个相关套件的 195 项全部通过；该回归会让同一 Goal 的两条 Verify 被接受。",
+        "CRITICAL [validation-commands / 任务目标校验：覆盖匹配须同时使用宿主 identity 和标题]：`src/commands/validate.ts:18-28` 当前按完整 identity 匹配，但 `test/commands/validate.test.ts:136-200,231-247` 没有覆盖两个合法宿主拥有相同标题、一处引用不应遮蔽另一处警告的情形。现有 `#` 用例只证明非法宿主不会进入覆盖集合。独立变异验证将 Section 覆盖改为只比较标题，validate 与写回套件共 141 项仍全部通过；若 tasks 引用 `B / Section \"S\"` 而 Delta 的 `A / Section \"S\"` 无引用，该回归会静默漏报 A。"
+      ],
+      "recordedRevision": 2
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "499a699e4940c70e78dae125198c7d1a96e4c67c",
+      "result": "FAIL",
+      "summary": "多引用解析、Delta 覆盖警告及 Propose 指导已实现；从归档的 HEAD 快照运行 7 个相关测试套件，278 项通过。最终 Propose 盲测仍显示：提示词要求逐个反事实检查 Verify，但实际生成的验证方向漏掉了已预先定义的独立语义结果；引用覆盖和 CLI 校验通过不能证明这些结果可被 Verify 检出。",
+      "findings": [
+        "CRITICAL [post-propose-validation / 计划一致性复核：需实施行为须有能判定结果失守的可观察验证方向] Recurs: 2fd93fba07204bd0c544ad041acde7944b4921ff。当前指导要求 Propose 从 Delta 列出各 Section 的可观察结果，并逐项设想单个结果错误时 Verify 是否能拒绝（`src/core/templates/workflows/propose.ts:120-124`）。但改后指导的盲测产物仍未做到这一点：`reduce-cli-context-output` 的 G4 Verify 仅泛称配置更新反映有效值、保留语言/context/rules（`/tmp/xirang-propose-p.Y2IfX2/reduce-cli-context-output-e/.xirang/changes/reduce-cli-context-output/tasks.md:45-66`），未区分 `decomposition: c4` 的原样归一化、自定义路径保留、无效配置不合成默认值，或数据与诊断并存时的结果；这些恰是执行前固定的判别案例（`/tmp/xirang-propose-p.Y2IfX2/blind-e-rubric.md:5-7`）。`configuration-discoverability` 的 G2 虽引用 `references-home`，Verify 只概括 setup/update 保留用户内容（`/tmp/xirang-propose-p.Y2IfX2/configuration-discoverability-e/.xirang/changes/configuration-discoverability/tasks.md:87-161`），未验证配置的 Archive 模板在真实提交写入时被选取、未配置时不误选内置模板、非法路径回退及实际读取错误的报告；这些同样属于预设判别案例（`/tmp/xirang-propose-p.Y2IfX2/blind-e-rubric.md:8`）。在仅这些结果退化而其余结果正常时，现有 Verify 仍可通过；实际 CLI 报告只证明任务引用/差异校验通过，实验输出也未披露这些验证缺口（`/tmp/pi-subagents-uid-1000/async-subagent-runs/852c634f-dc51-4a8b-8af5-33e886f7d493/output-0.log:1840-1882`、`/tmp/pi-subagents-uid-1000/async-subagent-runs/28e92c4d-6841-4410-b0c5-993d36797ff1/output-0.log:1856-1918`）。证据支持的是针对先前语义覆盖问题的修正仍不完整：指导文本变得更具体，但本次 Propose-only 样本仍产生可漏检独立结果的 Verify；没有据此推断未测试的 Apply/Reviewer 行为。"
+      ],
+      "recordedRevision": 3
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "61186978f77bd5c95b8fc40b64d549c8eeaac756",
+      "result": "FAIL",
+      "summary": "已审查完整累计 Change 的完整性、正确性、一致性与整洁度，结束时 HEAD 未变。CLI 的多引用与覆盖警告机制有实际证据：本 Change 严格校验退出 0；原始实验副本默认校验退出 0，报告 97 条 WARNING，包含 config-projection 和 arch-validate。阻塞项是：Section 级移除的写作义务没有落实完整，一项 CLI 测试不能保护“任一 Formal Section”，一项本次修改的提示词测试仍不能区分行为改变与等义改写。未把 D7 已允许如实报告的实验局限本身判为失败。",
+      "findings": [
+        "CRITICAL [tasks-document / Tasks 安排执行与验证：移除行为的 Verify 必须写出可观察的缺席结果] — 目标 Contract 明确把这项义务赋给 Verify（`.xirang/changes/tasks-delta-section-coverage/elements/tasks-document.md:28-30`）。但生成指导只在整个 Element 被移除时明确要求写出缺席结果；若只删除一个 Section，作者仍可从“目标分工、变化、组合结果、环境”中只选环境（`schemas/semantic-model/schema.yaml:151-155`；`.xirang/references/xirang-artifact-tasks.md:27-31`）。Propose 第 6 步的“缺席断言应引用被移除 Section”是反方向的约束，有引用不等于有缺席断言（`.pi/skills/xirang-propose/SKILL.md:99-101`）。实际主场景 G9 引用了已删除的 Archive CLI Git 交接提醒，Verify 只说后续交接由工作流承接；CLI 若仍打印同一提醒，两者可以同时成立（实验 `reduce-cli-context-output/tasks.md:124-131`；对应已提交输入 `.xirang/changes/archive/2026-11-10-reduce-cli-context-output/elements/change-archive.md:76-84`）。这不是要求 Verify 重述所有 Contract 分支，而是实现 Contract 专门留给 Verify 的移除结果。",
+        "CRITICAL [design D4：引用被移除 Element 的任一 Formal Section 即覆盖] — 当前实现正确地遍历全部 Formal Sections（`src/commands/validate.ts:24-34`）。但测试虽给该 Element 三个 Section，两种移除表示的成功分支都只引用第一个（`test/commands/validate.test.ts:12-21,203-228`）。对 HEAD 函数做内存变异，把 `.some` 限于首项，现有测试使用的异宿主引用和首项引用仍分别得到一条、零条警告；只有引用第二项时，HEAD 返回零条，变异版才错报一条。目标验收案例恰好要求非首项、且可未显式列在 REMOVED 条目中的 S2 也有效（`.xirang/changes/tasks-delta-section-coverage/elements/validation-commands.md:111-113`）。改用这样的代表项即可补证，不需要再增加一套测试。",
+        "CRITICAL [design D7 / Test Maintenance：提示词测试应允许等义改写并检测行为改变] — `test/core/templates/propose-template.test.ts:185-193` 是本次修改的测试，仍逐字断言 `each goal has a stable` 等说明性文字。将已提交指令中的该短语等义改为 `give every goal a stable`，该测试的断言失败；反过来，把“不按 Section 数量拆分”改成“总是按 Section 数量拆分”，该测试所有断言仍通过。两项均以生成 skill 的实际文本和该测试的断言在内存中验证（`.pi/skills/xirang-propose/SKILL.md:109-114`）。这是指令文本层的失败，不是对 Agent 行为的推断。按 D7 可删除这类说明性断言，保留协议标记和独立的一次性行为证据（`.xirang/changes/tasks-delta-section-coverage/design.md:76-85`）。Recurs: 2fd93fba07204bd0c544ad041acde7944b4921ff；之前点名的单引用子串已删除，但同一项被修改的测试仍保留相同性质的问题。",
+        "WARNING [post-propose-validation / 计划一致性复核：逐条说明剩余覆盖警告] — 指令文本现已明确要求点名并解释每条剩余警告（`.pi/skills/xirang-propose/SKILL.md:121-126`）。命令层复跑：主场景严格校验退出 0；迁移场景仍有 80 条 WARNING、无 ERROR，严格校验退出 1。Agent 行为层：迁移运行 `6d17ba89-ab11-4f99-ac73-6a883385b753` 的最终报告给出总数和三个例子，未给每个剩余 Section 的理由。两份实验指导与 HEAD 逐字相同，因此不能把这项差异归因于用了旧 skill。Recurs: 2fd93fba07204bd0c544ad041acde7944b4921ff；逐条处置的行为缺口仍可观察，但 D7 已明确改为如实报告样本及缺口，不以样本全部成功为门槛（`.xirang/changes/tasks-delta-section-coverage/design.md:76-81,93-94`）。",
+        "WARNING [design D1：当前 Plan 应能区分已完成的旧要求与新的 Verify 职责] — 本 Change 的 G2 Verify 仍大段复述它引用的验收案例，而且已勾选的 Required Correction 仍写着“逐项反查 Verify 的可观察结果”（`.xirang/changes/tasks-delta-section-coverage/tasks.md:7-10,22-27`），而同一份 Plan 的 G4 又明确说逐项反查已移除（同文件第 18-20 行；`design.md:26-32,70-73`）。这不要求迁移旧单引用任务，也不否定历史修复；但保留作历史记录时，应让读者能看出哪条要求已被取代，而不是从勾选状态推断当前指导同时兑现了相反的要求。"
+      ],
+      "recordedRevision": 4
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "e238a9b3aa54573999e52af6933438a152e478dd",
+      "result": "FAIL",
+      "summary": "Reviewed the cumulative Change at HEAD across Completeness, Correctness, Coherence, and Cleanliness. The multi-reference parser, Delta coverage warnings, and removed-Element consolidation align with their Contracts; the required validation scenarios are represented in tests. However, the supplied Propose-only candidate evidence shows a goal referencing a removed Section whose Verify does not state that the removed CLI behavior no longer occurs, despite the updated guidance requiring it.",
+      "findings": [
+        "CRITICAL [tasks-document / Section: Tasks 安排执行与验证: a goal referencing a removed Section must state the removed behavior no longer occurs] Recurs: 61186978f77bd5c95b8fc40b64d549c8eeaac756 — The current guidance requires this outcome (`schemas/semantic-model/schema.yaml:153-154`; generated reference `.xirang/references/xirang-artifact-tasks.md:29-30`), and the applicable Contract explicitly requires it (`.xirang/changes/tasks-delta-section-coverage/elements/tasks-document.md:28-30`). Yet the supplied Propose-only candidate for `reduce-cli-context-output` has G9 reference `change-archive` / “Archive CLI 输出 git handoff 提醒” and Verify only says the handoff is handled by workflow guidance (`/tmp/xirang-propose-verifyrole.Kuo5Pq/reduce-cli-context-output/.xirang/changes/reduce-cli-context-output/tasks.md:124-131`). That Verify does not state that Archive CLI output no longer contains the reminder; a regression that restores the reminder could pass the stated verification. The sample is direct evidence that the updated instruction did not reliably correct the previously identified gap in actual Propose behavior. The design permits reporting observed behavior and remaining gaps rather than claiming universal success, but this observed gap concerns a required Contract outcome, not an inference about untested Apply or Reviewer behavior."
+      ],
+      "recordedRevision": 5
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "be1ef4b69242f9a19b17185fb1ec383a3adb8f5b",
+      "result": "FAIL",
+      "summary": "Reviewed Completeness, Correctness, Coherence and Cleanliness. HEAD remained unchanged. The fresh Propose run used the committed guidance and explicitly stated that Archive CLI no longer prints the Git handoff reminder; the older G9 omission is not a failure of this run. Three blockers remain: G1 does not reference the CLI Contract it delivers, the coverage test cannot detect loss of references across goals, and a modified template test still rejects equivalent wording while accepting the opposite instruction.",
+      "findings": [
+        "CRITICAL [tasks-document / 任务粒度对齐规范容器: the delivering goal references its Sections] — In `.xirang/changes/tasks-delta-section-coverage/tasks.md:3-10`, G1 owns multi-reference parsing, including `validate`, but cites only the document-format Section. Only G2 cites `validation-commands / 任务目标校验` and `Key Acceptance Cases`, and its Verify expressly excludes multi-reference parsing. Following G1's references therefore misses the requirement that a nonexistent second reference produces an error identifying that reference (`.xirang/changes/tasks-delta-section-coverage/elements/validation-commands.md:12-16,103-105`). The CLI implementation and test do check it (`src/core/parsers/task-structure.ts:157-171`; `test/commands/validate.test.ts:149-158`). This is a Plan ownership defect, not a parser failure: referencing the Sections under G2 makes the global coverage check pass without giving G1 its acceptance basis. Cite the applicable validation Sections under G1 as well, retaining G2's warning scope.",
+        "CRITICAL [validation-commands / 任务目标校验: coverage is the union of references from all goals] — HEAD correctly retains references across goals (`src/core/parsers/task-structure.ts:90-92,136-149,157-171`; `src/commands/validate.ts:24-34,279-288`). But the warning-removal test puts every reference under G1 (`test/commands/validate.test.ts:182-200`); `git grep -n 'G2:' HEAD -- test/commands/validate.test.ts` returned no matches. In a read-only mutation probe, clearing the reference set at each new goal preserved the test's three-warning and zero-warning outcomes. With S1/S2 under G1 and S3 under G2, HEAD returned no warnings, but the mutation incorrectly reported S1 and S2 as uncovered. This is the split-goal case expressly required at `.xirang/changes/tasks-delta-section-coverage/elements/validation-commands.md:107-109`. Extend the existing test to check the intermediate partial coverage and then clear the warnings using both goals.",
+        "CRITICAL [design D7 / Test Maintenance: modified instruction tests must tolerate equivalent wording] — The modified test at `test/core/templates/propose-template.test.ts:161-170` still asserts the explanatory phrase `proposal and design references already loaded` twice, despite the checked correction at `.xirang/changes/tasks-delta-section-coverage/tasks.md:30`. Against the generated instruction at `.pi/skills/xirang-propose/SKILL.md:109-111`, I evaluated that test's assertions in memory: changing the instruction to `Reuse the previously loaded proposal and design references` failed two assertions; changing it to `Never reuse the proposal and design references already loaded` passed all of them. This is an observed defect at the instruction-text layer, not an inference about Agent compliance. Remove the two prose assertions; the reference path and structural tokens can remain. Recurs: 61186978f77bd5c95b8fc40b64d549c8eeaac756 — the previously cited assertion was removed, but the same correction remains incomplete in another test modified by this Change.",
+        "WARNING [design D7: distinguish current Propose behavior from reused transfer evidence] — The current reference specifically requires an absence result for a removed Section (`.xirang/references/xirang-artifact-tasks.md:27-30`). The fresh `reduce-cli-context-output-h` fixture matched that reference byte-for-byte; its `tasks.md:11-22` names the Archive CLI reminder and explicitly verifies its absence. Its strict validation exited 0. The `configuration-discoverability` fixture differed at reference line 30: it used the earlier removal instruction. Its strict validation exited 1 with 80 REMOVED-Section warnings, and run `6d17ba89-ab11-4f99-ac73-6a883385b753` reported examples rather than a reason for each remaining warning. That is useful historical transfer evidence, not an observation of HEAD handling those 80 warnings. Recurs: 61186978f77bd5c95b8fc40b64d549c8eeaac756 — this is the same transfer sample, not an independently observed recurrence at HEAD. D7 accepts an honest report of sample limits (`.xirang/changes/tasks-delta-section-coverage/design.md:76-81,93-94`); the limitation itself is not the reason for FAIL."
+      ],
+      "recordedRevision": 6
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "338d87cfd7dbd04cc518b2b953d392ff6e55cd8a",
+      "result": "PASS",
+      "summary": "已审查完整累计 Change 的完整性、正确性、一致性与整洁度，未发现阻塞项，审查前后 HEAD 不变。上一轮三个阻塞项均已修正：G1 现在引用它交付的 CLI 规范；覆盖测试先证明只有移除项未覆盖，再由 G2 补齐，能检出丢失早先 Goal 引用的回归；修改过的模板测试允许等义改写，又能检出 tasks 指导路径失效。从提交源码运行校验，本 Change 为零警告；原始实验副本退出 0，产生 97 条警告，包含预期的 arch-validate 与 config-projection。使用当前指导的主场景以 8 个 Goal 引用全部 103 个显式 Section，且 G1 的 Verify 明确写出 Archive CLI 不再输出 Git handoff 提醒。",
+      "findings": [
+        "WARNING [design D7：迁移样本不能证明当前指导逐条处置了剩余警告] — 只有 reduce-cli-context-output-h 的指导与 HEAD 一致；configuration-discoverability 的 reference 第 30 行仍是旧指令。该迁移草稿仍有 80 条 WARNING、零 ERROR；运行 6d17ba89 的收尾报告给出了总数和例子，没有逐条说明。即使当前 Agent 在这个迁移场景仍只列举例子，现有证据也无法检出。Recurs: be1ef4b69242f9a19b17185fb1ec383a3adb8f5b；这是复用同一样本留下的证据限制，不是新观察到的 HEAD 回归。D7 以如实报告样本及缺口为验收，故不阻塞。"
+      ],
+      "recordedRevision": 7
+    },
+    {
+      "reviewKind": "incremental",
+      "commit": "05c587f214acabf37383defdbda3670e64d8dce5",
+      "result": "PASS",
+      "summary": "The optimization preserves coverage warnings and avoids reading the Formal element collection inside taskCoverageWarnings when no Element is removed. When Elements are removed, the lookup retains all their Formal Sections (src/commands/validate.ts:18–38). A read-only comparison against 338d87cf produced identical warning arrays in 256 cases, including simultaneous removals and references to non-first Sections. All five changed Formal fixture paths use native path components (test/commands/validate.test.ts:47–50,173–180,208–219,255–259). No completeness, correctness, coherence, or cleanliness defect was found in the assigned changes. HEAD remained unchanged.",
+      "findings": [],
+      "recordedRevision": 9
+    }
+  ],
+  "opt": {
+    "disposition": "delivered",
+    "opinions": [
+      {
+        "opinionId": "opt-inspection-1",
+        "baseCommit": "338d87cfd7dbd04cc518b2b953d392ff6e55cd8a",
+        "resultCommit": "338d87cfd7dbd04cc518b2b953d392ff6e55cd8a",
+        "summary": "只读检查：未发现正确性阻塞项；建议保持已确认的提示词、生成面与解析器行为不变。找到两项小改进：测试路径按段拼接，覆盖警告仅在移除 Element 时索引 Formal Section。",
+        "findings": [
+          "测试 fixture 将 '.xirang/model/elements/x.md' 作为单个 path.join 参数，不符合不硬编码分隔符的约束（非 Windows 故障）。",
+          "taskCoverageWarnings 为全部 Formal Element 建索引但仅在 REMOVED Element 时使用；本 Change 索引 151 个 Element、查询 0 次。",
+          "拒绝：新增引用地址抽象或进度专用解析器（无实际歧义）；改写已确认提示词或增加说明性断言。"
+        ],
+        "recordedRevision": 8
+      },
+      {
+        "opinionId": "opt-implementation-1",
+        "baseCommit": "338d87cfd7dbd04cc518b2b953d392ff6e55cd8a",
+        "resultCommit": "05c587f214acabf37383defdbda3670e64d8dce5",
+        "summary": "实施上述两项：无移除 Element 时跳过 Formal 遍历、有移除时只索引被移除 identity，警告顺序与内容不变；测试 Formal 路径改由 elementsDir 按段拼接。相关 43 个测试文件 709 项通过，strict 通过，旧基线 fixture 警告数不变（167）。",
+        "findings": [
+          "协调者曾尝试以 find 直接查找替代 Map，因 lib 为 ES2022 无 findLast，且 find 在非法重复 identity 下会改变取值，已撤回，保留 Optimizer 版本。"
+        ],
+        "recordedRevision": 8
+      }
+    ]
+  },
+  "seal": {
+    "commit": "05c587f214acabf37383defdbda3670e64d8dce5",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "vitest: test/core/templates, test/core/artifact-graph, test/skills, test/core/parsers, test/commands/validate.test.ts, test/commands/artifact-workflow.test.ts, test/core/workflow-surface.test.ts, test/core/update.test.ts, test/core/expected-model-writeback.test.ts, test/utils/task-progress.test.ts, test/core/shared/skill-generation.test.ts（43 文件 709 项通过）；tsc --noEmit；xirang validate --change tasks-delta-section-coverage --strict；生成面一次性检查；Propose-only 行为验证（llmgw/gpt-6.2-sol:high）。未运行全量测试套件（此前存在与本 Change 无关的环境相关失败）。",
+    "assessment": "full-change PASS @338d87cf，Opt 改动经 incremental PASS @05c587f2，无未解决的 FAIL 或 QUESTION。已知限制：迁移场景 configuration-discoverability 仅有旧指导下的样本，当前指导对剩余覆盖警告逐条说明的行为尚无证据；各场景仅单次运行。"
+  }
+}

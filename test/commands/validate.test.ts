@@ -47,6 +47,7 @@ describe('top-level validate command', () => {
   const projectRoot = process.cwd();
   const testDir = path.join(projectRoot, 'test-validate-command-tmp');
   const changesDir = path.join(testDir, '.xirang', 'changes');
+  const elementsDir = path.join(testDir, '.xirang', 'model', 'elements');
 
   beforeEach(async () => {
     await fs.mkdir(changesDir, { recursive: true });
@@ -140,18 +141,97 @@ describe('top-level validate command', () => {
       'elements/alpha.id.md': `${ALPHA_DELTA}\n## REMOVED Sections\n\n### Section: ${formal}\n`,
     });
     const tasks = path.join(changesDir, 'c1', 'tasks.md');
-    const write = (...references: Array<[string, string]>) => fs.writeFile(tasks, '## Goals\n\n' + references.map(([element, section], i) =>
-      `- [ ] G${i + 1}: Verify behavior\n  - Contract: \`${element}\` / Section "${section}"\n  - Verify: The stated result is observable.\n`).join('\n'));
+    const write = (newline: string, ...references: Array<[string, string]>) => fs.writeFile(tasks, [
+      '## Goals', '', '- [ ] G1: Verify behavior',
+      ...references.map(([host, title]) => `  - Contract: \`${host}\` / Section "${title}"`),
+      '  - Verify: The stated result is observable.', '',
+    ].join(newline));
     const validate = () => runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
-    await write(['alpha.id', split], ['alpha.id', formal]);
-    expect(await validate()).toMatchObject({ exitCode: 0, stderr: '' });
-    await write(['nonexistent', split], ['alpha.id', 'Imaginary']);
+    for (const newline of ['\n', '\r\n']) {
+      await write(newline, ['alpha.id', split], ['alpha.id', ` ${formal} `]);
+      expect(await validate()).toMatchObject({ exitCode: 0, stderr: '' });
+    }
+    await write('\n', ['alpha.id', split], ['alpha.id', 'Imaginary']);
     const invalid = await validate();
     expect(invalid.exitCode).toBe(1);
     expect(JSON.parse(invalid.stderr).issues).toEqual(expect.arrayContaining([
-      expect.objectContaining({ path: 'tasks.md', line: 4, identity: `nonexistent#${split}` }),
-      expect.objectContaining({ path: 'tasks.md', line: 8, identity: 'alpha.id#Imaginary' }),
+      expect.objectContaining({ path: 'tasks.md', line: 5, identity: 'alpha.id#Imaginary' }),
     ]));
+  });
+
+  it('treats a case-only title mismatch as invalid and uncovered', async () => {
+    const title = 'Validator SHALL support alpha change deltas';
+    await fs.writeFile(path.join(changesDir, 'c1', 'tasks.md'), `## Goals\n\n- [ ] G1: Verify the addition\n  - Contract: \`alpha.id\` / Section " ${title.toLowerCase()} "\n  - Verify: The added rule is observable.\n`);
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toEqual([
+      expect.objectContaining({ level: 'ERROR', path: 'tasks.md', line: 4, identity: `alpha.id#${title.toLowerCase()}` }),
+      expect.objectContaining({ level: 'WARNING', path: 'tasks.md', identity: `alpha.id#${title}` }),
+    ]);
+  });
+
+  it('reports each unreferenced Delta Section and clears warnings when goals reference them', async () => {
+    const added = 'Validator SHALL support alpha change deltas';
+    const modified = 'Keep policy';
+    const removed = 'Alpha module SHALL produce deterministic output';
+    await fs.appendFile(path.join(elementsDir, 'alpha.id.md'),
+      `\n\n### Section: ${modified}\nAlpha SHALL retain its policy.\n\n### Section: Unchanged\nAlpha SHALL work elsewhere.\n`);
+    const dir = await writeChangeDelta(testDir, 'c1', {
+      'elements/alpha.id.md': `${ALPHA_DELTA}\n## MODIFIED Sections\n\n### Section: ${modified}\nAlpha SHALL keep its updated policy.\n\n## REMOVED Sections\n\n### Section: ${removed}\n`,
+    });
+    const tasks = path.join(dir, 'tasks.md');
+    const write = (...goals: string[][]) => fs.writeFile(tasks, ['## Goals', '', ...goals.flatMap((titles, index) => [
+      `- [ ] G${index + 1}: Verify changed behavior`,
+      ...titles.map(title => `  - Contract: \`alpha.id\` / Section "${title}"`),
+      '  - Verify: The updated behavior is observable.', '',
+    ])].join('\n'));
+    const validate = (...flags: string[]) => runCLI(['validate', '--change', 'c1', '--json', ...flags], { cwd: testDir });
+    await write(['Unchanged']);
+    const regular = await validate();
+    expect(regular.exitCode).toBe(0);
+    expect(regular.stderr).not.toBe('');
+    expect(JSON.parse(regular.stderr).issues).toEqual([added, modified, removed].map(title => expect.objectContaining({
+      path: 'tasks.md', level: 'WARNING', identity: `alpha.id#${title}`,
+      message: expect.stringContaining(`alpha.id#${title}`),
+    })));
+    expect(await validate('--strict')).toMatchObject({ exitCode: 1, stderr: regular.stderr });
+    // Coverage is the union of references across goals.
+    await write([added, modified]);
+    const partial = await validate();
+    expect(JSON.parse(partial.stderr).issues).toEqual([expect.objectContaining({ identity: `alpha.id#${removed}` })]);
+    await write([added, modified], [removed]);
+    expect(await validate('--strict')).toMatchObject({ exitCode: 0, stderr: '' });
+    await fs.rm(tasks);
+    expect(await validate('--strict')).toMatchObject({ exitCode: 0, stderr: '' });
+  });
+
+  it.each(['Declaration only', 'explicit Section removals'])('warns once for an uncovered removed Element (%s)', async representation => {
+    const removedSections = representation === 'explicit Section removals'
+      ? '\n## REMOVED Sections\n\n### Section: Alpha module SHALL produce deterministic output\n\n### Section: Also removed\n' : '';
+    const dir = await writeChangeDelta(testDir, 'removed-elements', {
+      'proposal.md': '# Remove elements\n',
+      'elements/alpha.id.md': '---\noperation: REMOVED\nentity: element-declaration\nidentity: alpha.id\n---\n' + removedSections,
+      'elements/empty.md': '---\noperation: REMOVED\nentity: element-declaration\nidentity: empty\n---\n',
+    });
+    await fs.appendFile(path.join(elementsDir, 'alpha.id.md'),
+      '\n\n### Section: Another\nAlpha SHALL keep another rule.\n\n### Section: Also removed\nAlpha SHALL keep a third rule.\n');
+    await fs.writeFile(path.join(elementsDir, 'empty.md'), elementUnit({ identity: 'empty' }));
+    await fs.writeFile(path.join(elementsDir, 'kept.md'), elementUnit({ identity: 'kept', sections: ALPHA_CONTRACT }));
+    const tasks = path.join(dir, 'tasks.md');
+    const write = (host: string, section = 'Alpha module SHALL produce deterministic output') => fs.writeFile(tasks, '## Goals\n\n- [ ] G1: Retain observable behavior\n'
+      + `  - Contract: \`${host}\` / Section "${section}"\n`
+      + '  - Verify: The resulting behavior is observable.\n');
+    const validate = () => runCLI(['validate', '--change', 'removed-elements', '--json'], { cwd: testDir });
+    await write('kept');
+    const regular = await validate();
+    expect(regular.exitCode).toBe(0);
+    expect(regular.stderr).not.toBe('');
+    expect(JSON.parse(regular.stderr).issues).toEqual([expect.objectContaining({
+      path: 'tasks.md', level: 'WARNING', identity: 'alpha.id', message: expect.stringContaining('alpha.id'),
+    })]);
+    // A non-first Formal Section that is not listed among explicit REMOVED entries still covers the removal.
+    await write('alpha.id', 'Another');
+    expect(await validate()).toMatchObject({ exitCode: 0, stderr: '' });
   });
 
   it('keeps the host and Section title distinct in task references containing #', async () => {
@@ -166,7 +246,27 @@ describe('top-level validate command', () => {
     await fs.writeFile(path.join(source, 'tasks.md'), tasks('alpha.id#Policy', 'Retention'));
     const invalid = await validate();
     expect(invalid.exitCode).toBe(1);
-    expect(JSON.parse(invalid.stderr).issues).toEqual([expect.objectContaining({ path: 'tasks.md', line: 4, message: expect.stringContaining('alpha.id#Policy') })]);
+    expect(JSON.parse(invalid.stderr).issues).toEqual([
+      expect.objectContaining({ level: 'ERROR', path: 'tasks.md', line: 4, message: expect.stringContaining('alpha.id#Policy') }),
+      expect.objectContaining({ level: 'WARNING', path: 'tasks.md', identity: `alpha.id#${title}` }),
+    ]);
+  });
+
+  it('does not count a reference to the same Section title on a different Element as coverage', async () => {
+    const title = 'Validator SHALL support alpha change deltas';
+    await fs.writeFile(path.join(elementsDir, 'beta.md'), elementUnit({
+      identity: 'beta', sections: `## Specification\n\n### Section: ${title}\nBeta SHALL preserve its own behavior.`,
+    }));
+    await fs.writeFile(path.join(changesDir, 'c1', 'tasks.md'), [
+      '## Goals', '', '- [ ] G1: Verify beta behavior',
+      `  - Contract: \`beta\` / Section "${title}"`, '  - Verify: Beta behavior is observable.', '',
+    ].join('\n'));
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr).not.toBe('');
+    expect(JSON.parse(result.stderr).issues).toEqual([
+      expect.objectContaining({ level: 'WARNING', path: 'tasks.md', identity: `alpha.id#${title}` }),
+    ]);
   });
 
   it('does not assume a missing task target when a separate Delta unit cannot be parsed', async () => {
@@ -488,7 +588,7 @@ describe('top-level validate command', () => {
     const source = await writeChangeDelta(testDir, 'c1', {
       'elements/new.md': operation === 'none' ? unit : unit.replace('---', `---\noperation: ${operation}`),
       'views/select.md': '---\nentity: authored-view\nidentity: select\noperation: ADDED\ninclude: [new, absent]\n---\n',
-      'tasks.md': '## Goals\n\n- [ ] G1: Verify it\n  - Contract: `new` / Section "Rule"\n  - Verify: The rule holds.\n',
+      'tasks.md': '## Goals\n\n- [ ] G1: Verify it\n  - Contract: `new` / Section "Rule"\n  - Contract: `alpha.id` / Section "Validator SHALL support alpha change deltas"\n  - Verify: The rules hold.\n',
     });
     await fs.appendFile(path.join(source, 'elements/new.md'), Buffer.from([0x80]));
     const result = await runCLI(['validate', '--change', 'c1', '--preview', '--json'], { cwd: testDir });
@@ -616,7 +716,13 @@ describe('top-level validate command', () => {
       await fs.writeFile(path.join(change, 'tasks.md'), tasks(name));
       const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
       if (name.endsWith(' absent')) expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({ identity: `alpha.id#${name}`, message: expect.stringContaining('unknown-goal-contract') }));
-      else expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+      else {
+        expect(result.exitCode).toBe(0);
+        if (name === title) expect(JSON.parse(result.stderr).issues).toEqual([
+          expect.objectContaining({ level: 'WARNING', identity: `alpha.id#${title} updated` }),
+        ]);
+        else expect(result.stderr).toBe('');
+      }
     }
   });
 
