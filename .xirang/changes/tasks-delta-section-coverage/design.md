@@ -39,7 +39,7 @@
 
 ### D4 整个 Element 被移除时按 Element 报一条
 
-Delta 移除整个 Element 时只有 Declaration 的 REMOVED，不逐条列出 Section。若该 Element 在正式模型中有 Contract，且没有任何 Goal 引用其任一 Section，报一条 WARNING 写明该 Element；引用它在 Formal Contract 中的任一 Section 即覆盖。没有 Contract 的 Element 被移除时不报。
+Delta 移除整个 Element 时，若该 Element 在正式模型中有 Contract，且没有任何 Goal 引用其任一 Section，报一条 WARNING 写明该 Element；引用它在 Formal Contract 中的任一 Section 即覆盖。即使 Delta 同时显式列出该 Element 的 REMOVED Section，也不额外逐条报 Section WARNING。没有 Contract 的 Element 被移除时不报。
 - 未采用：不处理 Element 级移除（与 REMOVED 需要覆盖的理由不一致）；对其每个 Section 逐条报（删除大 Element 时 warning 过多）。
 
 ### D5 实现策略

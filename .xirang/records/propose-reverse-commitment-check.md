@@ -1,6 +1,6 @@
 ---
-change: tasks-delta-section-coverage
 entity: confirmed-design-record
+change: tasks-delta-section-coverage
 semanticModelFingerprint: aea033438a3419e08670599cc8accc8969bfcf6bb2396feb75c08432e9eb84ab
 ---
 schemaVersion: 4
@@ -144,9 +144,10 @@ entries:
   - identity: removed-element-warning
     nature: normative
     decision: accepted
-    content: |
-      整个 Element 被移除时（Delta 只有 Declaration 的 REMOVED，不逐条列出 Section 的 REMOVED，例如归档 2026-08-13-propose-gate-restructure/elements/preflight-scan.md）：若该 Element 在 Formal 模型中有 Contract，且没有任何 Goal 引用它的任何 Section，则报一条 WARNING，写明该 Element；Goal 引用它在 Formal Contract 中的任一 Section 即可覆盖。每个被移除的 Element 只报一条，不按 Section 逐条报。被移除的 Element 没有 Contract 时不报。
-      被排除：不处理 Element 级移除（与"REMOVED 需要覆盖"的理由不一致）；对被移除 Element 的每个 Section 逐条报（删除大 Element 时 warning 过多）。
+    content: |-
+      整个 Element 被移除时（例如归档 2026-08-13-propose-gate-restructure/elements/preflight-scan.md 只有 Declaration 的 REMOVED）：若该 Element 在 Formal 模型中有 Contract，且没有任何 Goal 引用它的任何 Section，则报一条 WARNING，写明该 Element；Goal 引用它在 Formal Contract 中的任一 Section 即可覆盖。即使 Delta 同时显式 REMOVED 该 Element 的一个或多个 Section，仍按整体移除合并，不额外逐条报 Section WARNING。被移除的 Element 没有 Contract 时不报。
+      复核时用户裁决采用“合并为一条”，原话：“合并是 ok 的”。
+      被排除：不处理 Element 级移除（与 REMOVED 需要覆盖的理由不一致）；对被移除 Element 的每个 Section 逐条报（删除大 Element 时 warning 过多）。
 structure:
   elements: []
   relationships: []

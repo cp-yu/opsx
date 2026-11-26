@@ -7,7 +7,7 @@
 - [x] G2: validate 对未被引用的 Delta Section 与被移除 Element 报 WARNING
   - Contract: `validation-commands` / Section "任务目标校验"
   - Contract: `validation-commands` / Section "Key Acceptance Cases"
-  - Verify: 按 `validation-commands` 的 Key Acceptance Cases——ADDED、MODIFIED、REMOVED Section 未被引用时各报一条写明 Element 与 Section 的 WARNING，补引用后消失；整个 Element 被移除且有 Formal Contract、其 Section 都未被引用时只报一条，没有 Contract 时不报；没有 tasks.md 时不报；默认退出码不受影响，`--strict` 下失败。一次性证据：在 `reduce-cli-context-output`（`~/.cache/xirang-e2e-paths-skEzLl/project`）副本上运行新的 validate，列出 `config-projection`、`arch-validate` 等未被引用的 Section；本 Change 的 tasks 改为多引用后，校验不再报本 Change 自身的覆盖 WARNING。
+  - Verify: 按 `validation-commands` 的 Key Acceptance Cases——ADDED、MODIFIED、REMOVED Section 未被引用时各报一条写明 Element 与 Section 的 WARNING，补引用后消失；整个 Element 被移除且有 Formal Contract、其 Section 都未被引用时只报一条，即使 Delta 同时显式移除该 Element 的 Section；引用其 Formal Contract 中任一 Section 后不报，没有 Contract 时也不报；没有 tasks.md 时不报；默认退出码不受影响，`--strict` 下失败。一次性证据：在 `reduce-cli-context-output`（`~/.cache/xirang-e2e-paths-skEzLl/project`）副本上运行新的 validate，列出 `config-projection`、`arch-validate` 等未被引用的 Section；本 Change 的 tasks 改为多引用后，校验不再报本 Change 自身的覆盖 WARNING。
 
 - [x] G3: Propose 编写 tasks 时引用每个目标兑现的全部 Delta Section
   - Contract: `propose-workflow` / Section "Propose 按 TDD 闭环划分 Tasks"
@@ -16,3 +16,8 @@
 - [x] G4: Propose 收尾把未引用 WARNING 当作覆盖缺口处理
   - Contract: `post-propose-validation` / Section "计划一致性复核"
   - Verify: 生成的 Propose skill 第 10 步含 design D6 第 3 处的处理方式（一次性检查）。按 `.pi/skills/harness-optimization-methodology/` 以 `llmgw/gpt-6.2-sol`（high）只评估 Propose：以 `reduce-cli-context-output` 删除 tasks.md 后为固定输入，基线用改前指导、新版本用改后指导加 CLI，另用一个未参与设计的已归档 Change 检验迁移；新版本对未被引用的 Section 要么补引用并在 Verify 中覆盖其结果，要么说明无需实现，且不按 Section 拆碎目标、不在 tasks 中新造语义；报告两版的覆盖结果与成本差异，不做 Apply + Reviewer 端到端评估。
+
+## Required Corrections
+
+- [x] [code_fix] 整体移除 Element 时合并其显式 REMOVED Section 的覆盖警告；Formal Contract 任一 Section 的引用可覆盖整个移除。
+- [x] [code_fix] 补齐仅大小写不同的引用不算覆盖、覆盖 WARNING 不阻塞 Neovim 写回的回归证据。

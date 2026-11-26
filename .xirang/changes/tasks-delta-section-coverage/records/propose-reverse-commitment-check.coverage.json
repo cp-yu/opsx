@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "propose-reverse-commitment-check.md",
-  "sourceVersion": "948b4669b2813aed73b36df811333f636bcb32b3f79cf04a7ed7b2826943c761",
-  "targetFingerprint": "e509de10a9ac90b1af8211b418b57860d92e71de3adfeb5774feb0d1c83829fa",
-  "recordedAt": "2026-11-26T08:13:03.095Z",
+  "sourceVersion": "301105f1d1debfc22ee0e0a69e6ed8135b811f1b5a8cc442fb4bfb22c4b1c5ea",
+  "targetFingerprint": "fb9918117857b0f99a9cd2b6f4e4caa31b58ad221dfd6a9ab5184c9eb43f2758",
+  "recordedAt": "2026-11-26T09:20:08.514Z",
   "entries": [
     {
       "identity": "reverse-check-recommendation",
@@ -416,6 +416,23 @@
             "section": "任务粒度对齐规范容器"
           },
           "quote": "被整体移除且在 Formal 模型中有 Contract 的 Element，SHALL 至少有一个目标引用其 Formal Contract 中的某个 Section"
+        },
+        {
+          "detail": "同时显式 REMOVED 一个或多个宿主 Section 时合并为 Element 警告，不额外报 Section WARNING",
+          "location": {
+            "element": "validation-commands",
+            "section": "任务目标校验"
+          },
+          "quote": "Delta 同时声明移除该 Element 的 Section 时，覆盖仍按整个 Element 判断，不额外报 Section WARNING。"
+        },
+        {
+          "detail": "B 同时显式移除 S1 和 S3 时仍仅报 B；引用未显式移除的 Formal S2 后不报（案例）",
+          "location": {
+            "element": "validation-commands",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "移除整个 Element 只报一条"
+          },
+          "quote": "若 Delta 同时列出 B 的 S1、S3 为 REMOVED，仍只报一条写明 B 的 WARNING；引用未显式列出的 S2 也不再报。"
         }
       ]
     }
@@ -918,5 +935,5 @@
       "value": null
     }
   ],
-  "checksum": "e451cb4d16f14754012fa1d2fa78b26dbf706a8f0114a25cb8fc7925ca2561d6"
+  "checksum": "68e6ee9816aa43a9a04f49228f9c52bfc8da1ee98d61f0c7a772a63a49285fdc"
 }

@@ -17,10 +17,14 @@ import { readChangeTasks, validateTaskStructure } from '../core/parsers/task-str
 
 function taskCoverageWarnings({ base, delta }: CompiledDelta, references: ReadonlySet<string>): ValidationIssue[] {
   const formalSections = new Map(base.model.elements.map(({ declaration, sections }) => [declaration.identity, sections]));
+  const removedElements = new Set(delta.entries
+    .filter(entry => entry.entity === 'element-declaration' && entry.operation === 'REMOVED')
+    .map(entry => entry.identity));
   const warnings: ValidationIssue[] = [];
   for (const { entity, identity, operation } of delta.entries) {
     let message: string;
-    if (entity === 'section' && !references.has(identity)) {
+    if (entity === 'section') {
+      if (references.has(identity) || (operation === 'REMOVED' && removedElements.has(identity.split('#', 1)[0]))) continue;
       message = `unreferenced-delta-section: No goal references Delta Section "${identity}" (${operation}).`;
     } else if (entity === 'element-declaration' && operation === 'REMOVED') {
       const sections = formalSections.get(identity);

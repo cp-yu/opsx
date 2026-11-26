@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 5,
+  "changeId": "tasks-delta-section-coverage",
+  "revision": 1,
+  "reviews": [
+    {
+      "reviewKind": "full-change",
+      "commit": "1da78241a2a07c0078da92ee663be3bf558b1352",
+      "result": "FAIL",
+      "summary": "The multi-reference parser, Delta coverage warnings, and Propose guidance are implemented, and the controlled Propose runs show improved Section coverage. Two required behaviors lack tests that would catch plausible regressions: case-sensitive Section matching and allowing Neovim writeback when coverage warnings exist. The assigned CLI evidence passes; the full suite has unrelated environment-dependent failures.",
+      "findings": [
+        "CRITICAL [validation-commands / Section: 任务目标校验: Section matching is case-sensitive after trimming] — The Contract requires matching by host identity and trimmed, case-sensitive Section title. The parser trims the reference and stores it verbatim in the Set at `src/core/parsers/task-structure.ts:157-171`, so a case-insensitive comparison regression could make a reference to a differently capitalized title suppress the missing-section error or coverage warning. Current tests verify trimming and exact-title matching (`test/commands/validate.test.ts:149-158`) but do not test a case-only mismatch; `git grep -n -E 'case-sensitive|case sensitivity|toUpperCase\\\\(\\\\)|toLowerCase\\\\(\\\\)' HEAD -- test/commands/validate.test.ts test/core/parsers/task-structure.test.ts test/core/expected-model-writeback.test.ts test/utils/task-progress.test.ts` returned no matches. Such a regression would pass the current verification. Add a CLI behavior test that changes only the title's case and asserts the reference remains invalid and the Delta Section remains uncovered.",
+        "CRITICAL [validation-commands / Section: 任务目标校验: coverage warnings do not block Neovim Expected Model writeback] — The Contract says these warnings do not affect writeback, which blocks only task-structure errors. `src/core/expected-model-writeback.ts:142-145` filters parser issues by error severity, while the changed writeback test supplies references for both Sections (`test/core/expected-model-writeback.test.ts:39-45`), so it never exercises a valid but unreferenced Delta Section. A regression that starts rejecting writeback on a coverage warning would pass existing tests. Add a writeback test with a valid tasks file that omits a Delta Section reference and assert the edited Delta is still saved; CLI warning tests alone do not cover this separate write path.",
+        "QUESTION [validation-commands / Section: 任务目标校验: “Delta 只有 Declaration 的 REMOVED”] — D4 specifies a whole-Element removal represented only by a Declaration REMOVED and requires one Element warning. The compiler also accepts a Declaration REMOVED alongside REMOVED Section entries (`test/core/model/delta.test.ts:289-299`). Under the narrow wording, the compound representation is outside the stated case; under the broader reading, it should still produce only the Element warning. On HEAD, a committed-source probe showed both an `unreferenced-removed-element` and an `unreferenced-delta-section` warning for that compound input (`src/commands/validate.ts:21-30`). Clarify whether this valid redundant representation is covered by the one-warning guarantee."
+      ],
+      "recordedRevision": 1
+    }
+  ],
+  "opt": null,
+  "seal": null
+}

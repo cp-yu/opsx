@@ -158,6 +158,17 @@ describe('top-level validate command', () => {
     ]));
   });
 
+  it('treats a case-only title mismatch as invalid and uncovered', async () => {
+    const title = 'Validator SHALL support alpha change deltas';
+    await fs.writeFile(path.join(changesDir, 'c1', 'tasks.md'), `## Goals\n\n- [ ] G1: Verify the addition\n  - Contract: \`alpha.id\` / Section " ${title.toLowerCase()} "\n  - Verify: The added rule is observable.\n`);
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).issues).toEqual([
+      expect.objectContaining({ level: 'ERROR', path: 'tasks.md', line: 4, identity: `alpha.id#${title.toLowerCase()}` }),
+      expect.objectContaining({ level: 'WARNING', path: 'tasks.md', identity: `alpha.id#${title}` }),
+    ]);
+  });
+
   it('reports each unreferenced Delta Section and clears warnings when goals reference them', async () => {
     const added = 'Validator SHALL support alpha change deltas';
     const modified = 'Keep policy';
@@ -189,14 +200,16 @@ describe('top-level validate command', () => {
     expect(await validate('--strict')).toMatchObject({ exitCode: 0, stderr: '' });
   });
 
-  it('warns once about a removed Element with a Formal Contract unless a goal references one of its Sections', async () => {
+  it.each(['Declaration only', 'explicit Section removals'])('warns once for an uncovered removed Element (%s)', async representation => {
+    const removedSections = representation === 'explicit Section removals'
+      ? '\n## REMOVED Sections\n\n### Section: Another\n\n### Section: Also removed\n' : '';
     const dir = await writeChangeDelta(testDir, 'removed-elements', {
       'proposal.md': '# Remove elements\n',
-      'elements/alpha.id.md': '---\noperation: REMOVED\nentity: element-declaration\nidentity: alpha.id\n---\n',
+      'elements/alpha.id.md': '---\noperation: REMOVED\nentity: element-declaration\nidentity: alpha.id\n---\n' + removedSections,
       'elements/empty.md': '---\noperation: REMOVED\nentity: element-declaration\nidentity: empty\n---\n',
     });
     await fs.appendFile(path.join(testDir, '.xirang/model/elements/alpha.id.md'),
-      '\n\n### Section: Another\nAlpha SHALL keep another rule.\n');
+      '\n\n### Section: Another\nAlpha SHALL keep another rule.\n\n### Section: Also removed\nAlpha SHALL keep a third rule.\n');
     await fs.writeFile(path.join(testDir, '.xirang/model/elements/empty.md'), elementUnit({ identity: 'empty' }));
     await fs.writeFile(path.join(testDir, '.xirang/model/elements/kept.md'), elementUnit({ identity: 'kept', sections: ALPHA_CONTRACT }));
     const tasks = path.join(dir, 'tasks.md');
