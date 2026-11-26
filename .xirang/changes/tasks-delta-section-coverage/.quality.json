@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "tasks-delta-section-coverage",
-  "revision": 4,
+  "revision": 5,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -52,6 +52,16 @@
         "WARNING [design D1：当前 Plan 应能区分已完成的旧要求与新的 Verify 职责] — 本 Change 的 G2 Verify 仍大段复述它引用的验收案例，而且已勾选的 Required Correction 仍写着“逐项反查 Verify 的可观察结果”（`.xirang/changes/tasks-delta-section-coverage/tasks.md:7-10,22-27`），而同一份 Plan 的 G4 又明确说逐项反查已移除（同文件第 18-20 行；`design.md:26-32,70-73`）。这不要求迁移旧单引用任务，也不否定历史修复；但保留作历史记录时，应让读者能看出哪条要求已被取代，而不是从勾选状态推断当前指导同时兑现了相反的要求。"
       ],
       "recordedRevision": 4
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "e238a9b3aa54573999e52af6933438a152e478dd",
+      "result": "FAIL",
+      "summary": "Reviewed the cumulative Change at HEAD across Completeness, Correctness, Coherence, and Cleanliness. The multi-reference parser, Delta coverage warnings, and removed-Element consolidation align with their Contracts; the required validation scenarios are represented in tests. However, the supplied Propose-only candidate evidence shows a goal referencing a removed Section whose Verify does not state that the removed CLI behavior no longer occurs, despite the updated guidance requiring it.",
+      "findings": [
+        "CRITICAL [tasks-document / Section: Tasks 安排执行与验证: a goal referencing a removed Section must state the removed behavior no longer occurs] Recurs: 61186978f77bd5c95b8fc40b64d549c8eeaac756 — The current guidance requires this outcome (`schemas/semantic-model/schema.yaml:153-154`; generated reference `.xirang/references/xirang-artifact-tasks.md:29-30`), and the applicable Contract explicitly requires it (`.xirang/changes/tasks-delta-section-coverage/elements/tasks-document.md:28-30`). Yet the supplied Propose-only candidate for `reduce-cli-context-output` has G9 reference `change-archive` / “Archive CLI 输出 git handoff 提醒” and Verify only says the handoff is handled by workflow guidance (`/tmp/xirang-propose-verifyrole.Kuo5Pq/reduce-cli-context-output/.xirang/changes/reduce-cli-context-output/tasks.md:124-131`). That Verify does not state that Archive CLI output no longer contains the reminder; a regression that restores the reminder could pass the stated verification. The sample is direct evidence that the updated instruction did not reliably correct the previously identified gap in actual Propose behavior. The design permits reporting observed behavior and remaining gaps rather than claiming universal success, but this observed gap concerns a required Contract outcome, not an inference about untested Apply or Reviewer behavior."
+      ],
+      "recordedRevision": 5
     }
   ],
   "opt": null,
