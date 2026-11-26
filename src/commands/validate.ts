@@ -16,10 +16,12 @@ import { conciseDiffEntries, renderChangeDiff } from '../core/change-diff-render
 import { readChangeTasks, validateTaskStructure } from '../core/parsers/task-structure.js';
 
 function taskCoverageWarnings({ base, delta }: CompiledDelta, references: ReadonlySet<string>): ValidationIssue[] {
-  const formalSections = new Map(base.model.elements.map(({ declaration, sections }) => [declaration.identity, sections]));
   const removedElements = new Set(delta.entries
     .filter(entry => entry.entity === 'element-declaration' && entry.operation === 'REMOVED')
     .map(entry => entry.identity));
+  const formalSections = new Map(removedElements.size === 0 ? [] : base.model.elements
+    .filter(({ declaration }) => removedElements.has(declaration.identity))
+    .map(({ declaration, sections }) => [declaration.identity, sections]));
   const warnings: ValidationIssue[] = [];
   for (const { entity, identity, operation } of delta.entries) {
     let message: string;

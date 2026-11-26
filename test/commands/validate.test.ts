@@ -47,6 +47,7 @@ describe('top-level validate command', () => {
   const projectRoot = process.cwd();
   const testDir = path.join(projectRoot, 'test-validate-command-tmp');
   const changesDir = path.join(testDir, '.xirang', 'changes');
+  const elementsDir = path.join(testDir, '.xirang', 'model', 'elements');
 
   beforeEach(async () => {
     await fs.mkdir(changesDir, { recursive: true });
@@ -173,7 +174,7 @@ describe('top-level validate command', () => {
     const added = 'Validator SHALL support alpha change deltas';
     const modified = 'Keep policy';
     const removed = 'Alpha module SHALL produce deterministic output';
-    await fs.appendFile(path.join(testDir, '.xirang/model/elements/alpha.id.md'),
+    await fs.appendFile(path.join(elementsDir, 'alpha.id.md'),
       `\n\n### Section: ${modified}\nAlpha SHALL retain its policy.\n\n### Section: Unchanged\nAlpha SHALL work elsewhere.\n`);
     const dir = await writeChangeDelta(testDir, 'c1', {
       'elements/alpha.id.md': `${ALPHA_DELTA}\n## MODIFIED Sections\n\n### Section: ${modified}\nAlpha SHALL keep its updated policy.\n\n## REMOVED Sections\n\n### Section: ${removed}\n`,
@@ -212,10 +213,10 @@ describe('top-level validate command', () => {
       'elements/alpha.id.md': '---\noperation: REMOVED\nentity: element-declaration\nidentity: alpha.id\n---\n' + removedSections,
       'elements/empty.md': '---\noperation: REMOVED\nentity: element-declaration\nidentity: empty\n---\n',
     });
-    await fs.appendFile(path.join(testDir, '.xirang/model/elements/alpha.id.md'),
+    await fs.appendFile(path.join(elementsDir, 'alpha.id.md'),
       '\n\n### Section: Another\nAlpha SHALL keep another rule.\n\n### Section: Also removed\nAlpha SHALL keep a third rule.\n');
-    await fs.writeFile(path.join(testDir, '.xirang/model/elements/empty.md'), elementUnit({ identity: 'empty' }));
-    await fs.writeFile(path.join(testDir, '.xirang/model/elements/kept.md'), elementUnit({ identity: 'kept', sections: ALPHA_CONTRACT }));
+    await fs.writeFile(path.join(elementsDir, 'empty.md'), elementUnit({ identity: 'empty' }));
+    await fs.writeFile(path.join(elementsDir, 'kept.md'), elementUnit({ identity: 'kept', sections: ALPHA_CONTRACT }));
     const tasks = path.join(dir, 'tasks.md');
     const write = (host: string, section = 'Alpha module SHALL produce deterministic output') => fs.writeFile(tasks, '## Goals\n\n- [ ] G1: Retain observable behavior\n'
       + `  - Contract: \`${host}\` / Section "${section}"\n`
@@ -253,7 +254,7 @@ describe('top-level validate command', () => {
 
   it('does not count a reference to the same Section title on a different Element as coverage', async () => {
     const title = 'Validator SHALL support alpha change deltas';
-    await fs.writeFile(path.join(testDir, '.xirang/model/elements/beta.md'), elementUnit({
+    await fs.writeFile(path.join(elementsDir, 'beta.md'), elementUnit({
       identity: 'beta', sections: `## Specification\n\n### Section: ${title}\nBeta SHALL preserve its own behavior.`,
     }));
     await fs.writeFile(path.join(changesDir, 'c1', 'tasks.md'), [
