@@ -4,9 +4,9 @@
 
 ## What Changes
 
-- 一个 Goal 可以写一条或多条 `- Contract:` 引用，Verify 仍为一条并覆盖所引用的 Section；现有单引用 tasks 继续有效。
+- 一个 Goal 可以写一条或多条 `- Contract:` 引用；现有单引用 tasks 继续有效。Goal 的验收依据是所引 Section 加一条 Verify：Verify 不重述 Contract，只写 Contract 回答不了的内容（该 Goal 负责的部分、本次变化本身的结果、组合结果或验证环境），且不比 Contract 更窄、更宽或与之矛盾。
 - `xirang validate --change` 对未被任何 Goal 引用的 ADDED、MODIFIED、REMOVED Delta Section 逐条报 WARNING；整个 Element 被移除、其正式 Contract 没有任何 Section 被引用时，按 Element 报一条 WARNING。没有 tasks.md 时不检查；WARNING 不阻塞就绪。
-- Propose 编写 tasks 时列出每个 Goal 兑现的 Delta Section；收尾检查把这类 WARNING 当作 tasks 覆盖缺口，要么补齐，要么向用户说明该 Section 为何无需实现。
+- Propose 编写 tasks 前先确定每个需实施的 Delta Section 由哪个 Goal 交付；收尾核对归属与 Verify 和 Contract 的一致性，把这类 WARNING 当作 tasks 覆盖缺口，要么补齐，要么向用户说明该 Section 为何无需实现。不再要求逐项假设单个结果出错、反查 Verify 能否单独判出。
 - 覆盖检查只针对本 Change 的 Semantic Delta，前提是当前 Semantic Model 健康；Delta 之外的回归风险仍由 Apply 的影响分析和 Reviewer 负责。
 
 ## Source Impact
@@ -19,10 +19,10 @@ None
 
 #### Modified Specs
 
-- `tasks-document`: Goal 可引用多个 Section；Delta 中需要实现的每个 Section（含 REMOVED）都须被某个 Goal 引用。
+- `tasks-document`: Goal 可引用多个 Section；Delta 中需要实现的每个 Section（含 REMOVED）都须被交付它的 Goal 引用；Goal 的验收依据是所引 Section 加 Verify，Verify 只写 Contract 回答不了的内容。
 - `validation-commands`: 任务校验接受多条引用并逐条检查存在性；新增未引用 Delta Section 与被移除 Element 的 WARNING；没有 tasks.md 时跳过。
-- `post-propose-validation`: 计划一致性复核的第二段覆盖明确为 Delta Section 到 Goal 引用，并规定未引用 WARNING 的处理方式。
-- `propose-workflow`: Propose 编写 tasks 时，每个目标指向其兑现的 Delta Section，Delta 中需要实现的 Section 都有目标引用。
+- `post-propose-validation`: 计划一致性复核的第二段改为核对 Delta Section 的 Goal 归属与 Verify 和 Contract 的一致性，并规定未引用 WARNING 的处理方式。
+- `propose-workflow`: Propose 编写 tasks 前确定每个需实施 Section 的交付目标，目标引用它交付的 Section 并按新定位写 Verify。
 
 ### Architecture Source
 

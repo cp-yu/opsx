@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "propose-reverse-commitment-check.md",
-  "sourceVersion": "98e5a5e8e5800972d19083c5e0a8f2019ac9e0c47b8b69862f71c0f496844d89",
-  "targetFingerprint": "fb9918117857b0f99a9cd2b6f4e4caa31b58ad221dfd6a9ab5184c9eb43f2758",
-  "recordedAt": "2026-11-26T11:11:53.252Z",
+  "sourceVersion": "9407509520cbd6307621463d901352dcc04a6feef8ed367915289e71c2a6343e",
+  "targetFingerprint": "dd88d80a0c07d2147a0ea10abbb822fe43e8a05f9a6f39682576344a0c9c5028",
+  "recordedAt": "2026-11-26T13:02:55.044Z",
   "entries": [
     {
       "identity": "reverse-check-recommendation",
@@ -15,7 +15,7 @@
             "element": "tasks-document",
             "section": "任务粒度对齐规范容器"
           },
-          "quote": "每个目标 SHALL 有一条或多条 Contract Section 引用，指向它兑现的 Section"
+          "quote": "每个目标 SHALL 有一条或多条 Contract Section 引用，指向它交付的 Section"
         },
         {
           "detail": "Delta 中需要实现的 Section 都被某个目标引用",
@@ -23,7 +23,7 @@
             "element": "tasks-document",
             "section": "任务粒度对齐规范容器"
           },
-          "quote": "本 Change Semantic Delta 中需要实现的 ADDED、MODIFIED 或 REMOVED Section SHALL 各被至少一个目标引用"
+          "quote": "本 Change Semantic Delta 中需要实现的 ADDED、MODIFIED 或 REMOVED Section SHALL 各被交付它的目标引用"
         },
         {
           "detail": "Propose 编写 tasks 时目标引用其兑现的 Delta Section",
@@ -31,7 +31,7 @@
             "element": "propose-workflow",
             "section": "Propose 按 TDD 闭环划分 Tasks"
           },
-          "quote": "并指向它兑现的 Contract Section（可为多条），使本 Change Semantic Delta 中需要实现的 Section 都有目标引用"
+          "quote": "每个目标 SHALL 引用它交付的 Contract Section（可为多条）"
         }
       ]
     },
@@ -99,7 +99,7 @@
             "element": "post-propose-validation",
             "section": "计划一致性复核"
           },
-          "quote": "按 tasks 的写作要求补齐引用及验证方向，或在审阅中向用户说明该 Section 为何无需实现"
+          "quote": "按 tasks 的写作要求补齐引用，或在审阅中向用户说明该 Section 为何无需实现"
         }
       ]
     },
@@ -147,12 +147,12 @@
           "quote": "多条引用以重复的 - Contract: <identity> / Section \"<title>\" 行表达，- Verify: 仍为一条。"
         },
         {
-          "detail": "Verify 覆盖所引用 Section 的行为、边界与可观察结果",
+          "detail": "Verify 仍为一条，只写所引 Section 之外需要说明的内容、不重述",
           "location": {
             "element": "tasks-document",
-            "section": "任务粒度对齐规范容器"
+            "section": "Tasks 安排执行与验证"
           },
-          "quote": "并以一条验证方向覆盖这些 Section 的行为、边界与可观察结果"
+          "quote": "Verify SHALL NOT 重述所引 Contract，只写 Contract 本身回答不了的内容"
         },
         {
           "detail": "单引用 tasks 继续有效、无需迁移",
@@ -170,6 +170,14 @@
             "acceptanceCase": "一个目标引用多个 Section"
           },
           "quote": "只有一条有效引用的目标仍然通过。"
+        },
+        {
+          "detail": "每个目标只有一条 Verify",
+          "location": {
+            "element": "tasks-document",
+            "section": "任务粒度对齐规范容器"
+          },
+          "quote": "并只有一条 Verify"
         }
       ]
     },
@@ -302,7 +310,7 @@
             "element": "tasks-document",
             "section": "任务粒度对齐规范容器"
           },
-          "quote": "本 Change Semantic Delta 中需要实现的 ADDED、MODIFIED 或 REMOVED Section SHALL 各被至少一个目标引用"
+          "quote": "本 Change Semantic Delta 中需要实现的 ADDED、MODIFIED 或 REMOVED Section SHALL 各被交付它的目标引用"
         },
         {
           "detail": "validation-commands 任务目标校验：逐条校验引用存在",
@@ -335,7 +343,7 @@
             "element": "post-propose-validation",
             "section": "计划一致性复核"
           },
-          "quote": "第二段 SHALL 检查本 Change Semantic Delta 中需要实现的每个 Section 都被某个目标引用"
+          "quote": "第二段 SHALL 检查本 Change Semantic Delta 中需要实现的每个 Section 都由交付它的目标引用"
         },
         {
           "detail": "post-propose-validation：warning 时补齐或说明",
@@ -344,6 +352,62 @@
             "section": "计划一致性复核"
           },
           "quote": "确定性校验报出未被引用的 Delta Section 或被移除 Element 时，SHALL 视为 tasks 覆盖缺口"
+        },
+        {
+          "detail": "任务粒度对齐规范容器：验收依据为所引 Section 加 Verify，边界与例外由所引 Section 承载",
+          "location": {
+            "element": "tasks-document",
+            "section": "任务粒度对齐规范容器"
+          },
+          "quote": "所引 Section 的条件、边界与例外由该 Section 承载，Verify 不重复列出"
+        },
+        {
+          "detail": "Propose 按 TDD 闭环划分 Tasks：目标引用它交付的 Section，Verify 按 Tasks Document 定位",
+          "location": {
+            "element": "propose-workflow",
+            "section": "Propose 按 TDD 闭环划分 Tasks"
+          },
+          "quote": "并按 Tasks Document 的定位写一条 Verify"
+        },
+        {
+          "detail": "删除“验证方向须包含边界与例外结果”场景，改由所引 Section 承载",
+          "location": {
+            "element": "tasks-document",
+            "section": "任务粒度对齐规范容器"
+          },
+          "quote": "这些结果作为验收依据由所引 Section 承载，Verify 不重复列出"
+        },
+        {
+          "detail": "计划一致性复核：Verify 与所引 Contract 一致，不更窄、更宽或矛盾",
+          "location": {
+            "element": "post-propose-validation",
+            "section": "计划一致性复核"
+          },
+          "quote": "且每条 Verify 与所引 Contract 一致，不比它更窄、更宽或与之矛盾"
+        },
+        {
+          "detail": "计划一致性复核：引用落在不交付该 Section 的目标上时修正归属",
+          "location": {
+            "element": "post-propose-validation",
+            "section": "计划一致性复核"
+          },
+          "quote": "SHALL 改由交付它的目标引用，不能以引用存在宣称已覆盖"
+        },
+        {
+          "detail": "Tasks 安排执行与验证新增为 MODIFIED，验证方向改为同一定位",
+          "location": {
+            "element": "tasks-document",
+            "section": "Tasks 安排执行与验证"
+          },
+          "quote": "目标的验收依据是所引 Section 加 Verify"
+        },
+        {
+          "detail": "Apply 侧 Contract 已从目标 Contract 列全部承诺，不改（no-op）",
+          "location": {
+            "element": "apply",
+            "section": "送审前按保证自查"
+          },
+          "quote": "首次进场时，Apply SHALL 从目标 Contract 及其 Acceptance Cases 独立列出本次 Change 的承诺，包括未被 Goal 或修正项点名的承诺"
         }
       ]
     },
@@ -433,6 +497,84 @@
             "acceptanceCase": "移除整个 Element 只报一条"
           },
           "quote": "若 Delta 同时列出 B 的 S1、S3 为 REMOVED，仍只报一条写明 B 的 WARNING；引用未显式列出的 S2 也不再报。"
+        }
+      ]
+    },
+    {
+      "identity": "verify-role",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "验收依据是所引 Contract Section 加 Verify",
+          "location": {
+            "element": "tasks-document",
+            "section": "Tasks 安排执行与验证"
+          },
+          "quote": "目标的验收依据是所引 Section 加 Verify"
+        },
+        {
+          "detail": "Apply 按所引 Section 实现和验证（no-op）",
+          "location": {
+            "element": "apply",
+            "section": "送审前按保证自查"
+          },
+          "quote": "首次进场时，Apply SHALL 从目标 Contract 及其 Acceptance Cases 独立列出本次 Change 的承诺，包括未被 Goal 或修正项点名的承诺"
+        },
+        {
+          "detail": "Verify 不重述 Contract",
+          "location": {
+            "element": "tasks-document",
+            "section": "Tasks 安排执行与验证"
+          },
+          "quote": "Verify SHALL NOT 重述所引 Contract"
+        },
+        {
+          "detail": "① 该 Goal 负责所引 Section 的哪一部分",
+          "location": {
+            "element": "tasks-document",
+            "section": "Tasks 安排执行与验证"
+          },
+          "quote": "该目标负责所引 Section 的哪一部分"
+        },
+        {
+          "detail": "② 本 Change 带来的变化：移除、迁移与兼容退出、必须保持不变的行为",
+          "location": {
+            "element": "tasks-document",
+            "section": "Tasks 安排执行与验证"
+          },
+          "quote": "本 Change 带来的变化，包括移除后不再出现的结果、迁移与兼容退出及必须保持不变的行为"
+        },
+        {
+          "detail": "③ 跨 Section 组合结果与验证环境",
+          "location": {
+            "element": "tasks-document",
+            "section": "Tasks 安排执行与验证"
+          },
+          "quote": "单个 Section 看不出的组合结果或验证环境"
+        },
+        {
+          "detail": "每个 Goal 保留一条 Verify",
+          "location": {
+            "element": "tasks-document",
+            "section": "任务粒度对齐规范容器"
+          },
+          "quote": "并只有一条 Verify"
+        },
+        {
+          "detail": "移除类 Goal 由 Verify 承载缺席结果",
+          "location": {
+            "element": "tasks-document",
+            "section": "Tasks 安排执行与验证"
+          },
+          "quote": "Verify SHALL 写出该行为不再出现的可观察结果"
+        },
+        {
+          "detail": "不得比所引 Contract 更窄、更宽或与之矛盾",
+          "location": {
+            "element": "tasks-document",
+            "section": "Tasks 安排执行与验证"
+          },
+          "quote": "Verify SHALL NOT 比所引 Contract 更窄、更宽或与之矛盾"
         }
       ]
     }
@@ -912,6 +1054,17 @@
     },
     {
       "ref": {
+        "element": "tasks-document",
+        "section": "Tasks 安排执行与验证"
+      },
+      "value": {
+        "name": "Tasks 安排执行与验证",
+        "body": "`tasks.md` SHALL 在形成 Change 时列出与用户达成一致的实施目标与各目标需要覆盖的验证方向：要验证的行为、相关边界及预期可观察结果。目标语义 SHALL 引用对应 Element Contract，而不是在任务中另写一套行为定义；行为缺失时先补 Contract。`tasks.md` SHALL NOT 要求 Propose 预列具体实现或测试文件、测试动作、测试层级、命令、用例拆分及细排的实施操作；这些由 Apply 结合当前项目状态确定。`proposal.md`、`design.md` 与 `tasks.md` SHALL 分别承载范围、关键决策与目标验证，不机械重复目标描述。\n\n- **目标已确认**\n  - Propose 形成 Change Plan\n  - tasks 标识待实现目标及应验证的结果，不把具体测试手段提前固定\n\n- **目标语义不完整**\n  - tasks 的验证方向涉及尚未写入 Contract 的行为\n  - Propose SHALL 先修正目标 Contract，不以 tasks 补足规范",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
         "element": "validation-commands",
         "section": "Key Acceptance Cases",
         "acceptanceCase": "一个目标引用多个 Section"
@@ -935,5 +1088,5 @@
       "value": null
     }
   ],
-  "checksum": "3965c2a8d0798eb5a17793b1b42e42f7281ac8207de24f0f9522ed5880935116"
+  "checksum": "a90820f22869f83b42e246b6a35342fcacd5702370007df63ca939146534f95e"
 }

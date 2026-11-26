@@ -9,13 +9,15 @@
   - Contract: `validation-commands` / Section "Key Acceptance Cases"
   - Verify: 按 `validation-commands` 的 Key Acceptance Cases——ADDED、MODIFIED、REMOVED Section 未被引用时各报一条写明 Element 与 Section 的 WARNING，补引用后消失；整个 Element 被移除且有 Formal Contract、其 Section 都未被引用时只报一条，即使 Delta 同时显式移除该 Element 的 Section；引用其 Formal Contract 中任一 Section 后不报，没有 Contract 时也不报；没有 tasks.md 时不报；默认退出码不受影响，`--strict` 下失败。一次性证据：在 `reduce-cli-context-output`（`~/.cache/xirang-e2e-paths-skEzLl/project`）副本上运行新的 validate，列出 `config-projection`、`arch-validate` 等未被引用的 Section；本 Change 的 tasks 改为多引用后，校验不再报本 Change 自身的覆盖 WARNING。
 
-- [x] G3: Propose 编写 tasks 时引用每个目标兑现的全部 Delta Section
+- [ ] G3: Propose 编写 tasks 时由交付目标引用每个 Delta Section，并按新定位写 Verify
   - Contract: `propose-workflow` / Section "Propose 按 TDD 闭环划分 Tasks"
-  - Verify: 重新生成的 tasks 写作 reference、tasks 模板、Propose 与 Apply skill 含 design D6 第 1、2、4 处的新内容，旧的单引用说法不再出现（一次性检查，不加逐字匹配的持久测试；已有逐字断言旧说法的测试按项目规则更新或删除）。行为证据见 G4。
+  - Contract: `tasks-document` / Section "Tasks 安排执行与验证"
+  - Contract: `tasks-document` / Section "任务粒度对齐规范容器"
+  - Verify: 只负责写作指导（多引用解析与 WARNING 属 G1、G2）。重新生成的 tasks reference、模板、Propose 与 Apply skill 含 design D6 第 1、2、4 处内容，把 Verify 描述为覆盖行为、边界与可观察结果的旧说法不再出现（一次性检查，不加逐字匹配的持久测试）。行为证据见 G4。
 
-- [x] G4: Propose 收尾把未引用 WARNING 当作覆盖缺口处理
+- [ ] G4: Propose 收尾核对 Section 归属与 Verify 的一致性，并把未引用 WARNING 当作覆盖缺口
   - Contract: `post-propose-validation` / Section "计划一致性复核"
-  - Verify: 生成的 Propose skill 第 10 步含 design D6 第 3 处的处理方式（一次性检查）。按 `.pi/skills/harness-optimization-methodology/` 以 `llmgw/gpt-6.2-sol`（high）只评估 Propose：以 `reduce-cli-context-output` 删除 tasks.md 后为固定输入，基线用改前指导、新版本用改后指导加 CLI，另用一个未参与设计的已归档 Change 检验迁移；对照记录各版如何处置未引用 Section、Verify 能否判出预设错误、是否按 Section 拆碎目标或新造语义，以及 Verify 长度与成本差异。评估以如实报告观察及缺口为验收，不以两组均识别全部预设错误为门槛；区分 CLI 校验、语义覆盖与 Record 门禁，不做 Apply + Reviewer 端到端评估。
+  - Verify: 生成的 Propose skill 第 10 步含 design D6 第 3 处内容，逐项反查 Verify 的条目已移除（一次性检查）。行为证据按 design D7：以 `llmgw/gpt-6.2-sol`（high）只评估 Propose，主场景与迁移场景各一，按 Contract 加 Verify 评分，如实报告缺口与成本。
 
 ## Required Corrections
 

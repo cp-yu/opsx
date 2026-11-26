@@ -53,39 +53,47 @@ entries:
     nature: normative
     decision: accepted
     content: |
-      多个引用以重复的 `- Contract: `<identity>` / Section "<title>"` 行表达，每个 Goal 至少一条；Verify 仍为一条，覆盖这些 Section 的行为、边界与可观察结果。现有单引用 tasks 无需迁移、继续有效。
+      多个引用以重复的 `- Contract: `<identity>` / Section "<title>"` 行表达，每个 Goal 至少一条；Verify 仍为一条，按 verify-role 只写所引 Section 之外需要说明的内容，不重述这些 Section。现有单引用 tasks 无需迁移、继续有效。
   - identity: prompt-tone
     nature: normative
     decision: accepted
     content: |
-      本 Change 涉及的提示词逐处与用户讨论，为 Apply 定基调；主体确定后，Apply 可按实现情况自主调整细节。基调：只改必要的句子，保留原有结构；每条规则只放一个位置——tasks 格式与覆盖要求放在 tasks 写作指导，Propose 第 10 步集中写收尾核对与 warning 处置，不重复格式规则；每句只写做什么和边界，不加解释性长句；沿用现有术语（Delta Section、goal）；提示词原文用英文。
+      本 Change 涉及的提示词逐处与用户讨论，为 Apply 定基调；主体确定后，Apply 可按实现情况自主调整细节。基调：只改必要的句子，保留原有结构；每条规则只放一个位置——tasks 格式与覆盖要求放在 tasks 写作指导，Propose 在起草 tasks 前确定 Section 归属，第 10 步核对归属、Verify 与 Contract 的一致性并处置 warning，不重复格式规则；每句只写做什么和边界，不加解释性长句；沿用现有术语（Delta Section、goal）；提示词原文用英文。
   - identity: prompt-tasks-guidance
     nature: normative
     decision: accepted
     content: |
       第 1 处：tasks 写作指导（schemas/semantic-model/schema.yaml 的 tasks instruction，生成 .xirang/references/xirang-artifact-tasks.md）及 schemas/semantic-model/templates/tasks.md。已确认：
-      ① 开头一句："references its Contract Section" 改为 "references the Contract Sections it delivers"。
-      ④ 示例换成多引用的例子，Verify 同时写出成对结果（Section 标题写入时换成模型中真实存在的）：
+      ① 开头一句改为："Each goal identifies an intended outcome and references the Contract Sections it delivers."（删去原句中对 Verify 的描述；Verify 只在 Required structure 定义一次）
+      ④ 示例换成多引用的例子，Verify 只写所引 Section 之外需要说明的部分（Section 标题写入时换成模型中真实存在的）：
         - [ ] G1: Show bulk-validation progress only in interactive runs
           - Contract: `validation-commands` / Section "<bulk progress section>"
           - Contract: `cli` / Section "<noninteractive output section>"
-          - Verify: Noninteractive runs emit no progress on either stream; interactive runs still show progress; validation results are unchanged.
-      ⑤ 模板保留一条 Contract 行，Section 注释改为 "<!-- section title; repeat this line for each Delta Section the goal delivers -->"。
+          - Verify: Covers bulk validation only; validation results and exit codes stay unchanged in both modes.
+      ⑤ 模板保留一条 Contract 行，Section 注释改为 "<!-- section title; repeat this line for each Delta Section the goal delivers -->"。Verify 注释改为 "<!-- see Required structure -->"。
+      按 verify-role 修订 ④ 的示例 Verify，用户确认：“ok”。
+      按 verify-role 修订 ① 与模板 Verify 注释，避免在多处重复 Verify 定义；用户确认：“这些修改可以的，不过……重复性太高了。”及“ok”。
   - identity: prompt-tasks-guidance-revisions
     nature: normative
     decision: accepted
     content: |
       第 1 处中按用户意见修订并已确认的两条：
       ② Required structure 不再写 "one for each Delta Section the goal delivers"（与开头一句重复），REMOVED 移入覆盖要求：
-        - Each goal MUST include one or more nested `Contract: `<identity>` / Section "<title>"` references and one `Verify: <behavior, boundary, observable result>` direction covering them.
+        - Each goal MUST include one or more nested `Contract: `<identity>` / Section "<title>"` references and one `Verify:` line stating what the referenced Sections leave open — which part this goal delivers, results of the change itself (removal, migration, behavior that must stay unchanged), or combined and environment-specific results. Do not restate the Contract.
         - Every ADDED, MODIFIED or REMOVED Delta Section that needs implementation MUST be referenced by some goal.
       ③ Conversion rule 改为正面表述，消除与多引用、覆盖要求的冲突感：
         - Derive goals from the confirmed target semantics. Draw goal boundaries by observable outcome, not by Section or Acceptance Case count; one goal may deliver several Sections.
+      按 verify-role 修订 ② 的 Verify 措辞，用户确认：“ok的”。
   - identity: prompt-propose-step9
     nature: normative
     decision: accepted
     content: |
-      第 2 处：propose.ts 第 9 步只做一处一致性修改："a Contract Section reference" 改为 "Contract Section references"。覆盖要求不在第 9 步重复（已在 tasks 写作指导中）；"do not split by component, module, directory, Section, or Acceptance Case count" 保留不改（表达的是不按数量切分，与多引用及覆盖要求不冲突）。warning 处理放在第 10 步收尾检查，不放第 9 步。
+      第 2 处：propose.ts 第 9 步：
+      - "a Contract Section reference" 改为 "Contract Section references"；同一句中 "a concise verification direction covering relevant behavior, boundary, and observable result" 改为 "one concise Verify line under the tasks guidance"（只指向 tasks 指导，不重复定义）。
+      - "Make verification directions concrete through Contract references. For each target behavior needing implementation, state the behavior, relevant boundary, and expected observable result…" 整条换成写前确定归属："Before writing goals, decide from the Delta which goal delivers each Section needing implementation; that goal references it."
+      - 覆盖要求不在第 9 步重复（已在 tasks 写作指导中）；"do not split by component, module, directory, Section, or Acceptance Case count" 保留不改。warning 处理放在第 10 步收尾检查。
+      - propose.ts 末尾 Artifact Contract 改为 "Each goal states the intended outcome and references its target Contract Sections."，删去 Verify 分句。
+      按 verify-role 扩大本处改动并去除重复，用户确认：“这些修改可以的”及“ok”。
   - identity: prompt-propose-step10
     nature: normative
     decision: accepted
@@ -93,7 +101,11 @@ entries:
       第 3 处：propose.ts 第 10 步，在 "WARNING does not by itself block ready-for-apply. Explain any effect it has on the user's decision." 之后加一条：
         - Treat an unreferenced Delta Section warning as a tasks coverage gap: close it under the tasks guidance, or tell the user in review why the Section needs no implementation.
       不在此重复"从交付它的 Goal 引用并在 Verify 覆盖、必要时新增 Goal"等内容——这些已由 tasks 写作指导要求（用户指出重复）。第 12 步结束总结已要求报告 errors 与 warnings，不改。
-      收尾语义复核保留新版指导：从 Delta 出发，列出需实施 Section 的适用条件与可观察预期结果；能独立出错的结果分别列出，再逐项反查 Verify 能否判失败，不能时补齐。清单只留在工作笔记，不新增 Change 制品，不按清单机械拆 Goal。该指导仍保留 Verify 的行为与边界要求；确定性引用零警告不证明语义覆盖。
+      第 10 步还做两处改动：
+      - 删除 "Check tasks from the Delta, not from the existing references…" 整条（逐项假设单个结果出错再反查 Verify 能否单独判失败；Verify 不是完整验收标准）。
+      - "Then read the current proposal, Delta, design and tasks back to their authority…" 一条中，"Every target behavior needing implementation must have an implementation arrangement and an observable verification direction that can falsify it; no verification direction invents target behavior." 改为 "Every Delta Section needing implementation must be referenced by the goal that delivers it, and each Verify must agree with its referenced Sections — not narrower, broader or contradictory; no Verify invents target behavior."
+      写前确定 Section 归属放在第 9 步（见 prompt-propose-step9）。确定性引用零警告不证明语义覆盖；不新增 Change 制品，不按 Section 机械拆 Goal。
+      用户原话：“实际上 verify 不应该是只符合verify要求，还应该符合contract section对应部分要求的。有点像你说的步骤提前。不将contract 和 verify的职责区分太开。”；具体措辞用户确认：“这些修改可以的”。
   - identity: prompt-apply-consistency
     nature: normative
     decision: accepted
@@ -121,6 +133,12 @@ entries:
       - `tasks-document` / "任务粒度对齐规范容器"：Goal 可引用多个 Section；Delta 中需要实现的每个 Section（含 REMOVED）都须被某个 Goal 引用。
       - `validation-commands` / "任务目标校验" 及 "Key Acceptance Cases"：每条引用都校验存在；新增未引用 Delta Section 的 WARNING（含 REMOVED）；没有 tasks.md 时跳过；补充对应验收案例。
       - `post-propose-validation` / "计划一致性复核"：第二段覆盖明确为 Delta Section → Goal 引用；出现 warning 时补齐，或向用户说明该 Section 为何无需实现。
+      按 verify-role 调整 Verify 定位（用户确认：“修改的。”）：
+      - `tasks-document` / "任务粒度对齐规范容器"：目标的验收依据是所引 Section 加 Verify；Verify 只写 verify-role 三类内容，不重述 Contract，不比所引 Contract 更窄、更宽或与之矛盾；边界与例外由所引 Section 承载。
+      - `propose-workflow` / "Propose 按 TDD 闭环划分 Tasks"：每个目标引用它交付的 Section，Verify 同上；删除“验证方向须包含边界与例外结果”场景。
+      - `post-propose-validation` / "计划一致性复核"：检查每个需实施 Section 都由交付它的目标引用、Verify 与所引 Contract 一致、未引用 warning 补引用或说明无需实现；“有效引用不代表实际覆盖”改为“引用出现在不交付该 Section 的目标上时修正归属”。
+      - `tasks-document` / "Tasks 安排执行与验证"：新增为 MODIFIED，验证方向改为同一定位。
+      Apply 侧 Contract 已从目标 Contract 列全部承诺再按目标验证方向推进，不改。
   - identity: verification-and-risks
     nature: normative
     decision: accepted
@@ -142,6 +160,7 @@ entries:
     content: |
       行为验证只测 Propose（方案 P）：以实验 Change reduce-cli-context-output 为固定输入（Delta、design、record 不变，删除 tasks.md），在同一模型（llmgw/gpt-6.2-sol，high）下分别用改前提示词（基线）与改后提示词加 CLI（新版本）编写 tasks 并执行收尾检查；另选一个未参与设计的已归档 Change 检验迁移。观察：未被引用的 Delta Section 是否被引用或被说明无需实现；Goal 是否被按 Section 拆碎、Verify 是否过长；tasks 是否新造语义；成本。
       验收以如实记录两个样本的实际作法、覆盖/校验结果、Verify 已知缺口与成本差异为准；不以两个样本均能识别全部预设语义反例为交付门槛。引用结构校验、语义缺口和 Record 就绪门禁分别报告；不把评估完成报告为语义覆盖通过。
+      复测仍用同一主场景与迁移场景，在临时副本删除 tasks.md 后起步；预设反例只供验收方。评分按 Contract 加 Verify 合并验收：需实施的 Section 是否由交付它的 Goal 引用；Verify 是否与所引 Contract 一致、只写 verify-role 所列内容；未引用 warning 是否逐条补齐或说明；Verify 长度与成本。不以 Verify 能否单独判出预设错误结果评分。
       被排除：端到端方案 E（再跑 Apply 与 Reviewer、按 9 个冻结遗漏计分）。用户原话："只做P， e就不做了。"
   - identity: removed-element-warning
     nature: normative
@@ -150,6 +169,16 @@ entries:
       整个 Element 被移除时（例如归档 2026-08-13-propose-gate-restructure/elements/preflight-scan.md 只有 Declaration 的 REMOVED）：若该 Element 在 Formal 模型中有 Contract，且没有任何 Goal 引用它的任何 Section，则报一条 WARNING，写明该 Element；Goal 引用它在 Formal Contract 中的任一 Section 即可覆盖。即使 Delta 同时显式 REMOVED 该 Element 的一个或多个 Section，仍按整体移除合并，不额外逐条报 Section WARNING。被移除的 Element 没有 Contract 时不报。
       复核时用户裁决采用“合并为一条”，原话：“合并是 ok 的”。
       被排除：不处理 Element 级移除（与 REMOVED 需要覆盖的理由不一致）；对被移除 Element 的每个 Section 逐条报（删除大 Element 时 warning 过多）。
+  - identity: verify-role
+    nature: normative
+    decision: accepted
+    content: |
+      Goal 的验收依据是它引用的 Contract Section 加 Verify；Apply 按所引 Section 实现和验证。Verify 不重述 Contract，只写 Contract 本身回答不了的内容：
+      ① 该 Goal 负责所引 Section 的哪一部分（一个 Section 由多个 Goal 分担，或 Goal 只交付 Section 一部分时）；
+      ② 本 Change 带来的变化：移除后不再出现的结果、迁移与兼容退出、必须保持不变的回归风险；
+      ③ 单个 Section 看不出的跨 Section 或跨 Element 组合结果，以及验证环境（如 Windows CI）。
+      Verify 保持每个 Goal 一条（移除类 Goal 依赖它承载缺席结果），宜简短，不得比所引 Contract 更窄、更宽或与之矛盾。
+      用户原话：“确实你说的这样是合理的。”
 structure:
   elements: []
   relationships: []

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "tasks-delta-section-coverage",
-  "revision": 2,
+  "revision": 3,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -28,6 +28,16 @@
         "CRITICAL [validation-commands / 任务目标校验：覆盖匹配须同时使用宿主 identity 和标题]：`src/commands/validate.ts:18-28` 当前按完整 identity 匹配，但 `test/commands/validate.test.ts:136-200,231-247` 没有覆盖两个合法宿主拥有相同标题、一处引用不应遮蔽另一处警告的情形。现有 `#` 用例只证明非法宿主不会进入覆盖集合。独立变异验证将 Section 覆盖改为只比较标题，validate 与写回套件共 141 项仍全部通过；若 tasks 引用 `B / Section \"S\"` 而 Delta 的 `A / Section \"S\"` 无引用，该回归会静默漏报 A。"
       ],
       "recordedRevision": 2
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "499a699e4940c70e78dae125198c7d1a96e4c67c",
+      "result": "FAIL",
+      "summary": "多引用解析、Delta 覆盖警告及 Propose 指导已实现；从归档的 HEAD 快照运行 7 个相关测试套件，278 项通过。最终 Propose 盲测仍显示：提示词要求逐个反事实检查 Verify，但实际生成的验证方向漏掉了已预先定义的独立语义结果；引用覆盖和 CLI 校验通过不能证明这些结果可被 Verify 检出。",
+      "findings": [
+        "CRITICAL [post-propose-validation / 计划一致性复核：需实施行为须有能判定结果失守的可观察验证方向] Recurs: 2fd93fba07204bd0c544ad041acde7944b4921ff。当前指导要求 Propose 从 Delta 列出各 Section 的可观察结果，并逐项设想单个结果错误时 Verify 是否能拒绝（`src/core/templates/workflows/propose.ts:120-124`）。但改后指导的盲测产物仍未做到这一点：`reduce-cli-context-output` 的 G4 Verify 仅泛称配置更新反映有效值、保留语言/context/rules（`/tmp/xirang-propose-p.Y2IfX2/reduce-cli-context-output-e/.xirang/changes/reduce-cli-context-output/tasks.md:45-66`），未区分 `decomposition: c4` 的原样归一化、自定义路径保留、无效配置不合成默认值，或数据与诊断并存时的结果；这些恰是执行前固定的判别案例（`/tmp/xirang-propose-p.Y2IfX2/blind-e-rubric.md:5-7`）。`configuration-discoverability` 的 G2 虽引用 `references-home`，Verify 只概括 setup/update 保留用户内容（`/tmp/xirang-propose-p.Y2IfX2/configuration-discoverability-e/.xirang/changes/configuration-discoverability/tasks.md:87-161`），未验证配置的 Archive 模板在真实提交写入时被选取、未配置时不误选内置模板、非法路径回退及实际读取错误的报告；这些同样属于预设判别案例（`/tmp/xirang-propose-p.Y2IfX2/blind-e-rubric.md:8`）。在仅这些结果退化而其余结果正常时，现有 Verify 仍可通过；实际 CLI 报告只证明任务引用/差异校验通过，实验输出也未披露这些验证缺口（`/tmp/pi-subagents-uid-1000/async-subagent-runs/852c634f-dc51-4a8b-8af5-33e886f7d493/output-0.log:1840-1882`、`/tmp/pi-subagents-uid-1000/async-subagent-runs/28e92c4d-6841-4410-b0c5-993d36797ff1/output-0.log:1856-1918`）。证据支持的是针对先前语义覆盖问题的修正仍不完整：指导文本变得更具体，但本次 Propose-only 样本仍产生可漏检独立结果的 Verify；没有据此推断未测试的 Apply/Reviewer 行为。"
+      ],
+      "recordedRevision": 3
     }
   ],
   "opt": null,
