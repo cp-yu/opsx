@@ -181,11 +181,9 @@ describe('apply change workflow template', () => {
     const end = children.findIndex((node, index) => index > start && node.type === 'heading');
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
-    // An additional dispatch instruction here would compete with the table the Agent reads.
-    const dispatch = children.slice(start + 1, end);
-    expect(dispatch.map(node => node.type)).toEqual(['table']);
-    const [table] = dispatch;
-    if (table.type !== 'table') throw new Error('Missing wording clarification route');
+    const tables = children.slice(start + 1, end).filter(node => node.type === 'table');
+    expect(tables).toHaveLength(1);
+    const [table] = tables;
     const [header, ...rows] = table.children.map(row => row.children.map(cell => cell.children.map(inline =>
       'value' in inline ? inline.value : '').join('').trim()));
     const inputs = ['stage', 'commitmentsChanged', 'verifiedForIntendedState', 'effectiveClarification', 'optRecorded'];

@@ -18,4 +18,4 @@
 
 ## Required Corrections
 
-- [x] [artifact_fix] `apply-quality-integration / Business Logic`：已核实的措辞澄清须在 B 上开始默认 inspection；初次、恢复和直接进入共用一份出现在生成指引中的动作路由，不能并存一套相互矛盾的跳过说明。
+- [x] [artifact_fix] `apply-quality-integration / Business Logic`：已核实的措辞澄清从 B 开始默认 inspection；初次、恢复与直接进入共用一个 Agent-facing 动作路由。回归测试解析动作表并覆盖 verification、记录、inspection、已有 Opt、Seal 与 Review 分流。遵照用户判断，不单独验证主 Agent 是否如实分类承诺变化或证据充分性；这些行为仍由 Apply 指引和主 Agent 判断负责。
