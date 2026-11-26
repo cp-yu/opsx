@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "filename": "wording-ruling-opt-delivery.md",
   "sourceVersion": "0d3a858fd4c19996fd6f0eca44bd91c39f01ecae33859ea7616ae0eb5606b447",
-  "targetFingerprint": "6da8fb4113fda3fefb932eeb14f0a630adf6373105d7ad784af17a59acaf670a",
-  "recordedAt": "2026-11-26T09:01:13.826Z",
+  "targetFingerprint": "2fa67fbbf306e62a6d7f128438459e0545cda687314c0caeacda614f31fb736a",
+  "recordedAt": "2026-11-26T09:45:42.881Z",
   "entries": [
     {
       "identity": "clarified-from-link",
@@ -317,7 +317,7 @@
             "element": "quality-cli-gate",
             "section": "Business Logic"
           },
-          "quote": "clarification 同时报告 basedOn"
+          "quote": "仅展示当前有效的 clarification，同时报告 basedOn"
         },
         {
           "detail": "7 已有记录不迁移，旧例外 Seal 保持有效",
@@ -375,6 +375,14 @@
             "section": "Scope and Non-goals"
           },
           "quote": "CLI 不判断 Change 制品的改动是否只是措辞、是否改变承诺"
+        },
+        {
+          "detail": "6 list --json 投影有效澄清，不影响既有 Quality 状态",
+          "location": {
+            "element": "list-command",
+            "section": "list --json 输出包含 quality 状态"
+          },
+          "quote": "存在有效 clarification 时 SHALL 输出 `qualityClarification: {commit, basedOn}`"
         }
       ]
     },
@@ -920,6 +928,17 @@
     },
     {
       "ref": {
+        "element": "list-command",
+        "section": "list --json 输出包含 quality 状态"
+      },
+      "value": {
+        "name": "list --json 输出包含 quality 状态",
+        "body": "`xirang list --json` SHALL 为每个 Change 包含 `qualityStatus` 字段，该字段只反映新 Quality JSON 与 Seal 状态，不反映代码新鲜度。\n\n- **Seal 有效**：新 JSON 中存在 Seal 且其 Git commit object 可解析时，`qualityStatus` SHALL 为 `clean`。\n- **记录存在但 Seal 不可用**：新 JSON 存在但缺少 Seal 或其 commit object 无法解析时，`qualityStatus` SHALL 为 `dirty`。\n- **新记录不存在**：`.quality.json` 不存在时 `qualityStatus` SHALL 为 `MISSING`；旧 snapshot/log/evidence 不作为新协议记录。\n- **不比较实现状态**：HEAD 或工作区内容与 Seal commit 不同、工作区非 clean，均不得单独改变 `qualityStatus`。\n- **原 status 字段不变**：输出的 `status` 字段 SHALL 保持与原有逻辑一致（基于 task count）。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
         "element": "quality-cli-gate",
         "section": "统一输出与诊断结构"
       },
@@ -941,5 +960,5 @@
       }
     }
   ],
-  "checksum": "eb67876b3f42ecd8529bc4e81e5363f95f0be43e91e009de08100e6414564011"
+  "checksum": "58799343e997a2af1738deb896ebedaf5924fadf7665c69ec58a0c436ee1be40"
 }

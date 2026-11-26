@@ -6,6 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { reviewSchema, reviewerOpinionSchema, clarificationSchema, optSchema, type ReviewPayload, type Clarification, type OptPayload } from './command-schema.js';
+import { clarificationDiagnostics, optSequenceDiagnostic } from './diagnostics.js';
 import { parseDesignRecord } from '../record/document.js';
 import { validateRecordFilename, projectRelativePosix } from '../record/paths.js';
 
@@ -42,17 +43,20 @@ export interface QualityRecord {
   seal: QualitySeal | null;
 }
 
-export interface QualityDiagnostic { code: string; path?: string; message: string }
+export interface QualityDiagnostic {
+  code: string; path?: string; message: string;
+  expected?: string; actual?: string; fix?: string;
+}
 
 export class QualityEngineError extends Error {
   readonly code: string;
   readonly diagnostics: QualityDiagnostic[];
 
-  constructor(code: string, message: string, pathName?: string) {
+  constructor(code: string, message: string, details?: string | QualityDiagnostic[]) {
     super(message);
     this.name = 'QualityEngineError';
     this.code = code;
-    this.diagnostics = [{ code, ...(pathName ? { path: pathName } : {}), message }];
+    this.diagnostics = typeof details === 'object' ? details : [{ code, ...(details ? { path: details } : {}), message }];
   }
 }
 
@@ -216,55 +220,61 @@ export async function recordQualityReview(input: {
   if (current.revision !== expectedRevision) fail('STALE_QUALITY_REVISION', `Expected revision ${expectedRevision}, current revision is ${current.revision}.`);
   const opinion = reviewSchema.safeParse({ ...payload, commit });
   if (!opinion.success) fail('INVALID_REVIEW_OPINION', opinion.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
-  if (opinion.data.reviewKind === 'clarification') {
-    await validateClarification({ changeDir, projectRoot }, current, opinion.data);
-  } else {
-    const latestOfKind = current.reviews.filter(review => review.reviewKind === opinion.data.reviewKind).at(-1);
-    if (latestOfKind?.result === 'FAIL' && opinion.data.result === 'PASS' && latestOfKind.commit === commit) {
+  const data = opinion.data.reviewKind === 'clarification'
+    ? await validateClarification({ changeDir, projectRoot }, current, opinion.data)
+    : opinion.data;
+  if (data.reviewKind !== 'clarification') {
+    const latestOfKind = current.reviews.filter(review => review.reviewKind === data.reviewKind).at(-1);
+    if (latestOfKind?.result === 'FAIL' && data.result === 'PASS' && latestOfKind.commit === commit) {
       fail('REVIEW_COMMIT_NOT_ADVANCED', 'A passing re-review after failure must bind a different Git commit.');
     }
   }
   return transactQualityRecord(changeDir, expectedRevision, record => ({
-    ...record, reviews: [...record.reviews, { ...opinion.data, recordedRevision: record.revision + 1 }], seal: null,
+    ...record, reviews: [...record.reviews, { ...data, recordedRevision: record.revision + 1 }], seal: null,
   }));
 }
 
-async function validateClarification(input: { changeDir: string; projectRoot: string }, current: QualityRecord, clarification: Clarification): Promise<void> {
-  const fullChange = [...current.reviews].reverse().find(review => review.reviewKind === 'full-change');
-  if (!fullChange || fullChange.result !== 'PASS' || fullChange.commit !== clarification.basedOn || !fullChange.findings.some(finding => finding.startsWith('QUESTION ['))) {
-    fail('CLARIFICATION_FULL_CHANGE_REQUIRED', 'Clarification must reference the latest passing full-change Review with a QUESTION finding.');
+async function validateClarification(input: { changeDir: string; projectRoot: string }, current: QualityRecord, clarification: Clarification): Promise<Clarification> {
+  const { review, sequence, diff: diffError, paths, opt } = clarificationDiagnostics;
+  const fullChange = latestReviewsByKind(current.reviews).get('full-change');
+  if (fullChange?.result !== 'PASS' || fullChange.commit !== clarification.basedOn.toLowerCase() || !fullChange.findings.some(finding => finding.startsWith('QUESTION ['))) {
+    fail(review.code, review.message);
   }
-  if (current.opt !== null) fail('CLARIFICATION_OPT_ALREADY_RECORDED', 'Clarification cannot be recorded after an Opt disposition.');
-  const base = await requireExistingCommit(input.projectRoot, clarification.basedOn);
+  const base = fullChange.commit;
   if (base === clarification.commit || !await isAncestor(input.projectRoot, base, clarification.commit)) {
-    fail('CLARIFICATION_COMMIT_SEQUENCE_INVALID', 'Clarification commit must be a distinct descendant of its basedOn commit.');
+    fail(sequence.code, sequence.message);
   }
   const { projectRoot, changeDir } = input;
-  let prefix: string;
-  let diff: string;
+  let prefix: Buffer;
+  let diff: Buffer;
+  const gitOptions = { cwd: projectRoot, encoding: 'buffer', maxBuffer: Infinity } as const;
   try {
-    // Read both the prefix and diff from the same repository. An embedded
-    // repository in the working Change directory cannot redefine its prefix.
-    const { stdout } = await execFileAsync('git', ['rev-parse', '--show-prefix'], { cwd: projectRoot });
-    prefix = stdout.replace(/\r?\n$/, '');
+    // Read both from the project repository, not from the Change directory.
+    const { stdout } = await execFileAsync('git', ['rev-parse', '--show-prefix'], gitOptions);
+    prefix = stdout.subarray(0, stdout.at(-2) === 13 ? -2 : -1);
     ({ stdout: diff } = await execFileAsync('git', [
       'diff-tree', '-r', '--no-commit-id', '--raw', '--no-abbrev', '--no-renames', '--no-relative',
       '--ignore-submodules=none', '-z', base, clarification.commit,
-    ], { cwd: projectRoot }));
+    ], gitOptions));
   } catch {
-    fail('CLARIFICATION_PATH_CHECK_FAILED', 'Unable to read the committed clarification diff.');
+    fail(diffError.code, diffError.message);
   }
-  const changePrefix = `${prefix}${projectRelativePosix(projectRoot, changeDir)}/`;
-  const recordsPrefix = `${prefix}.xirang/records/`;
-  const entries = diff.split('\0');
-  for (let index = 0; index < entries.length - 1; index += 2) {
-    const [oldMode, newMode, oldBlob, newBlob, status] = entries[index].slice(1).split(' ');
-    const changedPath = entries[index + 1];
-    if (changedPath?.startsWith(changePrefix)) continue;
-    if (changedPath?.startsWith(recordsPrefix) && (status === 'A' || status === 'M') &&
-      await isBoundRecordDiff(projectRoot, current.changeId, changedPath.slice(recordsPrefix.length), oldMode, newMode, oldBlob, newBlob, status)) continue;
-    fail('CLARIFICATION_PATH_SCOPE_INVALID', 'Clarification may only change this Change directory or add or update its bound Design Records.');
+  const changePrefix = Buffer.concat([prefix, Buffer.from(`${projectRelativePosix(projectRoot, changeDir)}/`)]);
+  const recordsPrefix = Buffer.concat([prefix, Buffer.from('.xirang/records/')]);
+  for (let start = 0; start < diff.length;) {
+    const headerEnd = diff.indexOf(0, start);
+    const pathEnd = diff.indexOf(0, headerEnd + 1);
+    if (headerEnd < 0 || pathEnd < 0) fail(diffError.code, diffError.message);
+    const [oldMode, newMode, oldBlob, newBlob, status] = diff.toString('ascii', start + 1, headerEnd).split(' ');
+    const changedPath = diff.subarray(headerEnd + 1, pathEnd);
+    start = pathEnd + 1;
+    if (changedPath.subarray(0, changePrefix.length).equals(changePrefix)) continue;
+    if (changedPath.subarray(0, recordsPrefix.length).equals(recordsPrefix) && (status === 'A' || status === 'M') &&
+      await isBoundRecordDiff(projectRoot, current.changeId, changedPath.toString('utf8', recordsPrefix.length), oldMode, newMode, oldBlob, newBlob, status)) continue;
+    fail(paths.code, paths.message, changedPath.toString('utf8'));
   }
+  if (current.opt !== null) fail(opt.code, opt.message);
+  return { ...clarification, basedOn: base };
 }
 
 async function isBoundRecordDiff(projectRoot: string, changeId: string, filename: string,
@@ -275,7 +285,7 @@ async function isBoundRecordDiff(projectRoot: string, changeId: string, filename
   try {
     validateRecordFilename(filename);
     for (const oid of status === 'A' ? [newBlob] : [oldBlob, newBlob]) {
-      const { stdout } = await execFileAsync('git', ['cat-file', 'blob', oid], { cwd: projectRoot, encoding: 'buffer' });
+      const { stdout } = await execFileAsync('git', ['cat-file', 'blob', oid], { cwd: projectRoot, encoding: 'buffer', maxBuffer: Infinity });
       if (!isUtf8(stdout) || parseDesignRecord(stdout.toString('utf8')).metadata.change !== changeId) return false;
     }
     return true;
@@ -331,7 +341,7 @@ export async function recordQualityOpt(input: {
     const opinion = optSchema.options[1].shape.opinions.element.safeParse(raw);
     if (!opinion.success) fail('INVALID_OPT_OPINION', opinion.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
     if (previousIds.has(opinion.data.opinionId) || validated.some(item => item.opinionId === opinion.data.opinionId)) fail('DUPLICATE_OPT_ID', 'Opt opinion identity already exists.');
-    if (opinion.data.baseCommit !== expectedBase) fail('OPT_COMMIT_SEQUENCE_INVALID', 'Each Opt baseCommit must match the reviewed, clarified or delivered baseline commit.');
+    if (opinion.data.baseCommit !== expectedBase) fail(optSequenceDiagnostic.code, optSequenceDiagnostic.message);
     await requireExistingCommit(input.projectRoot, opinion.data.baseCommit);
     const resultCommit = await requireExistingCommit(input.projectRoot, opinion.data.resultCommit);
     validated.push({ ...opinion.data, resultCommit, recordedRevision: current.revision + 1 });

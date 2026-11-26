@@ -32,7 +32,7 @@
 
 写入 clarification 时依次检查：最新 full-change 为 PASS、commit 等于 basedOn、findings 中至少一条以 `QUESTION [` 开头；`git merge-base --is-ancestor A B` 成立且 A 不等于 B；A 到 B 的变化路径限于本 Change 目录与绑定当前 Change 的正式 Record 新增或更新；当前 `opt` 为 null。每项失败使用各自稳定的诊断 code。
 
-路径边界的实现：从 Quality CLI 的项目目录运行 `git rev-parse --show-prefix`，拼接项目内按 Git `/` 格式表达的 Change 相对路径，再用 `git diff-tree -r --no-commit-id --raw --no-abbrev --no-renames --no-relative --ignore-submodules=none -z A B` 列出全部变化路径，逐条用字符串前缀比较完整前缀（前缀本身以 `/` 结尾，因此 `demo-old/` 不会匹配 `demo/`）。选择这一方式而非 `path.relative(toplevel, changeDir)`，是为了避免 macOS `/private` 软链接、Windows 盘符大小写和 8.3 短名导致的路径不一致；`--no-renames` 保证移入或移出目录的重命名同时报告新旧两个路径；`-z` 避免非 ASCII 文件名被转义。
+路径边界的实现：从 Quality CLI 的项目目录运行 `git rev-parse --show-prefix`，拼接项目内按 Git `/` 格式表达的 Change 相对路径，再用 `git diff-tree -r --no-commit-id --raw --no-abbrev --no-renames --no-relative --ignore-submodules=none -z A B` 列出全部变化路径，逐条用 Git 原始字节比较完整路径前缀（前缀本身以 `/` 结尾，因此 `demo-old/` 不会匹配 `demo/`）。选择这一方式而非 `path.relative(toplevel, changeDir)`，是为了避免 macOS `/private` 软链接、Windows 盘符大小写和 8.3 短名导致的路径不一致；`--no-renames` 保证移入或移出目录的重命名同时报告新旧两个路径；`-z` 避免非 ASCII 文件名被转义。
 
 活动 Record 位于 `.xirang/records/`，coverage 位于 Change 目录。对活动 Record 例外，使用 Git raw diff 的两侧模式和 blob ID 读取提交对象，复用正式 Record 文件名与文档解析；B 必须绑定当前 Change，若 A 有同路径则也必须绑定当前 Change。不使用工作区字节，不允许删除。
 
@@ -50,7 +50,7 @@
 
 ### D5 门禁排除
 
-`postOptReviewGap` 只认 full-change 与 incremental，显式排除 supplemental 与 clarification；Seal 的“每类最新 Review 无 FAIL”检查不受影响（clarification 恒为 PASS）。FAIL 的解决规则只看同类意见，clarification 不能解决任何 FAIL。`quality status` 在 reviews 概况中加入 clarification 的 commit 与 basedOn，状态判定不变。
+`postOptReviewGap` 只认 full-change 与 incremental，显式排除 supplemental 与 clarification；Seal 的“每类最新 Review 无 FAIL”检查不受影响（clarification 恒为 PASS）。FAIL 的解决规则只看同类意见，clarification 不能解决任何 FAIL。`quality status` 在 reviews 概况中加入 clarification 的 commit 与 basedOn，状态判定不变；`list --json` 在有效时单独投影 `qualityClarification`，不改变 `qualityStatus`。
 
 ### D6 Apply 指引
 
@@ -68,7 +68,7 @@
 
 - `test/core/quality/engine.test.ts` 中 “keeps the passing Review on A when a wording-only successor B is sealed without Opt” 断言 B 上首条 Opt 被拒绝、只能 `not_performed`，与新目标冲突，改写为 clarification 后从 B 开始 Opt 的用例。
 - 同文件 “requires a full-change PASS at the revised first Opt base, not supplemental or incremental PASS” 仍成立（无 clarification 时），保留。
-- 模板测试中检查旧例外文本出现在默认 inspection 之前的断言随指引删除而更新；只为协议 token、门禁和退役文本保留精确文本断言。
+- 从生成指引执行措辞澄清决策，覆盖验证→写入→从 B inspection、已完成 Opt 不重复、承诺变化转 full-change Review 及证据不适用时停止。该验证不等于观察 Agent 实际遵循。
 
 ## Risks / Trade-offs
 

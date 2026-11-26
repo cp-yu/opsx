@@ -16,6 +16,41 @@ xirang quality review <change-name> --version <number> --input <json>|--from <fi
 
 Record one commit-bound Reviewer opinion or a main-Agent clarification. A clarification must reference the latest full-change PASS with a QUESTION, bind its distinct Git descendant, and precede any Opt disposition. The commit diff may only touch this Change directory or add or update Design Records bound to it in the commits. Clarification is not an independent Review. Revisions are compare-and-swap tokens.
 
+Example Reviewer and main-Agent payloads (replace sample Git IDs with real full commit IDs):
+
+```json
+{
+  "reviewKind": "full-change",
+  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "result": "PASS",
+  "summary": "Reviewed required inputs.",
+  "findings": [
+    "QUESTION [design D1: supported inputs] Are optional inputs included?"
+  ]
+}
+```
+
+```json
+{
+  "reviewKind": "clarification",
+  "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "basedOn": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "result": "PASS",
+  "summary": "Clarified the reviewed input scope.",
+  "findings": []
+}
+```
+
+CLARIFICATION_FULL_CHANGE_REQUIRED: Clarification must reference the latest passing full-change Review with a QUESTION finding.
+
+CLARIFICATION_COMMIT_SEQUENCE_INVALID: Use a distinct committed descendant of basedOn.
+
+CLARIFICATION_PATH_CHECK_FAILED: Unable to read the committed clarification diff. Check repository access and both Git objects before retrying.
+
+CLARIFICATION_PATH_SCOPE_INVALID: Clarification may only change this Change directory or add or update its bound Design Records.
+
+CLARIFICATION_OPT_ALREADY_RECORDED: Clarification cannot be recorded after an Opt disposition. Do not reset Opt history; return to the applicable Review path.
+
 **review**
 
 ```json
@@ -26,6 +61,32 @@ xirang quality opt <change-name> --version <number> --input <json>|--from <file>
 
 Record actual delivered Opt opinions bound to baseCommit/resultCommit, including inspections with equal commits; not_performed means Opt did not run and cannot replace delivered history. The first base is the latest effective clarification commit, or the latest full-change PASS commit if none. Each subsequent base follows the prior delivery or a later passing Review on its result or descendant; within a batch, follow the preceding result. The coordinator commits retained changes first. The CLI does not select the disposition or run tests.
 
+Example no-change inspection and not-run payloads (replace sample Git IDs with real full commit IDs):
+
+```json
+{
+  "disposition": "delivered",
+  "opinions": [
+    {
+      "opinionId": "inspection-1",
+      "baseCommit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "resultCommit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "summary": "No changes retained.",
+      "findings": []
+    }
+  ]
+}
+```
+
+```json
+{
+  "disposition": "not_performed",
+  "reason": "No further efficiency work was warranted."
+}
+```
+
+OPT_COMMIT_SEQUENCE_INVALID: Each Opt baseCommit must match the reviewed, clarified or delivered baseline commit.
+
 **opt**
 
 ```json
@@ -35,6 +96,18 @@ Record actual delivered Opt opinions bound to baseCommit/resultCommit, including
 xirang quality seal <change-name> --version <number> --input <json>|--from <file>
 
 The main Agent declares canRun, testsExpectedToPass, testScope and assessment for an existing commit. After the last changed Opt delivery, require a later full-change/incremental PASS on its result or Git descendant and bind Seal to that reviewed commit. A later no-change Opt does not clear the obligation; neither supplemental nor clarification satisfies it. Unresolved failures still block Seal. POST_OPT_REVIEW_REQUIRED means obtain the missing independent Review; SEAL_REVIEW_COMMIT_MISMATCH means use the reviewed commit. Seal does not compare that commit to HEAD or the workspace.
+
+Example Seal payload (replace sample Git IDs with real full commit IDs):
+
+```json
+{
+  "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "canRun": true,
+  "testsExpectedToPass": true,
+  "testScope": "Required input cases",
+  "assessment": "Verified the committed state."
+}
+```
 
 **seal**
 

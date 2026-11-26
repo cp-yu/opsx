@@ -22,7 +22,7 @@ export const clarificationSchema = z.object({
   findings,
 }).strict();
 
-export const reviewSchema = z.union([reviewerOpinionSchema, clarificationSchema]);
+export const reviewSchema = z.discriminatedUnion('reviewKind', [reviewerOpinionSchema, clarificationSchema]);
 
 export const optSchema = z.discriminatedUnion('disposition', [
   z.object({ disposition: z.literal('not_performed'), reason: text }).strict(),

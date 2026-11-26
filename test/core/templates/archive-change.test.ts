@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { getApplyChangeSkillTemplate } from '../../../src/core/templates/workflows/apply-change.js';
 import { getArchiveChangeSkillTemplate } from '../../../src/core/templates/workflows/archive-change.js';
 
 describe('archive change workflow template', () => {
@@ -71,6 +72,16 @@ describe('archive change workflow template', () => {
     expect(instructions).toMatch(/If the CLI rejects the Seal.*return to Apply/);
     expect(instructions).not.toMatch(/`xirang quality (?:status|review|opt|seal)\b/);
     expect(instructions).not.toMatch(/require a recorded passing|require.*Opt disposition/i);
+  });
+
+  it('does not project Apply-only Quality references into Archive', () => {
+    const applyOnly = getApplyChangeSkillTemplate().referenceFiles!.filter(({ path }) => /apply-step-[345]|quality-(cli|recovery)|optimization-failure/.test(path));
+    expect(applyOnly.length).toBeGreaterThan(0);
+    const archive = getArchiveChangeSkillTemplate();
+    for (const { path, content } of archive.referenceFiles ?? []) {
+      expect(applyOnly.map(file => file.path)).not.toContain(path);
+      expect(applyOnly.map(file => file.content)).not.toContain(content);
+    }
   });
 
   it('includes the exact reported active Record deletions in the archive commit, not the boundary commit', () => {

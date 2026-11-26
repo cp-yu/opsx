@@ -170,12 +170,27 @@ describe('apply change workflow template', () => {
     expect(recovery).toContain('xirang-apply-step-3-review.md');
   });
 
-  it('projects clarification as a pre-Opt path without retaining the skip instruction', () => {
-    const optimization = applyReference('references/apply-step-4-optimization.md');
-    expect(optimization).toContain('`reviewKind: clarification`');
-    expect(optimization).toContain('`basedOn: A`');
-    expect(optimization).not.toContain('go directly to Step 5 to Seal B');
-    expect(applyReference('references/apply-step-5-seal.md')).not.toContain('wording-only exception');
+  it('routes a verified wording revision through recording, inspection on B, and Seal without restarting completed work', () => {
+    const decide = markdownDecision(applyReference('references/apply-step-4-optimization.md'), 'wording-clarification').runInNewContext();
+    const beforeVerification = { stage: 'opt', commitmentsChanged: false, verifiedForIntendedState: false, effectiveClarification: false, optRecorded: false };
+    expect(decide(beforeVerification)).toBe('verify');
+    const verified = { ...beforeVerification, verifiedForIntendedState: true };
+    expect(decide(verified)).toBe('record-clarification');
+    const recorded = { ...verified, effectiveClarification: true };
+    expect(decide(recorded)).toBe('inspect-B');
+    expect(decide({ ...recorded, stage: 'seal' })).toBe('return-to-opt');
+    expect(decide({ ...recorded, optRecorded: true })).toBe('continue-without-restarting-opt');
+    expect(decide({ ...recorded, optRecorded: true, stage: 'seal' })).toBe('seal-B');
+  });
+
+  it('blocks resumed and direct entry on stale evidence or changed verification directions', () => {
+    const decide = markdownDecision(applyReference('references/apply-step-4-optimization.md'), 'wording-clarification').runInNewContext();
+    for (const stage of ['opt', 'seal']) {
+      const pendingWork = { stage, commitmentsChanged: false, verifiedForIntendedState: false, effectiveClarification: true, optRecorded: stage === 'seal' };
+      expect(decide(pendingWork)).toBe('verify');
+      expect(decide({ ...pendingWork, commitmentsChanged: true, verifiedForIntendedState: true })).toBe('full-change-review');
+    }
+    expect(decide({ stage: 'seal', commitmentsChanged: false, verifiedForIntendedState: true, effectiveClarification: false, optRecorded: true })).toBe('full-change-review');
   });
 
   it('requires independent discovery and cumulative post-Opt Review before Seal', () => {

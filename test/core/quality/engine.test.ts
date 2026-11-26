@@ -157,7 +157,7 @@ describe('quality v5 single-file protocol', () => {
     await review(0, commit);
     const b = await revise('Supported required inputs.');
     const c = await revise('Required inputs, excluding optional ones.');
-    await clarify(1, commit, b);
+    expect((await clarify(1, commit.toUpperCase(), b.toUpperCase())).reviews.at(-1)).toMatchObject({ basedOn: commit, commit: b });
     const recorded = await clarify(2, commit, c);
     expect(recorded.reviews).toMatchObject([
       { reviewKind: 'full-change', commit, result: 'PASS' },
@@ -186,11 +186,50 @@ describe('quality v5 single-file protocol', () => {
     const c = await revise('export const value = 2;', path.join(root, 'source.ts'));
     await deliver(2, b, c);
     await rejectUnchanged(() => recordQualitySeal({ ...context(3), seal: sealAt(c) }), 'POST_OPT_REVIEW_REQUIRED');
-    await recordQualityReview({ ...context(3), reviewKind: 'incremental', commit: c, result: 'PASS', summary: 'Reviewed Opt.', findings: [] });
-    expect((await recordQualitySeal({ ...context(4), seal: sealAt(c) })).seal?.commit).toBe(c);
+    // A persisted later clarification must not count, even with qualifying ancestry and revision.
+    await transactQualityRecord(changeDir, 3, current => ({ ...current, reviews: [
+      ...current.reviews, { reviewKind: 'clarification', commit: c, basedOn: commit, result: 'PASS', summary: 'Not a Review.', findings: [], recordedRevision: 4 },
+    ] }));
+    await rejectUnchanged(() => recordQualitySeal({ ...context(4), seal: sealAt(c) }), 'POST_OPT_REVIEW_REQUIRED');
+    await recordQualityReview({ ...context(4), reviewKind: 'incremental', commit: c, result: 'PASS', summary: 'Reviewed Opt.', findings: [] });
+    expect((await recordQualitySeal({ ...context(5), seal: sealAt(c) })).seal?.commit).toBe(c);
   });
 
-  it.each(['no question', 'failed full-change', 'stale base', 'same commit', 'unrelated commit', 'outside code', 'sibling directory', 'rename across boundary', 'not performed', 'delivered'] as const)(
+  it('preserves a non-full-change failure across clarification and leaves no-change Seal commit selection to the caller', async () => {
+    await review(0, commit);
+    const b = await revise('Required inputs.');
+    const independent = { reviewKind: 'supplemental' as const, summary: 'Reviewed.', findings: [] };
+    await recordQualityReview({ ...context(1), ...independent, commit, result: 'FAIL' });
+    await clarify(2, commit, b);
+    await deliver(3, b);
+    await rejectUnchanged(() => recordQualitySeal({ ...context(4), seal: sealAt(b) }), 'FULL_CHANGE_REVIEW_REQUIRED');
+    await recordQualityReview({ ...context(4), ...independent, commit: b, result: 'PASS' });
+    const c = await revise('Different existing commit.');
+    expect((await recordQualitySeal({ ...context(5), seal: sealAt(c) })).seal?.commit).toBe(c);
+    expect((await readQualityRecordStatus(changeDir, root)).status).toBe('all_done');
+  });
+
+  it('reads a legacy version 5 record with only Review A, not_performed and Seal B', async () => {
+    const b = await revise('Required inputs.');
+    const legacy = { schemaVersion: 5, revision: 3, changeId: 'c1', reviews: [
+      { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed A.', findings: [question], recordedRevision: 1 },
+    ], opt: { disposition: 'not_performed', reason: 'Wording revision.' }, seal: sealAt(b) };
+    const file = path.join(changeDir, QUALITY_FILE);
+    const bytes = JSON.stringify(legacy);
+    await fs.writeFile(file, bytes);
+    expect(await readQualityRecordStatus(changeDir, root)).toMatchObject({ status: 'all_done', record: legacy });
+    expect(await fs.readFile(file, 'utf8')).toBe(bytes);
+  });
+
+  it('checks clarification ancestry and paths before an existing Opt disposition', async () => {
+    await review(0, commit);
+    await deliver(1, commit);
+    await rejectUnchanged(() => clarify(2, commit, commit), 'CLARIFICATION_COMMIT_SEQUENCE_INVALID');
+    const outside = await revise('Changed source.', path.join(root, 'source.ts'));
+    await rejectUnchanged(() => clarify(2, commit, outside), 'CLARIFICATION_PATH_SCOPE_INVALID');
+  });
+
+  it.each(['no question', 'failed full-change', 'stale base', 'same commit', 'unrelated commit', 'outside code', 'sibling directory', 'not performed', 'delivered'] as const)(
     'rejects clarification without advancing the revision: %s', async scenario => {
       await review(0, commit, scenario === 'no question' ? [] : [question], scenario === 'failed full-change' ? 'FAIL' : 'PASS');
       let b: string;
@@ -204,11 +243,6 @@ describe('quality v5 single-file protocol', () => {
           await review(revision++, base);
         }
         code = 'CLARIFICATION_COMMIT_SEQUENCE_INVALID';
-      } else if (scenario === 'rename across boundary') {
-        const from = path.join(root, 'source.ts');
-        const to = path.join(changeDir, 'source.ts');
-        await fs.rename(from, to);
-        b = await commitPaths(from, to);
       } else {
         b = await revise('Clarified wording.', scenario === 'outside code' ? path.join(root, 'source.ts') :
           scenario === 'sibling directory' ? path.join(path.dirname(changeDir), 'c1-old', 'design.md') : undefined);
@@ -233,11 +267,70 @@ describe('quality v5 single-file protocol', () => {
     });
   }
 
-  it.each(['add', 'update', 'delete', 'other owner', 'unbound', 'rebind', 'invalid Record'] as const)(
+  it.each(['into', 'out of', 'within'] as const)('checks both paths when Git is configured to detect renames %s the Change', async direction => {
+    await git('config', 'diff.renames', 'true');
+    const inside = path.join(changeDir, 'design.md');
+    const outside = path.join(root, direction === 'into' ? 'source.ts' : 'moved.md');
+    const from = direction === 'into' ? outside : inside;
+    const to = direction === 'into' ? inside : direction === 'out of' ? outside : path.join(changeDir, '新设计.md');
+    const a = direction === 'into' ? commit : await revise('Same content to rename.', inside);
+    await review(0, a);
+    await fs.rename(from, to);
+    const b = await commitPaths(from, to);
+    if (direction === 'within') expect((await clarify(1, a, b)).reviews.at(-1)?.commit).toBe(b);
+    else await rejectUnchanged(() => clarify(1, a, b), 'CLARIFICATION_PATH_SCOPE_INVALID');
+  });
+
+  it('accepts nested project paths but does not let diff.relative hide changes at the Git root', async () => {
+    await git('config', 'diff.relative', 'true');
+    const nested = path.join(root, 'project');
+    changeDir = path.join(nested, '.xirang', 'changes', 'c1');
+    const nestedContext = (r: number) => ({ ...context(r), projectRoot: nested });
+    const nestedClarify = (r: number, b: string) => recordQualityReview({ ...nestedContext(r), reviewKind: 'clarification',
+      commit: b, basedOn: commit, result: 'PASS', summary: 'Clarified.', findings: [] });
+    await fs.mkdir(changeDir, { recursive: true });
+    await recordQualityReview({ ...nestedContext(0), reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [question] });
+    const b = await revise('Clarified inside the nested project.');
+    expect((await nestedClarify(1, b)).reviews.at(-1)?.commit).toBe(b);
+    const lookalike = path.join(root, '.xirang', 'changes', 'c1', 'design.md');
+    const c = await revise('Outside the nested project.', lookalike);
+    await rejectUnchanged(() => nestedClarify(2, c), 'CLARIFICATION_PATH_SCOPE_INVALID');
+  });
+
+  it('does not let Git config ignore an outside gitlink', async () => {
+    await git('config', 'diff.ignoreSubmodules', 'all');
+    await review(0, commit);
+    await git('update-index', '--add', '--cacheinfo', `160000,${commit},external`);
+    await git('commit', '-qm', 'add outside gitlink');
+    const b = await git('rev-parse', 'HEAD');
+    await rejectUnchanged(() => clarify(1, commit, b), 'CLARIFICATION_PATH_SCOPE_INVALID');
+  });
+
+  it('reads a committed diff larger than the default Git child-process buffer', async () => {
+    await review(0, commit);
+    const blob = await git('rev-parse', 'HEAD:source.ts');
+    const update = execFileAsync('git', ['update-index', '--index-info'], { cwd: root });
+    update.child.stdin!.end(Array.from({ length: 4500 }, (_, idx) =>
+      `100644 ${blob}\t.xirang/changes/c1/fixture-${idx}-${'a'.repeat(150)}.md\n`).join(''));
+    await update;
+    await git('commit', '-qm', 'commit large allowed path list');
+    const b = await git('rev-parse', 'HEAD');
+    expect((await clarify(1, commit, b)).reviews.at(-1)?.commit).toBe(b);
+  });
+
+  it('reads committed bound Records larger than the default Git child-process buffer', async () => {
+    const recordPath = path.join(root, '.xirang', 'records', 'ruling.md');
+    const a = await revise(boundRecord('c1', 'a'.repeat(1024 * 1024)), recordPath);
+    await review(0, a);
+    const b = await revise(boundRecord('c1', 'b'.repeat(1024 * 1024)), recordPath);
+    expect((await clarify(1, a, b)).reviews.at(-1)).toMatchObject({ commit: b, basedOn: a });
+  });
+
+  it.each(['add', 'update', 'delete', 'other owner', 'unbound', 'rebind', 'invalid Record', 'invalid filename', 'nonregular addition', 'nonregular replacement'] as const)(
     'checks active Record ownership and validity from both committed trees: %s', async scenario => {
-      const recordPath = path.join(root, '.xirang', 'records', 'ruling.md');
+      const recordPath = path.join(root, '.xirang', 'records', scenario === 'invalid filename' ? 'ruling.txt' : 'ruling.md');
       let a = commit;
-      if (['update', 'delete', 'rebind'].includes(scenario)) {
+      if (['update', 'delete', 'rebind', 'nonregular replacement'].includes(scenario)) {
         a = await revise(boundRecord(scenario === 'rebind' ? 'other' : 'c1', 'Original.'), recordPath);
       }
       await review(0, a);
@@ -247,7 +340,15 @@ describe('quality v5 single-file protocol', () => {
       if (scenario === 'delete') await fs.unlink(recordPath);
       else await fs.writeFile(recordPath, scenario === 'invalid Record' ? 'Not a Design Record' : boundRecord(
         scenario === 'other owner' ? 'other' : scenario === 'unbound' ? undefined : 'c1', 'Clarified.'));
-      const b = await commitPaths(wording, recordPath);
+      let b: string;
+      if (scenario === 'nonregular addition' || scenario === 'nonregular replacement') {
+        const blob = await git('hash-object', '-w', recordPath);
+        await git('add', '--', wording);
+        // Put the valid Record bytes in a non-regular Git entry without creating a platform symlink.
+        await git('update-index', '--add', '--cacheinfo', `120000,${blob},.xirang/records/ruling.md`);
+        await git('commit', '-qm', 'commit a nonregular Record');
+        b = await git('rev-parse', 'HEAD');
+      } else b = await commitPaths(wording, recordPath);
       if (scenario === 'add' || scenario === 'update') {
         await fs.unlink(recordPath); // A missing working file cannot invalidate committed ownership.
         expect((await clarify(1, a, b)).reviews.at(-1)).toMatchObject({ commit: b, basedOn: a });

@@ -4,7 +4,7 @@ full-change Review 对 A 给出 PASS 并附 QUESTION，用户采用 Reviewer 已
 
 ## What Changes
 
-- Quality 审查链新增主 Agent 写入的 `clarification` 记录（`basedOn: A`），CLI 在写入时确定性检查 A 的带 QUESTION 的 full-change PASS、Git 祖先关系、A→B 只改动本 Change 目录或新增、更新绑定当前 Change 的正式 Record以及尚无 Opt 处置。
+- Quality 审查链新增主 Agent 写入的 `clarification` 记录（`basedOn: A`），CLI 在写入时确定性检查 A 的带 QUESTION 的 full-change PASS、Git 祖先关系、A→B 只改动本 Change 目录或新增、更新绑定当前 Change 的正式 Record，以及尚无 Opt 处置。
 - 存在有效 clarification 时，首次 Opt 必须以最新 clarification 的 commit 为起点；clarification 不构成独立审查，不能满足任何 Review 门禁或 Opt 后补审。
 - 删除“纯措辞裁定跳过默认 Opt、记 `not_performed` 并 Seal B”的特殊路径，改为写入 clarification 后按普通流程默认 Opt。
 - `quality-cli-gate` 重构为 4+N 业务规格（`capability-specification`），保留其全部既有承诺。
@@ -21,6 +21,7 @@ None
 #### Modified Specs
 
 - `quality-cli-gate`: 以 4+N 形式完整表达 Review/clarification/Opt/Seal/Status 门禁，新增 clarification 写入条件、首次 Opt 起点及其不计作独立审查的规则。
+- `list-command`: `list --json` 以可选 `qualityClarification` 投影当前有效澄清的 `commit` 与 `basedOn`，不改变既有状态。
 - `apply-quality-integration`: 纯措辞裁定改为提交 B、写入 clarification 后默认 Opt；改写相关验收案例。
 - `quality`: Opt 基线与收口条件改为通过 clarification 关联措辞澄清提交；删除同一 Section 内的重复段落。
 - `quality-orchestration`: Seal 顺序中的纯措辞例外改为 clarification 关联与默认 Opt。

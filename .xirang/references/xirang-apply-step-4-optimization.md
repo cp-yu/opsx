@@ -5,15 +5,29 @@ Complete Step 3's QUESTION gate before choosing an Opt path, including on resume
 
 ## Wording clarification before first Opt
 
-If the latest full-change PASS on A contains a QUESTION and the user adopted the reading actually reviewed, verify that the revision changes only the wording and required Record/coverage. There must be no outstanding QUESTION or other Review obligation and no Opt disposition. Validate the revised Change and refresh coverage, then commit the verified revision as B. Check the complete A-to-B diff and that the current verification evidence applies to B. Do not include unrelated edits.
+Use this decision for a wording ruling on initial, resumed or direct entry, after Step 3's QUESTION and independent Review gates. A must be the latest full-change PASS with a QUESTION, and no QUESTION or other Review obligation may remain unresolved. The coordinator determines the inputs from the confirmed ruling, complete committed diff, Quality status and actual evidence. It is not a CLI check.
 
-Record `reviewKind: clarification` with `commit: B`, `basedOn: A` and `result: PASS` through `xirang quality review`, using the current revision and Quality CLI schema. The CLI checks Git and record ownership, not semantics. If implementation, tests, verification directions, acceptance outcomes or other commitments changed, do not write a clarification: obtain a full-change PASS on B before first Opt. A clarification is not another Review and cannot satisfy any Review obligation.
+- `commitmentsChanged`: the ruling adopts a reading not already reviewed, or the revision changes implementation, tests, verification directions, acceptance outcomes or any other commitment. Do not use this path for changes beyond the named wording and required Record/coverage.
+- `verifiedForIntendedState`: B is a verified committed descendant of A; Change validation, applicable Record coverage and verification evidence apply to the state about to be inspected or delivered. Pending edits or later unverified work affecting that state make this false even if old evidence still applies to B. Quality-JSON-only bookkeeping does not change that state.
+- `effectiveClarification`: current status has the clarification for this B and its reviewed A, not superseded history. `optRecorded`: an Opt disposition already exists. Use stage=opt before first Opt and stage=seal when sealing the clarification without retained changes.
 
-On resume, reconcile the latest effective clarification with Git, the ruling and applicable verification evidence. If B was committed but the clarification was not recorded, verify B before recording it. If B or the evidence cannot be established, return to verification or Review; do not fall back to A or create a commit merely to reconstruct B.
+```js wording-clarification
+(({ stage, commitmentsChanged, verifiedForIntendedState, effectiveClarification, optRecorded }) => {
+  if (commitmentsChanged) return 'full-change-review';
+  if (!verifiedForIntendedState) return 'verify';
+  if (!effectiveClarification) return optRecorded ? 'full-change-review' : 'record-clarification';
+  if (stage === 'seal') return optRecorded ? 'seal-B' : 'return-to-opt';
+  return optRecorded ? 'continue-without-restarting-opt' : 'inspect-B';
+})
+```
+
+For verify, validate the revised Change, refresh applicable coverage, commit the verified revision as B if it is not already committed, and check the full A-to-B diff and evidence. If these cannot be established, stop; do not fall back to A or manufacture a replacement commit. For full-change-review, go to Step 3; never use clarification to satisfy an independent Review obligation.
+
+For record-clarification, write `reviewKind: clarification` with `commit: B`, `basedOn: A` and `result: PASS` through `xirang quality review` with the current revision and Quality CLI schema. The CLI checks Git and record ownership, not semantics. Confirm the write and re-evaluate the decision; do not dispatch or Seal on a rejected write. A valid existing record does not need to be written again. For inspect-B, run Ordinary Opt using B as the baseline; seal-B proceeds through Step 5's regular gates. Completed Opt work is not dispatched again.
 
 ## Ordinary Opt
 
-Before the first inspection, use the latest effective clarification commit as the actual baseline, or the latest full-change PASS commit if there is no effective clarification. If the intended baseline has neither basis, run the applicable checks and obtain full-change Review through Step 3. Incremental and supplemental Review cannot establish the first Opt base. Then delegate a read-only inspection to a clean-context Optimizer. Assess its findings against the project goals, constraints, expected benefits, costs and risks. Authorize a group of worthwhile improvements or stop with reasons; you need not identify specific edits before requesting inspection.
+For a wording ruling, complete the decision above first. Otherwise use the latest full-change PASS commit as the first inspection baseline. If the intended baseline has neither basis, run the applicable checks and obtain full-change Review through Step 3. Incremental and supplemental Review cannot establish the first Opt base. Then delegate a read-only inspection to a clean-context Optimizer. Assess its findings against the project goals, constraints, expected benefits, costs and risks. Authorize a group of worthwhile improvements or stop with reasons; you need not identify specific edits before requesting inspection.
 
 After each implementation delivery, inspect the actual changes and verification evidence. Decide whether to continue with the current Optimizer, request a fresh-context inspection to reconsider potential opportunities, or stop. Keep further work within an explicit scope and use actual progress and expected value to guide continuation.
 

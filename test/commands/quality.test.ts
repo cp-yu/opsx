@@ -62,10 +62,15 @@ describe('quality v5 public CLI', () => {
     const b = (await execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: root })).stdout.trim();
     const clarification = { reviewKind: 'clarification', commit: b, basedOn: commit, result: 'PASS', summary: 'Clarified.', findings: [] };
     const { basedOn: _omitted, ...withoutBase } = clarification;
-    for (const invalid of [withoutBase, { ...clarification, result: 'FAIL' }, { ...clarification, reviewKind: 'full-change' }]) {
+    for (const [invalid, diagnostic] of [
+      [withoutBase, { path: 'basedOn', expected: 'string', actual: 'missing' }],
+      [{ ...clarification, result: 'FAIL' }, { path: 'result', expected: '"PASS"', actual: '"FAIL"' }],
+      [{ ...withoutBase, reviewKind: 'full-change', summary: 1 }, { path: 'summary', expected: 'string', actual: 'number' }],
+      [{ ...clarification, reviewKind: 'full-change' }, { path: 'basedOn', expected: 'no unknown field' }],
+    ] as const) {
       const result = await cli(['review', 'c1', '--version', '1', '--json', '--input', JSON.stringify(invalid)]);
       expect(result.exitCode).toBe(2);
-      expect(await payload(result)).toMatchObject({ code: 'INVALID_INPUT' });
+      expect(await payload(result)).toMatchObject({ code: 'INVALID_INPUT', diagnostics: [{ ...diagnostic, fix: expect.stringMatching(/\S/) }] });
     }
     expect(await record('review', clarification, 1)).toEqual({ revision: 2 });
     expect(await payload(await cli(['status', 'c1', '--json']))).toMatchObject({ status: 'needs_optimize', reviews: {
