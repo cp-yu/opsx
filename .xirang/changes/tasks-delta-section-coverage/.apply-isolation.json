@@ -1,0 +1,20 @@
+{
+  "method": "worktree",
+  "branchName": "tasks-delta-section-coverage",
+  "originalBranch": "main",
+  "baseCommit": "16bb9ec1078a64298715d55023a8bd5d5dc10e26",
+  "worktreePath": "/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec/.worktrees/tasks-delta-section-coverage",
+  "sourceRoot": "/home/yunxin/Documents/Code/tools/developmentFramework/OpenSpec",
+  "transferredFiles": [
+    {"path":".xirang/changes/tasks-delta-section-coverage/.xirang.yaml","sourceState":"added","sourceHash":"af173719efaf96c02c987f95fd5909a8c157a23a729ce63a898843d4437c2a3b"},
+    {"path":".xirang/changes/tasks-delta-section-coverage/design.md","sourceState":"added","sourceHash":"1b66de7eb78315ea311c35e34d7d3358abb42fd9cb9b15897bb7e5094f3286ac"},
+    {"path":".xirang/changes/tasks-delta-section-coverage/elements/post-propose-validation.md","sourceState":"added","sourceHash":"efcab58ae884bd33816c286a4d0716416125ef0036aaf4090adbab754aaa53e5"},
+    {"path":".xirang/changes/tasks-delta-section-coverage/elements/propose-workflow.md","sourceState":"added","sourceHash":"3f665772b1faa21f914197ca722fba0df1279a23e5b51932998f01201eec1f6c"},
+    {"path":".xirang/changes/tasks-delta-section-coverage/elements/tasks-document.md","sourceState":"added","sourceHash":"0f36fbf0113a01a7c94ca0a1727bd4bcd096bc42944c999be5b950d9d303066e"},
+    {"path":".xirang/changes/tasks-delta-section-coverage/elements/validation-commands.md","sourceState":"added","sourceHash":"bc31963c9e04c5f761454f4c8671470f08a8fcf4072e0b759770c7d477ad7f91"},
+    {"path":".xirang/changes/tasks-delta-section-coverage/proposal.md","sourceState":"added","sourceHash":"028ff64bcab5456fc28313333dafbdec98a324d53c9349e2d0367b553fec90a9"},
+    {"path":".xirang/changes/tasks-delta-section-coverage/records/propose-reverse-commitment-check.coverage.json","sourceState":"added","sourceHash":"13fdea0cb43faa2286e875e13a889f0e03d6a1f4d67dc45e1e4e285afc531081"},
+    {"path":".xirang/changes/tasks-delta-section-coverage/tasks.md","sourceState":"added","sourceHash":"de204b8015925bc03f409f3e20d92d2e27c4df9f50ba0a0d60e9d570fd029312"},
+    {"path":".xirang/records/propose-reverse-commitment-check.md","sourceState":"added","sourceHash":"948b4669b2813aed73b36df811333f636bcb32b3f79cf04a7ed7b2826943c761"}
+  ]
+}
