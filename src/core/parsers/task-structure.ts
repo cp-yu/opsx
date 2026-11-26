@@ -17,6 +17,7 @@ export interface TaskStructureValidation {
   issues: TaskStructureIssue[];
   actions: string[];
   checks: string[];
+  references: ReadonlySet<string>;
   format: 'goal-level';
   progress: { total: number; completed: number };
 }
@@ -26,6 +27,7 @@ const CORRECTIONS_SECTION = /^##\s+Required Corrections\s*$/;
 const CORRECTION_ITEM = /^\s*-\s+\[[ xX]\]\s+\[(?:code_fix|artifact_fix)\]\s+\S/;
 const GOAL_ITEM = /^\s*-\s+\[([ xX])\]\s+(G\d+):\s*([\s\S]*)$/;
 const CONTRACT_FIELD = /^\s+-\s+Contract:\s*`([^`]+)`\s*\/\s*Section\s+"([^\r\n]+)"\s*$/;
+const EXPECTED_FIELDS = 'Expected a goal with one or more nested Contract references and one nested Verify field.';
 const VERIFY_FIELD = /^\s+-\s+Verify:\s*([\s\S]*)$/;
 const markdown = unified().use(remarkParse);
 type MarkdownNode = ReturnType<typeof markdown.parse>['children'][number];
@@ -86,13 +88,14 @@ export function validateTaskStructure(content: string, hasSection?: TaskSectionL
   const paragraphText = (start: number) => lines.slice(start, (paragraphEnds.get(start) ?? start) + 1)
     .map((line, index) => index === 0 ? line : line.trimStart()).join('\n');
   const issues: TaskStructureIssue[] = [];
+  const references = new Set<string>();
   const sectionStart = lines.findIndex((line, index) => headings.has(index) && GOAL_SECTION.test(line));
   const goalIds: string[] = [];
   let completed = 0;
 
   if (sectionStart < 0) {
     issues.push(error('unsupported-task-format', 'Expected the goal-level ## Goals section.'));
-    return result(issues, goalIds, completed);
+    return result(issues, goalIds, completed, references);
   }
   const firstContent = lines.findIndex(line => line.trim() !== '');
   if (firstContent !== sectionStart) {
@@ -103,7 +106,7 @@ export function validateTaskStructure(content: string, hasSection?: TaskSectionL
   const finishGoal = () => {
     if (!current) return;
     if (!current.hasContract) {
-      issues.push(error('missing-goal-contract', `Goal ${current.id} must reference a Contract Section.`, current.line));
+      issues.push(error('missing-goal-contract', `Goal ${current.id} must reference one or more Contract Sections.`, current.line));
     }
     if (!current.hasVerify) {
       issues.push(error('missing-goal-verification', `Goal ${current.id} must state a verification direction.`, current.line));
@@ -148,26 +151,28 @@ export function validateTaskStructure(content: string, hasSection?: TaskSectionL
       continue;
     }
     if (!current || fieldParents.get(i) !== current.line - 1) {
-      issues.push(error('unsupported-task-format', 'Expected a goal with one nested Contract and one nested Verify field.', i + 1));
+      issues.push(error('unsupported-task-format', EXPECTED_FIELDS, i + 1));
       continue;
     }
-    const contract = !current.hasContract ? line.match(CONTRACT_FIELD) : null;
+    const contract = line.match(CONTRACT_FIELD);
     const verify = !current.hasVerify ? paragraphText(i).match(VERIFY_FIELD) : null;
     if (contract) {
       current.hasContract = true;
-      const [, element, section] = contract;
+      const [, element, rawSection] = contract;
+      const section = rawSection.trim();
+      const identity = `${element}#${section}`;
       if (!IDENTITY_PATTERN.test(element)) {
         issues.push({ ...error('unknown-goal-contract', `Goal ${current.id}: "${element}" is not a valid Element identity. Use the host identity before / Section.`, i + 1), identity: element });
-      } else if (hasSection?.(element, section) === false) {
+      } else if (!section || hasSection?.(element, section) === false) {
         issues.push({
-          ...error('unknown-goal-contract', `Goal ${current.id} must reference a Section in the Expected or Formal Contract; "${element}#${section}" does not exist.`, i + 1),
-          identity: `${element}#${section}`,
+          ...error('unknown-goal-contract', `Goal ${current.id} must reference a Section in the Expected or Formal Contract; "${identity}" does not exist.`, i + 1),
+          identity,
         });
-      }
+      } else references.add(identity);
     } else if (verify && hasMarkdownContent(verify[1])) {
       current.hasVerify = true;
       i = paragraphEnds.get(i) ?? i;
-    } else issues.push(error('unsupported-task-format', 'Expected a goal with one nested Contract and one nested Verify field.', i + 1));
+    } else issues.push(error('unsupported-task-format', EXPECTED_FIELDS, i + 1));
   }
   finishGoal();
 
@@ -175,19 +180,20 @@ export function validateTaskStructure(content: string, hasSection?: TaskSectionL
     issues.push(error('missing-goals', 'The ## Goals section must contain at least one goal.'));
   }
 
-  return result(issues, goalIds, completed);
+  return result(issues, goalIds, completed, references);
 }
 
 function error(code: TaskStructureIssue['code'], message: string, line?: number): TaskStructureIssue {
   return { severity: 'error', code, message, line };
 }
 
-function result(issues: TaskStructureIssue[], goalIds: string[], completed: number): TaskStructureValidation {
+function result(issues: TaskStructureIssue[], goalIds: string[], completed: number, references: ReadonlySet<string>): TaskStructureValidation {
   return {
     valid: issues.every((issue) => issue.severity !== 'error'),
     issues,
     actions: goalIds,
     checks: [],
+    references,
     format: 'goal-level',
     progress: { total: goalIds.length, completed },
   };

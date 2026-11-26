@@ -37,6 +37,12 @@ describe('Expected Model text writeback', () => {
   }
 
   it('saves Definition and visible context edits, ignores structural fields and preserves other sources and Formal model', async () => {
+    await fs.writeFile(path.join(path.dirname(source), '..', 'tasks.md'), [
+      '## Goals', '', '- [ ] G1: Adjust the visible plan',
+      '  - Contract: `item` / Section "Existing"',
+      '  - Contract: `item` / Section "Context"',
+      '  - Verify: The expected text keeps both rules.', '',
+    ].join('\r\n'));
     const formal = await fs.readFile(path.join(root, '.xirang', 'model', 'elements', 'item.md'), 'utf8');
     const otherPath = path.join(path.dirname(source), 'other.md');
     const other = await fs.readFile(otherPath, 'utf8');

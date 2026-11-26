@@ -1,14 +1,15 @@
 ## Goals
 
-- [ ] G1: 任务结构接受一个目标的多条 Contract 引用
+- [x] G1: 任务结构接受一个目标的多条 Contract 引用
   - Contract: `tasks-document` / Section "任务粒度对齐规范容器"
   - Verify: 一个目标写两条有效 Contract 行和一条 Verify 时，`validate`、`status`、Neovim 写回与任务进度统计都正常接受；任一条引用不存在时报错并指出该条；没有引用、缺少 Verify 仍报错；只有一条引用的现有 tasks 不变地通过；CRLF 换行的 tasks 与 LF 结果一致。
 
-- [ ] G2: validate 对未被引用的 Delta Section 与被移除 Element 报 WARNING
+- [x] G2: validate 对未被引用的 Delta Section 与被移除 Element 报 WARNING
   - Contract: `validation-commands` / Section "任务目标校验"
+  - Contract: `validation-commands` / Section "Key Acceptance Cases"
   - Verify: 按 `validation-commands` 的 Key Acceptance Cases——ADDED、MODIFIED、REMOVED Section 未被引用时各报一条写明 Element 与 Section 的 WARNING，补引用后消失；整个 Element 被移除且有 Formal Contract、其 Section 都未被引用时只报一条，没有 Contract 时不报；没有 tasks.md 时不报；默认退出码不受影响，`--strict` 下失败。一次性证据：在 `reduce-cli-context-output`（`~/.cache/xirang-e2e-paths-skEzLl/project`）副本上运行新的 validate，列出 `config-projection`、`arch-validate` 等未被引用的 Section；本 Change 的 tasks 改为多引用后，校验不再报本 Change 自身的覆盖 WARNING。
 
-- [ ] G3: Propose 编写 tasks 时引用每个目标兑现的全部 Delta Section
+- [x] G3: Propose 编写 tasks 时引用每个目标兑现的全部 Delta Section
   - Contract: `propose-workflow` / Section "Propose 按 TDD 闭环划分 Tasks"
   - Verify: 重新生成的 tasks 写作 reference、tasks 模板、Propose 与 Apply skill 含 design D6 第 1、2、4 处的新内容，旧的单引用说法不再出现（一次性检查，不加逐字匹配的持久测试；已有逐字断言旧说法的测试按项目规则更新或删除）。行为证据见 G4。
 
