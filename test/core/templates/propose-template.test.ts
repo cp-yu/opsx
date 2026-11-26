@@ -176,7 +176,6 @@ describe('propose template post-validation flow', () => {
       expect(body).toContain('.xirang/references/xirang-artifact-tasks.md');
       expect(body).toContain('## Goals');
       expect(body).toContain('G<n>');
-      expect(body).toContain('Contract Section reference');
       expect(body).toContain('verification direction');
       expect(body).toContain('Do not include implementation files, test actions, test layers, commands, or nested Checks');
       expect(body).not.toContain('Actions and coarse');
@@ -188,7 +187,6 @@ describe('propose template post-validation flow', () => {
     const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
 
     expect(body).toContain('each goal has a stable');
-    expect(body).toContain('Contract Section reference');
     expect(body).toContain('verification direction');
     expect(body).toContain('Merge implementation surfaces that jointly deliver one target');
     expect(body).toContain('Encode ordering only when explicitly confirmed by the user');

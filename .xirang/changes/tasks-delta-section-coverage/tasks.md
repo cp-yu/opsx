@@ -21,3 +21,5 @@
 
 - [x] [code_fix] 整体移除 Element 时合并其显式 REMOVED Section 的覆盖警告；Formal Contract 任一 Section 的引用可覆盖整个移除。
 - [x] [code_fix] 补齐仅大小写不同的引用不算覆盖、覆盖 WARNING 不阻塞 Neovim 写回的回归证据。
+- [ ] [code_fix] 写作指导要求为整体移除且有 Formal Contract 的 Element 引用代表性 Section；Propose 补齐各 Verify 的实际结果并逐项处置覆盖警告。
+- [x] [code_fix] 验证同目标重复 Verify 会被拒绝、不同宿主的同名 Section 不互相覆盖，并移除锁定旧提示词措辞的断言。

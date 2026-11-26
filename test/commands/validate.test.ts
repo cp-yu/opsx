@@ -246,6 +246,23 @@ describe('top-level validate command', () => {
     ]);
   });
 
+  it('does not count a reference to the same Section title on a different Element as coverage', async () => {
+    const title = 'Validator SHALL support alpha change deltas';
+    await fs.writeFile(path.join(testDir, '.xirang/model/elements/beta.md'), elementUnit({
+      identity: 'beta', sections: `## Specification\n\n### Section: ${title}\nBeta SHALL preserve its own behavior.`,
+    }));
+    await fs.writeFile(path.join(changesDir, 'c1', 'tasks.md'), [
+      '## Goals', '', '- [ ] G1: Verify beta behavior',
+      `  - Contract: \`beta\` / Section "${title}"`, '  - Verify: Beta behavior is observable.', '',
+    ].join('\n'));
+    const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr).not.toBe('');
+    expect(JSON.parse(result.stderr).issues).toEqual([
+      expect.objectContaining({ level: 'WARNING', path: 'tasks.md', identity: `alpha.id#${title}` }),
+    ]);
+  });
+
   it('does not assume a missing task target when a separate Delta unit cannot be parsed', async () => {
     const title = 'Validator SHALL support alpha change deltas';
     const source = await writeChangeDelta(testDir, 'c1', { 'views/broken.md': '---\nentity: authored-view\nidentity: [broken\n---\n' });

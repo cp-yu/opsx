@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "tasks-delta-section-coverage",
-  "revision": 1,
+  "revision": 2,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -14,6 +14,20 @@
         "QUESTION [validation-commands / Section: 任务目标校验: “Delta 只有 Declaration 的 REMOVED”] — D4 specifies a whole-Element removal represented only by a Declaration REMOVED and requires one Element warning. The compiler also accepts a Declaration REMOVED alongside REMOVED Section entries (`test/core/model/delta.test.ts:289-299`). Under the narrow wording, the compound representation is outside the stated case; under the broader reading, it should still produce only the Element warning. On HEAD, a committed-source probe showed both an `unreferenced-removed-element` and an `unreferenced-delta-section` warning for that compound input (`src/commands/validate.ts:21-30`). Clarify whether this valid redundant representation is covered by the one-warning guarantee."
       ],
       "recordedRevision": 1
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "2fd93fba07204bd0c544ad041acde7944b4921ff",
+      "result": "FAIL",
+      "summary": "独立复审了整个累计 Change；HEAD 未变，未写入项目或 Quality。从已提交快照复跑 7 个相关套件，276 个测试通过；本 Change 的严格校验无诊断，真实样本按预期报告 97 条覆盖 WARNING。上一轮的大小写、Neovim 写回及整体移除合并问题均已覆盖。Propose 实验中，用同一验证器比较，主场景的未引用警告从 90 降到 0，迁移场景从 167 降到 86；迁移运行确实根据警告补了引用，但引用数不能证明验证方向完整。单次运行的记录成本分别约为 $4.81→$3.61 和 $6.82→$8.34，不支持普遍成本结论。未将全量日志中的依赖及 LikeC4 构建环境失败计为本 Change 的缺陷，也未要求 Apply + Reviewer 端到端试验。",
+      "findings": [
+        "CRITICAL [tasks-document / 任务粒度对齐规范容器：整体移除且有 Formal Contract 时必须引用其中一个 Section]：目标规范在 `.xirang/changes/tasks-delta-section-coverage/elements/tasks-document.md:12-14` 无条件要求代表性引用，但 tasks 写作指导只涵盖显式 Section 条目（`schemas/semantic-model/schema.yaml:149-154`；`.xirang/references/xirang-artifact-tasks.md:25-30`）。对仅有 Declaration REMOVED 的输入，Propose 第 10 步把整体移除警告也纳入可说明「无需实现」的分支（`src/core/templates/workflows/propose.ts:124-128`；生成 skill 第 121-125 行），却没有要求从 Formal Contract 选一条引用。CLI 正确保持 WARNING 非阻塞；缺的是写作端的义务。迁移实验中 Agent 实际补齐了 7 个整体移除引用，这证明该运行走了补齐分支，不证明生成指导排除了仅披露而不引用的做法。",
+        "CRITICAL [post-propose-validation / 计划一致性复核：有效引用不能替代可观察验证，每项剩余缺口须补齐或说明]：G4 要求验证实际 Propose 行为（`.xirang/changes/tasks-delta-section-coverage/tasks.md:16-18`；对应 Delta 第 14-16、38-44 行）。主场景候选的 G2 引用了 `config-projection / 原样投影结构拆分选择`，但其 Verify 没有检查结构形成工作流能从 `config project` 取得解析后的 `decomposition` 路径，也没有检查非法配置时省略、而非注入默认值（实验 `reduce-cli-context-output-b` 的 `tasks.md:10-31`；已提交归档输入 `.xirang/changes/archive/2026-11-10-reduce-cli-context-output/elements/config-projection.md:57-82`）。丢掉这个结果仍可满足 G2 的 Verify，并保留零覆盖警告。迁移场景确有从 106 条警告降到 86 条的修复轨迹，但收尾只概括称剩余旧条款由新条款承接或属纯重排，没有说明每项为何不需实现；例如 `references-home#git.commitMessage 路径覆盖路由` 仍报警，候选 G8/G10 的 Verify 没有验证配置后读取用户模板、未配置时读取内置模板的不同结果（实验 `configuration-discoverability-b` 的 `tasks.md:123-174`、运行 `21c24bd5` 的 `output-0.log:3611-3624,4231-4236`；已提交归档输入 `.xirang/changes/archive/2026-11-14-configuration-discoverability/elements/references-home.md:29-37,63-79`）。现有证据证明了引用覆盖改善和部分警告驱动修复，不能证明要求的语义闭环。",
+        "CRITICAL [design D7 / Test Maintenance：更新或删除绑定旧说法的模板断言]：新指导允许多条引用（`src/core/templates/workflows/propose.ts:112-117`），但 `test/core/templates/propose-template.test.ts:172-195` 两处仍以 `Contract Section reference` 作子串断言。独立变异验证中，把第 9 步改回 `a Contract Section reference`，45 项全部通过；换成等义的 `references to the Contract Sections it delivers`，反而在第 179、191 行失败。现有断言锁定了非协议措辞，既不能防止恢复单引用限制，也不允许等义改写。",
+        "CRITICAL [validation-commands / 任务目标校验：每个 Goal 只允许一条 Verify]：当前 `src/core/parsers/task-structure.ts:157-175` 会拒绝第二条 Verify，但没有反例保护这一约束。`test/core/parsers/task-structure.test.ts:89-101` 检查了换行、未知字段和缺失 Verify，`test/commands/validate.test.ts:136-158` 检查了多引用配一条 Verify。对这些测试及状态、进度测试搜索 `duplicate.*verif|second.*verif|two.*verif` 无结果。去掉 `hasVerify` 门禁后，5 个相关套件的 195 项全部通过；该回归会让同一 Goal 的两条 Verify 被接受。",
+        "CRITICAL [validation-commands / 任务目标校验：覆盖匹配须同时使用宿主 identity 和标题]：`src/commands/validate.ts:18-28` 当前按完整 identity 匹配，但 `test/commands/validate.test.ts:136-200,231-247` 没有覆盖两个合法宿主拥有相同标题、一处引用不应遮蔽另一处警告的情形。现有 `#` 用例只证明非法宿主不会进入覆盖集合。独立变异验证将 Section 覆盖改为只比较标题，validate 与写回套件共 141 项仍全部通过；若 tasks 引用 `B / Section \"S\"` 而 Delta 的 `A / Section \"S\"` 无引用，该回归会静默漏报 A。"
+      ],
+      "recordedRevision": 2
     }
   ],
   "opt": null,
