@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "guidance-source-files",
-  "revision": 11,
+  "revision": 14,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -153,8 +153,25 @@
         "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: Quality status 的成功响应保留各 Review 类别的具体 gap code] — 有未解决的 Review FAIL 时，预期查询仍成功，但必须在 gaps 中标明失败类别；缺少记录时，预期只返回 FULL_CHANGE_REVIEW_REQUIRED。当前实现正确：一次只读探针用 full-change PASS、incremental FAIL 和 supplemental FAIL 得到 needs_review 及两个对应的类别 code；缺少记录时只得到 FULL_CHANGE_REVIEW_REQUIRED，结果与基线一致（src/core/quality/engine.ts:399–421；src/commands/quality.ts:75–87）。持久测试只断言缺失记录的状态与 revision、incremental FAIL 导致 needs_review，以及另一组 post-Opt/Opt/Seal 缺口；帮助测试也只显式要求五个 gap 标签（test/commands/quality.test.ts:47–55,151–186；test/core/quality/engine.test.ts:576–588；test/core/quality/protocol.test.ts:47–61）。`git grep -nE 'INCREMENTAL_REVIEW_REQUIRED|SUPPLEMENTAL_REVIEW_REQUIRED|FULL_CHANGE_REVIEW_REQUIRED.*gaps|gaps.*FULL_CHANGE_REVIEW_REQUIRED' HEAD -- test scripts` 无匹配。删除逐类别 gap 的追加逻辑、互换 incremental/supplemental 的 code，或清空 revision 0 的 gaps，都不会改变已断言的状态，仍可通过现有验证。应以 CLI 或等效行为测试保护结构化结果，不需要锁定英文文案或改变运行时。"
       ],
       "recordedRevision": 11
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "8e5870fd353458c4b47e8af861a3e60fe0193167",
+      "result": "PASS",
+      "summary": "独立审查了累计 G1–G5 的 Completeness、Correctness、Coherence 和 Cleanliness，未发现阻塞项。上一轮唯一阻塞已关闭：缺失 Quality 记录时，CLI 测试断言成功响应的 gaps 仅为 FULL_CHANGE_REVIEW_REQUIRED；写入 incremental、supplemental、full-change FAIL 后分别立即查询，逐步断言完整的 gap code 集合。新增断言不锁定返回顺序或帮助散文（test/commands/quality.test.ts:47–77；test/core/quality/protocol.test.ts:47–65）。定向日志显示 78 项通过；漏报、类别互换和缺失记录返回空 gaps 的变异均被检出，等价变更通过。累计实现证据覆盖指导加载与投影、固定 Apply 门槛、退役入口及 Archive 有效 Git 配置（src/core/templates/fragments/artifact-references.ts:7–33；src/commands/workflow/status.ts:26–68；test/commands/retired-guidance-cli.test.ts:14–39；test/commands/config.test.ts:416–428）。本轮未改生产代码或帮助，复核了上一轮全量与 Linux 安装日志，并独立比较了 24 种工具的两份生成快照，各 900 个文件，逐字节一致。HEAD 未变化，未写入项目或 Quality。未验证 Windows/macOS，也未执行实际 Agent。",
+      "findings": [],
+      "recordedRevision": 12
     }
   ],
-  "opt": null,
-  "seal": null
+  "opt": {
+    "disposition": "not_performed",
+    "reason": "本次只迁移指导来源；生成结果逐字节一致且独立全量 Review 已通过。没有需要且有证据支持的本范围优化；指导内容分组按已确认计划留待第二个 Change。"
+  },
+  "seal": {
+    "commit": "8e5870fd353458c4b47e8af861a3e60fe0193167",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "全量 2,830 通过、2 跳过；最终候选（仅变更测试与 Quality 记录）78 项定向验证、类型检查及 Change 校验通过；Linux 安装包同步；24 种工具生成的 900 个文件逐字节对照。",
+    "assessment": "独立 full-change Review PASS；五项目标完成，记录覆盖 current。未执行 Opt，无新增待复审实现；全量与 Linux 打包证据适用于未变的生产代码和指导。未验证实际 Agent 行为；Windows 和 macOS 打包不在本次验收范围。"
+  }
 }

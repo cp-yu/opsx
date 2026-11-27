@@ -11,18 +11,18 @@ definition: Change Artifacts 定义 Change 制品集合的结构化语义：prop
 
 ### Section: 结构化文件定义
 
-内置 Schema SHALL 为受管 source 与 scaffolding 提供结构化 `FileDefinition`。Validation commands SHALL 保持只读；effective diff 仅由只读 `xirang validate --change` 输出，不持久化；generated write behavior SHALL 由显式 workflow command 持有。
+每个 Change 制品的写作指导源文件 SHALL 在 frontmatter 为受管 source 与 scaffolding 提供结构化 `FileDefinition`。Validation commands SHALL 保持只读；effective diff 仅由只读 `xirang validate --change` 输出，不持久化；generated write behavior SHALL 由显式 workflow command 持有。
 
 - **内置 artifact definition 可解析**
 
-  - 系统加载内置 Schema
-  - 每个 FileDefinition SHALL 通过 schema validation
+  - 系统加载各制品的写作指导源文件
+  - 每个 FileDefinition SHALL 通过格式校验
   - Agent SHALL 可区分 semantic source、scaffolding 与只读 diff preview
 
 - **不完整 definition 被拒绝**
 
   - definition 缺少必填 boundary 或 write policy
-  - Schema parsing SHALL 失败并报告 artifact 与 field path
+  - 加载写作指导 SHALL 失败并报告制品与字段路径
 
 - **Validation contract 保持只读**
 
@@ -32,7 +32,7 @@ definition: Change Artifacts 定义 Change 制品集合的结构化语义：prop
 
 - **无持久化 review artifact 定义**
 
-  - Schema 描述 effective diff 呈现
+  - FileDefinition 描述 effective diff 呈现
   - SHALL 仅通过只读 `xirang validate --change` 提供 ephemeral text/JSON preview
   - SHALL NOT 定义、生成或持久化 review artifact 文件
 
