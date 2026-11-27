@@ -9,7 +9,7 @@
 - `apply` 块移出制品定义：Apply 门槛与目标进度来源由状态实现固定表达，`apply.instruction` 移除；`status` 输出不变。
 - **BREAKING** 命令帮助统一为目标命令的 `--help`：删除顶层及各命令组的 `help` 子命令和 `xirang help authoring`；Quality 命令帮助只保留调用方式与输入要求，工作流程指导只由 reference 交付。
 - **BREAKING** 删除无法产生不同结果的工作流选择与检查入口：`new change`、`status`、`templates` 的 `--schema`，以及 `xirang schema which`、`schema validate`、`schemas`、`templates`；新 Change 不再生成 `.xirang.yaml`，已有文件被忽略。项目配置 `schema:` 保持不变。
-- 删除已无生产消费方的配置提示词拼装代码及其测试。
+- 删除已无生产消费方的配置提示词拼装代码及其测试；有效配置查询在缺少 Git 策略时补齐已有默认值，Archive 指导不变。
 - 不在本 Change：`.xirang/references/` 按动作分目录与重命名、skill 与 reference 的内容重新划分、各 instruction 中仍有效规则的新落点（由后续 Change 处理）；自定义工作流；Feedback skill 与 `ARCHITECTURE_GENERATE_DELTA` 两段未交付文本；精简 `status` 字段。
 
 ## Source Impact

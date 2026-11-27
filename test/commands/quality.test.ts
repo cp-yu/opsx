@@ -135,6 +135,31 @@ describe('quality v5 public CLI', () => {
     expect(history.record.opt.opinions).toHaveLength(2);
   });
 
+  it('documents the effective gates and exit codes of Quality writes', async () => {
+    const review = { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] };
+    const notRun = { disposition: 'not_performed', reason: 'No Opt.' };
+    const delivered = { disposition: 'delivered', opinions: [
+      { opinionId: 'inspection', baseCommit: commit, resultCommit: commit, summary: 'No changes.', findings: [] },
+    ] };
+    const assertDocumentedRejection = async (command: string, input: unknown, revision: number, code: string) => {
+      const result = await cli([command, 'c1', '--version', String(revision), '--json', '--input', JSON.stringify(input)]);
+      expect(result.exitCode).not.toBe(0);
+      expect((await payload(result)).code).toBe(code);
+      const help = await cli([command, '--help']);
+      expect(help.stdout).toContain(`${code} (exit ${result.exitCode})`);
+    };
+    await assertDocumentedRejection('review', review, 1, 'STALE_QUALITY_REVISION');
+    for (const opt of [notRun, delivered]) await assertDocumentedRejection('opt', opt, 0, 'FULL_CHANGE_REVIEW_REQUIRED');
+    await record('review', review, 0);
+    await record('opt', delivered, 1);
+    await assertDocumentedRejection('opt', notRun, 2, 'OPT_ALREADY_DELIVERED');
+    for (const key of ['canRun', 'testsExpectedToPass'] as const) {
+      const seal = { commit, canRun: true, testsExpectedToPass: true, testScope: 'Tests', assessment: 'Reviewed.', [key]: false };
+      await assertDocumentedRejection('seal', seal, 2, 'SEAL_ASSERTION_REQUIRED');
+    }
+    expect((await payload(await cli(['status', 'c1', '--json']))).revision).toBe(2);
+  });
+
   it('requires full-change before Opt, rejects legacy opinion fields and preserves v3 records', async () => {
     const noReview = await cli(['opt', 'c1', '--version', '0', '--json', '--input', JSON.stringify({ disposition: 'not_performed', reason: 'No Opt.' })]);
     expect(noReview.exitCode).not.toBe(0);

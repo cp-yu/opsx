@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { commandSchemas, qualityOptionMetadata, reviewerOpinionSchema, type ReviewPayload, type OptPayload, type SealPayload } from './command-schema.js';
-import { clarificationDiagnostics, optSequenceDiagnostic } from './diagnostics.js';
+import { commandSchemas, qualityOptionMetadata, reviewerOpinionSchema, affirmativeSealSchema, type ReviewPayload, type OptPayload, type SealPayload } from './command-schema.js';
+import { clarificationDiagnostics, optSequenceDiagnostic, optReviewRequired, optAlreadyDelivered, sealAssertionRequired, staleQualityRevision, qualityDiagnosticExitCode } from './diagnostics.js';
 
 const A = 'a'.repeat(40);
 const B = 'b'.repeat(40);
@@ -12,12 +12,6 @@ function renderExamples(label: string, ...examples: Array<ReviewPayload | OptPay
 }
 
 export const QUALITY_SUBCOMMANDS = ['review', 'opt', 'seal', 'status'] as const;
-export const QUALITY_EXIT_CODES = [
-  { code: 0, meaning: 'the opinion was recorded or status was read successfully' },
-  { code: 1, meaning: 'a workflow prerequisite or referenced Git commit is missing' },
-  { code: 2, meaning: 'the payload, revision, path or stored format was rejected' },
-];
-
 type SchemaName = keyof typeof commandSchemas;
 type OptionName = keyof typeof qualityOptionMetadata;
 
@@ -36,7 +30,6 @@ export function renderQualityCommands(): string {
   return [
     `Subcommands: ${QUALITY_SUBCOMMANDS.map(name => `xirang quality ${name}`).join(', ')}`,
     ...Object.values(qualityOptionMetadata).map(item => `${item.flags}: ${item.label}`),
-    ...QUALITY_EXIT_CODES.map(item => `Exit ${item.code}: ${item.meaning}`),
   ].join('\n');
 }
 
@@ -67,15 +60,28 @@ const inputConditions: Record<SchemaName, string> = {
   seal: 'Requires an existing Git commit, a passing full-change Review, an Opt disposition and no unresolved failures. After changed Opt work, the commit must match a later full-change or incremental PASS on the result or a descendant.',
 };
 
+const qualityExitSummary = [
+  'Exit 0: the opinion was recorded or status was read successfully.',
+  'Exit 1: an operation was rejected, for example by stale revision, a missing prerequisite or a missing Git commit.',
+  'Exit 2: the CLI rejected invalid input, an unsafe path or malformed stored data.',
+];
+
+const helpDiagnostics: Record<SchemaName, readonly string[]> = {
+  review: diagnostics.review.map(({ code }) => code),
+  opt: [optReviewRequired.code, optAlreadyDelivered.code, optSequenceDiagnostic.code],
+  seal: [sealAssertionRequired, 'FULL_CHANGE_REVIEW_REQUIRED', 'OPT_DISPOSITION_REQUIRED', 'POST_OPT_REVIEW_REQUIRED', 'SEAL_REVIEW_COMMIT_MISMATCH'],
+};
+
 export function renderQualityCommandHelp(name: SchemaName): string {
   return [
     renderQualityUsage(name),
     'Input is a JSON payload. --input and --from are mutually exclusive; stdin is used when neither is supplied. --version is the non-negative compare-and-swap revision.',
     inputConditions[name],
+    ...(name === 'opt' ? [optReviewRequired.message, optAlreadyDelivered.message] : []),
     examples[name](),
-    renderQualityPayloadSchema(name),
-    ...QUALITY_EXIT_CODES.map(({ code, meaning }) => `Exit ${code}: ${meaning}`),
-    ...diagnostics[name].map(({ code }) => code),
-    ...(name === 'seal' ? ['POST_OPT_REVIEW_REQUIRED', 'SEAL_REVIEW_COMMIT_MISMATCH'] : []),
+    renderQualityPayloadSchema(name, name === 'seal' ? affirmativeSealSchema : commandSchemas[name]),
+    ...qualityExitSummary,
+    ...[staleQualityRevision, 'INVALID_INPUT', 'INVALID_QUALITY_REVISION', 'GIT_COMMIT_NOT_FOUND', ...helpDiagnostics[name]]
+      .map(code => `${code} (exit ${qualityDiagnosticExitCode(code)})`),
   ].join('\n\n');
 }

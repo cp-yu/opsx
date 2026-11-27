@@ -23,16 +23,19 @@ export function readGuidanceSource(relativePath: string, root = GUIDANCE_DIR) {
   }
 }
 
-type PlaceholderManifest = Readonly<Record<string, () => string>>;
+type GuidanceBody = { body: string; sourcePath: string };
+type PlaceholderManifest = Readonly<Record<string, () => string | GuidanceBody>>;
 
-export function assembleGuidance(
-  { body, sourcePath }: { body: string; sourcePath: string },
-  manifest: PlaceholderManifest,
-  used?: Set<string>,
-): string {
-  return body.replace(/^[\t ]*\{\{([a-z][a-z0-9-]*)\}\}$/gm, (whole, name: string) => {
-    if (!Object.hasOwn(manifest, name)) throw new Error(`Unknown guidance placeholder '${name}' in '${sourcePath}'`);
-    used?.add(name);
-    return whole.slice(0, whole.indexOf('{{')) + manifest[name]();
-  });
+export function assembleGuidance(source: GuidanceBody, manifest: PlaceholderManifest, used?: Set<string>): string {
+  function expand({ body, sourcePath }: GuidanceBody, active: readonly string[]): string {
+    return body.replace(/^[\t ]*\{\{([a-z][a-z0-9-]*)\}\}$/gm, (whole, name: string) => {
+      if (!Object.hasOwn(manifest, name)) throw new Error(`Unknown guidance placeholder '${name}' in '${sourcePath}'`);
+      if (active.includes(name)) throw new Error(`Cyclic guidance placeholder '${name}' in '${sourcePath}'`);
+      used?.add(name);
+      const replacement = manifest[name]();
+      const content = expand(typeof replacement === 'string' ? { body: replacement, sourcePath } : replacement, [...active, name]);
+      return whole.slice(0, whole.indexOf('{{')) + content;
+    });
+  }
+  return expand(source, []);
 }

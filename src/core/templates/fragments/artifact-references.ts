@@ -12,9 +12,16 @@ export function loadArtifactReference(artifact: ArtifactDefinition, root?: strin
       const issues = definition.error.issues.map(i => `${i.path.join('.')}: ${i.message}`);
       throw new Error(`Invalid frontmatter in '${source.sourcePath}': ${issues.join(', ')}`);
     }
+    const body = assembleGuidance(source, guidancePlaceholders);
+    const marker = /^## Template[\t ]*\r?$/gm;
+    const headings = [...body.matchAll(marker)];
+    if (headings.length !== 1 || !body.slice(headings[0].index + headings[0][0].length).trim()) {
+      throw new Error(`Expected one non-empty Template section in '${source.sourcePath}'`);
+    }
+    if (!body.slice(0, headings[0].index).trim()) throw new Error(`Missing Guidance in '${source.sourcePath}'`);
     return {
       path: `references/artifact-${artifact.id}.md`,
-      content: `# ${artifact.id}\n\n## Definition\n\n\`\`\`yaml\n${YAML.stringify(definition.data)}\`\`\`\n\n## Guidance\n\n${assembleGuidance(source, guidancePlaceholders)}`,
+      content: `# ${artifact.id}\n\n## Definition\n\n\`\`\`yaml\n${YAML.stringify(definition.data)}\`\`\`\n\n## Guidance\n\n${body}`,
     };
   } catch (error) {
     throw new Error(`Cannot load guidance for artifact '${artifact.id}': ${error instanceof Error ? error.message : String(error)}`, { cause: error });

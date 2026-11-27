@@ -87,6 +87,29 @@ try {
   }
   await fs.access(path.join(workspace, '.pi', 'agents', 'xirang-reviewer.md'));
   await fs.access(path.join(workspace, '.pi', 'skills', 'xirang-common', 'SKILL.md'));
+  const fragmentsPath = path.join(installedPackage, 'guidance', 'fragments.md');
+  const fragments = await fs.readFile(fragmentsPath, 'utf8');
+  await fs.writeFile(fragmentsPath, fragments + '\n{{not-in-manifest}}\n');
+  assert.throws(() => run(installedBinary, ['update', workspace, '--force'], temporaryRoot), error =>
+    error.message.includes('not-in-manifest') && error.message.includes(fragmentsPath));
+  await fs.writeFile(fragmentsPath, fragments);
+
+  const artifactPath = path.join(installedPackage, 'guidance', 'references', 'artifact-semantic-delta.md');
+  const artifactSource = await fs.readFile(artifactPath, 'utf8');
+  const templateOffset = artifactSource.indexOf('\n## Template\n');
+  assert(templateOffset > 0);
+  await fs.writeFile(artifactPath, artifactSource.slice(0, templateOffset) + '\n');
+  assert.throws(() => run(installedBinary, ['update', workspace, '--force'], temporaryRoot), error =>
+    error.message.includes("artifact 'semantic-delta'") && error.message.includes('Template') && error.message.includes(artifactPath));
+  await fs.writeFile(artifactPath, artifactSource);
+
+  // Creation only scaffolds a directory; a caller that loads the definition must diagnose corrupt package data.
+  const definitionPath = path.join(installedPackage, 'definitions', 'change-artifacts.yaml');
+  await fs.writeFile(definitionPath, 'artifacts: []\n');
+  run(installedBinary, ['new', 'change', 'definition-probe'], workspace);
+  await fs.access(path.join(workspace, '.xirang', 'changes', 'definition-probe'));
+  assert.throws(() => run(installedBinary, ['status', '--change', 'definition-probe'], workspace), error =>
+    error.message.includes('Cannot load Change artifacts definition') && error.message.includes(definitionPath));
   console.log('Packed production install command surface and guidance sync verified.');
 } finally {
   await fs.rm(temporaryRoot, { recursive: true, force: true });

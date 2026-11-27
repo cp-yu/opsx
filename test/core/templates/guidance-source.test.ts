@@ -1,5 +1,6 @@
-import { readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { loadChangeArtifactsDefinition } from '../../../src/core/artifact-graph/definition.js';
 import { loadArtifactReference } from '../../../src/core/templates/fragments/artifact-references.js';
@@ -35,6 +36,31 @@ describe('packaged guidance', () => {
       expect(content).toMatch(/^## Definition\n\n```yaml\n[\s\S]+?\n```$/m);
       expect(content).toMatch(/^## Guidance\n\n\S/m);
       expect(content).toMatch(/^## Template\n\n\S/m);
+    }
+  });
+
+  it('resolves slots inside shared fragments and reports their source on failure', () => {
+    const skill = { body: '{{fragment}}', sourcePath: 'skill.md' };
+    const fragment = () => ({ body: '{{inner}}', sourcePath: 'fragments.md' });
+    expect(() => assembleGuidance(skill, { fragment })).toThrow(/inner.*fragments\.md/);
+    expect(assembleGuidance(skill, { fragment, inner: () => 'resolved' })).toBe('resolved');
+    expect(() => assembleGuidance(skill, { fragment, inner: () => ({ ...skill }) })).toThrow(/cyclic.*fragment/i);
+  });
+
+  it.each([
+    ['## Template\n\nExample', false, /writePolicy/],
+    ['', true, /Template/],
+    ['## Template\n\n', true, /Template/],
+  ] as const)('rejects incomplete artifact guidance (%j, has policy: %s)', (template, hasPolicy, expected) => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'xirang-guidance-source-'));
+    try {
+      const guidance = 'proposal.md';
+      writeFileSync(path.join(root, guidance), `---\npurpose: Purpose\ncompilationRole: Role\ncontent:\n  includes: [one]\n  excludes: [two]\n${hasPolicy ? 'writePolicy: agent-authored\n' : ''}validation: [read only]\n---\nWrite a proposal.\n\n${template}\n`);
+      const [artifact] = loadChangeArtifactsDefinition().artifacts;
+      expect(() => loadArtifactReference({ ...artifact, guidance }, root)).toThrow(/artifact 'proposal'.*proposal\.md/);
+      expect(() => loadArtifactReference({ ...artifact, guidance }, root)).toThrow(expected);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 

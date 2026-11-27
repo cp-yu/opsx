@@ -191,14 +191,15 @@ describe('Element Contract semantics fragment', () => {
 });
 
 describe('test quality guidance fragment', () => {
-  it('exports one shared 3+1 quality bar without project lock-word rules', () => {
-    expect(testQuality).toContain('Repeatable in isolation');
-    expect(testQuality).toContain('Coupled to behavior, decoupled from structure');
-    expect(testQuality).toContain('One clear failure reason');
-    expect(testQuality).toContain('Design for testability');
-    expect(testQuality).not.toContain('fail-closed');
-    expect(testQuality).not.toContain('capabilityId');
-    expect(testQuality).not.toContain('Markdown heading');
+  it('requires isolated execution rather than shared state or ordering', () => {
+    const rules = testQuality.split(/\n+/).map(line => line.toLowerCase());
+    for (const dependency of [/execution order|test order|order of (?:execution|tests)/, /shared mutable (?:state|data)/]) {
+      expect(rules.some(line => {
+        const clause = line.match(/(?:does not|must not|never|cannot|without|avoid)\b[^.!?]*/)?.[0];
+        return !!clause && dependency.test(clause);
+      })).toBe(true);
+    }
+    expect(testQuality).not.toMatch(/fail-closed|capabilityId|Markdown heading/);
   });
 });
 

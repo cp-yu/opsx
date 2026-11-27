@@ -20,7 +20,8 @@ archive 流程 SHALL 通过 `xirang config project` 返回的归一化有效配�
   - archive 需要决定归档后 git 流程的 commit message 模板与 merge 策略
   - archive SHALL 从有效配置读取 `git.commitMessage.*`、`git.merge.strategy` 与 `git.branch.deleteAfterArchive`
   - SHALL NOT 在模板正文里直接解析 config.yaml
-  - 有效配置缺失字段时 SHALL 使用默认行为
+  - 项目配置不存在或未声明相应 Git 策略时，`xirang config project --select git --json` SHALL 返回有效默认值：`git.merge.strategy: no-ff` 与 `git.branch.deleteAfterArchive: false`；已显式声明的有效值优先
+  - 有效配置未指定 commit message 模板路径时 SHALL 使用内置模板
 
 - **退役字段不再出现**
 

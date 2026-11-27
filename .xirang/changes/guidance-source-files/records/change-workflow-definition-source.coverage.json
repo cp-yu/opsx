@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "change-workflow-definition-source.md",
-  "sourceVersion": "9c63d1d7d85846c6897821d76da4f819260251dac97654e67d7f27d6875f84c2",
-  "targetFingerprint": "2800b71d17ce1ebf40344310f9c656190fb21f4e3a395d301ce1c024a48a8291",
-  "recordedAt": "2026-11-27T10:26:24.359Z",
+  "sourceVersion": "f6f52c2575e3180003d3c93027b1b7ec15c02013561486b387eadbf8d0cd41cd",
+  "targetFingerprint": "b9c5c7740fad9204dcbd9cdca02336acfc2f607fc9a87fa3bceda8850b40cb22",
+  "recordedAt": "2026-11-27T11:21:09.878Z",
   "entries": [
     {
       "identity": "preserve-dynamic-cli-status",
@@ -234,7 +234,7 @@
             "element": "artifact-workflow-commands",
             "section": "单一内置 Change 制品定义"
           },
-          "quote": "status 与 new change SHALL 始终使用内置 Change 制品定义，不提供工作流选择选项"
+          "quote": "两者均不提供工作流选择选项"
         },
         {
           "detail": "配置 schema 字段维持现状",
@@ -689,6 +689,58 @@
       "identity": "change2-content-explore-deferred",
       "result": "not-applicable",
       "reason": "该条目约束第二个 Change（reference 按职责重组）的范围或做法；本 Change 只做原样迁移与 CLI 清理，交付结构与内容去向保持不变，按已确认的两步拆分由后续 Change 承接。"
+    },
+    {
+      "identity": "new-change-does-not-load-definition",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "创建入口不选择、绑定、加载或校验制品定义",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "单一内置 Change 制品定义"
+          },
+          "quote": "new change SHALL 只创建 Change 目录并按需写入描述，不选择、绑定、加载或校验制品定义"
+        },
+        {
+          "detail": "损坏包不阻塞创建但阻塞状态读取；报告定义路径",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "单一内置 Change 制品定义"
+          },
+          "quote": "安装包内的制品定义损坏：合法的 `new change` 仍可创建目录；随后 `status` 加载定义时非零退出并报告定义路径。"
+        }
+      ]
+    },
+    {
+      "identity": "archive-effective-git-defaults",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "无配置或未声明策略时查询返回既定默认值",
+          "location": {
+            "element": "change-archive",
+            "section": "Archive 通过有效配置消费 git 配置"
+          },
+          "quote": "项目配置不存在或未声明相应 Git 策略时，`xirang config project --select git --json` SHALL 返回有效默认值：`git.merge.strategy: no-ff` 与 `git.branch.deleteAfterArchive: false`"
+        },
+        {
+          "detail": "显式有效值优先",
+          "location": {
+            "element": "change-archive",
+            "section": "Archive 通过有效配置消费 git 配置"
+          },
+          "quote": "已显式声明的有效值优先"
+        },
+        {
+          "detail": "静态交付仍不嵌入当前配置",
+          "location": {
+            "element": "instruction-loader",
+            "section": "向工作面交付静态制品指导"
+          },
+          "quote": "静态交付 SHALL 不嵌入某个 Change 的实时完成状态或当前项目配置"
+        }
+      ]
     }
   ],
   "baseline": [
@@ -943,7 +995,18 @@
         "section": "Archive 通过有效配置消费 git 配置"
       },
       "value": null
+    },
+    {
+      "ref": {
+        "element": "instruction-loader",
+        "section": "向工作面交付静态制品指导"
+      },
+      "value": {
+        "name": "向工作面交付静态制品指导",
+        "body": "制品定义、写作指导与模板 SHALL 从受管单一来源投影到 skill/reference，供工作流按当前制品需要读取。semantic-model 的四分区差量制品 ID 为 semantic-delta，其完整静态指导交付到项目根 `.xirang/references/xirang-artifact-semantic-delta.md`；Propose、Snack 及共享 Delta 编写入口读取该文件，并通过 `xirang config project --artifact semantic-delta` 获取适用配置。\n\n静态交付 SHALL 不嵌入某个 Change 的实时完成状态或当前项目配置；这些数据分别由 status --change 与 config project 获取。模板加载失败 SHALL 保留带路径的具体诊断，不静默交付缺失模板。authoring help 的 semantic-delta 主题 SHALL 使用同一 schema 制品定义及模板。\n\n- 生成 Propose/Snack 工作面：差量指导入口指向可读的 xirang-artifact-semantic-delta.md，配置查询使用同名制品 ID。\n- `help authoring semantic-delta` 与 reference 的 Definition/Guidance/Template 来自同一规范来源，不另设映射到另一制品的身份。",
+        "acceptanceCases": []
+      }
     }
   ],
-  "checksum": "175d8fc4fe52fcb109a4fbcecd1f15b4efa12fdb449179dd5e619dd3cd6e1b85"
+  "checksum": "119357afb51d6811554b3e6816d4bb5cc845f319a1502a0bfe1543d3c089f695"
 }

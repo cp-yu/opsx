@@ -7,7 +7,11 @@ import { markdownCodeBlocks } from '../../helpers/markdown-script.js';
 import { runCLI } from '../../helpers/run-cli.js';
 
 const reference = () => getApplyChangeSkillTemplate().referenceFiles!.find(file => file.path === 'references/quality-cli.md')!.content;
-const workflowRecovery = /(?:reconcile|resolve).{0,60}(?:concurren|conflict).{0,70}(?:retry|again)|preserve.{0,90}(?:legacy|unsupported).{0,70}(?:unchanged|bytes)|do not reset opt history/i;
+const workflowDirections = [
+  /(?:reconcile|resolve).{0,60}(?:concurren|conflict).{0,70}(?:retry|again)/i,
+  /preserve.{0,90}(?:legacy|unsupported).{0,70}(?:unchanged|bytes)|preserve.{0,30}bytes.{0,60}ask/i,
+  /(?:\b(?:ask|consult|send|take|surface|route|bring|escalate)\b[^\n.]{0,110}\b(?:user|operator|human)\b[^\n.]{0,110}\b(?:adjudicat\w*|rul\w*|decid\w*|decision)\b|\b(?:user|operator|human)\b[^\n.]{0,90}\b(?:must|should)\b[^\n.]{0,60}\b(?:adjudicat\w*|rul\w*|decid\w*)\b)/i,
+];
 
 function jsonBlocks(markdown: string) {
   return markdownCodeBlocks(markdown, 'json').map(block => JSON.parse(block));
@@ -24,18 +28,24 @@ describe('quality protocol projection', () => {
     const schema = z.toJSONSchema(commandSchemas[name], { io: 'input' });
     expect(jsonBlocks(reference())).toContainEqual(schema);
     const blocks = jsonBlocks(help.stdout);
-    expect(blocks).toContainEqual(schema);
+    if (name === 'seal') {
+      expect(blocks).toContainEqual(expect.objectContaining({ properties: expect.objectContaining({
+        canRun: expect.objectContaining({ const: true }), testsExpectedToPass: expect.objectContaining({ const: true }),
+      }) }));
+    } else {
+      expect(blocks).toContainEqual(schema);
+    }
     expect(blocks.filter(value => !('$schema' in value)).map(example => commandSchemas[name].parse(example)))
       .toMatchObject(variants);
     expect(help.stdout).toContain('--version');
-    expect(help.stdout).not.toMatch(workflowRecovery);
+    for (const direction of workflowDirections) expect(help.stdout).not.toMatch(direction);
   });
 
   it('delivers recovery guidance through the Apply reference, not CLI help', async () => {
     const rootHelp = await runCLI(['quality', '--help']);
     expect(rootHelp.exitCode).toBe(0);
-    expect(rootHelp.stdout).not.toMatch(workflowRecovery);
-    expect(reference()).toMatch(workflowRecovery);
+    for (const direction of workflowDirections) expect(rootHelp.stdout).not.toMatch(direction);
+    for (const recovery of workflowDirections.slice(0, 2)) expect(reference()).toMatch(recovery);
     for (const { code, message } of [...Object.values(clarificationDiagnostics), optSequenceDiagnostic]) {
       expect(reference()).toContain(`${code}: ${message}`);
     }

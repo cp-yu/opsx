@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { readFile, lstat } from 'node:fs/promises';
+import { readFile, lstat, stat } from 'node:fs/promises';
 import {
   loadChangeContext, formatChangeStatus, resolveArtifactOutputs,
   type ChangeStatus,
@@ -44,14 +44,20 @@ export async function loadWorkflowStatus(projectRoot: string, changeName: string
     }
   }
   try {
-    const content = await readFile(path.join(context.changeDir, GOAL_TRACKING_FILE), 'utf8');
-    const validation = validateTaskStructure(content);
-    result.gaps.push(...validation.issues.filter(i => i.severity === 'error').map(i => ({ path: GOAL_TRACKING_FILE, message: i.message })));
-    const { total, completed } = validation.progress;
-    result.goals = { total, completed, remaining: total - completed };
+    const trackingPath = path.join(context.changeDir, GOAL_TRACKING_FILE);
+    if ((await stat(trackingPath)).isFile()) {
+      const validation = validateTaskStructure(await readFile(trackingPath, 'utf8'));
+      result.gaps.push(...validation.issues.filter(i => i.severity === 'error').map(i => ({ path: GOAL_TRACKING_FILE, message: i.message })));
+      const { total, completed } = validation.progress;
+      result.goals = { total, completed, remaining: total - completed };
+    } else {
+      result.gaps.push({ path: GOAL_TRACKING_FILE, message: 'Tracking path must be a regular file' });
+    }
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    result.gaps.push({ path: GOAL_TRACKING_FILE, message: 'Tracking file is missing' });
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== 'ENOENT' && code !== 'EISDIR' && code !== 'EACCES' && code !== 'EPERM') throw error;
+    const message = code === 'ENOENT' ? 'Tracking file is missing' : `Cannot read tracking file (${code})`;
+    result.gaps.push({ path: GOAL_TRACKING_FILE, message });
   }
   if (result.gaps.length) result.state = 'blocked';
   else if (includeQuality && result.goals.total > 0 && result.goals.remaining === 0) {

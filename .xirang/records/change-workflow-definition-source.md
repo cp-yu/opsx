@@ -1,6 +1,6 @@
 ---
-change: guidance-source-files
 entity: confirmed-design-record
+change: guidance-source-files
 semanticModelFingerprint: 46cdcb16577845961f4ae7d90ffeaffe826598bf8e06bba8d867b61ce8cc2351
 ---
 schemaVersion: 4
@@ -130,6 +130,16 @@ entries:
     decision: accepted
     content: |
       第二个 Change 的具体内容去向（分组与文件名、各阶段哪些规则留在 skill 或放入 reference、apply.instruction 与各制品 instruction 中仍有效规则的落点，如目标顺序规则）在第一个 Change 完成后单独 Explore，对着迁出的 Markdown 源文件讨论。本轮 Design Summary 完整覆盖第一个 Change，并记录第二个 Change 的范围、原则与待讨论事项，不把后者当作已决定。此前排除的 Feedback skill 与 ARCHITECTURE_GENERATE_DELTA 两段未交付文本，第一个 Change 不迁移，保持原样。
+  - identity: new-change-does-not-load-definition
+    nature: normative
+    decision: accepted
+    content: |
+      new change 只创建 Change 目录并按需写描述，不选择、不绑定、也不加载或校验制品定义。安装包内的定义损坏时，合法创建仍成功；随后 status 等实际加载定义的入口拒绝并报告定义路径。
+  - identity: archive-effective-git-defaults
+    nature: normative
+    decision: accepted
+    content: |
+      当项目配置不存在或未声明 git 策略时，xirang config project 的有效 git 配置返回已有的默认合并策略和分支保留策略，不返回空结果；有显式有效值时使用显式值。Archive 通过配置查询获得默认值，交付的 Archive 指导仍与迁移前逐字节一致；允许此处有效配置输出变化。
 structure:
   elements: []
   relationships: []

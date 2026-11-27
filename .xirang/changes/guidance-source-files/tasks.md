@@ -34,10 +34,10 @@
   - Contract: `instruction-loader` / Section "Change Context Loading"
   - Contract: `schema-commands` / Section "Built-in Schema validation"
   - Contract: `schema-resolution` / Section "Built-in Schema binding"
-  - Verify: 文档、补全与生成工作面不再引用已删除的命令与选项；`schema which`、`schema validate`、`schemas`、`templates`、`--schema` 与 Change 元数据绑定行为不再出现。
+  - Verify: 文档、补全与生成工作面不再引用已删除的命令与选项；`schema which`、`schema validate`、`schemas`、`templates`、`--schema` 与 Change 元数据绑定行为不再出现；损坏的制品定义不阻止创建目录，但阻止读取制品状态并提供定位诊断。
 
 - [x] G5: 删除无消费方的配置提示词投影
   - Contract: `change-archive` / Section "Archive 通过有效配置消费 git 配置"
   - Contract: `change-archive` / Section "Archive 通过 projection 消费 git 配置"
   - Contract: `quality-writeback` / Section "回写内容遵循 runtime projection"
-  - Verify: CLI 输出与生成工作面不变；运行时配置提示词拼装及依赖它的回写散文行为不再出现。
+  - Verify: 缺少 Git 策略时能从有效配置取得默认值，显式策略继续生效；生成工作面不变，运行时配置提示词拼装及依赖它的回写散文行为不再出现。

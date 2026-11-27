@@ -12,9 +12,10 @@ definition: Artifact Workflow Commands 是 Change 制品推进的 CLI 命令面�
 
 ### Section: 单一内置 Change 制品定义
 
-status 与 new change SHALL 始终使用内置 Change 制品定义，不提供工作流选择选项；传入 `--schema` 时 SHALL 按未知选项拒绝并非零退出。CLI SHALL NOT 提供列出、定位或校验内置定义以及查询模板路径的命令（`schema`、`schemas`、`templates`）。new change SHALL NOT 在 Change 目录创建 `.xirang.yaml`；已有 Change 中的 `.xirang.yaml` SHALL 被忽略，不影响制品状态。status JSON 的 schemaName 取项目配置 schema 的有效值，未配置时为 `semantic-model`。
+status SHALL 加载并校验唯一内置 Change 制品定义；new change SHALL 只创建 Change 目录并按需写入描述，不选择、绑定、加载或校验制品定义。两者均不提供工作流选择选项；传入 `--schema` 时 SHALL 按未知选项拒绝并非零退出。CLI SHALL NOT 提供列出、定位或校验内置定义以及查询模板路径的命令（`schema`、`schemas`、`templates`）。new change SHALL NOT 在 Change 目录创建 `.xirang.yaml`；已有 Change 中的 `.xirang.yaml` SHALL 被忽略，不影响制品状态。status JSON 的 schemaName 取项目配置 schema 的有效值，未配置时为 `semantic-model`。
 
 - 用户运行 `xirang new change add-feature`：创建 `.xirang/changes/add-feature/`，目录中没有 `.xirang.yaml`。
+- 安装包内的制品定义损坏：合法的 `new change` 仍可创建目录；随后 `status` 加载定义时非零退出并报告定义路径。
 - 用户运行 `xirang status --change add-feature --schema semantic-model`：报告未知选项 `--schema`，非零退出。
 - 已有 Change 的 `.xirang.yaml` 写有 `schema: bootstrap`：status 按内置定义返回制品状态，不报错。
 - 用户运行 `xirang templates`、`xirang schemas` 或 `xirang schema which`：报告未知命令，非零退出。

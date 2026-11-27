@@ -5,8 +5,8 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
-import { reviewSchema, reviewerOpinionSchema, clarificationSchema, optSchema, type ReviewPayload, type Clarification, type OptPayload } from './command-schema.js';
-import { clarificationDiagnostics, optSequenceDiagnostic } from './diagnostics.js';
+import { reviewSchema, reviewerOpinionSchema, clarificationSchema, optSchema, affirmativeSealSchema, type ReviewPayload, type Clarification, type OptPayload } from './command-schema.js';
+import { clarificationDiagnostics, optSequenceDiagnostic, optReviewRequired, optAlreadyDelivered, sealAssertionRequired, staleQualityRevision } from './diagnostics.js';
 import { parseDesignRecord } from '../record/document.js';
 import { validateRecordFilename, projectRelativePosix } from '../record/paths.js';
 
@@ -70,10 +70,6 @@ const storedReviewSchema = z.union([
   clarificationSchema.extend({ recordedRevision }),
 ]);
 const optOpinionSchema = optSchema.options[1].shape.opinions.element.extend({ recordedRevision });
-const sealSchema = z.object({
-  commit: z.string().min(1), canRun: z.literal(true), testsExpectedToPass: z.literal(true),
-  testScope: z.string().trim().min(1), assessment: z.string().trim().min(1),
-}).strict();
 const qualityRecordSchema = z.object({
   schemaVersion: z.literal(5), changeId: z.string().min(1), revision: z.number().int().nonnegative(),
   reviews: z.array(storedReviewSchema),
@@ -82,7 +78,7 @@ const qualityRecordSchema = z.object({
     z.object({ disposition: z.literal('not_performed'), reason: z.string().trim().min(1) }).strict(),
     z.object({ disposition: z.literal('delivered'), opinions: z.array(optOpinionSchema).min(1) }).strict(),
   ]),
-  seal: sealSchema.nullable(),
+  seal: affirmativeSealSchema.nullable(),
 }).strict().superRefine((record, ctx) => {
   const reviews = record.reviews.map(opinion => opinion.recordedRevision);
   const opts = record.opt?.disposition === 'delivered' ? record.opt.opinions.map(opinion => opinion.recordedRevision) : [];
@@ -180,7 +176,7 @@ export async function transactQualityRecord(
   let temporaryFile: string | undefined;
   try {
     const current = await readQualityRecord(changeDir);
-    if (current.revision !== expectedRevision) fail('STALE_QUALITY_REVISION', `Expected revision ${expectedRevision}, current revision is ${current.revision}.`);
+    if (current.revision !== expectedRevision) fail(staleQualityRevision, `Expected revision ${expectedRevision}, current revision is ${current.revision}.`);
     const proposed = update(structuredClone(current));
     const candidate = { ...proposed, schemaVersion: 5 as const, changeId: current.changeId, revision: current.revision + 1 };
     const parsed = qualityRecordSchema.safeParse(candidate);
@@ -217,7 +213,7 @@ export async function recordQualityReview(input: {
   const { changeDir, projectRoot, expectedRevision, ...payload } = input;
   const commit = await requireExistingCommit(projectRoot, payload.commit);
   const current = await readQualityRecord(changeDir);
-  if (current.revision !== expectedRevision) fail('STALE_QUALITY_REVISION', `Expected revision ${expectedRevision}, current revision is ${current.revision}.`);
+  if (current.revision !== expectedRevision) fail(staleQualityRevision, `Expected revision ${expectedRevision}, current revision is ${current.revision}.`);
   const opinion = reviewSchema.safeParse({ ...payload, commit });
   if (!opinion.success) fail('INVALID_REVIEW_OPINION', opinion.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
   const data = opinion.data.reviewKind === 'clarification'
@@ -314,11 +310,11 @@ export async function recordQualityOpt(input: {
   disposition: 'not_performed' | 'delivered'; reason?: string; opinions?: Extract<OptPayload, { disposition: 'delivered' }>['opinions'];
 }): Promise<QualityRecord> {
   const current = await readQualityRecord(input.changeDir);
-  if (current.revision !== input.expectedRevision) fail('STALE_QUALITY_REVISION', `Expected revision ${input.expectedRevision}, current revision is ${current.revision}.`);
+  if (current.revision !== input.expectedRevision) fail(staleQualityRevision, `Expected revision ${input.expectedRevision}, current revision is ${current.revision}.`);
   const fullChange = latestReviewsByKind(current.reviews).get('full-change');
-  if (!fullChange || fullChange.result !== 'PASS') fail('FULL_CHANGE_REVIEW_REQUIRED', 'A passing full-change Review is required before recording Opt disposition.');
+  if (!fullChange || fullChange.result !== 'PASS') fail(optReviewRequired.code, optReviewRequired.message);
   if (input.disposition === 'not_performed') {
-    if (current.opt?.disposition === 'delivered') fail('OPT_ALREADY_DELIVERED', 'Delivered Opt history cannot be replaced by not_performed.');
+    if (current.opt?.disposition === 'delivered') fail(optAlreadyDelivered.code, optAlreadyDelivered.message);
     if (!input.reason?.trim()) fail('INVALID_OPT_DISPOSITION', 'not_performed requires a non-empty reason.');
     return transactQualityRecord(input.changeDir, input.expectedRevision, record => ({
       ...record, opt: { disposition: 'not_performed', reason: input.reason!.trim() }, seal: null,
@@ -384,15 +380,15 @@ export async function recordQualitySeal(input: {
   changeDir: string; projectRoot: string; expectedRevision: number; seal: QualitySeal;
 }): Promise<QualityRecord> {
   const current = await readQualityRecord(input.changeDir);
-  if (current.revision !== input.expectedRevision) fail('STALE_QUALITY_REVISION', `Expected revision ${input.expectedRevision}, current revision is ${current.revision}.`);
+  if (current.revision !== input.expectedRevision) fail(staleQualityRevision, `Expected revision ${input.expectedRevision}, current revision is ${current.revision}.`);
   const latestReviews = latestReviewsByKind(current.reviews);
   const fullChange = latestReviews.get('full-change');
   if (!fullChange || fullChange.result !== 'PASS' || [...latestReviews.values()].some(review => review.result !== 'PASS')) {
     fail('FULL_CHANGE_REVIEW_REQUIRED', 'A passing full-change Review and passing latest opinion for each reviewed kind are required before Seal.');
   }
   if (!current.opt) fail('OPT_DISPOSITION_REQUIRED', 'Record delivered Opt or not_performed before Seal.');
-  const seal = sealSchema.safeParse(input.seal);
-  if (!seal.success) fail('SEAL_ASSERTION_REQUIRED', seal.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
+  const seal = affirmativeSealSchema.safeParse(input.seal);
+  if (!seal.success) fail(sealAssertionRequired, seal.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
   const commit = await requireExistingCommit(input.projectRoot, seal.data.commit);
   const gap = await postOptReviewGap(current, input.projectRoot, commit);
   if (gap) fail(gap, gap === 'POST_OPT_REVIEW_REQUIRED' ? 'A later full-change or incremental PASS on the delivered result or its Git descendant is required.' : 'Seal must bind the post-Opt reviewed commit.');

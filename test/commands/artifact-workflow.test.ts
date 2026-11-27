@@ -358,6 +358,25 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       expect(await fs.readFile(file, 'utf8')).toBe(metadata);
     });
 
+    it('preserves project configuration warnings while reporting artifact status', async () => {
+      await createTestChange('project-warning', ['proposal', 'design', 'semantic-delta', 'tasks']);
+      await fs.writeFile(path.join(tempDir, '.xirang', 'config.yml'), 'schema: bootstrap\n');
+      const result = await runCLI(['status', '--change', 'project-warning', '--json'], { cwd: tempDir });
+      expect(result.exitCode).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({ state: 'ready', schemaName: 'semantic-model' });
+      expect(JSON.parse(result.stderr)).toMatchObject({ code: 'CONFIG_WARNING', message: expect.stringContaining('bootstrap') });
+    });
+
+    it('reports a non-file tasks prerequisite as blocked with a path-specific gap', async () => {
+      const changeDir = await createTestChange('directory-tasks', ['proposal', 'design', 'semantic-delta']);
+      await fs.mkdir(path.join(changeDir, 'tasks.md'));
+      const result = await runCLI(['status', '--change', 'directory-tasks', '--json'], { cwd: tempDir });
+      expect(result.exitCode).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({ state: 'blocked', gaps: expect.arrayContaining([
+        { path: 'tasks.md', message: expect.stringMatching(/regular file/i) },
+      ]) });
+    });
+
     it('does not take artifact definitions from the project directory', async () => {
       const shadow = path.join(tempDir, '.xirang', 'definitions');
       await fs.mkdir(shadow);

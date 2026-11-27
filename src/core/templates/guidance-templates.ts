@@ -7,13 +7,13 @@ import { assembleGuidance, readGuidanceSource } from './guidance-source.js';
 import type { SkillTemplate, SkillReferenceFile } from './types.js';
 import type { SubagentTemplate } from '../shared/subagent-generation.js';
 
-function fragment(name: string): () => string {
+function fragment(name: string) {
   return () => {
     const { body, sourcePath } = readGuidanceSource('fragments.md');
     const parts = body.split(/^## /m).slice(1);
     const matches = parts.filter(part => part.startsWith(`${name}\n`));
     if (matches.length !== 1) throw new Error(`Expected one '${name}' fragment in '${sourcePath}'`);
-    return matches[0].slice(name.length + 1).trimEnd();
+    return { body: matches[0].slice(name.length + 1).trimEnd(), sourcePath };
   };
 }
 

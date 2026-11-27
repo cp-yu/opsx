@@ -12,6 +12,7 @@ import {
   recordQualityReview,
   recordQualitySeal,
 } from '../core/quality/engine.js';
+import { qualityDiagnosticExitCode } from '../core/quality/diagnostics.js';
 import { commandSchemas, qualityOptionMetadata } from '../core/quality/command-schema.js';
 import { renderQualityCommands, renderQualityCommandHelp } from '../core/quality/protocol.js';
 import { validateChangeExists } from './workflow/shared.js';
@@ -150,7 +151,7 @@ async function run(handler: () => Promise<number>): Promise<void> {
   try { const code = await handler(); if (code !== 0) process.exitCode = code; }
   catch (cause) {
     const error = cause instanceof QualityEngineError ? cause : new QualityEngineError('QUALITY_OPERATION_FAILED', cause instanceof Error ? cause.message : String(cause));
-    const code = error.code.startsWith('INVALID_') || error.code.startsWith('UNSAFE_') || error.code.startsWith('MALFORMED_') ? 2 : 1;
+    const code = qualityDiagnosticExitCode(error.code);
     process.exitCode = code;
     console.error(JSON.stringify({ code: error.code, message: error.message, diagnostics: error.diagnostics }));
   }

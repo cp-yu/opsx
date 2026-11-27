@@ -10,3 +10,20 @@ export const optSequenceDiagnostic = {
   code: 'OPT_COMMIT_SEQUENCE_INVALID',
   message: 'Each Opt baseCommit must match the reviewed, clarified or delivered baseline commit.',
 } as const;
+
+export const optReviewRequired = {
+  code: 'FULL_CHANGE_REVIEW_REQUIRED',
+  message: 'A passing full-change Review is required before recording Opt disposition.',
+} as const;
+
+export const optAlreadyDelivered = {
+  code: 'OPT_ALREADY_DELIVERED',
+  message: 'Delivered Opt history cannot be replaced by not_performed.',
+} as const;
+
+export const sealAssertionRequired = 'SEAL_ASSERTION_REQUIRED';
+export const staleQualityRevision = 'STALE_QUALITY_REVISION';
+
+export function qualityDiagnosticExitCode(code: string): 1 | 2 {
+  return /^(?:INVALID_|UNSAFE_|MALFORMED_)/.test(code) ? 2 : 1;
+}

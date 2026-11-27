@@ -62,13 +62,13 @@ tsc 不复制非 TS 资源，源文件不放在 `src/`。`package.json` 的 `fil
 
 - **帮助**：删除 `src/commands/help.ts` 与根帮助末尾的 authoring 提示；顶层及各命令组关闭 Commander 自动注册的 `help` 子命令，只保留 `--help`；补全中的 `help` 位置参数类型一并移除。
 - **Quality 帮助**：命令帮助只输出调用说明（用法、选项、输入 JSON 形状与最小合法示例、CLI 校验的条件、退出码与诊断 code）；工作指导（何时发起、如何处理冲突或恢复、协调者如何提交等）只进 reference。判断标准是“CLI 校验或返回的事实”对“告诉 Agent 怎么做”。Apply 的 Quality reference 继续使用完整内容，保证逐字节不变。
-- **工作流选择**：删除 `--schema`、`schema` 命令组、`schemas`、`templates`；`createChange` 不再写 `.xirang.yaml`，status 不读取 Change 元数据，schemaName 取项目配置有效值或默认 `semantic-model`。已有 `.xirang.yaml` 留在原处，旧值 `bootstrap` 不再导致失败（设计记录已确认此边界）。
+- **工作流选择**：删除 `--schema`、`schema` 命令组、`schemas`、`templates`；`createChange` 不再写 `.xirang.yaml`，也不加载制品定义。安装包内的定义损坏时，合法创建仍可成功；`status` 等实际加载定义的入口报告定义路径。status 不读取 Change 元数据，schemaName 取项目配置有效值或默认 `semantic-model`。已有 `.xirang.yaml` 留在原处，旧值 `bootstrap` 不再导致失败（设计记录已确认此边界）。
 - **配置提示词**：删除 `projectConfigForRuntime`、其规则表与语言/规则/Git 片段、`getRuntimeFingerprintInput`、`isChineseProseLanguage`；保留 `normalizeProjectConfig`。
 
 ### D6 模型组织
 
 - 删除 `authoring-help`、`schema-commands`、`schema-resolution`；`xirang arch plan-remove` 确认三者均无需要调和的 Relationship。`schema-resolution` 中“只从包内加载、项目或用户目录不参与”的承诺并入 `artifact-graph` 的“Change 制品定义加载”。
-- `change-archive` 的 git 配置消费改为“经 `xirang config project` 的有效配置”，与 Archive skill 的实际读取方式一致；`quality-writeback` 删除依赖运行时投影的回写散文 Section。它们是删除投影代码后的模型一致性推导，不新增行为。
+- `change-archive` 的 git 配置消费改为“经 `xirang config project` 的有效配置”，配置未声明策略时，查询补齐已有的 `no-ff` 和 `deleteAfterArchive: false` 默认值，显式有效配置优先；无需修改生成的 Archive skill。`quality-writeback` 删除依赖运行时投影的回写散文 Section。
 - 新的源文件组装机制归 `agent-workbench-projection`；帮助入口统一归 `cli`。
 
 ## Test Maintenance

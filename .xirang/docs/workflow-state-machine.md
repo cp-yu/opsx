@@ -94,7 +94,7 @@
                     │  ─────────────────                   │
                     │  xirang new change "<name>"        │
                     │  → 创建 .xirang/changes/<name>/     │
-                    │  → 生成 .xirang.yaml (schema元数据) │
+                    │  → 不写入 Change 元数据              │
                     └──────────────────┬───────────────────┘
                                        │
                                        ▼

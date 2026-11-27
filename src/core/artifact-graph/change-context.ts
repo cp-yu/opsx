@@ -64,7 +64,7 @@ export function loadChangeContext(projectRoot: string, changeName: string): Chan
   const graph = new ArtifactGraph(loadChangeArtifactsDefinition());
   const completed = detectCompleted(graph, changeDir);
   // This field reports the effective project value; it does not choose a graph.
-  const schemaName = readProjectConfig(projectRoot, () => {})?.schema ?? 'semantic-model';
+  const schemaName = readProjectConfig(projectRoot)?.schema ?? 'semantic-model';
 
   return { graph, completed, schemaName, changeName, changeDir };
 }

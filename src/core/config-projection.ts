@@ -18,7 +18,7 @@ export interface NormalizedProjectConfig {
   apply?: {
     defaultIsolation: 'ask' | 'branch' | 'worktree' | 'none';
   };
-  git?: {
+  git: {
     commitMessage?: {
       boundary?: string;
       archive?: string;
@@ -53,8 +53,15 @@ export function normalizeProjectConfig(config: ProjectConfig | null): Normalized
     defaultIsolation: config?.apply?.defaultIsolation ?? PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.apply.defaultIsolation,
   };
 
+  const defaults = PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.git;
+  const git = {
+    ...(config?.git?.commitMessage ? { commitMessage: config.git.commitMessage } : {}),
+    merge: { strategy: config?.git?.merge?.strategy ?? defaults.merge.strategy },
+    branch: { deleteAfterArchive: config?.git?.branch?.deleteAfterArchive ?? defaults.branch.deleteAfterArchive },
+  };
+
   if (!config) {
-    return { schema: 'semantic-model', architecture, apply, rules: {} };
+    return { schema: 'semantic-model', architecture, apply, git, rules: {} };
   }
 
   const rules = Object.fromEntries(
@@ -75,17 +82,7 @@ export function normalizeProjectConfig(config: ProjectConfig | null): Normalized
     decomposition: config.decomposition ? resolveDecompositionPath(config.decomposition) : undefined,
     architecture,
     apply,
-    git: config.git
-      ? {
-          ...(config.git.commitMessage ? { commitMessage: config.git.commitMessage } : {}),
-          merge: {
-            strategy: config.git.merge.strategy,
-          },
-          branch: {
-            deleteAfterArchive: config.git.branch.deleteAfterArchive,
-          },
-        }
-      : undefined,
+    git,
     ...(config.stageRules !== undefined ? { stageRules: config.stageRules } : {}),
     rules,
   };
