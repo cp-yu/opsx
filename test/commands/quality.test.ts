@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -160,14 +161,45 @@ describe('quality v5 public CLI', () => {
     expect((await payload(await cli(['status', 'c1', '--json']))).revision).toBe(2);
   });
 
-  it('documents input-source conflicts, repeat Review and Opt baseline supersession', async () => {
+  it('accepts a piped payload without either input flag', () => {
+    const executable = fileURLToPath(new URL('../../bin/xirang.js', import.meta.url));
+    const input = { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] };
+    const result = spawnSync(process.execPath, [executable, 'quality', 'review', 'c1', '--version', '0', '--json'], {
+      cwd: root, encoding: 'utf8', input: JSON.stringify(input), timeout: 10_000,
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({ revision: 1 });
+  });
+
+  it('rejects both input flags even when either value is empty', async () => {
+    const source = path.join(root, 'opinion.json');
     const review = { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] };
-    const reject = async (command: string, input: unknown, revision: number, code: string, extra: string[] = []) => {
-      const result = await cli([command, 'c1', '--version', String(revision), '--json', '--input', JSON.stringify(input), ...extra]);
+    await fs.writeFile(source, JSON.stringify(review));
+    for (const flags of [
+      ['--input', JSON.stringify(review), '--from', source],
+      ['--input=', '--from', source],
+      ['--input', JSON.stringify(review), '--from='],
+      ['--input=', '--from='],
+    ]) {
+      const result = await cli(['review', 'c1', '--version', '0', '--json', ...flags]);
+      expect(result.exitCode).toBe(2);
+      expect(await payload(result)).toMatchObject({ code: 'INVALID_INPUT_SOURCE' });
+    }
+    expect((await cli(['review', '--help'])).stdout).toContain('INVALID_INPUT_SOURCE (exit 2)');
+    expect((await payload(await cli(['status', 'c1', '--json']))).revision).toBe(0);
+    const accepted = await cli(['review', 'c1', '--version', '0', '--json', '--from', source]);
+    expect(accepted.exitCode).toBe(0);
+    expect(await payload(accepted)).toEqual({ revision: 1 });
+  });
+
+  it('documents repeat Review and Opt baseline supersession', async () => {
+    const review = { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] };
+    const reject = async (command: string, input: unknown, revision: number, code: string) => {
+      const result = await cli([command, 'c1', '--version', String(revision), '--json', '--input', JSON.stringify(input)]);
       expect((await payload(result)).code).toBe(code);
       expect((await cli([command, '--help'])).stdout).toContain(`${code} (exit ${result.exitCode})`);
     };
-    await reject('review', review, 0, 'INVALID_INPUT_SOURCE', ['--from', 'ignored.json']);
     await record('review', { ...review, result: 'FAIL', findings: ['CRITICAL [design D1: Scope] Broken.'] }, 0);
     await reject('review', review, 1, 'REVIEW_COMMIT_NOT_ADVANCED');
 

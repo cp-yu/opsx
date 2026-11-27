@@ -14,15 +14,14 @@ import {
 } from '../core/quality/engine.js';
 import { conflictingInputSources, invalidRevision, qualityDiagnosticExitCode } from '../core/quality/diagnostics.js';
 import { commandSchemas, qualityOptionMetadata } from '../core/quality/command-schema.js';
-import { renderQualityCommands, renderQualityCommandHelp } from '../core/quality/protocol.js';
+import { renderQualityCommandHelp } from '../core/quality/protocol.js';
 import { validateChangeExists } from './workflow/shared.js';
 
 type QualityOptions = { input?: string; from?: string; json?: boolean; version?: string };
 
 export function registerQualityCommand(program: Command): void {
   const quality = program.command('quality').description('Record commit-bound Review, Opt disposition and Seal opinions')
-    .option('--no-color', 'Disable color output')
-    .addHelpText('after', () => `\n${renderQualityCommands()}`);
+    .option('--no-color', 'Disable color output');
 
   quality.command('review <change-name>').addHelpText('after', () => `\n${renderQualityCommandHelp('review')}`)
     .option(qualityOptionMetadata.version.flags, qualityOptionMetadata.version.label)
@@ -96,9 +95,9 @@ async function resolveContext(name: string): Promise<{ projectRoot: string; chan
 }
 
 async function readPayload(options: QualityOptions): Promise<unknown> {
-  if (options.input && options.from) throw new QualityEngineError(conflictingInputSources.code, conflictingInputSources.message);
+  if (options.input !== undefined && options.from !== undefined) throw new QualityEngineError(conflictingInputSources.code, conflictingInputSources.message);
   let raw = options.input;
-  if (options.from) {
+  if (options.from !== undefined) {
     try { raw = await fs.readFile(path.resolve(process.cwd(), options.from), 'utf8'); }
     catch (cause) { throw new QualityEngineError('INVALID_INPUT_SOURCE', cause instanceof Error ? cause.message : String(cause)); }
   }

@@ -475,7 +475,7 @@ tasks.md: Tracking file is missing
 
 ### Artifact guidance and current state
 
-Read `.xirang/references/xirang-artifact-<id>.md` only for the artifact being authored, in Definition, Guidance, Template order. Setup and update generate these references from the packaged guidance sources. Reuse a reference already read in the current conversation.
+Read `.xirang/references/xirang-artifact-<id>.md` only for the artifact being authored, in Definition, Guidance, Template order. Setup and update generate these references from the packaged guidance sources. Reuse a reference already read in the current conversation. For current Element Kinds and Relationship Kinds, use `xirang arch outline --metamodel`.
 
 Use `config project --artifact <id> --select proseLanguage --select context --select rules --json` for current authoring configuration. Repeat `--select` for effective point paths; nesting is preserved, legal unconfigured optional fields are omitted, and invalid paths or unknown artifacts fail. `--artifact` limits only rules before selection.
 

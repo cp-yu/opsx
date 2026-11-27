@@ -377,12 +377,15 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       ]) });
     });
 
-    it('does not take artifact definitions from the project directory', async () => {
-      const shadow = path.join(tempDir, '.xirang', 'definitions');
-      await fs.mkdir(shadow);
+    it.each(['project', 'user data'])('ignores artifact definitions in the %s directory', async location => {
+      const dataHome = path.join(tempDir, 'data-home');
+      const shadow = location === 'project'
+        ? path.join(tempDir, '.xirang', 'definitions')
+        : path.join(dataHome, 'xirang', 'definitions');
+      await fs.mkdir(shadow, { recursive: true });
       await fs.writeFile(path.join(shadow, 'change-artifacts.yaml'), 'artifacts: []\n');
       await createTestChange('fixed-graph', ['proposal', 'design', 'semantic-delta']);
-      const result = await runCLI(['status', '--change', 'fixed-graph', '--json'], { cwd: tempDir });
+      const result = await runCLI(['status', '--change', 'fixed-graph', '--json'], { cwd: tempDir, env: { XDG_DATA_HOME: dataHome } });
       expect(result.exitCode).toBe(0);
       expect(JSON.parse(result.stdout)).toMatchObject({
         state: 'blocked', schemaName: 'semantic-model', applyRequires: ['tasks'],

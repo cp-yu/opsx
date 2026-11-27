@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import { getApplyChangeSkillTemplate } from '../../../src/core/templates/workflows/apply-change.js';
 import { getReviewerSubagentTemplate } from '../../../src/core/templates/workflows/reviewer.js';
+import { guidancePlaceholders } from '../../../src/core/templates/guidance-templates.js';
 import { runTransforms } from '../../../src/core/templates/transforms/index.js';
 
 const applyReference = (path: string) => {
@@ -234,12 +235,11 @@ describe('apply change workflow template', () => {
   });
 
   it('projects the shared contract behavior guidance into Apply and Reviewer, not common', () => {
-    const shared = getApplyChangeSkillTemplate().instructions.split('\n').find(line =>
-      /observable outcome/i.test(line) && /each Contract guarantee/i.test(line) && /(?:every|each) entry point/i.test(line),
-    );
-    expect(shared).toBeDefined();
-    expect(getReviewerSubagentTemplate().prompt).toContain(shared!);
-    expect(getCommonSkillTemplate().instructions).not.toContain(shared!);
+    const { body } = guidancePlaceholders['contract-behavior-guidance']();
+    expect(body.trim()).not.toBe('');
+    expect(getApplyChangeSkillTemplate().instructions).toContain(body);
+    expect(getReviewerSubagentTemplate().prompt).toContain(body);
+    expect(getCommonSkillTemplate().instructions).not.toContain(body);
   });
 
   it('omits the retired correction instruction from Apply and its references', () => {

@@ -40,7 +40,7 @@ describe('quality protocol projection', () => {
     // Compare diagnostic rows to their shared definitions, not to a snapshot of English wording.
     const blocksWithoutJson = suffix.replace(/^```json\n[\s\S]+?^```$/gm, '').split(/\n{2,}/).filter(Boolean);
     expect(blocksWithoutJson).toEqual([
-      expect.stringMatching(/^xirang quality [a-z]+ <change-name> --version [^\n]+$/),
+      `xirang quality ${name} <change-name> --version <number> [--input <json> | --from <file>]`,
       expect.stringMatching(/^[^\n]+ \(replace sample Git IDs with real full commit IDs\):$/),
       `**${name}**`,
       'Exit 0: the opinion was recorded successfully.',
@@ -52,7 +52,11 @@ describe('quality protocol projection', () => {
   it('delivers recovery guidance through the Apply reference, not CLI help', async () => {
     const rootHelp = await runCLI(['quality', '--help']);
     expect(rootHelp.exitCode).toBe(0);
-    expect(rootHelp.stdout).toContain('Subcommands: xirang quality review');
+    const commandList = rootHelp.stdout.trim().split(/^Commands:\s*$/m);
+    expect(commandList).toHaveLength(2);
+    expect(commandList[1].trim().split(/\r?\n/).map(line => line.trim())).toEqual(
+      ['review', 'opt', 'seal', 'status'].map(command => `${command} [options] <change-name>`),
+    );
     expect(reference()).toContain(readGuidanceSource('references/quality-cli.md').body.split('{{quality-commands}}')[0].trim());
     for (const { code, message } of [...Object.values(clarificationDiagnostics), optSequenceDiagnostic]) {
       expect(reference()).toContain(`${code}: ${message}`);

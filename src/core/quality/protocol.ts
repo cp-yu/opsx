@@ -56,7 +56,7 @@ export function renderQualityReferenceInputs(name: SchemaName): string {
 
 export function renderQualityCommandHelp(name: SchemaName): string {
   return [
-    renderQualityUsage(name),
+    `xirang quality ${name} <change-name> ${option('version')} [${option('input')} | ${option('from')}]`,
     examples[name](),
     renderQualityPayloadSchema(name, name === 'seal' ? affirmativeSealSchema : commandSchemas[name]),
     'Exit 0: the opinion was recorded successfully.',

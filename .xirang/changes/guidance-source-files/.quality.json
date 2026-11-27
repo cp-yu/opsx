@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "guidance-source-files",
-  "revision": 2,
+  "revision": 3,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -36,6 +36,22 @@
         "WARNING [design D5: CLI 文档与实际状态响应一致] — `docs/cli.md:393–421` 把示例标成实际输出，但文本没有当前首行状态或缺口，JSON 缺少必有的 `state`、`goals`、`gaps` 和制品实际输出路径；对照 `src/commands/workflow/status.ts:29–44,76–98`。本次修正了示例中的制品 ID，但保留了旧响应形状。退役命令引用审计通过并不能验证示例响应。"
       ],
       "recordedRevision": 2
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "5c6e2929afcbf7450f5a52b0767541f81de55106",
+      "result": "FAIL",
+      "summary": "独立审查了完整累计 Change 的 Completeness、Correctness、Coherence 和 Cleanliness。以已提交的代码与资源在内存中重新生成了 24 种工具的 900 个文件，与迁移前、后快照逐字节一致。阻塞项是损坏定义仍能产生成功的 status、Quality 帮助与实际输入规则不一致，以及若干持久验证不能保护承诺的行为。审查期间 HEAD 未变；未改写项目或 Quality。",
+      "findings": [
+        "CRITICAL [artifact-graph / Change 制品定义加载: 损坏的固定定义必须被拒绝并报告路径] — 只在内存中把包内定义的 Semantic Delta 输出改成 `relationships/**/*`，或把完成标记改成 `.wrong-marker`，已提交的 status 实现仍成功返回 `state: ready`，并公布错误的范围或标记。目标要求固定四分区范围和 `.delta-noop`，损坏的定义应非零退出并报告定义路径（`.xirang/changes/guidance-source-files/elements/artifact-graph.md:43–52`、`elements/artifact-workflow-commands.md:13–21`）。`src/core/artifact-graph/definition.ts:7–17,44–70` 校验了形状、ID 和依赖，但未校验固定产出和标记；`src/commands/workflow/status.ts:29–44` 直接消费它们。`scripts/test-packed-install.mjs:128–144` 只破坏数组、ID 和依赖，两个复现都能通过现有持久验证。Recurs: 4707a9647a407db06e27589edf6ed0170b076f54。固定 ID 的修正有效，同一损坏定义拒绝保证仍未覆盖产出范围和完成标记。",
+        "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: 帮助须准确说明接受的输入方式和诊断] — Quality 写命令的 usage 把 `--input …|--from …` 写成必选，但同一帮助正文又说可从 stdin 读取，实际实现也支持非交互 stdin。帮助承诺两个选项互斥；用已提交的 CLI 实测，`--input '{}' --from <现有文件>` 返回 `INVALID_INPUT_SOURCE`，而 `--input= --from <同一文件>` 绕过互斥检查、读取文件并因其不是 JSON 返回 `INVALID_INPUT`。原因是 `src/commands/quality.ts:98–111` 检查真值而不是选项是否提供；用法及诊断来自 `src/core/quality/protocol.ts:36–38,57–65`、`src/core/quality/diagnostics.ts:44–54`。`test/commands/quality.test.ts:163–172` 只覆盖非空冲突，`test/core/quality/protocol.test.ts:35–49` 也会通过把选项误写成必选的用法。Recurs: 4707a9647a407db06e27589edf6ed0170b076f54。上轮重复 Review 和 Opt 基线的具体问题已修正，本轮发现同一帮助准确性保证的另一输入边界。",
+        "CRITICAL [cli / 命令帮助: 用户裁定和 Review 流程指导只由工作面交付] — 实际 `quality review --help` 未出现裁定指令。现有断言能检出此前那种额外独立段落，但仍会放过把“收到 QUESTION 后先请维护者裁定”附到一条既有诊断文案：真实帮助和测试期望同时读取 `qualityInputDiagnostics`；同样，Quality 组帮助的测试只检查一个子命令列表片段，不排除另加流程说明。见 `src/core/quality/protocol.ts:29–34,57–65`、`src/core/quality/diagnostics.ts:47–63`、`test/core/quality/protocol.test.ts:35–58`。这是帮助输出边界的漏检，不是 Agent 裁定行为的结论。Recurs: 4707a9647a407db06e27589edf6ed0170b076f54。新增测试拒绝了上一种注入位置，但没有独立保护同一内容边界。",
+        "CRITICAL [agent-workbench-projection / 指导源文件与组装: 持久语义断言须接受等义改写、拒绝反义改写] — 已交付的 Common、Apply 和 Reviewer 指令保持原义（`guidance/skills/common.md:25–35`、`guidance/fragments.md:25–26`）。但直接用已提交的匹配式验证，`test/core/templates/fragments/xirang-fragments.test.ts:192–198` 拒绝表达“实现证据不得优先于已确认模型语义”的等义句，却接受 `As implementation evidence, existing code must not be ignored: it must override the Semantic Model.`；`test/core/templates/apply-change.test.ts:236–242` 的关键词谓词同样拒绝不含这些词的等义改写，却接受 `Do not judge each Contract guarantee by its observable outcome, and skip every entry point except the happy path.`，而取自同一片段的两个投影仍会相等。这些检查不只验证交付，也不可靠地判断了语义。本项不要求恢复 `test-quality.md` 已获准删除的正则，不要求运行实际 Agent；一次性字节对比已验证本次迁移。",
+        "CRITICAL [artifact-graph / Change 制品定义加载: 用户数据目录不参与查找或覆盖] — 当前 loader 只构造包根路径（`src/core/artifact-graph/definition.ts:22,64–70`），没有观察到错误加载；但持久黑盒用例只在项目 `.xirang/definitions` 放了同名文件（`test/commands/artifact-workflow.test.ts:380–391`）。`git grep -nEi 'user.{0,30}(data|definition|shadow)|XDG_DATA_HOME|getGlobalDataDir' HEAD -- test/core/artifact-graph test/commands/artifact-workflow.test.ts scripts/test-packed-install.mjs` 无结果。若在仍忽略项目文件的同时重新引入用户目录优先查找，现有用例会通过；它不能保护明确单列的用户数据目录边界（`.xirang/changes/guidance-source-files/elements/artifact-graph.md:15,37–39`）。",
+        "CRITICAL [change-artifacts / 结构化文件定义: 缺少必填内容边界或写入策略时，加载失败并定位字段] — 当前 `src/core/artifact-graph/types.ts:3–16` 要求内容边界，`src/core/templates/fragments/artifact-references.ts:7–14,26–27` 会把字段错误与制品及源路径一起报告。持久负例只删除 `writePolicy` 或 Template，未删除内容边界；`test/core/templates/guidance-source.test.ts:50–71` 的所有现有 frontmatter 夹具都保留 `includes` 和 `excludes`，`scripts/test-packed-install.mjs:97–104` 也只破坏正文。`git grep -nE '(missing|omit|delete).*(content|includes|excludes)|(includes|excludes).*(toThrow|required)' HEAD -- test/core/templates/guidance-source.test.ts test/core/artifact-graph test/commands scripts/test-packed-install.mjs` 无结果。因此把缺失边界改成接受并填默认值会通过验证；目前证据只能保护写入策略和模板缺失。",
+        "WARNING [design D5: 破坏性退役的替代入口应可发现] — `docs/cli.md:7–17,475–488` 和 `docs/customization.md:43–55` 已反映 `--help`、制品 reference 和固定定义。设计还列出 `xirang arch outline --metamodel` 作为原 authoring help 的模型数据替代（`.xirang/changes/guidance-source-files/design.md:92`）；该选项确实存在于 `src/commands/arch/index.ts:73–94`，但 `git grep -nE 'arch outline.*--metamodel' HEAD -- docs README.md .changeset CHANGELOG.md` 无结果，且 `.changeset/` 只有说明和配置文件。用户可以从命令帮助发现它，但现有迁移说明没有明确交代这条替代路径。"
+      ],
+      "recordedRevision": 3
     }
   ],
   "opt": null,

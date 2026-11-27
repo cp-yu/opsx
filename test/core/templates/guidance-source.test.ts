@@ -48,17 +48,22 @@ describe('packaged guidance', () => {
   });
 
   it.each([
-    ['## Template\n\nExample', false, /writePolicy/],
-    ['', true, /Template/],
-    ['## Template\n\n', true, /Template/],
-  ] as const)('rejects incomplete artifact guidance (%j, has policy: %s)', (template, hasPolicy, expected) => {
+    ['writePolicy: agent-authored\n', /writePolicy/],
+    ['content:\n  includes: [one]\n  excludes: [two]\n', /content/],
+    ['  includes: [one]\n', /content\.includes/],
+    ['  excludes: [two]\n', /content\.excludes/],
+    ['## Template\n\nExample\n', /Template/],
+    ['Example\n', /Template/],
+  ] as const)('rejects incomplete artifact guidance without %j', (omitted, expected) => {
     const root = mkdtempSync(path.join(os.tmpdir(), 'xirang-guidance-source-'));
     try {
       const guidance = 'proposal.md';
-      writeFileSync(path.join(root, guidance), `---\npurpose: Purpose\ncompilationRole: Role\ncontent:\n  includes: [one]\n  excludes: [two]\n${hasPolicy ? 'writePolicy: agent-authored\n' : ''}validation: [read only]\n---\nWrite a proposal.\n\n${template}\n`);
+      const source = '---\npurpose: Purpose\ncompilationRole: Role\ncontent:\n  includes: [one]\n  excludes: [two]\nwritePolicy: agent-authored\nvalidation: [read only]\n---\nWrite a proposal.\n\n## Template\n\nExample\n';
+      writeFileSync(path.join(root, guidance), source.replace(omitted, ''));
       const [artifact] = loadChangeArtifactsDefinition().artifacts;
-      expect(() => loadArtifactReference({ ...artifact, guidance }, root)).toThrow(/artifact 'proposal'.*proposal\.md/);
-      expect(() => loadArtifactReference({ ...artifact, guidance }, root)).toThrow(expected);
+      const load = () => loadArtifactReference({ ...artifact, guidance }, root);
+      expect(load).toThrow(/artifact 'proposal'.*proposal\.md/);
+      expect(load).toThrow(expected);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

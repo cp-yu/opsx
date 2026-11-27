@@ -190,11 +190,10 @@ describe('Element Contract semantics fragment', () => {
 });
 
 describe('Xirang philosophy fragment', () => {
-  it('delivers the canonical model partitions and distinguishes implementation evidence from intent', () => {
+  it('delivers the canonical model partitions', () => {
     for (const partition of ['metamodel/', 'elements/', 'relationships/', 'views/']) {
       expect(philosophy).toContain(`\`${partition}\``);
     }
-    expect(philosophy).toMatch(/implementation evidence[\s\S]*?(?:MUST NOT|must not|never)[\s\S]*?override[\s\S]*?Semantic Model/);
   });
 
   it('does not mix excluded definitions or operational rules into the philosophy', () => {

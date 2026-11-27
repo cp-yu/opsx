@@ -128,11 +128,19 @@ try {
   // Creation only scaffolds a directory; callers loading the definition reject both malformed data and the wrong graph.
   const definitionPath = path.join(installedPackage, 'definitions', 'change-artifacts.yaml');
   const definition = await fs.readFile(definitionPath, 'utf8');
-  const renamed = definition.replace('id: tasks', 'id: renamed-tasks');
-  const missingDependency = definition.replace(/(id: tasks[\s\S]*?requires:\r?\n) +-[^\n]*\n/, '$1');
-  assert.notEqual(renamed, definition);
-  assert.notEqual(missingDependency, definition);
-  for (const [index, corrupt] of ['artifacts: []\n', renamed, missingDependency].entries()) {
+  const replacements = [
+    ['id: tasks', 'id: renamed-tasks'],
+    [/(id: tasks[\s\S]*?requires:\r?\n) +-[^\n]*\n/, '$1'],
+    ['{elements,metamodel,relationships,views}/**/*', 'relationships/**/*'],
+    ['completionMarker: .delta-noop', 'completionMarker: .wrong-marker'],
+    ['generates: tasks.md', 'generates: other.md'],
+  ];
+  const brokenDefinitions = ['artifacts: []\n', ...replacements.map(([from, to]) => {
+    const mutated = definition.replace(from, to);
+    assert.notEqual(mutated, definition, `Must mutate definition: ${from}`);
+    return mutated;
+  })];
+  for (const [index, corrupt] of brokenDefinitions.entries()) {
     await fs.writeFile(definitionPath, corrupt);
     const name = `definition-probe-${index}`;
     run(installedBinary, ['new', 'change', name], workspace);

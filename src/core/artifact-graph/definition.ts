@@ -3,6 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
+import { DELTA_NOOP_MARKER } from '../model/paths.js';
+import { PARTITIONS } from '../model/types.js';
 
 const ArtifactDefinitionSchema = z.strictObject({
   id: z.string().min(1),
@@ -39,8 +41,8 @@ export function parseChangeArtifactsDefinition(content: string): ChangeArtifacts
   return result.data;
 }
 
-// The graph is not a user-selected workflow. Validate the identities and edges
-// expected by the fixed Change lifecycle after checking the generic YAML shape.
+// Validate the fixed Change lifecycle after checking the generic YAML shape.
+// These checks constrain the package data; the returned graph still comes from YAML.
 const builtInDependencies = {
   proposal: [],
   'semantic-delta': ['proposal'],
@@ -54,6 +56,13 @@ function validateBuiltInGraph({ artifacts }: ChangeArtifactsDefinition): void {
     const expected: readonly string[] = builtInDependencies[artifact.id as keyof typeof builtInDependencies];
     if (artifact.requires.length !== expected.length || expected.some(id => !artifact.requires.includes(id))) {
       throw new Error(`Artifact '${artifact.id}' must require [${expected.join(', ')}]`);
+    }
+    const isDelta = artifact.id === 'semantic-delta';
+    const generates = isDelta ? `{${PARTITIONS.join(',')}}/**/*` : `${artifact.id}.md`;
+    const completionMarker = isDelta ? DELTA_NOOP_MARKER : undefined;
+    if (artifact.generates !== generates) throw new Error(`Artifact '${artifact.id}'.generates must be '${generates}'`);
+    if (artifact.completionMarker !== completionMarker) {
+      throw new Error(`Artifact '${artifact.id}'.completionMarker must ${completionMarker ? `be '${completionMarker}'` : 'be omitted'}`);
     }
   }
   for (const id of Object.keys(builtInDependencies)) {
