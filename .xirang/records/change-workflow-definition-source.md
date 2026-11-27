@@ -1,4 +1,5 @@
 ---
+change: guidance-source-files
 entity: confirmed-design-record
 semanticModelFingerprint: 46cdcb16577845961f4ae7d90ffeaffe826598bf8e06bba8d867b61ce8cc2351
 ---
