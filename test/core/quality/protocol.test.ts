@@ -44,14 +44,21 @@ describe('quality protocol projection', () => {
     ]);
   });
 
-  it('projects only the read diagnostics after status options', async () => {
+  it('separates successful status output from read failures in help', async () => {
     const help = await runCLI(['quality', 'status', '--help']);
     expect(help.exitCode, help.stderr).toBe(0);
-    const exit = 'Exit 0: the current Quality status was returned, including a missing record or unmet gates.';
-    expect(help.stdout.slice(help.stdout.indexOf(exit)).trim().split(/\n{2,}/)).toEqual([
-      exit,
-      ...qualityReadDiagnostics.map(({ code, message }) => `${code} (exit ${qualityDiagnosticExitCode(code)}): ${message}`),
-    ]);
+    const [success, failures] = help.stdout.split(/^Read failures:\s*$/m);
+    expect(failures.trim().split(/\n{2,}/)).toEqual(
+      qualityReadDiagnostics.map(({ code, message }) => `${code} (exit ${qualityDiagnosticExitCode(code)}): ${message}`),
+    );
+    expect(success).toContain('Exit 0:');
+    for (const value of ['needs_review', 'needs_optimize', 'all_done']) {
+      expect(success).toContain(`  ${value}:`);
+    }
+    for (const code of ['FULL_CHANGE_REVIEW_REQUIRED', 'POST_OPT_REVIEW_REQUIRED', 'SEAL_REVIEW_COMMIT_MISMATCH', 'OPT_DISPOSITION_REQUIRED', 'SEAL_REQUIRED']) {
+      expect(success).toContain(`  ${code}:`);
+      expect(failures).not.toContain(`${code} (exit `);
+    }
   });
 
   it('delivers recovery guidance through the Apply reference, not CLI help', async () => {

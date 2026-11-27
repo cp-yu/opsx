@@ -6,7 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { reviewSchema, reviewerOpinionSchema, clarificationSchema, optSchema, affirmativeSealSchema, type ReviewPayload, type Clarification, type OptPayload } from './command-schema.js';
-import { clarificationDiagnostics, optSequenceDiagnostic, optReviewRequired, optAlreadyDelivered, sealAssertionRequired, staleQualityRevision, reviewCommitNotAdvanced, duplicateOptId, sealReviewRequired, sealOptRequired, sealReviewDiagnostics, qualityStorageDiagnostics, qualityGitDiagnostics } from './diagnostics.js';
+import { clarificationDiagnostics, optSequenceDiagnostic, optReviewRequired, optAlreadyDelivered, sealAssertionRequired, staleQualityRevision, reviewCommitNotAdvanced, duplicateOptId, sealReviewRequired, sealOptRequired, sealReviewDiagnostics, qualityStorageDiagnostics, qualityGitDiagnostics, type qualityStatusDescriptions, type qualityStatusGapDescriptions } from './diagnostics.js';
 import { parseDesignRecord } from '../record/document.js';
 import { validateRecordFilename, projectRelativePosix } from '../record/paths.js';
 
@@ -32,7 +32,8 @@ export interface QualitySeal {
   assessment: string;
 }
 
-export type QualityStatus = 'needs_review' | 'needs_optimize' | 'all_done';
+export type QualityStatus = keyof typeof qualityStatusDescriptions;
+type QualityStatusGap = keyof typeof qualityStatusGapDescriptions;
 
 export interface QualityRecord {
   schemaVersion: 5;
@@ -396,7 +397,7 @@ export async function recordQualitySeal(input: {
 }
 
 export async function readQualityRecordStatus(changeDir: string, projectRoot: string): Promise<{
-  status: QualityStatus; qualityStatus: 'valid' | 'missing'; revision: number; record: QualityRecord; gaps: string[];
+  status: QualityStatus; qualityStatus: 'valid' | 'missing'; revision: number; record: QualityRecord; gaps: QualityStatusGap[];
 }> {
   const record = await readQualityRecord(changeDir);
   if (record.revision === 0) return { status: 'needs_review', qualityStatus: 'missing', revision: 0, record, gaps: ['FULL_CHANGE_REVIEW_REQUIRED'] };
@@ -407,9 +408,14 @@ export async function readQualityRecordStatus(changeDir: string, projectRoot: st
     ? 'needs_review'
     : !record.opt || !record.seal ? 'needs_optimize' : 'all_done';
   if (record.seal) await requireExistingCommit(projectRoot, record.seal.commit);
-  const gaps: string[] = postOptGap ? [postOptGap] : [];
+  const gaps: QualityStatusGap[] = postOptGap ? [postOptGap] : [];
   if (!fullChange) gaps.push('FULL_CHANGE_REVIEW_REQUIRED');
-  for (const review of latestReviews.values()) if (review.result !== 'PASS') gaps.push(`${review.reviewKind.toUpperCase().replaceAll('-', '_')}_REVIEW_REQUIRED`);
+  for (const review of latestReviews.values()) {
+    if (review.result !== 'PASS') {
+      const codes = { 'full-change': 'FULL_CHANGE_REVIEW_REQUIRED', incremental: 'INCREMENTAL_REVIEW_REQUIRED', supplemental: 'SUPPLEMENTAL_REVIEW_REQUIRED' } as const;
+      gaps.push(codes[review.reviewKind]);
+    }
+  }
   if (!record.opt) gaps.push('OPT_DISPOSITION_REQUIRED');
   if (!record.seal) gaps.push('SEAL_REQUIRED');
   return { status, qualityStatus: 'valid', revision: record.revision, record, gaps };

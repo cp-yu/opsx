@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { commandSchemas, qualityOptionMetadata, reviewerOpinionSchema, affirmativeSealSchema, type ReviewPayload, type OptPayload, type SealPayload } from './command-schema.js';
-import { clarificationDiagnostics, optSequenceDiagnostic, qualityInputDiagnostics, qualityReadDiagnostics, qualityDiagnosticExitCode } from './diagnostics.js';
+import { clarificationDiagnostics, optSequenceDiagnostic, qualityInputDiagnostics, qualityReadDiagnostics, qualityDiagnosticExitCode, qualityStatusDescriptions, qualityStatusGapDescriptions } from './diagnostics.js';
 
 const A = 'a'.repeat(40);
 const B = 'b'.repeat(40);
@@ -59,7 +59,14 @@ function renderDiagnostics(diagnostics: readonly { code: string; message: string
 }
 
 export function renderQualityStatusHelp(): string {
-  return ['Exit 0: the current Quality status was returned, including a missing record or unmet gates.', ...renderDiagnostics(qualityReadDiagnostics)].join('\n\n');
+  return [
+    'Exit 0: the current Quality status was returned, including a missing record or unmet gates.',
+    'Values of status:\n' + Object.entries(qualityStatusDescriptions).map(([value, message]) => `  ${value}: ${message}`).join('\n'),
+    'Possible gaps in a successful response:\n' + Object.entries(qualityStatusGapDescriptions).map(([code, message]) => `  ${code}: ${message}`).join('\n'),
+    'A record at revision 0 is reported as missing with needs_review and FULL_CHANGE_REVIEW_REQUIRED only.',
+    'Read failures:',
+    ...renderDiagnostics(qualityReadDiagnostics),
+  ].join('\n\n');
 }
 
 export function renderQualityCommandHelp(name: SchemaName): string {

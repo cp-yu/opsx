@@ -96,12 +96,28 @@ function gitChecks(requiredCommits: string) {
   return [qualityGitDiagnostics.invalid, { code: qualityGitDiagnostics.missing.code, message: requiredCommits }, qualityGitDiagnostics.ancestry];
 }
 
-const postOptAncestry = 'If Opt changed the commit, ancestry checks compare the latest such delivery’s result against the latest full-change and incremental opinions that are PASS and were recorded after that delivery. The commits compared must exist.';
+const postOptAncestry = 'If Opt changed the commit, candidates are the latest opinion of each of the full-change and incremental kinds, provided it is PASS and was recorded after the latest commit-changing delivery. Ancestry checks stop at the first candidate on the delivery result or its descendant that also matches the Seal commit, if one is supplied or recorded. Only the commits actually compared must exist.';
 
 export const qualityReadDiagnostics = [
   ...qualityRecordDiagnostics,
   ...gitChecks(`If the record contains a Seal, its commit must exist. ${postOptAncestry} Status does not revalidate every historical opinion commit.`),
 ];
+
+export const qualityStatusDescriptions = {
+  needs_review: 'No passing latest full-change Review, a latest Review of any kind is FAIL, or a required post-Opt Review or Seal association is missing.',
+  needs_optimize: 'Review gates are satisfied but the Opt disposition or Seal is missing.',
+  all_done: 'Review gates are satisfied, Opt and Seal are present, and the Seal commit and any required post-Opt association are valid.',
+} as const;
+
+export const qualityStatusGapDescriptions = {
+  FULL_CHANGE_REVIEW_REQUIRED: 'No full-change Review is recorded, or its latest opinion is FAIL.',
+  INCREMENTAL_REVIEW_REQUIRED: 'The latest incremental Review is FAIL.',
+  SUPPLEMENTAL_REVIEW_REQUIRED: 'The latest supplemental Review is FAIL.',
+  POST_OPT_REVIEW_REQUIRED: sealReviewDiagnostics.POST_OPT_REVIEW_REQUIRED,
+  SEAL_REVIEW_COMMIT_MISMATCH: sealReviewDiagnostics.SEAL_REVIEW_COMMIT_MISMATCH,
+  [sealOptRequired.code]: 'No Opt disposition is recorded.',
+  SEAL_REQUIRED: 'No Seal is recorded.',
+} as const;
 
 export const qualityInputDiagnostics = {
   common: [

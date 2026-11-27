@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "guidance-source-files",
-  "revision": 9,
+  "revision": 10,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -132,6 +132,17 @@
         "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: 四条命令的帮助准确说明实际 Git 对象与提交关联校验] — 实际 `quality status --help` 把 `GIT_COMMIT_NOT_FOUND (exit 1)` 一概说明为 `Referenced Git commits must exist`，没有说明读取只验证已有 Seal 的对象以及适用的变更 Opt 后审关联，并不逐条重验历史意见。独立 CLI 探针先写入 Review(A)、`not_performed`、Seal(B)，三次均成功；在临时记录中把 Review(A) 的 ID 换成不存在的完整 ID，再查询仍以 exit 0 返回 `all_done` 和该 ID。这符合现行状态读取逻辑，不是要求修改运行时。`quality seal --help` 也只写出 post-Opt 不匹配时的限制，没有说明没有变更 Opt 时 Seal(B) 无需等于 Review(A)；这是一条已明确的既有边界（`.xirang/model/elements/quality-cli-gate.md:66–70`）。共同原因是两种帮助都投影同一组无条件 Git 诊断文案（`src/core/quality/diagnostics.ts:84–102,113–115`、`src/core/quality/protocol.ts:57–72`），没有对应实际分支（`src/core/quality/engine.ts:200–207,353–376,379–415`）。`test/core/quality/protocol.test.ts:33–54` 从相同诊断表取得期望；`test/commands/quality.test.ts:316–339,353–357` 保护记录格式的代码和退出码，以及 Review 拒绝不存在的对象，但不能证明帮助说明了各入口何时验证哪些对象。这里是实测帮助文字的准确性问题，不要求持久测试判断自然语言。Recurs: 379635a84fabc7288b5823032e590e676b2ff2cb。上一轮缺失的诊断代码已加入，实际 Git 校验范围的说明仍不完整。"
       ],
       "recordedRevision": 9
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "18c8ad3fc5c05f3404d249a172e9d8a33d4b1741",
+      "result": "FAIL",
+      "summary": "独立审查累计 G1–G5。归档保留名修复通过：新建拒绝 `archive` 且不落盘，普通名称创建后可立即查询，Quality 仍可显式查询归档目录（test/commands/artifact-workflow.test.ts:382–391,486–507；test/commands/quality.test.ts:337–342）。四条实际 Quality 帮助已补齐上轮所列的主要边界，包括无变更 Opt 时 Seal 可绑定不同于 Review 的现存提交、status 不重验全部历史；但 Seal/status 对后审 Git 对象检查的说明仍不准确。核对了 24 个工具的两份工作面快照，各 900 个文件，无字节差异；Linux 打包日志通过，未把静态指导当作 Agent 执行证据。HEAD 未变化，未写回 Quality。",
+      "findings": [
+        "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: Seal 和 status 帮助须准确说明后审 Git 对象的检查范围] — 两条实际 `--help` 都说有变更 Opt 时，祖先检查会将最后一次变更交付的结果与交付后最新的 full-change 和 incremental PASS 比较（src/core/quality/diagnostics.ts:95–104,131–135）。实际只检查遍历到的候选：一条意见满足祖先关系且匹配 Seal 时立即返回；没有 Seal 的 status 在找到首条满足祖先关系的意见时也返回（src/core/quality/engine.ts:353–376,379–415）。用只读 CLI 探针替换内存中的记录内容、保留真实 Git 查找：full-change PASS 先匹配 Seal 时，之后的 incremental PASS 指向不存在的对象，status 仍退出 0、返回 all_done 并列出该 ID；让 full-change 早于 Opt、其余不变时，同一 incremental 对象才被查到并返回 exit 1、GIT_COMMIT_NOT_FOUND。帮助应说明检查可以在找到满足条件的意见后结束，不应改动运行时。test/commands/quality.test.ts:123–149 证明无变更 Opt 时不重验 Review、仍验证 Seal；test/core/quality/protocol.test.ts:33–54 核对投影结构，两者都不证明这段说明准确。Recurs: 9f34974fad92e31044b7f9655d35146f69f3e506。上轮指出的历史重验与无变更 Seal 两个边界已补齐，此处是同一保证中尚未说明的提前结束条件。",
+        "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: status 帮助须说明它报告的门禁结果和诊断] — `quality status --help` 只说未满足门禁也退出 0，并列出读取失败的诊断；没有说明 `needs_review`、`needs_optimize`、`all_done` 的判定，或 `POST_OPT_REVIEW_REQUIRED`、`SEAL_REVIEW_COMMIT_MISMATCH`、`OPT_DISPOSITION_REQUIRED`、`SEAL_REQUIRED` 是成功查询可返回的缺口，而非读取失败。实际 `quality status guidance-source-files --json` 退出 0 并返回 `needs_review` 和 `FULL_CHANGE_REVIEW_REQUIRED`、`OPT_DISPOSITION_REQUIRED`、`SEAL_REQUIRED`。见 src/core/quality/protocol.ts:57–62、src/core/quality/diagnostics.ts:92–104、src/commands/quality.ts:75–87、src/core/quality/engine.ts:398–415。`git grep -nE 'INVALID_ARGUMENT|SEAL_REQUIRED|POST_OPT_REVIEW_REQUIRED|SEAL_REVIEW_COMMIT_MISMATCH' HEAD -- src/core/quality/{diagnostics,protocol}.ts` 只命中 Seal 写入相关的两条代码；test/core/quality/protocol.test.ts:47–54 只检查读取失败表的投影。当前帮助遗漏的是 CLI 实际返回的门禁事实，不是应交由 reference 的恢复建议。Recurs: 379635a84fabc7288b5823032e590e676b2ff2cb。status 已补上记录格式和 Git 读取诊断；成功查询返回的门禁结果仍未说明。"
+      ],
+      "recordedRevision": 10
     }
   ],
   "opt": null,

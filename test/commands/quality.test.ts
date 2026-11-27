@@ -148,6 +148,44 @@ describe('quality v5 public CLI', () => {
     expect(await payload(invalid)).toMatchObject({ code: 'GIT_COMMIT_NOT_FOUND' });
   });
 
+  it('returns post-Opt gaps on successful reads and stops Git checks at a matching Review', async () => {
+    const review = { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] };
+    const status = async () => {
+      const result = await cli(['status', 'c1', '--json']);
+      expect(result.exitCode, result.stderr).toBe(0);
+      return payload(result);
+    };
+    await record('review', review, 0);
+    expect(await status()).toMatchObject({ status: 'needs_optimize', gaps: ['OPT_DISPOSITION_REQUIRED', 'SEAL_REQUIRED'] });
+    await execFileAsync('git', ['commit', '--allow-empty', '-qm', 'Opt result'], { cwd: root });
+    const delivery = (await execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: root })).stdout.trim();
+    await record('opt', { disposition: 'delivered', opinions: [
+      { opinionId: 'opt', baseCommit: commit, resultCommit: delivery, summary: 'Optimized.', findings: [] },
+    ] }, 1);
+    expect(await status()).toMatchObject({ status: 'needs_review', gaps: ['POST_OPT_REVIEW_REQUIRED', 'SEAL_REQUIRED'] });
+    await record('review', { ...review, commit: delivery }, 2);
+    await record('review', { ...review, reviewKind: 'incremental', commit: delivery }, 3);
+    await record('seal', { commit: delivery, canRun: true, testsExpectedToPass: true, testScope: 'Tests', assessment: 'Verified.' }, 4);
+    const file = path.join(changeDir, '.quality.json');
+    const stored = JSON.parse(await fs.readFile(file, 'utf8'));
+    stored.seal.commit = commit;
+    await fs.writeFile(file, JSON.stringify(stored));
+    expect(await status()).toMatchObject({ status: 'needs_review', gaps: ['SEAL_REVIEW_COMMIT_MISMATCH'] });
+
+    stored.seal.commit = delivery;
+    stored.reviews[2].commit = '0'.repeat(commit.length);
+    const bytes = JSON.stringify(stored);
+    await fs.writeFile(file, bytes);
+    expect(await status()).toMatchObject({ status: 'all_done', gaps: [] });
+    expect(await fs.readFile(file, 'utf8')).toBe(bytes);
+
+    stored.reviews.splice(1, 1); // The remaining full-change PASS predates Opt.
+    await fs.writeFile(file, JSON.stringify(stored));
+    const invalid = await cli(['status', 'c1', '--json']);
+    expect(invalid.exitCode).toBe(1);
+    expect(await payload(invalid)).toMatchObject({ code: 'GIT_COMMIT_NOT_FOUND' });
+  });
+
   it('returns the latest delivered Opt commit association without loading opinion history', async () => {
     await record('review', { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] }, 0);
     await execFileAsync('git', ['commit', '--allow-empty', '-qm', 'optimized'], { cwd: root });
