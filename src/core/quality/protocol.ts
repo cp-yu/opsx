@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { commandSchemas, qualityOptionMetadata, reviewerOpinionSchema, affirmativeSealSchema, type ReviewPayload, type OptPayload, type SealPayload } from './command-schema.js';
-import { clarificationDiagnostics, optSequenceDiagnostic, optReviewRequired, optAlreadyDelivered, sealAssertionRequired, staleQualityRevision, qualityDiagnosticExitCode } from './diagnostics.js';
+import { clarificationDiagnostics, optSequenceDiagnostic, qualityInputDiagnostics, qualityDiagnosticExitCode } from './diagnostics.js';
 
 const A = 'a'.repeat(40);
 const B = 'b'.repeat(40);
@@ -54,34 +54,13 @@ export function renderQualityReferenceInputs(name: SchemaName): string {
   return [examples[name](), ...diagnostics[name].map(({ code, message }) => `${code}: ${message}`), renderQualityPayloadSchema(name)].join('\n\n');
 }
 
-const inputConditions: Record<SchemaName, string> = {
-  review: 'Requires an existing Git commit. A clarification additionally requires basedOn to name the latest full-change PASS with a QUESTION, an allowed Change/Record-only descendant diff and no Opt disposition.',
-  opt: 'Delivered opinions require existing Git commits. The first base must match the effective full-change Review or clarification; subsequent deliveries must follow the preceding result or a later passing Review of its result or descendant.',
-  seal: 'Requires an existing Git commit, a passing full-change Review, an Opt disposition and no unresolved failures. After changed Opt work, the commit must match a later full-change or incremental PASS on the result or a descendant.',
-};
-
-const qualityExitSummary = [
-  'Exit 0: the opinion was recorded or status was read successfully.',
-  'Exit 1: an operation was rejected, for example by stale revision, a missing prerequisite or a missing Git commit.',
-  'Exit 2: the CLI rejected invalid input, an unsafe path or malformed stored data.',
-];
-
-const helpDiagnostics: Record<SchemaName, readonly string[]> = {
-  review: diagnostics.review.map(({ code }) => code),
-  opt: [optReviewRequired.code, optAlreadyDelivered.code, optSequenceDiagnostic.code],
-  seal: [sealAssertionRequired, 'FULL_CHANGE_REVIEW_REQUIRED', 'OPT_DISPOSITION_REQUIRED', 'POST_OPT_REVIEW_REQUIRED', 'SEAL_REVIEW_COMMIT_MISMATCH'],
-};
-
 export function renderQualityCommandHelp(name: SchemaName): string {
   return [
     renderQualityUsage(name),
-    'Input is a JSON payload. --input and --from are mutually exclusive; stdin is used when neither is supplied. --version is the non-negative compare-and-swap revision.',
-    inputConditions[name],
-    ...(name === 'opt' ? [optReviewRequired.message, optAlreadyDelivered.message] : []),
     examples[name](),
     renderQualityPayloadSchema(name, name === 'seal' ? affirmativeSealSchema : commandSchemas[name]),
-    ...qualityExitSummary,
-    ...[staleQualityRevision, 'INVALID_INPUT', 'INVALID_QUALITY_REVISION', 'GIT_COMMIT_NOT_FOUND', ...helpDiagnostics[name]]
-      .map(code => `${code} (exit ${qualityDiagnosticExitCode(code)})`),
+    'Exit 0: the opinion was recorded successfully.',
+    ...[...qualityInputDiagnostics.common, ...qualityInputDiagnostics[name]]
+      .map(({ code, message }) => `${code} (exit ${qualityDiagnosticExitCode(code)}): ${message}`),
   ].join('\n\n');
 }

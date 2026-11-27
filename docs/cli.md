@@ -390,17 +390,21 @@ xirang status --change add-dark-mode
 xirang status --change add-dark-mode --json
 ```
 
+With a proposal and a `.delta-noop` marker present, but without `design.md` or `tasks.md`:
+
 **Output (text):**
 
-```
-Change: add-dark-mode
-Schema: semantic-model
-Progress: 2/4 artifacts complete
-
-[x] proposal
-[ ] design
-[x] semantic-delta
-[-] tasks (blocked by: design)
+```text
+add-dark-mode (semantic-model): blocked
+2/4 artifacts complete; 0/0 goals complete
+[x] proposal: proposal.md
+  .xirang/changes/add-dark-mode/proposal.md
+[ ] design: design.md
+[x] semantic-delta: {elements,metamodel,relationships,views}/**/*
+  .xirang/changes/add-dark-mode/.delta-noop: present
+[-] tasks: tasks.md (requires: design)
+tasks.md: Missing required artifact: tasks
+tasks.md: Tracking file is missing
 ```
 
 **Output (JSON):**
@@ -410,12 +414,59 @@ Progress: 2/4 artifacts complete
   "changeName": "add-dark-mode",
   "schemaName": "semantic-model",
   "isComplete": false,
-  "applyRequires": ["tasks"],
+  "applyRequires": [
+    "tasks"
+  ],
   "artifacts": [
-    {"id": "proposal", "outputPath": "proposal.md", "status": "done"},
-    {"id": "design", "outputPath": "design.md", "status": "ready"},
-    {"id": "semantic-delta", "outputPath": "{elements,metamodel,relationships,views}/**/*", "status": "done"},
-    {"id": "tasks", "outputPath": "tasks.md", "status": "blocked", "missingDeps": ["design"]}
+    {
+      "id": "proposal",
+      "outputPath": "proposal.md",
+      "status": "done",
+      "outputs": [
+        ".xirang/changes/add-dark-mode/proposal.md"
+      ]
+    },
+    {
+      "id": "design",
+      "outputPath": "design.md",
+      "status": "ready",
+      "outputs": []
+    },
+    {
+      "id": "semantic-delta",
+      "outputPath": "{elements,metamodel,relationships,views}/**/*",
+      "status": "done",
+      "outputs": [],
+      "completionMarker": {
+        "path": ".xirang/changes/add-dark-mode/.delta-noop",
+        "present": true
+      }
+    },
+    {
+      "id": "tasks",
+      "outputPath": "tasks.md",
+      "status": "blocked",
+      "missingDeps": [
+        "design"
+      ],
+      "outputs": []
+    }
+  ],
+  "state": "blocked",
+  "goals": {
+    "total": 0,
+    "completed": 0,
+    "remaining": 0
+  },
+  "gaps": [
+    {
+      "path": "tasks.md",
+      "message": "Missing required artifact: tasks"
+    },
+    {
+      "path": "tasks.md",
+      "message": "Tracking file is missing"
+    }
   ]
 }
 ```

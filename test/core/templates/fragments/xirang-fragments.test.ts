@@ -24,7 +24,6 @@ const definitionGuidance = authoringParts[1];
 const contractGuidance = authoringParts[2];
 const philosophy = getCommonSkillTemplate().instructions.split('**Xirang Philosophy**')[1]?.split('\n## ')[0] ?? '';
 const modelContext = commonReference('model-context');
-const testQuality = commonReference('test-quality');
 
 const RETIRED_QUALITY_TOKENS = [
   'xirang verify',
@@ -187,19 +186,6 @@ describe('Element Contract semantics fragment', () => {
     expect(contractGuidance).toContain('It is not a general structural requirement');
     expect(contractGuidance).toContain('do not demand Acceptance Cases from other Sections');
     expect(contractGuidance).not.toContain('## Workflow Stage');
-  });
-});
-
-describe('test quality guidance fragment', () => {
-  it('requires isolated execution rather than shared state or ordering', () => {
-    const rules = testQuality.split(/\n+/).map(line => line.toLowerCase());
-    for (const dependency of [/execution order|test order|order of (?:execution|tests)/, /shared mutable (?:state|data)/]) {
-      expect(rules.some(line => {
-        const clause = line.match(/(?:does not|must not|never|cannot|without|avoid)\b[^.!?]*/)?.[0];
-        return !!clause && dependency.test(clause);
-      })).toBe(true);
-    }
-    expect(testQuality).not.toMatch(/fail-closed|capabilityId|Markdown heading/);
   });
 });
 

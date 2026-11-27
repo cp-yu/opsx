@@ -6,7 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { reviewSchema, reviewerOpinionSchema, clarificationSchema, optSchema, affirmativeSealSchema, type ReviewPayload, type Clarification, type OptPayload } from './command-schema.js';
-import { clarificationDiagnostics, optSequenceDiagnostic, optReviewRequired, optAlreadyDelivered, sealAssertionRequired, staleQualityRevision } from './diagnostics.js';
+import { clarificationDiagnostics, optSequenceDiagnostic, optReviewRequired, optAlreadyDelivered, sealAssertionRequired, staleQualityRevision, reviewCommitNotAdvanced, duplicateOptId, sealReviewRequired, sealOptRequired, sealReviewDiagnostics } from './diagnostics.js';
 import { parseDesignRecord } from '../record/document.js';
 import { validateRecordFilename, projectRelativePosix } from '../record/paths.js';
 
@@ -222,7 +222,7 @@ export async function recordQualityReview(input: {
   if (data.reviewKind !== 'clarification') {
     const latestOfKind = current.reviews.filter(review => review.reviewKind === data.reviewKind).at(-1);
     if (latestOfKind?.result === 'FAIL' && data.result === 'PASS' && latestOfKind.commit === commit) {
-      fail('REVIEW_COMMIT_NOT_ADVANCED', 'A passing re-review after failure must bind a different Git commit.');
+      fail(reviewCommitNotAdvanced.code, reviewCommitNotAdvanced.message);
     }
   }
   return transactQualityRecord(changeDir, expectedRevision, record => ({
@@ -336,7 +336,7 @@ export async function recordQualityOpt(input: {
   for (const raw of input.opinions) {
     const opinion = optSchema.options[1].shape.opinions.element.safeParse(raw);
     if (!opinion.success) fail('INVALID_OPT_OPINION', opinion.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
-    if (previousIds.has(opinion.data.opinionId) || validated.some(item => item.opinionId === opinion.data.opinionId)) fail('DUPLICATE_OPT_ID', 'Opt opinion identity already exists.');
+    if (previousIds.has(opinion.data.opinionId) || validated.some(item => item.opinionId === opinion.data.opinionId)) fail(duplicateOptId.code, duplicateOptId.message);
     if (opinion.data.baseCommit !== expectedBase) fail(optSequenceDiagnostic.code, optSequenceDiagnostic.message);
     await requireExistingCommit(input.projectRoot, opinion.data.baseCommit);
     const resultCommit = await requireExistingCommit(input.projectRoot, opinion.data.resultCommit);
@@ -362,7 +362,7 @@ async function isAncestor(projectRoot: string, ancestor: string, descendant: str
   }
 }
 
-async function postOptReviewGap(record: QualityRecord, projectRoot: string, sealCommit?: string): Promise<string | undefined> {
+async function postOptReviewGap(record: QualityRecord, projectRoot: string, sealCommit?: string): Promise<keyof typeof sealReviewDiagnostics | undefined> {
   const changed = record.opt?.disposition === 'delivered'
     ? record.opt.opinions.filter(opinion => opinion.baseCommit !== opinion.resultCommit).at(-1) : undefined;
   if (!changed) return;
@@ -384,14 +384,14 @@ export async function recordQualitySeal(input: {
   const latestReviews = latestReviewsByKind(current.reviews);
   const fullChange = latestReviews.get('full-change');
   if (!fullChange || fullChange.result !== 'PASS' || [...latestReviews.values()].some(review => review.result !== 'PASS')) {
-    fail('FULL_CHANGE_REVIEW_REQUIRED', 'A passing full-change Review and passing latest opinion for each reviewed kind are required before Seal.');
+    fail(sealReviewRequired.code, sealReviewRequired.message);
   }
-  if (!current.opt) fail('OPT_DISPOSITION_REQUIRED', 'Record delivered Opt or not_performed before Seal.');
+  if (!current.opt) fail(sealOptRequired.code, sealOptRequired.message);
   const seal = affirmativeSealSchema.safeParse(input.seal);
   if (!seal.success) fail(sealAssertionRequired, seal.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
   const commit = await requireExistingCommit(input.projectRoot, seal.data.commit);
   const gap = await postOptReviewGap(current, input.projectRoot, commit);
-  if (gap) fail(gap, gap === 'POST_OPT_REVIEW_REQUIRED' ? 'A later full-change or incremental PASS on the delivered result or its Git descendant is required.' : 'Seal must bind the post-Opt reviewed commit.');
+  if (gap) fail(gap, sealReviewDiagnostics[gap]);
   return transactQualityRecord(input.changeDir, input.expectedRevision, record => ({ ...record, seal: { ...seal.data, commit } }));
 }
 

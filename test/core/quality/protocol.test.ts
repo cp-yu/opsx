@@ -1,17 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { commandSchemas } from '../../../src/core/quality/command-schema.js';
-import { clarificationDiagnostics, optSequenceDiagnostic } from '../../../src/core/quality/diagnostics.js';
+import { clarificationDiagnostics, optSequenceDiagnostic, qualityInputDiagnostics, qualityDiagnosticExitCode } from '../../../src/core/quality/diagnostics.js';
 import { getApplyChangeSkillTemplate } from '../../../src/core/templates/skill-templates.js';
+import { readGuidanceSource } from '../../../src/core/templates/guidance-source.js';
 import { markdownCodeBlocks } from '../../helpers/markdown-script.js';
 import { runCLI } from '../../helpers/run-cli.js';
 
 const reference = () => getApplyChangeSkillTemplate().referenceFiles!.find(file => file.path === 'references/quality-cli.md')!.content;
-const workflowDirections = [
-  /(?:reconcile|resolve).{0,60}(?:concurren|conflict).{0,70}(?:retry|again)/i,
-  /preserve.{0,90}(?:legacy|unsupported).{0,70}(?:unchanged|bytes)|preserve.{0,30}bytes.{0,60}ask/i,
-  /(?:\b(?:ask|consult|send|take|surface|route|bring|escalate)\b[^\n.]{0,110}\b(?:user|operator|human)\b[^\n.]{0,110}\b(?:adjudicat\w*|rul\w*|decid\w*|decision)\b|\b(?:user|operator|human)\b[^\n.]{0,90}\b(?:must|should)\b[^\n.]{0,60}\b(?:adjudicat\w*|rul\w*|decid\w*)\b)/i,
-];
+const helpUsagePrefix = 'xirang quality ';
 
 function jsonBlocks(markdown: string) {
   return markdownCodeBlocks(markdown, 'json').map(block => JSON.parse(block));
@@ -38,14 +35,25 @@ describe('quality protocol projection', () => {
     expect(blocks.filter(value => !('$schema' in value)).map(example => commandSchemas[name].parse(example)))
       .toMatchObject(variants);
     expect(help.stdout).toContain('--version');
-    for (const direction of workflowDirections) expect(help.stdout).not.toMatch(direction);
+    const suffix = help.stdout.slice(help.stdout.indexOf(`${helpUsagePrefix}${name} <change-name> --version`)).trim();
+    // The CLI suffix may contain only usage, example labels, JSON blocks and diagnostic rows.
+    // Compare diagnostic rows to their shared definitions, not to a snapshot of English wording.
+    const blocksWithoutJson = suffix.replace(/^```json\n[\s\S]+?^```$/gm, '').split(/\n{2,}/).filter(Boolean);
+    expect(blocksWithoutJson).toEqual([
+      expect.stringMatching(/^xirang quality [a-z]+ <change-name> --version [^\n]+$/),
+      expect.stringMatching(/^[^\n]+ \(replace sample Git IDs with real full commit IDs\):$/),
+      `**${name}**`,
+      'Exit 0: the opinion was recorded successfully.',
+      ...[...qualityInputDiagnostics.common, ...qualityInputDiagnostics[name]].map(({ code, message }) =>
+        `${code} (exit ${qualityDiagnosticExitCode(code)}): ${message}`),
+    ]);
   });
 
   it('delivers recovery guidance through the Apply reference, not CLI help', async () => {
     const rootHelp = await runCLI(['quality', '--help']);
     expect(rootHelp.exitCode).toBe(0);
-    for (const direction of workflowDirections) expect(rootHelp.stdout).not.toMatch(direction);
-    for (const recovery of workflowDirections.slice(0, 2)) expect(reference()).toMatch(recovery);
+    expect(rootHelp.stdout).toContain('Subcommands: xirang quality review');
+    expect(reference()).toContain(readGuidanceSource('references/quality-cli.md').body.split('{{quality-commands}}')[0].trim());
     for (const { code, message } of [...Object.values(clarificationDiagnostics), optSequenceDiagnostic]) {
       expect(reference()).toContain(`${code}: ${message}`);
     }

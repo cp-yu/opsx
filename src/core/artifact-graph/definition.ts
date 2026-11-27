@@ -39,9 +39,33 @@ export function parseChangeArtifactsDefinition(content: string): ChangeArtifacts
   return result.data;
 }
 
+// The graph is not a user-selected workflow. Validate the identities and edges
+// expected by the fixed Change lifecycle after checking the generic YAML shape.
+const builtInDependencies = {
+  proposal: [],
+  'semantic-delta': ['proposal'],
+  design: ['proposal'],
+  tasks: ['semantic-delta', 'design'],
+} satisfies Record<string, string[]>;
+
+function validateBuiltInGraph({ artifacts }: ChangeArtifactsDefinition): void {
+  for (const artifact of artifacts) {
+    if (!Object.hasOwn(builtInDependencies, artifact.id)) throw new Error(`Unexpected built-in artifact '${artifact.id}'`);
+    const expected: readonly string[] = builtInDependencies[artifact.id as keyof typeof builtInDependencies];
+    if (artifact.requires.length !== expected.length || expected.some(id => !artifact.requires.includes(id))) {
+      throw new Error(`Artifact '${artifact.id}' must require [${expected.join(', ')}]`);
+    }
+  }
+  for (const id of Object.keys(builtInDependencies)) {
+    if (!artifacts.some(artifact => artifact.id === id)) throw new Error(`Missing built-in artifact '${id}'`);
+  }
+}
+
 export function loadChangeArtifactsDefinition(): ChangeArtifactsDefinition {
   try {
-    return parseChangeArtifactsDefinition(readFileSync(definitionPath, 'utf8'));
+    const definition = parseChangeArtifactsDefinition(readFileSync(definitionPath, 'utf8'));
+    validateBuiltInGraph(definition);
+    return definition;
   } catch (error) {
     throw new Error(`Cannot load Change artifacts definition '${definitionPath}': ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }

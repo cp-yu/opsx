@@ -160,6 +160,35 @@ describe('quality v5 public CLI', () => {
     expect((await payload(await cli(['status', 'c1', '--json']))).revision).toBe(2);
   });
 
+  it('documents input-source conflicts, repeat Review and Opt baseline supersession', async () => {
+    const review = { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] };
+    const reject = async (command: string, input: unknown, revision: number, code: string, extra: string[] = []) => {
+      const result = await cli([command, 'c1', '--version', String(revision), '--json', '--input', JSON.stringify(input), ...extra]);
+      expect((await payload(result)).code).toBe(code);
+      expect((await cli([command, '--help'])).stdout).toContain(`${code} (exit ${result.exitCode})`);
+    };
+    await reject('review', review, 0, 'INVALID_INPUT_SOURCE', ['--from', 'ignored.json']);
+    await record('review', { ...review, result: 'FAIL', findings: ['CRITICAL [design D1: Scope] Broken.'] }, 0);
+    await reject('review', review, 1, 'REVIEW_COMMIT_NOT_ADVANCED');
+
+    async function advance(description: string) {
+      await execFileAsync('git', ['commit', '--allow-empty', '-qm', description], { cwd: root });
+      return (await execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: root })).stdout.trim();
+    }
+    const baseline = await advance('corrected');
+    await record('review', { ...review, commit: baseline }, 1);
+    const delivery = (opinionId: string, baseCommit: string, resultCommit = baseCommit) => ({ disposition: 'delivered', opinions: [
+      { opinionId, baseCommit, resultCommit, summary: 'Delivered.', findings: [] },
+    ] });
+    const result = await advance('optimized');
+    await record('opt', delivery('first', baseline, result), 2);
+    const updated = await advance('review fixes');
+    await record('review', { ...review, reviewKind: 'incremental', commit: updated }, 3);
+    await reject('opt', delivery('first', updated), 4, 'DUPLICATE_OPT_ID');
+    await reject('opt', delivery('next', result), 4, 'OPT_COMMIT_SEQUENCE_INVALID');
+    await record('opt', delivery('next', updated), 4);
+  });
+
   it('requires full-change before Opt, rejects legacy opinion fields and preserves v3 records', async () => {
     const noReview = await cli(['opt', 'c1', '--version', '0', '--json', '--input', JSON.stringify({ disposition: 'not_performed', reason: 'No Opt.' })]);
     expect(noReview.exitCode).not.toBe(0);

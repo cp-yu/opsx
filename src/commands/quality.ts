@@ -12,7 +12,7 @@ import {
   recordQualityReview,
   recordQualitySeal,
 } from '../core/quality/engine.js';
-import { qualityDiagnosticExitCode } from '../core/quality/diagnostics.js';
+import { conflictingInputSources, invalidRevision, qualityDiagnosticExitCode } from '../core/quality/diagnostics.js';
 import { commandSchemas, qualityOptionMetadata } from '../core/quality/command-schema.js';
 import { renderQualityCommands, renderQualityCommandHelp } from '../core/quality/protocol.js';
 import { validateChangeExists } from './workflow/shared.js';
@@ -96,7 +96,7 @@ async function resolveContext(name: string): Promise<{ projectRoot: string; chan
 }
 
 async function readPayload(options: QualityOptions): Promise<unknown> {
-  if (options.input && options.from) throw new QualityEngineError('INVALID_INPUT_SOURCE', '--input and --from are mutually exclusive.');
+  if (options.input && options.from) throw new QualityEngineError(conflictingInputSources.code, conflictingInputSources.message);
   let raw = options.input;
   if (options.from) {
     try { raw = await fs.readFile(path.resolve(process.cwd(), options.from), 'utf8'); }
@@ -139,7 +139,7 @@ function payloadDiagnostics(issue: z.core.$ZodIssue, payload: unknown): QualityD
 }
 
 function requiredRevision(value: string | undefined): number {
-  if (value === undefined || !/^\d+$/.test(value)) throw new QualityEngineError('INVALID_QUALITY_REVISION', 'A non-negative --version revision is required.');
+  if (value === undefined || !/^\d+$/.test(value)) throw new QualityEngineError(invalidRevision.code, invalidRevision.message);
   return Number(value);
 }
 
