@@ -83,6 +83,7 @@ describe('xirang-build workflow', () => {
     const handoff = review.slice(review.indexOf('13. '), review.indexOf('## Output and handoff'));
     expect(handoff).toMatch(/^13\. After independent review passes and before requesting digest confirmation, if the Candidate has Record provenance, read the filename from `record-coverage\.json`, resolve that active `\.xirang\/records\/<filename>` by exact name, and compare its exact bytes with Candidate `record-source\.md`\./);
     const beforeConfirmation = handoff.indexOf('compare its exact bytes with Candidate `record-source.md`');
+    expect(handoff).toMatch(/A missing, unreadable, or different source invalidates the review and any prior digest confirmation\. Do not request confirmation for that version\./);
     const receipt = handoff.indexOf('from `record-coverage.json`');
     expect(receipt).toBeGreaterThanOrEqual(0);
     expect(beforeConfirmation).toBeGreaterThan(receipt);
@@ -93,6 +94,7 @@ describe('xirang-build workflow', () => {
     const promotion = workflowReference(build, 'build/promotion');
     const step = promotion.slice(promotion.indexOf('14. '), promotion.indexOf('15. '));
     expect(step).toMatch(/^    - If the Candidate has Record provenance, repeat the Step 13 active-source byte comparison immediately before calling `xirang candidate promote --digest <reviewDigest>`\./m);
+    expect(step).toMatch(/A missing, unreadable, or different source blocks promotion: the prior confirmation is no longer usable;/);
     const confirmed = step.indexOf('After the user confirms');
     const recheck = step.indexOf('repeat the Step 13 active-source byte comparison');
     expect(confirmed).toBeGreaterThanOrEqual(0);

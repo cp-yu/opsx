@@ -71,12 +71,11 @@ function replaceEffectiveScalar(content: string, field: string, value: string | 
   const edits: { start: number; end: number; text: string }[] = [];
   if ((isScalar(node) || isAlias(node)) && node.range) {
     const [start, end] = node.range;
-    const text = typeof value === 'number' ? String(value)
+    const text = isScalar(node) && (node.type === Scalar.BLOCK_FOLDED || node.type === Scalar.BLOCK_LITERAL)
+      ? content.slice(start, end).replace(/(\r?\n[ \t]*)[^\r\n]+/, (_, indent: string) => indent + value)
       : isScalar(node) && node.type === Scalar.QUOTE_SINGLE ? `'${value}'`
-      : isScalar(node) && node.type === Scalar.QUOTE_DOUBLE ? JSON.stringify(value)
-      : isScalar(node) && (node.type === Scalar.BLOCK_FOLDED || node.type === Scalar.BLOCK_LITERAL)
-        ? content.slice(start, end).replace(/(\r?\n[ \t]*)[^\r\n]+/, `$1${value}`)
-        : value;
+      : isScalar(node) && node.type === Scalar.QUOTE_DOUBLE ? JSON.stringify(String(value))
+      : String(value);
     edits.push({ start, end, text });
     if (isScalar(node) && node.anchor) visit(document, {
       Alias(_key, alias) {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 9,
+  "revision": 10,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -145,6 +145,18 @@
         "CRITICAL [semantic-model-build / 复制记录来源后确认精确 Candidate: 有来源时必须分别在确认前、提升前比较活动 Record 的精确字节] — 当前指引的两次比较正确（`guidance/references/build/review.md:43–45`、`guidance/references/build/promotion.md:6–9`；保证见 `.xirang/model/elements/semantic-model-build.md:345–357`）。但在内存中分别反转 Step 13 或 Step 14 的 `has Record provenance` 条件，或把 Step 13 的 `.xirang/records/<filename>` 改为 `.xirang/history/<filename>`，`test/core/templates/build.test.ts:80–100` 的专门断言仍通过：它们只保护片段存在和顺序，不保护触发条件或活动来源身份。`git grep -n -Ei 'compare its exact bytes|active-source byte comparison|has record provenance|\\.xirang/records/<filename>' HEAD -- test/core/templates test/skills test/core/workflow-installation.test.ts` 未发现补上这两点的 Build 断言。这是静态回归证据缺口，不是实际 Agent 运行失败。Recurs: 9d13c21d4918865a16bbf703a0b57b59529fb6da（确认前检查已恢复，持久证据尚不能阻止其在有 Record 的路径上失效）。"
       ],
       "recordedRevision": 9
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "92f5aeb57d82633fc5185c2919f53210e8bf0fad",
+      "result": "FAIL",
+      "summary": "独立核对了完整累计 Change、已确认 Record、Expected Semantic Model 和提交实现。929 项定向测试通过；真实 CLI 验证了全工具常规升级、重跑静默，以及根映射和嵌套合并源中的四种损坏 YAML 键顺序。Build 当前正文的两次活动来源核对及修改前返回编写的路由正确，但持久验证遗漏两类来源失败。另复现两项 CLI 缺陷。审查期间 HEAD 不变，工作区及暂存区干净。",
+      "findings": [
+        "CRITICAL [workspace-update / Business Logic: 可解析且版本合法的配置必须迁移，仅修改目标值并保留注释与排版] — 在真实旧版安装的临时副本中，`configVersion: !!int |-` 加下一行缩进的 `1` 是有效整数：迁移前 `config project` 返回 1，`config check` 返回 `valid: true`。普通 `update` 却报 `invalid-yaml`，保留原配置并删除旧默认指导，随后 `config check` 返回 `CONFIG_REFERENCE_UNREADABLE`。`src/core/config-migration.ts:65–80,100–105,134–145` 对数值直接替换整个标量范围；块标量范围含结束换行，替换破坏了下一字段的边界。`src/core/update.ts:85–96,121–127` 随后仍按未迁移分支清理。目标见 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:25–29,68–70`。`test/core/update.test.ts:126–153` 覆盖普通版本、别名和合并，不覆盖版本为合法整数块标量；这些测试全绿，真实 CLI 反例失败。Recurs: 4638aa4eb5cabf1701efb0d374aa28c260488976（按有效 YAML 值迁移的修正不完整；先前的别名键反例已覆盖，本次是版本标量的另一种合法表示）。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 工具发现的权限失败必须定位路径，不能当作未配置后清理仍在使用的旧指导] — 在仅安装 Pi 的真实旧版临时工作区中，将七个受管 `SKILL.md` 设为不可读。普通 `update --json` 退出 0，只交付 15 份公共指导、移除 30 份旧参考并报 `NO_CONFIGURED_TOOLS`，未报告任何失败路径。恢复读取权限后，旧 Apply 正文仍指向已删除的 `xirang-apply-step-3-review.md`，新的 `quality/review.md` 当时也不存在。`src/core/shared/tool-detection.ts:58–75,97–103,144–147` 把读取权限错误和不存在都变为 `null`；`src/core/update.ts:81–104,121–127` 因而绕过工具刷新，直接清理旧指导。目标见 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:17–23,72–86`。`test/core/workflow-installation.test.ts:323–341` 只保护确实没有受管 skill 的情形，`test/core/update.test.ts:290–333` 的权限用例发生在退役清理而非发现阶段。Recurs: b1170bddcec5bfa454b4fc5ad59153bbc7eaf4f9（此前清理阶段的权限诊断已补；本次是发现阶段吞掉读取失败后仍执行清理）。",
+        "CRITICAL [semantic-model-build / 复制记录来源后确认精确 Candidate: 两次来源核对都须在活动源缺失、不可读或不同时关闭交接] — 当前提交的静态指引正确：`guidance/references/build/review.md:45–47` 和 `guidance/references/build/promotion.md:6–9` 均要求三种来源失败阻断，并经 `guidance/references/build/review.md:6–12,42–46` 在需要语义修改时先回编写。临时快照中分别把确认前或提升前的 `A missing, unreadable, or different source` 缩为 `A different source`，每次现有 23 项 Build 测试仍全绿。`test/core/templates/build.test.ts:18–35,80–116` 能拒绝反转有来源条件、把活动路径改成 history、移除编写回退，但不能拒绝这两种明确失败结果从任一交接点消失。保证见 `.xirang/model/elements/semantic-model-build.md:345–357`。这是静态回归证据缺口，不是实际 Agent 行为失败。Recurs: c0eceaab4b3b8dd2b27edb5c013981eb207119d7（此前条件和路径反例现会失败；两次核对的失败结果覆盖仍有遗漏）。"
+      ],
+      "recordedRevision": 10
     }
   ],
   "opt": null,
