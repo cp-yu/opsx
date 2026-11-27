@@ -89,8 +89,7 @@ export class SetupCommand {
     const xirangDir = XIRANG_DIR_NAME;
     const xirangPath = path.join(projectPath, xirangDir);
 
-    // Validation happens silently in the background
-    const extendMode = await this.validate(projectPath, xirangPath);
+    const extendMode = await FileSystemUtils.directoryExists(xirangPath);
 
     // Detect available tools in the project (task 7.1)
     const detectedTools = getAvailableTools(projectPath);
@@ -120,6 +119,11 @@ export class SetupCommand {
       WorkflowManifestRegistry.getAllWorkflowIds(), validatedTools.map(tool => tool.value),
     );
 
+    // Permission probing can create parents, so it must follow read-only validation.
+    if (!(await FileSystemUtils.ensureWritePermissions(projectPath))) {
+      throw new Error(`Insufficient permissions to write to ${projectPath}`);
+    }
+
     // Create directory structure and config
     await this.createDirectoryStructure(xirangPath, extendMode);
 
@@ -142,19 +146,6 @@ export class SetupCommand {
   // ═══════════════════════════════════════════════════════════
   // VALIDATION & SETUP
   // ═══════════════════════════════════════════════════════════
-
-  private async validate(
-    projectPath: string,
-    xirangPath: string
-  ): Promise<boolean> {
-    const extendMode = await FileSystemUtils.directoryExists(xirangPath);
-
-    // Check write permissions
-    if (!(await FileSystemUtils.ensureWritePermissions(projectPath))) {
-      throw new Error(`Insufficient permissions to write to ${projectPath}`);
-    }
-    return extendMode;
-  }
 
   private canPromptInteractively(): boolean {
     if (this.interactiveOption === false) return false;

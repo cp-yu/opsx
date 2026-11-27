@@ -307,7 +307,7 @@ async function ensureReferenceDirectory(dir: string): Promise<void> {
 async function writeSharedReferences(
   projectPath: string,
   references: readonly SharedReferenceFile[]
-): Promise<void> {
+): Promise<number> {
   const referencesDir = path.join(projectPath, XIRANG_DIR_NAME, 'references');
   await ensureReferenceDirectory(referencesDir);
 
@@ -330,6 +330,7 @@ async function writeSharedReferences(
     }
   }
   for (const { file, content } of writes) await FileSystemUtils.writeFileAtomically(file, content);
+  return writes.length;
 }
 
 // The former registrations for tool-local cleanup, by skill directory.
@@ -374,6 +375,52 @@ const LEGACY_SKILL_REFERENCES: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
+async function readRegularFile(file: string): Promise<string | undefined> {
+  try {
+    if (!(await fs.promises.lstat(file)).isFile()) return undefined;
+    return await fs.promises.readFile(file, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    return undefined;
+  }
+}
+
+async function isRealDirectory(dir: string): Promise<boolean> {
+  try {
+    return (await fs.promises.lstat(dir)).isDirectory();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    return false;
+  }
+}
+
+async function retireReference(file: string, knownHash?: string): Promise<boolean> {
+  const content = await readRegularFile(file);
+  if (content === undefined || !ownsRetiredReference(content, knownHash)) return false;
+  await fs.promises.unlink(file);
+  return true;
+}
+
+async function retireToolReferences(projectPath: string, toolId: string): Promise<void> {
+  const tool = getAITool(toolId);
+  if (!tool?.skillsDir) return;
+  const toolDir = path.join(projectPath, tool.skillsDir);
+  const skillsDir = path.join(toolDir, 'skills');
+  if (!await isRealDirectory(toolDir) || !await isRealDirectory(skillsDir)) return;
+  let removed = 0;
+  for (const [dirName, names] of Object.entries(LEGACY_SKILL_REFERENCES)) {
+    const skillDir = path.join(skillsDir, dirName);
+    const referencesDir = path.join(skillDir, 'references');
+    if (!await isRealDirectory(skillDir) || !await isRealDirectory(referencesDir)) continue;
+    const skill = await readRegularFile(path.join(skillDir, 'SKILL.md'));
+    if (skill === undefined || !hasGeneratedSkillOwnership(skill)) continue;
+    for (const name of names) {
+      if (await retireReference(path.join(referencesDir, name), FLAT_REFERENCE_HASHES[`xirang-${name}`])) removed++;
+    }
+  }
+  if (removed) diagnostic(`Removed ${removed} retired tool-local reference file(s) for ${tool.name}.`, 'REFERENCES_RETIRED');
+}
+
 function renderSkill(entry: SkillWriteEntry, toolId: string, version: string): string {
   return generateSkillContent(entry.template, version, instructions => runTransforms(instructions, {
     toolId, workflowId: entry.workflowId, artifactType: 'skill',
@@ -393,23 +440,8 @@ async function writeSkills(
   for (const entry of entries) {
     const skillDir = path.join(baseDir, entry.dirName);
     const skillFile = path.join(skillDir, 'SKILL.md');
-    const referencesDir = path.join(skillDir, 'references');
-
     if (!await canReplaceManagedFile(skillFile, hasGeneratedSkillOwnership)) continue;
     await FileSystemUtils.writeFileAtomically(skillFile, renderSkill(entry, toolId, version));
-    // Never treat a name registered to another skill as an owned path here.
-    const legacyReferences = LEGACY_SKILL_REFERENCES[entry.dirName];
-    if (legacyReferences && (await fs.promises.lstat(referencesDir).catch(error => { if (error.code !== 'ENOENT') throw error; return undefined; }))?.isDirectory()) {
-      for (const fileName of legacyReferences) {
-        const file = path.join(referencesDir, fileName);
-        if (await canReplaceManagedFile(file, content => ownsRetiredReference(content, FLAT_REFERENCE_HASHES[`xirang-${fileName}`]))) {
-          await fs.promises.rm(file, { force: true });
-        }
-      }
-      try { await fs.promises.rmdir(referencesDir); } catch (error) {
-        if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
-      }
-    }
     written++;
   }
 
@@ -629,14 +661,16 @@ export const ArtifactSyncEngine = {
   async retireProjectReferences(projectPath: string): Promise<void> {
     const referencesDir = path.join(projectPath, XIRANG_DIR_NAME, 'references');
     await ensureReferenceDirectory(referencesDir);
+    let removed = 0;
     for (const fileName of RETIRED_SHARED_REFERENCE_NAMES) {
       const file = path.join(referencesDir, fileName);
       const knownHash = FLAT_REFERENCE_HASHES[fileName] ?? RETIRED_MANAGED_REFERENCE_HASHES[fileName];
-      if (await canReplaceManagedFile(file, content => ownsRetiredReference(content, knownHash))) {
-        await fs.promises.rm(file, { force: true });
-      }
+      if (await retireReference(file, knownHash)) removed++;
     }
+    if (removed) diagnostic(`Removed ${removed} retired project reference file(s).`, 'REFERENCES_RETIRED');
   },
+
+  retireToolReferences,
 
   planProjectReferences(workflows: readonly string[], toolIds: readonly string[]): SharedReferenceFile[] {
     const skills = toolIds.length ? getInstallableSkillTemplates(workflows) : [];
@@ -717,6 +751,7 @@ export const ArtifactSyncEngine = {
         plan.subagentEntries,
         request.version
       );
+      await retireToolReferences(request.projectPath, request.toolId);
       const commandsRemoved = await removeRetiredManagedCommands(
         request.projectPath,
         plan.skillsDir,

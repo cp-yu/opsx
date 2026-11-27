@@ -12,9 +12,6 @@ import * as fs from 'fs';
 import { createRequire } from 'module';
 import { FileSystemUtils } from '../utils/file-system.js';
 import { AI_TOOLS, XIRANG_DIR_NAME } from './config.js';
-import {
-  getToolVersionStatus,
-} from './shared/index.js';
 import { getGlobalConfig, getGlobalConfigPath, saveGlobalConfig } from './global-config.js';
 import { getAvailableTools } from './available-tools.js';
 import {
@@ -82,7 +79,8 @@ export class UpdateCommand {
 
     const configuredTools = getConfiguredToolsForProfileSync(resolvedProjectPath);
     const references = ArtifactSyncEngine.planProjectReferences(desiredWorkflows, configuredTools);
-    await ArtifactSyncEngine.syncProjectReferences(resolvedProjectPath, references);
+    const referencesWritten = await ArtifactSyncEngine.syncProjectReferences(resolvedProjectPath, references);
+    if (referencesWritten) diagnostic(`Updated ${referencesWritten} shared reference file(s).`, 'REFERENCES_UPDATED');
     const configMigration = migrateProjectConfigDefaults(resolvedProjectPath);
     if (configMigration.status === 'skipped') {
       diagnostic(
@@ -106,38 +104,11 @@ export class UpdateCommand {
       return;
     }
 
-    // 6. Check version status for all configured tools
-    const toolStatuses = configuredTools.map((toolId) =>
-      getToolVersionStatus(resolvedProjectPath, toolId, XIRANG_VERSION)
+    // Generated content already includes the version. Do not let an unrelated user
+    // object at the first skill's path override the ownership-aware drift check.
+    const toolsToUpdate = this.force ? configuredTools : getToolsNeedingProfileSync(
+      resolvedProjectPath, desiredWorkflows, XIRANG_VERSION, configuredTools,
     );
-
-    // 7. Smart update detection (skills-only drift)
-    const toolsNeedingVersionUpdate = toolStatuses
-      .filter((s) => s.needsUpdate)
-      .map((s) => s.toolId);
-    const toolsNeedingConfigSync = getToolsNeedingProfileSync(
-      resolvedProjectPath,
-      desiredWorkflows,
-      XIRANG_VERSION,
-      configuredTools
-    );
-    const toolsToUpdateSet = new Set<string>([
-      ...toolsNeedingVersionUpdate,
-      ...toolsNeedingConfigSync,
-    ]);
-
-    if (!this.force && toolsToUpdateSet.size === 0) {
-      await ArtifactSyncEngine.retireProjectReferences(resolvedProjectPath);
-      // All tools are up to date
-
-      // Still check for new tool directories and extra workflows
-      this.detectNewTools(resolvedProjectPath, configuredTools);
-      this.displayExtraWorkflowsNote(resolvedProjectPath, configuredTools, desiredWorkflows);
-      return;
-    }
-
-    // 9. Update tools (all if force, otherwise only those needing update)
-    const toolsToUpdate = this.force ? configuredTools : [...toolsToUpdateSet];
 
     const syncRequests = toolsToUpdate.map((toolId) => ({
       toolId,
@@ -148,23 +119,21 @@ export class UpdateCommand {
 
     const summary = await ArtifactSyncEngine.syncAll(syncRequests);
 
-    const updatedTools: string[] = [];
-    const failedTools: Array<{ name: string; error: string }> = [];
+    const failedTools = summary.results.flatMap(result => result.error ? [`${result.toolName} (${result.error.message})`] : []);
+    if (failedTools.length) throw new Error(`Failed: ${failedTools.join(', ')}`);
 
-    for (const result of summary.results) {
-      const tool = AI_TOOLS.find((t) => t.value === result.toolId);
-      if (result.error) {
-        failedTools.push({ name: tool?.name || result.toolId, error: result.error.message });
-      } else {
-        updatedTools.push(tool?.name || result.toolId);
-      }
+    // Publishing current skills and retiring old copies are separate effects. A rerun
+    // must complete cleanup even when an interrupted run left no content drift.
+    const refreshed = new Set(toolsToUpdate);
+    for (const toolId of configuredTools) {
+      if (!refreshed.has(toolId)) await ArtifactSyncEngine.retireToolReferences(resolvedProjectPath, toolId);
     }
-
-    if (failedTools.length) throw new Error(`Failed: ${failedTools.map(f => `${f.name} (${f.error})`).join(', ')}`);
     await ArtifactSyncEngine.retireProjectReferences(resolvedProjectPath);
     this.detectNewTools(resolvedProjectPath, configuredTools);
     this.displayExtraWorkflowsNote(resolvedProjectPath, configuredTools, desiredWorkflows);
-    diagnostic('Restart your IDE or current session for refreshed skills to take effect.', 'RESTART_REQUIRED');
+    if (summary.totalSkillsWritten || summary.totalAgentsWritten || summary.totalSkillsRemoved || summary.totalCommandsRemoved) {
+      diagnostic('Restart your IDE or current session for refreshed skills to take effect.', 'RESTART_REQUIRED');
+    }
   }
 
 

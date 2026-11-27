@@ -15,6 +15,19 @@ describe('xirang-build workflow', () => {
     }
   });
 
+  it('only routes to promotion after user confirmation, including on resume', () => {
+    const build = getBuildSkillTemplate();
+    const promotion = '.xirang/references/build/promotion.md';
+    const clausesWithPromotion = (content: string) => content.split(/(?<=\.)\s+|\n(?=\s*[-*#]|\s*\d+[.)])|\n{2,}/)
+      .flatMap(clause => projectReferenceRoutes(clause).filter(route => route === promotion).map(() => clause));
+    expect(clausesWithPromotion(workflowReference(build, 'build/authoring'))).toEqual([]);
+    for (const content of [build.instructions, workflowReference(build, 'build/review')]) {
+      const clauses = clausesWithPromotion(content);
+      expect(clauses).toHaveLength(1);
+      expect(clauses[0]).toMatch(/\b(?:after|once|following)\b[^.!?]*\buser\b[^.!?]*confirm/i);
+    }
+  });
+
   it('gates coverage reading on an applicable active Record, not on the review phase alone', () => {
     const review = workflowReference(getBuildSkillTemplate(), 'build/review');
     const coverage = review.split('\n').filter(line => projectReferenceRoutes(line).includes('.xirang/references/records/coverage.md'));

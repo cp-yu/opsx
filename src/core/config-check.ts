@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { parseDocument } from 'yaml';
-import { explicitConfigPairs, LEGACY_DECOMPOSITION, minimumSupportedConfigVersion, resolveConfigScalar } from './config-migration.js';
+import { isAlias, isMap, isScalar, isSeq, parseDocument, type Document } from 'yaml';
+import { LEGACY_DECOMPOSITION, minimumSupportedConfigVersion } from './config-migration.js';
 import { loadChangeArtifactsDefinition } from './artifact-graph/definition.js';
 import { CURRENT_CONFIG_VERSION, ProjectConfigSchema, readProjectConfig, resolveDecompositionPath } from './project-config.js';
 import { normalizeProjectConfig } from './config-projection.js';
@@ -62,6 +62,47 @@ export function inspectConfigValues(raw: unknown, targetVersion = CURRENT_CONFIG
   return issues;
 }
 
+/** Inspect only the requested key and its merge sources; other invalid values must not affect the diagnostic. */
+function readDeterminateConfigValue(document: Document, field: string): unknown {
+  const absent = Symbol('absent field');
+  const resolve = (node: unknown) => isAlias(node) ? node.resolve(document) : node;
+  const ancestors = new Set();
+  function lookup(node: unknown): unknown {
+    const mapping = resolve(node);
+    if (!isMap(mapping) || ancestors.has(mapping)) return undefined;
+    const direct = [];
+    const merges = [];
+    for (const { key, value } of mapping.items) {
+      const resolved = resolve(key);
+      if (!isScalar(resolved) && key !== null) return undefined;
+      if (!isScalar(resolved)) continue;
+      if (resolved.value === field) direct.push(value);
+      // yaml represents recognized merge keys as a symbol, not the literal string '<<'.
+      if (isScalar(key) && typeof key.value === 'symbol' && key.value.description === '<<') merges.push(value);
+    }
+    if (direct.length) {
+      const value = resolve(direct[0]);
+      return direct.length === 1 && isScalar(value) ? value.value : undefined;
+    }
+    if (merges.length > 1) return undefined;
+    if (!merges.length) return absent;
+    const merge = resolve(merges[0]);
+    ancestors.add(mapping);
+    try {
+      // YAML merge sequences prefer an earlier source. Unknown is distinct from absent:
+      // if an earlier source is unreadable we cannot infer a value from a later source.
+      for (const source of isSeq(merge) ? merge.items : [merge]) {
+        const value = lookup(source);
+        if (value !== absent) return value;
+      }
+      return absent;
+    } finally {
+      ancestors.delete(mapping);
+    }
+  }
+  return lookup(document.contents);
+}
+
 export function checkProjectConfig(projectRoot: string) {
   const selection = projectConfigPath(projectRoot);
   const issues: ConfigIssue[] = [];
@@ -71,8 +112,7 @@ export function checkProjectConfig(projectRoot: string) {
   try {
     const document = parseDocument(fs.readFileSync(selection.path, 'utf8'));
     // Retain a determinate reference for diagnostics even if parsing or conversion fails.
-    const pairs = explicitConfigPairs(document, 'decomposition');
-    if (pairs.length === 1 && resolveConfigScalar(document, pairs[0]?.value)?.value === LEGACY_DECOMPOSITION) {
+    if (readDeterminateConfigValue(document, 'decomposition') === LEGACY_DECOMPOSITION) {
       declaredLegacyDecomposition = resolveDecompositionPath(LEGACY_DECOMPOSITION);
     }
     if (document.errors.length) throw new Error(document.errors.map(error => error.message).join('; '));

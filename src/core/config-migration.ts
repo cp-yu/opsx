@@ -50,12 +50,12 @@ function versionDocument(content: string) {
   return document;
 }
 
-export function resolveConfigScalar(document: Document, node: unknown): Scalar | undefined {
+function resolveConfigScalar(document: Document, node: unknown): Scalar | undefined {
   const resolved = isAlias(node) ? node.resolve(document) : node;
   return isScalar(resolved) ? resolved : undefined;
 }
 
-export function explicitConfigPairs(document: Document, field: string) {
+function explicitConfigPairs(document: Document, field: string) {
   if (!isMap(document.contents)) return [];
   return document.contents.items.filter(({ key }) => resolveConfigScalar(document, key)?.value === field);
 }

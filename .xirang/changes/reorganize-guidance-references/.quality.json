@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 3,
+  "revision": 4,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -58,6 +58,22 @@
         "CRITICAL [skill-generation / 阶段指导渐进开放：持久验证须检出错指已有文件及提前读取] — 原始 HEAD 的实际静态路由正确。分别在临时副本做了两种变异：① 只互换 Apply 的 branch/worktree 目标（`guidance/skills/apply-change.md:57–61`）；② 保留正确的 Propose 收尾入口，同时在准备前新增无条件读取 `propose/closing.md` 的指令，并同步 Pi 投影（`guidance/skills/propose.md:43–45,63–78`）。两次均有同样的 738 项测试通过。`test/core/templates/apply-change.test.ts:239–249` 检查三个路径和互斥措辞是否出现，不检查方法到路径的配对；`test/core/templates/propose-template.test.ts:16–24` 只查找正确的触发句，不排除另一个提前入口。`test/core/workflow-installation.test.ts:499–515` 能检查交付路径集合，但这两个变异都不改变集合。Recurs: 4638aa4eb5cabf1701efb0d374aa28c260488976（部分原反例已有覆盖，触发时机与具体目标的持久验证仍有漏检）。"
       ],
       "recordedRevision": 3
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "c1c067c7ffbc4f7cd6de99d85738ac589a6b9b43",
+      "result": "FAIL",
+      "summary": "独立审查了从 314861feea375cba714b06fb0b7c7514764fd185 到该 HEAD 的完整累计 Change，覆盖完整性、正确性、一致性和清洁性。669 项定向测试通过。Linux 真实 CLI 为 24 个工具交付了 168 份 skills、12 份内部 Agent 制品和 41 份共享 references；真实旧工作面普通 update 后 config check 通过，再次 update 静默。41 个共享文件目标的占用及另外 3 个目录或链接冲突均阻止迁移和旧文件清理，并保护用户对象。合成后的 Expected Semantic Model 已修正 Explore 和 Apply 定点修订的旧路径。仍存在下列可复现缺陷及持久验证缺口。未运行 Agent 行为对比，也未把静态文本检查当作 Agent 行为证据。审查期间 HEAD 未移动，工作区和暂存区未变。",
+      "findings": [
+        "CRITICAL [references-home / 文件名与工具中立校验：无效登记须在首次持久写入前拒绝] — 在隔离的真实 CLI 中注入 Apply/common 的重复登记。对现存空目录运行 setup，正确报错且不留下文件；将目标换成尚不存在的多级路径时，同一命令仍报错并退出 1，却留下新建的父目录。`src/core/setup.ts:87–94,119–124,146–155` 在登记校验之前调用权限探测；`src/utils/file-system.ts:270–282` 会为不存在的目标创建父目录。`test/core/workflow-installation.test.ts:286–312` 只检查已存在的目标，不能发现这条持久写入路径。Recurs: 792b4d16d0e0328861222a9ddc4d71e11fe6834f（模型与指导写入已移到校验之后，未覆盖新建多级目标）。",
+        "CRITICAL [references-home / Business Logic：普通 update 须完成中断后仅剩的受管工具局部清理] — 在临时 Pi 工作区，让真实 update 在原子 rename 发布新 Apply skill 后、清理旧 `references/apply-step-3-review.md` 前退出。重跑普通 update 退出 0，受管旧副本仍在；`--force` 才删除。`src/core/templates/sync-engine.ts:393–409` 先发布 skill 再清理，`:652–679` 不检查这些登记的残留；`src/core/update.ts:118–136` 因新正文已齐而跳过工具同步。`test/core/workflow-installation.test.ts:176–249` 保护跨 skill 用户副本及旧 Agent 正文恢复，不覆盖仅剩旧工具局部副本的可达状态。Recurs: 792b4d16d0e0328861222a9ddc4d71e11fe6834f（已修正受管 Agent 的部分正文恢复；同一中断恢复保证漏掉清理步骤）。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling：旧分解引用可确定且已被清理时，config check 须指出该引用不可用] — 使用 `%YAML 1.1`、`configVersion: 1`、`<<: {decomposition: xirang-semantic-refinement.md}` 和一个独立的 `context: *undefined`。真实 update 保留配置并删掉受管旧方法；check 只报 `CONFIG_UNREADABLE`，不报 `CONFIG_REFERENCE_UNREADABLE`。把最后一行换成未闭合的 `context: [` 也一样。`src/core/config-check.ts:71–83,94–103` 的回退只检查直接声明，`src/core/config-migration.ts:53–61` 不查看合并来源；这两例的旧目标都能独立于坏掉的 context 唯一确定。`test/core/update.test.ts:135–173` 分别验证有效合并与损坏 YAML 的直接键，不能验证二者组合。Recurs: 792b4d16d0e0328861222a9ddc4d71e11fe6834f（直接键的转换异常已覆盖，受支持的继承来源仍遗漏）。",
+        "CRITICAL [workspace-update / Business Logic：同名用户目录不能使已同步的受管工作面每次都刷新] — 将现有 Pi 工作区中版本探测首先命中的 `xirang-propose/SKILL.md` 换成含笔记的目录。两次普通 update 都保住笔记，却每次重写未改变的 common skill（inode 实际变化），并重复要求重启。新漂移判断在 `src/core/templates/sync-engine.ts:652–668` 跳过该对象，但 `src/core/shared/tool-detection.ts:100–118,140–154` 仍把读取该目录失败解释为版本缺失；`src/core/update.ts:109–127,163–167` 把它加入更新集合。`test/core/workflow-installation.test.ts:218–249` 只放置不先被探测的 Snack 目录，也未断言重复更新不改其他已同步制品。Recurs: 792b4d16d0e0328861222a9ddc4d71e11fe6834f（正文漂移检测已修正，仍有一个从同名用户目录触发刷新的入口）。",
+        "CRITICAL [skill-generation / 阶段指导渐进开放：Build 只在用户确认提升后读取提升指导] — 当前正文路由正确（`guidance/skills/build.md:43–44`、`guidance/references/build/review.md:47–49`）。在临时快照同时改动源与 Pi 投影，保留正确分支但加入「进入 Build 就先读 `build/promotion.md`」的无条件指令；669 项定向测试仍全绿。`test/core/templates/build.test.ts:6–15` 只查找符合预期措辞的分支，`test/core/workflow-installation.test.ts:509–525` 只验证路径集合，均无法检出提前读取。最新 Propose 唯一路由断言不保护 Build。Recurs: 792b4d16d0e0328861222a9ddc4d71e11fe6834f（历史 Propose 反例已覆盖；同一持久验证保证仍漏掉 Build）。",
+        "CRITICAL [references-home / 旧平铺文件清理：持久测试须检出漏登记的历史文件] — 真实旧工作面正常升级确实删除了全部 30 份现行旧平铺文件，退役的第 31 份另有哈希用例。但在临时快照中只从 `src/core/templates/sync-engine.ts:205–238` 删除 `xirang-configuration-edit.md` 的登记，669 项测试仍通过；该受管旧文件将不再被 `:629–638` 清理。`test/core/update.test.ts:96–122` 和 `test/core/workflow-installation.test.ts:176–215` 只保护选定文件；`git grep -n 'xirang-configuration-edit\\.md' HEAD -- test` 无匹配。确认记录 `.xirang/records/change-reference-reorganization.md:137–144` 明确要求持久验证这份清单的清理边界，而非只验证任意一个代表文件。",
+        "CRITICAL [workspace-update / Business Logic：实际发生的旧文件清理须报告] — 在最新版、无正文漂移的已配置工作区只添加一份带受管标记的旧 `xirang-apply-step-3-review.md`。普通 update 删除了它、退出 0，stdout 和 stderr 都为空，与真正无变化无法区分。此结果不符合 `.xirang/model/elements/workspace-update.md:12–14` 的实际变化报告及目标 Delta `elements/workspace-update.md:19–23` 的 stderr 约定。`src/core/templates/sync-engine.ts:629–638` 不返回清理结果，`src/core/update.ts:129–136` 直接走静默返回。`test/core/update.test.ts:96–122` 保护删除结果，不保护清理唯一变化时的通知。"
+      ],
+      "recordedRevision": 4
     }
   ],
   "opt": null,
