@@ -7,7 +7,9 @@
 import path from 'path';
 import * as fs from 'fs';
 import { ToolProfileRegistry } from '../templates/tool-profile/index.js';
-import { SKILL_NAMES, COMMAND_IDS, getCommandSlug } from '../workflow-surface.js';
+import { SKILL_NAMES } from '../workflow-surface.js';
+import { COMMON_SKILL_NAME } from '../templates/workflows/common.js';
+import { generatedSkillVersion, hasRealArtifactParents } from './artifact-ownership.js';
 
 export {
   SKILL_NAMES,
@@ -53,27 +55,22 @@ export function getToolsWithSkillsDir(): string[] {
   return ToolProfileRegistry.getToolsWithSkills();
 }
 
-/**
- * Checks which skill files exist for a tool.
- */
+function readToolSkillVersion(projectRoot: string, skillsDir: string, skillName: string): string | null {
+  const file = path.join(projectRoot, skillsDir, 'skills', skillName, 'SKILL.md');
+  return hasRealArtifactParents(projectRoot, file) ? extractGeneratedByVersion(file) : null;
+}
+
+/** Checks which configured workflow skills are actually managed by Xirang. */
 export function getToolSkillStatus(projectRoot: string, toolId: string): ToolSkillStatus {
   const profile = ToolProfileRegistry.get(toolId);
   if (!profile?.skillsDir) {
     return { configured: false, fullyConfigured: false, skillCount: 0 };
   }
 
-  const skillsDir = path.join(projectRoot, profile.skillsDir, 'skills');
-  let skillCount = 0;
-
-  for (const skillName of SKILL_NAMES) {
-    const skillFile = path.join(skillsDir, skillName, 'SKILL.md');
-    if (fs.existsSync(skillFile)) {
-      skillCount++;
-    }
-  }
-
+  const { skillsDir } = profile;
+  const skillCount = SKILL_NAMES.filter(name => readToolSkillVersion(projectRoot, skillsDir, name) !== null).length;
   return {
-    configured: skillCount > 0,
+    configured: skillCount > 0 || readToolSkillVersion(projectRoot, skillsDir, COMMON_SKILL_NAME) !== null,
     fullyConfigured: skillCount === SKILL_NAMES.length,
     skillCount,
   };
@@ -99,27 +96,14 @@ export function getToolStates(projectRoot: string): Map<string, ToolSkillStatus>
  */
 export function extractGeneratedByVersion(skillFilePath: string): string | null {
   try {
-    if (!fs.existsSync(skillFilePath)) {
-      return null;
-    }
-
-    const content = fs.readFileSync(skillFilePath, 'utf-8');
-
-    // Look for generatedBy in the YAML frontmatter
-    const generatedByMatch = content.match(/^\s*generatedBy:\s*["']?([^"'\n]+)["']?\s*$/m);
-
-    if (generatedByMatch && generatedByMatch[1]) {
-      return generatedByMatch[1].trim();
-    }
-
-    return null;
+    return fs.lstatSync(skillFilePath).isFile() ? generatedSkillVersion(fs.readFileSync(skillFilePath, 'utf8')) : null;
   } catch {
     return null;
   }
 }
 
 /**
- * Gets version status for a tool by reading the first available skill file.
+ * Gets version status for a tool by reading the first managed skill.
  */
 export function getToolVersionStatus(
   projectRoot: string,
@@ -137,20 +121,13 @@ export function getToolVersionStatus(
     };
   }
 
-  const skillsDir = path.join(projectRoot, profile.skillsDir, 'skills');
   let generatedByVersion: string | null = null;
-
-  // Find the first skill file that exists and read its version
-  for (const skillName of SKILL_NAMES) {
-    const skillFile = path.join(skillsDir, skillName, 'SKILL.md');
-    if (fs.existsSync(skillFile)) {
-      generatedByVersion = extractGeneratedByVersion(skillFile);
-      break;
-    }
+  for (const skillName of [...SKILL_NAMES, COMMON_SKILL_NAME]) {
+    generatedByVersion = readToolSkillVersion(projectRoot, profile.skillsDir, skillName);
+    if (generatedByVersion !== null) break;
   }
-
-  const configured = getToolSkillStatus(projectRoot, toolId).configured;
-  const needsUpdate = configured && (generatedByVersion === null || generatedByVersion !== currentVersion);
+  const configured = generatedByVersion !== null;
+  const needsUpdate = configured && generatedByVersion !== currentVersion;
 
   return {
     toolId,

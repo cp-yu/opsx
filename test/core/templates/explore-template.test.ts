@@ -15,6 +15,20 @@ describe('explore template integration', () => {
     expect(route[0]).toMatch(/(?:when|once|only before).*prepar(?:e|ing|ation).*Design Summary/i);
   });
 
+  it('starts one conversation-only todo checklist before project context when a todo tool is available', () => {
+    const instructions = getExploreSkillTemplate().instructions;
+    const checklist = instructions.split(/\n\s*\n/).filter(paragraph => /\bchecklist\b/i.test(paragraph));
+    expect(checklist).toHaveLength(1);
+    const [rule] = checklist;
+    expect(instructions.indexOf(rule)).toBeLessThan(instructions.indexOf('`xirang list --json`'));
+    expect(rule).toMatch(/\b(?:if|when|with)\b.*\btodo tool\b.*\bavailab/i);
+    expect(rule).toMatch(/(?:one|single|exactly 1) (?:\w+ )?checklist/i);
+    expect(rule).toMatch(/(?:before|prior to) (?:\w+ )*project context/i);
+    expect(rule).toMatch(/evidence.*visual.*one question.*options.*confirmation.*self-review.*summary.*handoff/i);
+    expect(rule).toMatch(/(?:tick|mark|update).*?(?:applicable|completed|complete)/i);
+    expect(rule).toMatch(/(?:no|not|never|doesn't)\b[^.!?]*\b(?:writ(?:e|ing)|edit(?:ing)?)\b/i);
+  });
+
   it('does not override common’s current-guidance reuse policy in Explore', () => {
     const template = getExploreSkillTemplate().instructions;
     expect(template).not.toMatch(/reuse the loaded protocol unless/i);

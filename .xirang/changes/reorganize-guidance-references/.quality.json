@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 4,
+  "revision": 5,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -74,6 +74,21 @@
         "CRITICAL [workspace-update / Business Logic：实际发生的旧文件清理须报告] — 在最新版、无正文漂移的已配置工作区只添加一份带受管标记的旧 `xirang-apply-step-3-review.md`。普通 update 删除了它、退出 0，stdout 和 stderr 都为空，与真正无变化无法区分。此结果不符合 `.xirang/model/elements/workspace-update.md:12–14` 的实际变化报告及目标 Delta `elements/workspace-update.md:19–23` 的 stderr 约定。`src/core/templates/sync-engine.ts:629–638` 不返回清理结果，`src/core/update.ts:129–136` 直接走静默返回。`test/core/update.test.ts:96–122` 保护删除结果，不保护清理唯一变化时的通知。"
       ],
       "recordedRevision": 4
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "4e97266ec48c71a5d8b0f7b2709b411a19ca4a1e",
+      "result": "FAIL",
+      "summary": "独立审查了从 314861feea375cba714b06fb0b7c7514764fd185 到当前 HEAD 的完整累计 Change，核对了 Expected Semantic Model、确认记录、提交实现和持久测试。33 个定向测试文件共 841 项通过。Linux 真实 CLI 对 24 个工具执行正常升级后，221 份交付文件与全新 setup 一致，再次 update 静默；独立核对了 31 项历史清单。缺失多级目录的无效登记预检、正文发布中断后的旧 reference 清理及实际移除报告均已复验。仍有工具所有权判定、中断后遗留清理、受损 YAML 诊断及静态路由验证方面的阻断项。未运行 Agent 行为对比或原生 Windows/macOS 测试。HEAD 未移动，工作区和暂存区未改变。",
+      "findings": [
+        "CRITICAL [workspace-update / Business Logic：同名用户目录不得导致已同步工作面反复刷新] — 在最新 Pi 工作区仅添加用户自有的 `.pi/skills/xirang-impact-sweeper/`，其中 `SKILL.md` 无托管标记；两次普通 update 都保留用户文件，却都更换了未改变的 common skill 的 inode 并输出 `RESTART_REQUIRED`。`src/core/templates/sync-engine.ts:624–649` 清理时检查所有权，但同文件 `:686–714` 判定退役 skill 漂移时只检查目录存在，导致 `src/core/update.ts:107–120,134–136` 反复刷新。`test/core/workflow-installation.test.ts:252–285` 只保护现行 Propose 的同名目录，`test/core/templates/sync-engine.test.ts:418–430` 只验证退役同名用户文件不被删除，均不能阻止这条重复写入路径。Recurs: c1c067c7ffbc4f7cd6de99d85738ac589a6b9b43（现行 skill 目录触发的旧路径已修复；退役 skill 目录仍能触发同一结果）。",
+        "CRITICAL [workspace-update / 工具发现边界：没有受管 skills 时须提示 setup，不得静默安装] — 对 `setup --tools none` 创建的工作区，只添加用户目录 `.pi/skills/xirang-propose/SKILL.md/` 及其中的笔记。真实普通 update 将 Pi 判为已配置，安装其他六份 skill 和内部 Agent，而非提示 setup。`src/core/shared/tool-detection.ts:59–78,167–170` 把 `SKILL.md` 路径存在当作 skill 存在，不区分目录、普通文件或托管依据；`src/core/update.ts:80–82,101–120` 随即走刷新分支。`test/core/update.test.ts:645–680` 和 `test/core/workflow-installation.test.ts:252–285` 分别覆盖发现及已配置工具中的目录冲突，不能检出只有用户目录却被认作已配置的情况。",
+        "CRITICAL [workspace-update / Business Logic：已发布正文后的新 run 必须完成剩余的受管清理] — 在已配置的 Claude Code 临时工作区加入登记的旧 Apply command 和受管旧 references，让真实 update 在发布新正文之后、首次清理 tool-local reference 之前退出。普通新 run 正确移除局部与项目级旧 references、分别报告实际移除，且没有重写已同步正文；但 `.claude/commands/xirang/apply.md` 在两次普通重跑后仍存在。`src/core/update.ts:125–136` 对不需刷新正文的工具只执行 reference 退役；登记 command 的清理仍仅位于 `src/core/templates/sync-engine.ts:591–610,754–765` 的正文同步路径。`test/core/workflow-installation.test.ts:252–309` 覆盖仅剩 reference 的状态，`test/core/templates/sync-engine.test.ts:341–359` 直接调用 syncOne，均不能检出新 run 遗留已登记受管 command。Recurs: c1c067c7ffbc4f7cd6de99d85738ac589a6b9b43（中断后的 reference 清理已收敛；同一恢复路径仍跳过其他登记清理）。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling：可确定的旧分解引用须诊断，非有效引用不得误报] — 在 `%YAML 1.1` 配置中依次使用 `!!str <<: {decomposition: xirang-semantic-refinement.md}` 和常规 `<<: {decomposition: c4}`，真实 `config project` 确认前者生效。追加独立的 `context: *undefined` 后，update 原样保留配置并清理旧文件，但 check 只报 `CONFIG_UNREADABLE`。交换两个 merge 的值后，`c4` 实为优先值，check 却误报 `CONFIG_REFERENCE_UNREADABLE`。`src/core/config-check.ts:65–104,112–123` 只识别 symbol 形式的 merge key，未跟随正常配置读取所使用的 YAML 解释（`src/core/project-config.ts:247–265`）。`test/core/update.test.ts:155–186` 覆盖标准 merge、序列优先级和显式覆盖，但不能检出这个漏报与误报。Recurs: c1c067c7ffbc4f7cd6de99d85738ac589a6b9b43（标准 merge 已修复，实际解析器接受的另一种 merge 键仍未覆盖）。",
+        "CRITICAL [skill-generation / 阶段指导渐进开放：Build 续做校验时只读取 review，回退编写才读取 authoring] — 当前静态指引正确（`guidance/skills/build.md:42–44`、`guidance/references/build/review.md:45–49`）。临时副本中添加提前读取 promotion 的指令，新增测试确实拒绝；但另行在 review 正文开头添加「续做校验时先读 authoring」，Build 与全工具交付测试仍然 96 项全绿。`test/core/templates/build.test.ts:6–29` 保护入口配对及 promotion 的提前触发，不保护 review 中额外触发 authoring；`test/core/workflow-installation.test.ts:572–589` 只验证路径集合。这是静态持久验证缺口，不是 Agent 运行失败。Recurs: c1c067c7ffbc4f7cd6de99d85738ac589a6b9b43（提前 promotion 的原反例已覆盖；同一阶段隔离保证的提前 authoring 尚未覆盖）。",
+        "CRITICAL [explore-brainstorming / Explore 使用 todo 跟踪流程：生成的 skill 须要求先建立唯一清单且不授权写入] — 当前 `guidance/skills/explore.md:24–28` 提供了该规则，对应目标 Delta `elements/explore-brainstorming.md:27–31`。但在临时副本同时删除源和 Pi 投影中的整条规则，Explore、投影一致性和工作面安装测试仍然 89 项全绿。`test/core/templates/explore-template.test.ts:11–57` 保护 Summary 触发和实施禁令，`test/core/templates/skill-templates-parity.test.ts:88–99` 保护源与投影一致，均不保护清单的创建时机、唯一性及权限边界；`git grep -niE 'checklist before|checklist tracks|brainstorming checklist|when a todo tool|before loading project context|todo.*(Explore|context)|Explore.*todo' HEAD -- test tests scripts` 无匹配。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a（早期目标与投影的缺陷已修复；持久验证仍不能检出该规则再次丢失）。"
+      ],
+      "recordedRevision": 5
     }
   ],
   "opt": null,

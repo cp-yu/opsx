@@ -23,7 +23,8 @@ import {
 } from './workflow-installation.js';
 import { ALL_WORKFLOWS, WORKFLOW_TO_SKILL_DIR } from './workflow-surface.js';
 import { migrateProjectConfigDefaults } from './project-config.js';
-import { ArtifactSyncEngine, hasGeneratedSkillOwnership } from './templates/sync-engine.js';
+import { ArtifactSyncEngine } from './templates/sync-engine.js';
+import { hasGeneratedSkillOwnership, hasRealArtifactParents } from './shared/artifact-ownership.js';
 import { WorkflowManifestRegistry } from './templates/manifest/index.js';
 
 const require = createRequire(import.meta.url);
@@ -94,9 +95,8 @@ export class UpdateCommand {
       diagnostic(`Project config updated: ${(configMigration.changes ?? []).join(', ')}`, 'CONFIG_MIGRATED');
     }
 
-    // 4. Reconcile obsolete managed settings and workflow remnants after approval.
+    // Clean obsolete settings independently of tool discovery.
     this.cleanupObsoleteConfigFields();
-    this.cleanupExpandedWorkflowRemnants(resolvedProjectPath);
 
     if (configuredTools.length === 0) {
       await ArtifactSyncEngine.retireProjectReferences(resolvedProjectPath);
@@ -110,28 +110,24 @@ export class UpdateCommand {
       resolvedProjectPath, desiredWorkflows, XIRANG_VERSION, configuredTools,
     );
 
-    const syncRequests = toolsToUpdate.map((toolId) => ({
+    const refresh = new Set(toolsToUpdate);
+    const syncRequests = configuredTools.map((toolId) => ({
       toolId,
       projectPath: resolvedProjectPath,
       workflows: desiredWorkflows,
       version: XIRANG_VERSION,
     }));
 
-    const summary = await ArtifactSyncEngine.syncAll(syncRequests);
+    const summary = await ArtifactSyncEngine.syncAll(syncRequests, request => refresh.has(request.toolId));
 
     const failedTools = summary.results.flatMap(result => result.error ? [`${result.toolName} (${result.error.message})`] : []);
     if (failedTools.length) throw new Error(`Failed: ${failedTools.join(', ')}`);
 
-    // Publishing current skills and retiring old copies are separate effects. A rerun
-    // must complete cleanup even when an interrupted run left no content drift.
-    const refreshed = new Set(toolsToUpdate);
-    for (const toolId of configuredTools) {
-      if (!refreshed.has(toolId)) await ArtifactSyncEngine.retireToolReferences(resolvedProjectPath, toolId);
-    }
+    this.cleanupExpandedWorkflowRemnants(resolvedProjectPath, configuredTools);
     await ArtifactSyncEngine.retireProjectReferences(resolvedProjectPath);
     this.detectNewTools(resolvedProjectPath, configuredTools);
     this.displayExtraWorkflowsNote(resolvedProjectPath, configuredTools, desiredWorkflows);
-    if (summary.totalSkillsWritten || summary.totalAgentsWritten || summary.totalSkillsRemoved || summary.totalCommandsRemoved) {
+    if (summary.totalSkillsWritten || summary.totalAgentsWritten) {
       diagnostic('Restart your IDE or current session for refreshed skills to take effect.', 'RESTART_REQUIRED');
     }
   }
@@ -199,7 +195,7 @@ export class UpdateCommand {
    * Remove expanded workflow remnants: skill dirs and command files for
    * the 7 workflows that were removed from the registry.
    */
-  private cleanupExpandedWorkflowRemnants(projectPath: string): void {
+  private cleanupExpandedWorkflowRemnants(projectPath: string, configuredTools: readonly string[]): void {
     const removedSkillDirNames = [
       'opsx-new-change',
       'opsx-continue-change',
@@ -224,12 +220,16 @@ export class UpdateCommand {
 
     let cleaned = 0;
 
+    const configured = new Set(configuredTools.map(id => AI_TOOLS.find(tool => tool.value === id)?.skillsDir));
+    const isOwnedFile = (file: string) => hasRealArtifactParents(projectPath, file) && fs.lstatSync(file).isFile() &&
+      hasGeneratedSkillOwnership(fs.readFileSync(file, 'utf8'));
     for (const { skills, commands } of toolDirs) {
+      if (!configured.has(path.dirname(skills))) continue;
       const skillsBase = path.join(projectPath, skills);
       for (const dirName of removedSkillDirNames) {
         const skillDir = path.join(skillsBase, dirName);
         try {
-          if (fs.existsSync(path.join(skillDir, 'SKILL.md')) && hasGeneratedSkillOwnership(fs.readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8'))) {
+          if (isOwnedFile(path.join(skillDir, 'SKILL.md'))) {
             fs.rmSync(path.join(skillDir, 'SKILL.md'));
             try { fs.rmdirSync(skillDir); } catch (error) {
               if (!['ENOTEMPTY', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
@@ -248,7 +248,7 @@ export class UpdateCommand {
           for (const ext of ['.md', '.toml', '.prompt', '.prompt.md']) {
             const cmdFile = path.join(commandsBase, `xirang-${slug}${ext}`);
             try {
-              if (fs.existsSync(cmdFile) && hasGeneratedSkillOwnership(fs.readFileSync(cmdFile, 'utf8'))) {
+              if (isOwnedFile(cmdFile)) {
                 fs.rmSync(cmdFile, { force: true });
                 cleaned++;
               }
@@ -259,7 +259,7 @@ export class UpdateCommand {
           // Claude-style flat slug commands
           const flatCmdFile = path.join(commandsBase, `${slug}.md`);
           try {
-            if (fs.existsSync(flatCmdFile) && hasGeneratedSkillOwnership(fs.readFileSync(flatCmdFile, 'utf8'))) {
+            if (isOwnedFile(flatCmdFile)) {
               fs.rmSync(flatCmdFile, { force: true });
               cleaned++;
             }
@@ -270,8 +270,6 @@ export class UpdateCommand {
       }
     }
 
-    if (cleaned > 0) {
-
-    }
+    if (cleaned) diagnostic(`Removed ${cleaned} retired workflow artifact(s).`, 'TOOL_ARTIFACTS_RETIRED');
   }
 }

@@ -924,7 +924,7 @@ describe('SetupCommand - profile and detection features', () => {
     // Configured with Xirang
     const claudeSkillDir = path.join(testDir, '.claude', 'skills', 'xirang-explore');
     await fs.mkdir(claudeSkillDir, { recursive: true });
-    await fs.writeFile(path.join(claudeSkillDir, 'SKILL.md'), 'configured');
+    await fs.writeFile(path.join(claudeSkillDir, 'SKILL.md'), '---\nmetadata: { generatedBy: test }\n---\nConfigured');
 
     // Directory detected only (not configured with Xirang)
     await fs.mkdir(path.join(testDir, '.github'), { recursive: true });

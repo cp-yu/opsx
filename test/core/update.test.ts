@@ -185,6 +185,18 @@ describe('UpdateCommand', () => {
     expect(checkProjectConfig(testDir).issues.map(issue => issue.code)).toEqual(['CONFIG_UNREADABLE']);
   });
 
+  it.each(['legacy wins', 'custom wins'] as const)('keeps damaged config diagnostics in step with YAML 1.1 merge keys (%s)', async outcome => {
+    const config = path.join(testDir, '.xirang', 'config.yaml');
+    const legacy = 'xirang-semantic-refinement.md';
+    const [first, second] = outcome === 'legacy wins' ? [legacy, 'c4'] : ['c4', legacy];
+    const valid = `%YAML 1.1\n---\nconfigVersion: 1\n!!str <<: {decomposition: ${first}}\n<<: {decomposition: ${second}}\n`;
+    expect(parseYaml(valid).decomposition).toBe(first);
+    const damaged = `${valid}context: *undefined\n`;
+    await fs.writeFile(config, damaged);
+    const codes = checkProjectConfig(testDir).issues.map(issue => issue.code);
+    expect(codes).toEqual(outcome === 'legacy wins' ? ['CONFIG_UNREADABLE', 'CONFIG_REFERENCE_UNREADABLE'] : ['CONFIG_UNREADABLE']);
+  });
+
   describe('basic validation', () => {
     it('should throw error if xirang directory does not exist', async () => {
       // Remove xirang directory
@@ -657,6 +669,19 @@ Old instructions content
       );
 
       consoleSpy.mockRestore();
+    });
+
+    it('does not touch registered legacy commands for a tool with no managed skills, even when another tool is configured', async () => {
+      const cursor = path.join(testDir, '.cursor', 'skills', 'xirang-explore', 'SKILL.md');
+      const claudeCommands = path.join(testDir, '.claude', 'commands', 'xirang');
+      await fs.mkdir(path.dirname(cursor), { recursive: true });
+      await fs.mkdir(claudeCommands, { recursive: true });
+      await fs.writeFile(cursor, managedOldSkill);
+      const commands = ['apply.md', 'new.md'].map(name => path.join(claudeCommands, name));
+      for (const command of commands) await fs.writeFile(command, managedOldSkill);
+      await updateCommand.execute(testDir);
+      for (const command of commands) await expect(fs.readFile(command, 'utf8')).resolves.toBe(managedOldSkill);
+      await expect(fs.access(path.join(testDir, '.claude', 'skills'))).rejects.toMatchObject({ code: 'ENOENT' });
     });
 
     it('should detect tool when any single skill exists', async () => {

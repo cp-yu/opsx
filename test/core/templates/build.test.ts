@@ -3,28 +3,35 @@ import { describe, expect, it } from 'vitest';
 import { getBuildSkillTemplate } from '../../../src/core/templates/workflows/build.js';
 
 describe('xirang-build workflow', () => {
-  it('pairs each Build resume phase with its own reference', () => {
-    const clauses = getBuildSkillTemplate().instructions.split(/(?<=\.)\s+/);
-    for (const [trigger, expected] of [
-      [/\b(?:after|once)\b.*preparation/i, 'build/authoring.md'],
-      [/resum(?:e|ing|ption).*validation.*review/i, 'build/review.md'],
-      [/promotion.*(?:after|once).*confirm/i, 'build/promotion.md'],
-    ] as const) {
-      const route = clauses.find(clause => trigger.test(clause) && projectReferenceRoutes(clause).some(path => path.includes('/build/')));
-      expect(projectReferenceRoutes(route ?? '')).toEqual([`.xirang/references/${expected}`]);
-    }
-  });
-
-  it('only routes to promotion after user confirmation, including on resume', () => {
+  it('keeps all Build phase reads paired with their triggers', () => {
     const build = getBuildSkillTemplate();
-    const promotion = '.xirang/references/build/promotion.md';
-    const clausesWithPromotion = (content: string) => content.split(/(?<=\.)\s+|\n(?=\s*[-*#]|\s*\d+[.)])|\n{2,}/)
-      .flatMap(clause => projectReferenceRoutes(clause).filter(route => route === promotion).map(() => clause));
-    expect(clausesWithPromotion(workflowReference(build, 'build/authoring'))).toEqual([]);
-    for (const content of [build.instructions, workflowReference(build, 'build/review')]) {
-      const clauses = clausesWithPromotion(content);
-      expect(clauses).toHaveLength(1);
-      expect(clauses[0]).toMatch(/\b(?:after|once|following)\b[^.!?]*\buser\b[^.!?]*confirm/i);
+    const confirmed = /\b(?:after|once|following)\b[^.!?]*\buser\b[^.!?]*confirm/i;
+    for (const [content, expected] of [
+      [build.instructions, [
+        ['authoring', /\b(?:after|once)\b.*preparation/i],
+        ['review', /resum(?:e|ing|ption).*validation.*review/i],
+        ['promotion', confirmed],
+      ]],
+      [workflowReference(build, 'build/authoring'), [
+        ['review', /(?:when|once|after).*five layers/i],
+      ]],
+      [workflowReference(build, 'build/review'), [
+        ['authoring', /(?:if|when).*review.*(?:return|go|back).*authoring/i],
+        ['promotion', confirmed],
+      ]],
+      [workflowReference(build, 'build/promotion'), [
+        ['review', /(?:missing|unreadable|different).*source.*blocks promotion/i],
+        ['review', /digest differs|candidate edit is known/i],
+      ]],
+    ] as const) {
+      const actual = content.split(/(?<=\.)\s+|\n(?=\s*[-*#]|\s*\d+[.)])|\n{2,}/)
+        .flatMap(clause => projectReferenceRoutes(clause).filter(route => route.startsWith('.xirang/references/build/'))
+          .map(route => [route, clause] as const));
+      expect(actual).toHaveLength(expected.length);
+      for (const [phase, trigger] of expected) {
+        expect(actual.filter(([route, clause]) => route === `.xirang/references/build/${phase}.md` && trigger.test(clause)))
+          .toHaveLength(1);
+      }
     }
   });
 
