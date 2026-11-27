@@ -128,47 +128,6 @@ describe('createChange', () => {
       const stats = await fs.stat(changeDir);
       expect(stats.isDirectory()).toBe(true);
     });
-
-    it('should create .xirang.yaml metadata file with default schema', async () => {
-      await createChange(testDir, 'add-auth');
-
-      const metaPath = path.join(testDir, '.xirang', 'changes', 'add-auth', '.xirang.yaml');
-      const content = await fs.readFile(metaPath, 'utf-8');
-      expect(content).toContain('schema: semantic-model');
-      expect(content).toMatch(/created: \d{4}-\d{2}-\d{2}/);
-    });
-
-    it('should create .xirang.yaml with custom schema', async () => {
-      await createChange(testDir, 'add-auth', { schema: 'semantic-model' });
-
-      const metaPath = path.join(testDir, '.xirang', 'changes', 'add-auth', '.xirang.yaml');
-      const content = await fs.readFile(metaPath, 'utf-8');
-      expect(content).toContain('schema: semantic-model');
-    });
-  });
-
-  describe('schema validation', () => {
-    it('should throw error for unknown schema', async () => {
-      await expect(createChange(testDir, 'add-auth', { schema: 'unknown-schema' })).rejects.toThrow(
-        /Unknown schema/
-      );
-    });
-
-    it('falls back to the default schema when project schema is unsupported', async () => {
-      await fs.mkdir(path.join(testDir, '.xirang'), { recursive: true });
-      await fs.writeFile(
-        path.join(testDir, '.xirang', 'config.yaml'),
-        'schema: custom-schema\n',
-        'utf-8'
-      );
-
-      await expect(createChange(testDir, 'add-auth')).resolves.toEqual({
-        schema: 'semantic-model',
-      });
-      await expect(
-        fs.stat(path.join(testDir, '.xirang', 'changes', 'add-auth'))
-      ).resolves.toBeDefined();
-    });
   });
 
   describe('duplicate change throws error', () => {

@@ -1,0 +1,22 @@
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    requires: []
+    guidance: references/artifact-proposal.md
+  - id: semantic-delta
+    generates: "{elements,metamodel,relationships,views}/**/*"
+    completionMarker: .delta-noop
+    requires:
+      - proposal
+    guidance: references/artifact-semantic-delta.md
+  - id: design
+    generates: design.md
+    requires:
+      - proposal
+    guidance: references/artifact-design.md
+  - id: tasks
+    generates: tasks.md
+    requires:
+      - semantic-delta
+      - design
+    guidance: references/artifact-tasks.md

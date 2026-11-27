@@ -119,10 +119,10 @@
             │                    │                              │
             │                    ▼                              │
             │  ┌─────────────────────────────────────┐         │
-            │  │ 4b. xirang instructions            │         │
-            │  │     <artifact-id>                    │         │
-            │  │     --change "<name>" --json         │         │
-            │  │  → 获取 template + context + rules   │         │
+            │  │ 4b. 读取制品写作 reference          │         │
+            │  │     按当前制品 ID 选择                 │         │
+            │  │     config project --artifact <id> │         │
+            │  │  → 指导与当前配置分别读取              │         │
             │  └─────────────────┬───────────────────┘         │
             │                    │                              │
             │                    ▼                              │
@@ -263,12 +263,12 @@
                     ┌──────────────────────────────────────┐
                     │  A3. STATE_GATE                      │
                     │  ─────────────────                   │
-                    │  xirang instructions apply         │
+                    │  xirang status         │
                     │    --change "<name>" --json          │
-                    │  → 解析 contextFiles                 │
-                    │  → 解析 progress (total/complete/    │
+                    │  → 读取制品输出路径                 │
+                    │  → 解析 goals (total/completed/    │
                     │     remaining)                       │
-                    │  → 解析 dynamicInstruction           │
+                    │  → 解析 state 与 gaps           │
                     │                                      │
                     │  ┌─────────────────────────────┐     │
                     │  │ state: "blocked"             │     │
@@ -454,9 +454,9 @@
                     ┌──────────────────────────────────────┐
                     │  V0.5. EARLY_STOP_CHECK              │
                     │  ─────────────────                   │
-                    │  xirang instructions apply         │
+                    │  xirang status         │
                     │    --change "<name>" --json          │
-                    │  → 加载 contextFiles                 │
+                    │  → 读取制品输出路径                 │
                     │  → 检查 tasks.md                     │
                     │                                      │
                     │  ┌─────────────────────────────┐     │

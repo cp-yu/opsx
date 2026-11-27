@@ -1,14 +1,26 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import YAML from 'yaml';
-import { getSchemaDir, resolveSchema } from '../../artifact-graph/index.js';
+import { loadChangeArtifactsDefinition, type ArtifactDefinition } from '../../artifact-graph/definition.js';
+import { FileDefinitionSchema } from '../../artifact-graph/types.js';
+import { assembleGuidance, readGuidanceSource } from '../guidance-source.js';
+import { guidancePlaceholders } from '../guidance-templates.js';
 
-/** Static authoring inputs share the built-in schema's definitions and templates. */
-export function artifactReferences(): Array<{ path: string; content: string }> {
-  const schema = resolveSchema('semantic-model');
-  const directory = getSchemaDir(schema.name)!;
-  return schema.artifacts.map(artifact => ({
-    path: `references/artifact-${artifact.id}.md`,
-    content: `# ${artifact.id}\n\n## Definition\n\n\`\`\`yaml\n${YAML.stringify(artifact.definition)}\`\`\`\n\n## Guidance\n\n${artifact.instruction ?? ''}\n\n## Template\n\n${readFileSync(path.join(directory, 'templates', artifact.template), 'utf8')}`,
-  }));
+export function loadArtifactReference(artifact: ArtifactDefinition, root?: string) {
+  try {
+    const source = readGuidanceSource(artifact.guidance, root);
+    const definition = FileDefinitionSchema.safeParse(source.frontmatter);
+    if (!definition.success) {
+      const issues = definition.error.issues.map(i => `${i.path.join('.')}: ${i.message}`);
+      throw new Error(`Invalid frontmatter in '${source.sourcePath}': ${issues.join(', ')}`);
+    }
+    return {
+      path: `references/artifact-${artifact.id}.md`,
+      content: `# ${artifact.id}\n\n## Definition\n\n\`\`\`yaml\n${YAML.stringify(definition.data)}\`\`\`\n\n## Guidance\n\n${assembleGuidance(source, guidancePlaceholders)}`,
+    };
+  } catch (error) {
+    throw new Error(`Cannot load guidance for artifact '${artifact.id}': ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+}
+
+export function artifactReferences() {
+  return loadChangeArtifactsDefinition().artifacts.map(artifact => loadArtifactReference(artifact));
 }

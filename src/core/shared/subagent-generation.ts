@@ -23,11 +23,9 @@ export interface SubagentTemplate {
   referenceFiles?: readonly SkillReferenceFile[];
 }
 
-export const INTERNAL_SUBAGENT_TEMPLATES: readonly SubagentTemplate[] = [
-  getReviewerSubagentTemplate(),
-  getOptimizerSubagentTemplate(),
-  getExperimenterSubagentTemplate(),
-] as const;
+export function getInternalSubagentTemplates(): readonly SubagentTemplate[] {
+  return [getReviewerSubagentTemplate(), getOptimizerSubagentTemplate(), getExperimenterSubagentTemplate()];
+}
 
 const DEFAULT_TOOLS = ['read', 'grep', 'find', 'bash'] as const;
 const PI_FOREGROUND_DESCRIPTION_SUBAGENTS = new Set([

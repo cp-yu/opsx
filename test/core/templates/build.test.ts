@@ -1,9 +1,5 @@
 import { withCommonGuidance } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
-import {
-  ELEMENT_CONTRACT_SEMANTICS,
-  ELEMENT_DEFINITION_SEMANTICS,
-} from '../../../src/core/templates/fragments/xirang-fragments.js';
 import { getBuildSkillTemplate } from '../../../src/core/templates/workflows/build.js';
 
 describe('xirang-build workflow', () => {
@@ -66,7 +62,7 @@ describe('xirang-build workflow', () => {
     expect(skill.instructions).toContain('xirang candidate validate --json');
     expect(skill.instructions).toContain('reviewDigest');
     expect(skill.instructions).toContain('xirang candidate promote --digest');
-    expect(skill.instructions).toContain(ELEMENT_CONTRACT_SEMANTICS);
+    expect(skill.instructions).toContain('**Element Contract Semantics**');
     for (const retired of [
       'multiple Specs',
       'Spec ownership',
@@ -120,7 +116,7 @@ describe('xirang-build workflow', () => {
     const definitionIndex = instructions.indexOf('Element Definitions');
     const contractIndex = instructions.indexOf('Element Contracts', definitionIndex);
 
-    expect(instructions).toContain(ELEMENT_DEFINITION_SEMANTICS);
+    expect(instructions).toContain('**Element Definition Semantics**');
     expect(definitionIndex).toBeGreaterThanOrEqual(0);
     expect(contractIndex).toBeGreaterThan(definitionIndex);
     expect(instructions).toContain('review each Definition independently before authoring its Contract');

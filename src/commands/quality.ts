@@ -13,7 +13,7 @@ import {
   recordQualitySeal,
 } from '../core/quality/engine.js';
 import { commandSchemas, qualityOptionMetadata } from '../core/quality/command-schema.js';
-import { renderQualityOverview, renderQualityErrorRecovery, renderReviewHelp, renderOptHelp, renderSealHelp } from '../core/quality/protocol.js';
+import { renderQualityCommands, renderQualityCommandHelp } from '../core/quality/protocol.js';
 import { validateChangeExists } from './workflow/shared.js';
 
 type QualityOptions = { input?: string; from?: string; json?: boolean; version?: string };
@@ -21,23 +21,23 @@ type QualityOptions = { input?: string; from?: string; json?: boolean; version?:
 export function registerQualityCommand(program: Command): void {
   const quality = program.command('quality').description('Record commit-bound Review, Opt disposition and Seal opinions')
     .option('--no-color', 'Disable color output')
-    .addHelpText('after', () => `\n${renderQualityOverview()}\n${renderQualityErrorRecovery()}`);
+    .addHelpText('after', () => `\n${renderQualityCommands()}`);
 
-  quality.command('review <change-name>').addHelpText('after', () => `\n${renderReviewHelp()}`)
+  quality.command('review <change-name>').addHelpText('after', () => `\n${renderQualityCommandHelp('review')}`)
     .option(qualityOptionMetadata.version.flags, qualityOptionMetadata.version.label)
     .option(qualityOptionMetadata.input.flags, qualityOptionMetadata.input.label)
     .option(qualityOptionMetadata.from.flags, qualityOptionMetadata.from.label)
     .option(qualityOptionMetadata.json.flags, qualityOptionMetadata.json.label)
     .action(async (name: string, options: QualityOptions) => run(() => review(name, options)));
 
-  quality.command('opt <change-name>').addHelpText('after', () => `\n${renderOptHelp()}`)
+  quality.command('opt <change-name>').addHelpText('after', () => `\n${renderQualityCommandHelp('opt')}`)
     .option(qualityOptionMetadata.version.flags, qualityOptionMetadata.version.label)
     .option(qualityOptionMetadata.input.flags, qualityOptionMetadata.input.label)
     .option(qualityOptionMetadata.from.flags, qualityOptionMetadata.from.label)
     .option(qualityOptionMetadata.json.flags, qualityOptionMetadata.json.label)
     .action(async (name: string, options: QualityOptions) => run(() => opt(name, options)));
 
-  quality.command('seal <change-name>').addHelpText('after', () => `\n${renderSealHelp()}`)
+  quality.command('seal <change-name>').addHelpText('after', () => `\n${renderQualityCommandHelp('seal')}`)
     .option(qualityOptionMetadata.version.flags, qualityOptionMetadata.version.label)
     .option(qualityOptionMetadata.input.flags, qualityOptionMetadata.input.label)
     .option(qualityOptionMetadata.from.flags, qualityOptionMetadata.from.label)

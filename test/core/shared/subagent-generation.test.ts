@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 
 import {
-  INTERNAL_SUBAGENT_TEMPLATES,
+  getInternalSubagentTemplates,
   generateSubagentContent,
   type SubagentTemplate,
 } from '../../../src/core/shared/subagent-generation.js';
@@ -15,7 +15,7 @@ function markdownFrontmatter(content: string): Record<string, unknown> {
 
 describe('subagent generation', () => {
   it('registers the three internal subagent templates', () => {
-    const names = INTERNAL_SUBAGENT_TEMPLATES.map((template) => template.name);
+    const names = getInternalSubagentTemplates().map((template) => template.name);
 
     expect(names).toEqual([
       'xirang-reviewer',
@@ -24,7 +24,7 @@ describe('subagent generation', () => {
     ]);
     expect(names).not.toContain('opsx-implementer');
 
-    for (const template of INTERNAL_SUBAGENT_TEMPLATES) {
+    for (const template of getInternalSubagentTemplates()) {
       expect(template.name).toBeTruthy();
       expect(template.description).toBeTruthy();
       expect(template.prompt).toBeTruthy();
@@ -35,7 +35,7 @@ describe('subagent generation', () => {
   });
 
   it('renders Claude markdown agent frontmatter without other tool fields', () => {
-    const reviewer = INTERNAL_SUBAGENT_TEMPLATES.find(
+    const reviewer = getInternalSubagentTemplates().find(
       (template) => template.name === 'xirang-reviewer'
     );
     expect(reviewer).toBeDefined();
@@ -57,7 +57,7 @@ describe('subagent generation', () => {
   });
 
   it('renders Pi and OpenCode markdown agent permissions', () => {
-    const reviewer = INTERNAL_SUBAGENT_TEMPLATES.find(
+    const reviewer = getInternalSubagentTemplates().find(
       (template) => template.name === 'xirang-reviewer'
     );
     expect(reviewer).toBeDefined();
@@ -86,7 +86,7 @@ describe('subagent generation', () => {
   it('adds Pi-only foreground guidance to Opt without changing Reviewer discovery text', () => {
     const foregroundSuffix = ' Pi callers: run foreground and omit timeoutMs/maxRuntimeMs.';
 
-    for (const template of INTERNAL_SUBAGENT_TEMPLATES) {
+    for (const template of getInternalSubagentTemplates()) {
       const pi = markdownFrontmatter(generateSubagentContent(template, 'pi', 'TEST'));
       const claude = markdownFrontmatter(generateSubagentContent(template, 'claude', 'TEST'));
       const opencode = markdownFrontmatter(generateSubagentContent(template, 'opencode', 'TEST'));
@@ -103,7 +103,7 @@ describe('subagent generation', () => {
   });
 
   it.each(['xirang-reviewer', 'xirang-optimizer', 'xirang-experimenter'])('按 %s 能力渲染四工具权限和模型', name => {
-    const template = INTERNAL_SUBAGENT_TEMPLATES.find(item => item.name === name)!;
+    const template = getInternalSubagentTemplates().find(item => item.name === name)!;
     expect(template).toBeDefined();
     if (name === 'xirang-reviewer') {
       expect(template.tools).toBeUndefined();

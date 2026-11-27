@@ -32,54 +32,50 @@ export function renderReviewerOpinionSchema(): string {
   return renderQualityPayloadSchema('review', reviewerOpinionSchema);
 }
 
-export function renderQualityOverview(command = 'xirang quality'): string {
+export function renderQualityCommands(): string {
   return [
-    'Quality stores commit-bound Review opinions and wording clarification records by reviewKind, an explicit Opt disposition and a main-agent Seal in one .quality.json record (schemaVersion 5).',
-    'The CLI assigns each opinion recordedRevision from its atomic CAS write revision. Multiple Opt opinions in one transaction share that revision and retain array order. It validates structure, write ordering, Git commits and post-Opt Review ancestry. Callers do not supply opinion revisions. It does not run tests, compare HEAD/workspace freshness, edit tasks.md or choose whether Opt is needed.',
-    `Subcommands: ${QUALITY_SUBCOMMANDS.map(name => `${command} ${name}`).join(', ')}`,
+    `Subcommands: ${QUALITY_SUBCOMMANDS.map(name => `xirang quality ${name}`).join(', ')}`,
     ...Object.values(qualityOptionMetadata).map(item => `${item.flags}: ${item.label}`),
     ...QUALITY_EXIT_CODES.map(item => `Exit ${item.code}: ${item.meaning}`),
   ].join('\n');
 }
 
-export function renderQualityErrorRecovery(): string {
-  return 'Read the reported revision and diagnostic. Reconcile concurrent changes before retrying. A .quality.json with schemaVersion 4 or older is unsupported: preserve its bytes and ask the user how to proceed. Preserve other unsupported legacy files unchanged; the new protocol never imports their contents.';
+export function renderQualityUsage(name: SchemaName): string {
+  return `xirang quality ${name} <change-name> ${option('version')} ${option('input')}|${option('from')}`;
 }
 
-export function renderReviewHelp(): string {
-  return [
-    `xirang quality review <change-name> ${option('version')} ${option('input')}|${option('from')}`,
-    'Record one commit-bound Reviewer opinion or a main-Agent clarification. A clarification must reference the latest full-change PASS with a QUESTION, bind its distinct Git descendant, and precede any Opt disposition. The commit diff may only touch this Change directory or add or update Design Records bound to it in the commits. Clarification is not an independent Review. Revisions are compare-and-swap tokens.',
-    renderExamples('Example Reviewer and main-Agent payloads',
+const examples = {
+  review: () => renderExamples('Example Reviewer and main-Agent payloads',
       { reviewKind: 'full-change', commit: A, result: 'PASS', summary: 'Reviewed required inputs.', findings: ['QUESTION [design D1: supported inputs] Are optional inputs included?'] },
       { reviewKind: 'clarification', commit: B, basedOn: A, result: 'PASS', summary: 'Clarified the reviewed input scope.', findings: [] }),
-    ...Object.values(clarificationDiagnostics).map(({ code, message }) => `${code}: ${message}`),
-    renderQualityPayloadSchema('review'),
-  ].join('\n\n');
-}
-
-export function renderOptHelp(): string {
-  return [
-    `xirang quality opt <change-name> ${option('version')} ${option('input')}|${option('from')}`,
-    'Record actual delivered Opt opinions bound to baseCommit/resultCommit, including inspections with equal commits; not_performed means Opt did not run and cannot replace delivered history. The first base is the latest effective clarification commit, or the latest full-change PASS commit if none. Each subsequent base follows the prior delivery or a later passing Review on its result or descendant; within a batch, follow the preceding result. The coordinator commits retained changes first. The CLI does not select the disposition or run tests.',
-    renderExamples('Example no-change inspection and not-run payloads',
+  opt: () => renderExamples('Example no-change inspection and not-run payloads',
       { disposition: 'delivered', opinions: [{ opinionId: 'inspection-1', baseCommit: B, resultCommit: B, summary: 'No changes retained.', findings: [] }] },
       { disposition: 'not_performed', reason: 'No further efficiency work was warranted.' }),
-    `${optSequenceDiagnostic.code}: ${optSequenceDiagnostic.message}`,
-    renderQualityPayloadSchema('opt'),
-  ].join('\n\n');
-}
-
-export function renderSealHelp(): string {
-  return [
-    `xirang quality seal <change-name> ${option('version')} ${option('input')}|${option('from')}`,
-    'The main Agent declares canRun, testsExpectedToPass, testScope and assessment for an existing commit. After the last changed Opt delivery, require a later full-change/incremental PASS on its result or Git descendant and bind Seal to that reviewed commit. A later no-change Opt does not clear the obligation; neither supplemental nor clarification satisfies it. Unresolved failures still block Seal. POST_OPT_REVIEW_REQUIRED means obtain the missing independent Review; SEAL_REVIEW_COMMIT_MISMATCH means use the reviewed commit. Seal does not compare that commit to HEAD or the workspace.',
-    renderExamples('Example Seal payload',
+  seal: () => renderExamples('Example Seal payload',
       { commit: B, canRun: true, testsExpectedToPass: true, testScope: 'Required input cases', assessment: 'Verified the committed state.' }),
-    renderQualityPayloadSchema('seal'),
-  ].join('\n\n');
+};
+
+const diagnostics = { review: Object.values(clarificationDiagnostics), opt: [optSequenceDiagnostic], seal: [] };
+
+export function renderQualityReferenceInputs(name: SchemaName): string {
+  return [examples[name](), ...diagnostics[name].map(({ code, message }) => `${code}: ${message}`), renderQualityPayloadSchema(name)].join('\n\n');
 }
 
-export function renderQualityCliReference(): string {
-  return ['# Quality CLI', renderQualityOverview(), renderReviewHelp(), renderOptHelp(), renderSealHelp()].join('\n\n');
+const inputConditions: Record<SchemaName, string> = {
+  review: 'Requires an existing Git commit. A clarification additionally requires basedOn to name the latest full-change PASS with a QUESTION, an allowed Change/Record-only descendant diff and no Opt disposition.',
+  opt: 'Delivered opinions require existing Git commits. The first base must match the effective full-change Review or clarification; subsequent deliveries must follow the preceding result or a later passing Review of its result or descendant.',
+  seal: 'Requires an existing Git commit, a passing full-change Review, an Opt disposition and no unresolved failures. After changed Opt work, the commit must match a later full-change or incremental PASS on the result or a descendant.',
+};
+
+export function renderQualityCommandHelp(name: SchemaName): string {
+  return [
+    renderQualityUsage(name),
+    'Input is a JSON payload. --input and --from are mutually exclusive; stdin is used when neither is supplied. --version is the non-negative compare-and-swap revision.',
+    inputConditions[name],
+    examples[name](),
+    renderQualityPayloadSchema(name),
+    ...QUALITY_EXIT_CODES.map(({ code, meaning }) => `Exit ${code}: ${meaning}`),
+    ...diagnostics[name].map(({ code }) => code),
+    ...(name === 'seal' ? ['POST_OPT_REVIEW_REQUIRED', 'SEAL_REVIEW_COMMIT_MISMATCH'] : []),
+  ].join('\n\n');
 }

@@ -15,18 +15,12 @@ export const POSITIONAL_TYPE_MAP: Record<string, NonNullable<CommandDefinition['
   'validate': 'change-or-contract-id',
   'show': 'change-id',
   'archive': 'archive-change-id',
-  'help': 'text',
   'feedback': 'text',
 
   // completion subcommands
   'completion.generate': 'shell',
   'completion.install': 'shell',
   'completion.uninstall': 'shell',
-
-  // schema subcommands
-  'schema.which': 'schema-name',
-  'schema.validate': 'schema-name',
-  'schema.fork': 'schema-name',
 
   // new subcommands
   'new.change': 'change-or-contract-id',

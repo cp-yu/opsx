@@ -391,69 +391,19 @@ The system MUST expire sessions after 15 minutes of inactivity.
 
 **Brownfield fit.** Most work modifies existing behavior. Deltas make modifications first-class, not an afterthought.
 
-## Schemas
+## Change Artifact Definition
 
-Schemas define the artifact types and their dependencies for a workflow.
+Xirang ships one artifact definition at `definitions/change-artifacts.yaml`. It describes the artifacts, their outputs, completion markers, dependencies and guidance paths. Project and user directories do not override it. Writing guidance is maintained separately and delivered as skills and references.
 
-### How Schemas Work
-
-```yaml
-# package schemas/semantic-model/schema.yaml
-name: semantic-model
-artifacts:
-  - id: proposal
-    generates: proposal.md
-    requires: []              # No dependencies, can create first
-
-  - id: specs
-    generates: "{elements,metamodel,relationships,views}/**/*"
-    requires: [proposal]      # Needs proposal before creating
-
-  - id: design
-    generates: design.md
-    requires: [proposal]      # Can create in parallel with specs
-
-  - id: tasks
-    generates: tasks.md
-    requires: [specs, design] # Needs both specs and design first
+```text
+     proposal
+      /    \
+semantic-delta  design
+      \    /
+       tasks
 ```
 
-**Artifacts form a dependency graph:**
-
-```
-                    proposal
-                   (root node)
-                       │
-         ┌─────────────┴─────────────┐
-         │                           │
-         ▼                           ▼
-      specs (delta)              design
-   (requires:                  (requires:
-    proposal)                   proposal)
-         │                           │
-         └─────────────┬─────────────┘
-                       │
-                       ▼
-                    tasks
-                (requires:
-                specs, design)
-```
-
-**Dependencies are enablers, not gates.** They show what's possible to create, not what you must create next. You can skip design if you don't need it. You can create delta units before or after design — both depend only on proposal.
-
-### Built-in Schemas
-
-**semantic-model** (default)
-
-The standard workflow for semantic-model development:
-
-```
-proposal → delta → design → tasks → implement
-```
-
-Best for: Most feature work where you want to agree on requirements before implementation.
-
-Xirang resolves only the package-owned `semantic-model` schema. Project-local and user override schemas are not supported. Project Build uses the Candidate contract directly rather than a separate artifact schema.
+`semantic-delta` and `design` can be authored in either order after `proposal`. `tasks` depends on both. Apply requires `tasks` and reads progress from the Goals in `tasks.md`. Project Build uses the Candidate contract directly.
 
 ## Archive
 
@@ -581,4 +531,4 @@ After archive:
 - [Getting Started](getting-started.md) - Practical first steps
 - [Workflows](workflows.md) - Common patterns and when to use each
 - [Commands](commands.md) - Full command reference
-- [Customization](customization.md) - Configure projects and inspect built-in schemas
+- [Customization](customization.md) - Configure projects

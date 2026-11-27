@@ -231,12 +231,12 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       await fs.symlink(project, alias, process.platform === 'win32' ? 'junction' : 'dir');
 
       const expectedPath = (file: string) => path.relative(project, path.join(change, file)).split(path.sep).join('/');
-      const direct = await loadWorkflowStatus(project, name, undefined, false);
+      const direct = await loadWorkflowStatus(project, name, false);
       expect(direct.artifacts).toEqual(expect.arrayContaining([
         expect.objectContaining({ id: 'proposal', outputs: [expectedPath('proposal.md')] }),
         expect.objectContaining({ id: 'semantic-delta', completionMarker: { path: expectedPath('.delta-noop'), present: true } }),
       ]));
-      await expect(loadWorkflowStatus(alias, name, undefined, false)).resolves.toEqual(direct);
+      await expect(loadWorkflowStatus(alias, name, false)).resolves.toEqual(direct);
     });
 
     it('shows status for scaffolded change without proposal.md', async () => {
@@ -346,25 +346,30 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       expect(output).toContain('existing-change');
     });
 
-    it('supports --schema option', async () => {
-      await createTestChange('schema-change');
-
-      const result = await runCLI(['status', '--change', 'schema-change', '--schema', 'semantic-model'], {
-        cwd: tempDir,
-      });
+    it.each(['schema: bootstrap', 'not: [valid YAML'])('ignores legacy per-Change metadata (%s)', async metadata => {
+      const changeDir = await createTestChange('legacy-change', ['proposal', 'design', 'semantic-delta', 'tasks']);
+      const file = path.join(changeDir, '.xirang.yaml');
+      const baseline = await runCLI(['status', '--change', 'legacy-change', '--json'], { cwd: tempDir });
+      await fs.writeFile(file, metadata);
+      const result = await runCLI(['status', '--change', 'legacy-change', '--json'], { cwd: tempDir });
       expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('semantic-model');
+      expect(result.stderr).toBe('');
+      expect(JSON.parse(result.stdout)).toEqual(JSON.parse(baseline.stdout));
+      expect(await fs.readFile(file, 'utf8')).toBe(metadata);
     });
 
-    it('errors for unknown schema', async () => {
-      await createTestChange('test-change');
-
-      const result = await runCLI(['status', '--change', 'test-change', '--schema', 'unknown'], {
-        cwd: tempDir,
+    it('does not take artifact definitions from the project directory', async () => {
+      const shadow = path.join(tempDir, '.xirang', 'definitions');
+      await fs.mkdir(shadow);
+      await fs.writeFile(path.join(shadow, 'change-artifacts.yaml'), 'artifacts: []\n');
+      await createTestChange('fixed-graph', ['proposal', 'design', 'semantic-delta']);
+      const result = await runCLI(['status', '--change', 'fixed-graph', '--json'], { cwd: tempDir });
+      expect(result.exitCode).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        state: 'blocked', schemaName: 'semantic-model', applyRequires: ['tasks'],
+        goals: { total: 0, completed: 0, remaining: 0 },
+        gaps: expect.arrayContaining([expect.objectContaining({ path: 'tasks.md', message: expect.stringContaining('tasks') })]),
       });
-      expect(result.exitCode).toBe(1);
-      const output = getOutput(result);
-      expect(output).toContain("Schema 'unknown' not found");
     });
 
     it('rejects path traversal in change name', async () => {
@@ -389,44 +394,6 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
     });
   });
 
-  describe('templates command', () => {
-    it('shows template paths for default schema', async () => {
-      const result = await runCLI(['templates'], { cwd: tempDir });
-      expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('Schema: semantic-model');
-      expect(result.stdout).toContain('proposal:');
-      expect(result.stdout).toContain('design:');
-      expect(result.stdout).toContain('semantic-delta:');
-      expect(result.stdout).toContain('tasks:');
-    });
-
-    it('shows template paths for specified schema', async () => {
-      const result = await runCLI(['templates', '--schema', 'semantic-model'], { cwd: tempDir });
-      expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('Schema: semantic-model');
-      expect(result.stdout).toContain('proposal:');
-      expect(result.stdout).toContain('design:');
-    });
-
-    it('outputs JSON mapping of templates', async () => {
-      const result = await runCLI(['templates', '--json'], { cwd: tempDir });
-      expect(result.exitCode).toBe(0);
-      expect(result.stderr).toBe('');
-
-      const json = JSON.parse(result.stdout);
-      expect(json.proposal).toBeDefined();
-      expect(json.proposal.path).toContain('proposal.md');
-      expect(json.proposal.source).toBe('package');
-    });
-
-    it('errors for unknown schema', async () => {
-      const result = await runCLI(['templates', '--schema', 'nonexistent'], { cwd: tempDir });
-      expect(result.exitCode).toBe(1);
-      const output = getOutput(result);
-      expect(output).toContain("Schema 'nonexistent' not found");
-    });
-  });
-
   describe('new change command', () => {
     it('creates a new change directory', async () => {
       const result = await runCLI(['new', 'change', 'my-new-feature'], { cwd: tempDir });
@@ -437,6 +404,7 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       const changeDir = path.join(changesDir, 'my-new-feature');
       const stat = await fs.stat(changeDir);
       expect(stat.isDirectory()).toBe(true);
+      expect(await fs.readdir(changeDir)).toEqual([]);
     });
 
     it('creates README.md when --description is provided', async () => {
@@ -479,12 +447,6 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       const result = await runCLI(['status', '--help']);
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain('Display artifact completion status');
-    });
-
-    it('templates command help shows description', async () => {
-      const result = await runCLI(['templates', '--help']);
-      expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('Show resolved template paths');
     });
 
     it('new command help shows description', async () => {

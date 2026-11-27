@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { artifactOutputExists, resolveArtifactOutputs } from '../../../src/core/artifact-graph/outputs.js';
-import { resolveSchema } from '../../../src/core/artifact-graph/resolver.js';
+import { loadChangeArtifactsDefinition } from '../../../src/core/artifact-graph/definition.js';
 
 function canonical(targetPath: string): string {
   return fs.realpathSync.native(targetPath);
@@ -110,7 +110,7 @@ describe('artifact-graph/outputs', () => {
   });
 
   it('expands the specs artifact brace pattern across all Semantic Delta partitions', () => {
-    const generates = resolveSchema('semantic-model').artifacts.find(({ id }) => id === 'semantic-delta')?.generates;
+    const generates = loadChangeArtifactsDefinition().artifacts.find(({ id }) => id === 'semantic-delta')?.generates;
     expect(generates).toBe('{elements,metamodel,relationships,views}/**/*');
 
     const files = [

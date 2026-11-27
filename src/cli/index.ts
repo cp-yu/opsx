@@ -9,13 +9,11 @@ import { UpdateCommand } from '../core/update.js';
 import { ListCommand } from '../core/list.js';
 import { ArchiveCommand, type ArchiveOptions } from '../core/archive.js';
 import { ViewCommand } from '../core/view.js';
-import { registerHelpCommand } from '../commands/help.js';
 import { ValidateCommand } from '../commands/validate.js';
 import { ShowCommand } from '../commands/show.js';
 import { CompletionCommand } from '../commands/completion.js';
 import { FeedbackCommand } from '../commands/feedback.js';
 import { registerConfigCommand } from '../commands/config.js';
-import { registerSchemaCommand } from '../commands/schema.js';
 import { registerQualityCommand } from '../commands/quality.js';
 import { registerArchCommand } from '../commands/arch/index.js';
 import { registerCandidateCommand } from '../commands/candidate.js';
@@ -23,13 +21,8 @@ import { registerRecordCommand } from '../commands/record.js';
 import { registerDeltaCommand } from '../commands/delta.js';
 import {
   statusCommand,
-  templatesCommand,
-  schemasCommand,
   newChangeCommand,
-  DEFAULT_SCHEMA,
   type StatusOptions,
-  type TemplatesOptions,
-  type SchemasOptions,
   type NewChangeOptions,
 } from '../commands/workflow/index.js';
 import { maybeShowTelemetryNotice, trackCommand, shutdown } from '../telemetry/index.js';
@@ -200,9 +193,7 @@ program
     }
   });
 
-registerHelpCommand(program);
 registerConfigCommand(program);
-registerSchemaCommand(program);
 
 // Top-level validate command
 program
@@ -329,42 +320,12 @@ program
   .command('status')
   .description('Display artifact completion status for a change')
   .option('--change <id>', 'Change name to show status for')
-  .option('--schema <name>', 'Schema override (auto-detected from config.yaml)')
   .option('--no-quality', 'Report artifacts and goals without evaluating Quality')
   .option('--no-records', 'Skip bound Record coverage and drift checks')
   .option('--json', 'Output as JSON')
   .action(async (options: StatusOptions) => {
     try {
       await statusCommand(options);
-    } catch (error) {
-      diagnostic((error as Error).message);
-      process.exit(1);
-    }
-  });
-
-// Templates command
-program
-  .command('templates')
-  .description('Show resolved template paths for all artifacts in a schema')
-  .option('--schema <name>', `Schema to use (default: ${DEFAULT_SCHEMA})`)
-  .option('--json', 'Output as JSON mapping artifact IDs to template paths')
-  .action(async (options: TemplatesOptions) => {
-    try {
-      await templatesCommand(options);
-    } catch (error) {
-      diagnostic((error as Error).message);
-      process.exit(1);
-    }
-  });
-
-// Schemas command
-program
-  .command('schemas')
-  .description('List available workflow schemas with descriptions')
-  .option('--json', 'Output as JSON (for agent use)')
-  .action(async (options: SchemasOptions) => {
-    try {
-      await schemasCommand(options);
     } catch (error) {
       diagnostic((error as Error).message);
       process.exit(1);
@@ -378,7 +339,6 @@ newCmd
   .command('change <name>')
   .description('Create a new change directory')
   .option('--description <text>', 'Description to add to README.md')
-  .option('--schema <name>', `Workflow schema to use (default: ${DEFAULT_SCHEMA})`)
   .action(async (name: string, options: NewChangeOptions) => {
     try {
       await newChangeCommand(name, options);
@@ -393,6 +353,7 @@ export async function runCli(argv: string[] = process.argv): Promise<void> {
   const json = args.includes('--json') || args.some((argument, index) => argument === '--format=json' || (argument === '--format' && args[index + 1] === 'json'));
   setJsonOutput(json);
   const configureOutput = (command: Command): void => {
+    command.addHelpCommand(false);
     if (command !== program && command.commands.length === 0 && !command.options.some(option => option.long === '--json')) command.option('--json', 'Encode results and diagnostics as JSON');
     command.configureOutput({ outputError: (str, write) => write(json ? JSON.stringify({ code: 'INVALID_ARGUMENT', message: str.trim() }) + '\n' : str) });
     command.commands.forEach(configureOutput);

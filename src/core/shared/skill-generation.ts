@@ -1,5 +1,4 @@
-import { getCommonSkillTemplate } from '../templates/workflows/common.js';
-import { COMMON_SKILL_NAME } from '../templates/fragments/guidance-loading.js';
+import { COMMON_SKILL_NAME, getCommonSkillTemplate } from '../templates/workflows/common.js';
 /**
  * Skill Generation Utilities
  *

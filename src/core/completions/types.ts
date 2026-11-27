@@ -67,12 +67,11 @@ export interface CommandDefinition {
    * - 'change-or-contract-id': Complete with both Changes and Contract-bearing Elements
    * - 'path': Complete with file paths
    * - 'shell': Complete with supported shell names
-   * - 'schema-name': Complete with available schema names
    * - 'text': Accept free text without dynamic completion
    * - 'element-id': Accept stable Semantic Model element IDs
    * - undefined: No specific completion
    */
-  positionalType?: 'change-id' | 'archive-change-id' | 'contract-id' | 'change-or-contract-id' | 'path' | 'shell' | 'schema-name' | 'text' | 'element-id';
+  positionalType?: 'change-id' | 'archive-change-id' | 'contract-id' | 'change-or-contract-id' | 'path' | 'shell' | 'text' | 'element-id';
 }
 
 /**

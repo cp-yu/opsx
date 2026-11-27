@@ -1,68 +1,29 @@
-import type { Artifact, SchemaYaml, CompletedSet, BlockedArtifacts } from './types.js';
-import { loadSchema, parseSchema } from './schema.js';
+import type { BlockedArtifacts, CompletedSet } from './types.js';
+import type { ArtifactDefinition, ChangeArtifactsDefinition } from './definition.js';
 
 /**
  * Represents an artifact dependency graph.
  * Provides methods for querying build order, ready artifacts, and completion status.
  */
 export class ArtifactGraph {
-  private artifacts: Map<string, Artifact>;
-  private schema: SchemaYaml;
+  private artifacts: Map<string, ArtifactDefinition>;
 
-  private constructor(schema: SchemaYaml) {
-    this.schema = schema;
-    this.artifacts = new Map(schema.artifacts.map(a => [a.id, a]));
-  }
-
-  /**
-   * Creates an ArtifactGraph from a YAML file path.
-   */
-  static fromYaml(filePath: string): ArtifactGraph {
-    const schema = loadSchema(filePath);
-    return new ArtifactGraph(schema);
-  }
-
-  /**
-   * Creates an ArtifactGraph from YAML content string.
-   */
-  static fromYamlContent(yamlContent: string): ArtifactGraph {
-    const schema = parseSchema(yamlContent);
-    return new ArtifactGraph(schema);
-  }
-
-  /**
-   * Creates an ArtifactGraph from a pre-validated schema object.
-   */
-  static fromSchema(schema: SchemaYaml): ArtifactGraph {
-    return new ArtifactGraph(schema);
+  constructor(definition: ChangeArtifactsDefinition) {
+    this.artifacts = new Map(definition.artifacts.map(a => [a.id, a]));
   }
 
   /**
    * Gets a single artifact by ID.
    */
-  getArtifact(id: string): Artifact | undefined {
+  getArtifact(id: string): ArtifactDefinition | undefined {
     return this.artifacts.get(id);
   }
 
   /**
    * Gets all artifacts in the graph.
    */
-  getAllArtifacts(): Artifact[] {
+  getAllArtifacts(): ArtifactDefinition[] {
     return Array.from(this.artifacts.values());
-  }
-
-  /**
-   * Gets the schema name.
-   */
-  getName(): string {
-    return this.schema.name;
-  }
-
-  /**
-   * Gets the schema version.
-   */
-  getVersion(): number {
-    return this.schema.version;
   }
 
   /**

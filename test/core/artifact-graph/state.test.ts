@@ -4,14 +4,12 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { detectCompleted } from '../../../src/core/artifact-graph/state.js';
 import { ArtifactGraph } from '../../../src/core/artifact-graph/graph.js';
-import type { SchemaYaml } from '../../../src/core/artifact-graph/types.js';
+import type { ChangeArtifactsDefinition } from '../../../src/core/artifact-graph/definition.js';
 
 describe('artifact-graph/state', () => {
   let tempDir: string;
 
-  const createSchema = (artifacts: SchemaYaml['artifacts']): SchemaYaml => ({
-    name: 'test',
-    version: 1,
+  const createDefinition = (artifacts: ChangeArtifactsDefinition['artifacts']): ChangeArtifactsDefinition => ({
     artifacts,
   });
 
@@ -26,10 +24,10 @@ describe('artifact-graph/state', () => {
 
   describe('detectCompleted', () => {
     it('should return empty set when changeDir does not exist', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       const completed = detectCompleted(graph, '/nonexistent/path');
 
@@ -37,10 +35,10 @@ describe('artifact-graph/state', () => {
     });
 
     it('should return empty set when changeDir is empty', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       const completed = detectCompleted(graph, tempDir);
 
@@ -48,10 +46,10 @@ describe('artifact-graph/state', () => {
     });
 
     it('should mark artifact complete when file exists', () => {
-      const schema = createSchema([
-        { id: 'proposal', generates: 'proposal.md', description: 'Proposal', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'proposal', generates: 'proposal.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       // Create the file
       fs.writeFileSync(path.join(tempDir, 'proposal.md'), 'content');
@@ -62,11 +60,11 @@ describe('artifact-graph/state', () => {
     });
 
     it('should not mark artifact complete when file does not exist', () => {
-      const schema = createSchema([
-        { id: 'proposal', generates: 'proposal.md', description: 'Proposal', template: 't.md', requires: [] },
-        { id: 'design', generates: 'design.md', description: 'Design', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'proposal', generates: 'proposal.md', guidance: 't.md', requires: [] },
+        { id: 'design', generates: 'design.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       // Only create proposal.md
       fs.writeFileSync(path.join(tempDir, 'proposal.md'), 'content');
@@ -78,10 +76,10 @@ describe('artifact-graph/state', () => {
     });
 
     it('should handle nested paths', () => {
-      const schema = createSchema([
-        { id: 'nested', generates: 'docs/design.md', description: 'Nested', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'nested', generates: 'docs/design.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       // Create nested directory and file
       fs.mkdirSync(path.join(tempDir, 'docs'), { recursive: true });
@@ -93,10 +91,10 @@ describe('artifact-graph/state', () => {
     });
 
     it('should detect glob pattern as complete when files exist', () => {
-      const schema = createSchema([
-        { id: 'specs', generates: 'specs/*.md', description: 'Specs', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'specs', generates: 'specs/*.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       // Create specs directory with files
       fs.mkdirSync(path.join(tempDir, 'specs'), { recursive: true });
@@ -109,17 +107,16 @@ describe('artifact-graph/state', () => {
     });
 
     it('marks a glob artifact complete when its completion marker exists', () => {
-      const schema = createSchema([
+      const schema = createDefinition([
         {
           id: 'specs',
           generates: 'specs/*.md',
           completionMarker: '.specs-noop',
-          description: 'Specs',
-          template: 't.md',
+          guidance: 't.md',
           requires: [],
         },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       fs.writeFileSync(path.join(tempDir, '.specs-noop'), '');
 
@@ -127,10 +124,10 @@ describe('artifact-graph/state', () => {
     });
 
     it('should not mark glob pattern complete when directory is empty', () => {
-      const schema = createSchema([
-        { id: 'specs', generates: 'specs/*.md', description: 'Specs', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'specs', generates: 'specs/*.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       // Create empty specs directory
       fs.mkdirSync(path.join(tempDir, 'specs'), { recursive: true });
@@ -141,10 +138,10 @@ describe('artifact-graph/state', () => {
     });
 
     it('should not mark glob pattern complete when directory does not exist', () => {
-      const schema = createSchema([
-        { id: 'specs', generates: 'specs/*.md', description: 'Specs', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'specs', generates: 'specs/*.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       const completed = detectCompleted(graph, tempDir);
 
@@ -152,10 +149,10 @@ describe('artifact-graph/state', () => {
     });
 
     it('should not mark glob pattern complete when only non-matching files exist', () => {
-      const schema = createSchema([
-        { id: 'specs', generates: 'specs/*.md', description: 'Specs', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'specs', generates: 'specs/*.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       // Create specs directory with non-matching files
       fs.mkdirSync(path.join(tempDir, 'specs'), { recursive: true });
@@ -167,13 +164,13 @@ describe('artifact-graph/state', () => {
     });
 
     it('should handle multiple artifacts with mixed completion', () => {
-      const schema = createSchema([
-        { id: 'proposal', generates: 'proposal.md', description: 'Proposal', template: 't.md', requires: [] },
-        { id: 'specs', generates: 'specs/*.md', description: 'Specs', template: 't.md', requires: ['proposal'] },
-        { id: 'design', generates: 'design.md', description: 'Design', template: 't.md', requires: ['proposal'] },
-        { id: 'tasks', generates: 'tasks.md', description: 'Tasks', template: 't.md', requires: ['specs', 'design'] },
+      const schema = createDefinition([
+        { id: 'proposal', generates: 'proposal.md', guidance: 't.md', requires: [] },
+        { id: 'specs', generates: 'specs/*.md', guidance: 't.md', requires: ['proposal'] },
+        { id: 'design', generates: 'design.md', guidance: 't.md', requires: ['proposal'] },
+        { id: 'tasks', generates: 'tasks.md', guidance: 't.md', requires: ['specs', 'design'] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       // Create some files
       fs.writeFileSync(path.join(tempDir, 'proposal.md'), 'content');

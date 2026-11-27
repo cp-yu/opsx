@@ -18,7 +18,7 @@ import {
   getManagedSkillDirNames,
 } from '../shared/skill-generation.js';
 import {
-  INTERNAL_SUBAGENT_TEMPLATES,
+  getInternalSubagentTemplates,
   generateSubagentContent,
   type SubagentArtifactFormat,
   type SubagentTemplate,
@@ -135,7 +135,7 @@ function buildPlan(request: ArtifactSyncRequest): ToolSyncPlan | null {
     agentFormat: profile.agentFormat,
     skillEntries,
     subagentEntries: profile.agentsDir && profile.agentFormat
-      ? INTERNAL_SUBAGENT_TEMPLATES.map((template) => ({ template }))
+      ? getInternalSubagentTemplates().map((template) => ({ template }))
       : [],
     expectedSkillDirNames: skillEntries.map((e) => e.dirName),
     managedSkillDirNames: getManagedSkillDirNames(),

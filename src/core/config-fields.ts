@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { resolveSchema } from './artifact-graph/resolver.js';
+import { loadChangeArtifactsDefinition } from './artifact-graph/definition.js';
 import { ProjectConfigSchema, PROJECT_CONFIG_FUNCTIONAL_DEFAULTS, PROJECT_CONFIG_STAGES } from './project-config.js';
 
 export interface ProjectConfigField {
@@ -47,7 +47,7 @@ export function fieldDefault(key: string): unknown {
 
 export function allowedConfigValues(key: string): readonly unknown[] | undefined {
   if (key === 'stageRules') return PROJECT_CONFIG_STAGES;
-  if (key === 'rules') return resolveSchema('semantic-model').artifacts.map(artifact => artifact.id);
+  if (key === 'rules') return loadChangeArtifactsDefinition().artifacts.map(artifact => artifact.id);
   let schema: z.ZodType = ProjectConfigSchema;
   for (const part of key.split('.')) {
     while (schema instanceof z.ZodOptional || schema instanceof z.ZodDefault) schema = schema.unwrap() as z.ZodType;

@@ -1,17 +1,18 @@
 import path from 'node:path';
 import { readFile, lstat } from 'node:fs/promises';
 import {
-  loadChangeContext, formatChangeStatus, resolveSchema, resolveArtifactOutputs,
+  loadChangeContext, formatChangeStatus, resolveArtifactOutputs,
   type ChangeStatus,
 } from '../../core/artifact-graph/index.js';
 import { FileSystemUtils } from '../../utils/file-system.js';
 import { validateTaskStructure } from '../../core/parsers/task-structure.js';
 import { readChangeRecordStatus, type ChangeRecordStatus } from '../../core/record/coverage.js';
 import { readQualityCompletion } from '../../core/quality/state.js';
-import { validateChangeExists, validateSchemaExists, getAvailableChanges, getStatusIndicator } from './shared.js';
+import { validateChangeExists, getAvailableChanges, getStatusIndicator } from './shared.js';
 
-export interface StatusOptions { change?: string; schema?: string; json?: boolean; quality?: boolean; records?: boolean }
+export interface StatusOptions { change?: string; json?: boolean; quality?: boolean; records?: boolean }
 export interface WorkflowStatus extends ChangeStatus {
+  applyRequires: string[];
   artifacts: Array<ChangeStatus['artifacts'][number] & {
     outputs?: string[];
     completionMarker?: { path: string; present: boolean };
@@ -22,14 +23,16 @@ export interface WorkflowStatus extends ChangeStatus {
   gaps: Array<{ path: string; message: string }>;
 }
 
-export async function loadWorkflowStatus(projectRoot: string, changeName: string, schemaName?: string, includeQuality = true, includeRecords = true): Promise<WorkflowStatus> {
-  const context = loadChangeContext(projectRoot, changeName, schemaName);
-  const schema = resolveSchema(context.schemaName, projectRoot);
-  const status = formatChangeStatus(context);
-  const result: WorkflowStatus = { ...status, state: 'ready', goals: { total: 0, completed: 0, remaining: 0 }, gaps: [] };
+const APPLY_REQUIRED_ARTIFACT = 'tasks';
+const GOAL_TRACKING_FILE = 'tasks.md';
+
+export async function loadWorkflowStatus(projectRoot: string, changeName: string, includeQuality = true, includeRecords = true): Promise<WorkflowStatus> {
+  const context = loadChangeContext(projectRoot, changeName);
+  const { artifacts, ...status } = formatChangeStatus(context);
+  const result: WorkflowStatus = { ...status, applyRequires: [APPLY_REQUIRED_ARTIFACT], artifacts, state: 'ready', goals: { total: 0, completed: 0, remaining: 0 }, gaps: [] };
   const outputRoot = FileSystemUtils.canonicalizeExistingPath(projectRoot);
   for (const artifact of result.artifacts) {
-    const definition = schema.artifacts.find(a => a.id === artifact.id)!;
+    const definition = context.graph.getArtifact(artifact.id)!;
     Object.assign(artifact, { outputs: resolveArtifactOutputs(context.changeDir, definition.generates).map(p => path.relative(outputRoot, p).split(path.sep).join('/')) });
     if (definition.completionMarker) {
       const marker = path.join(context.changeDir, definition.completionMarker);
@@ -40,21 +43,18 @@ export async function loadWorkflowStatus(projectRoot: string, changeName: string
       result.gaps.push({ path: artifact.outputPath, message: `Missing required artifact: ${artifact.id}` });
     }
   }
-  const tracks = schema.apply?.tracks;
-  if (tracks) {
-    try {
-      const content = await readFile(path.join(context.changeDir, tracks), 'utf8');
-      const validation = validateTaskStructure(content);
-      result.gaps.push(...validation.issues.filter(i => i.severity === 'error').map(i => ({ path: tracks, message: i.message })));
-      const { total, completed } = validation.progress;
-      result.goals = { total, completed, remaining: total - completed };
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      result.gaps.push({ path: tracks, message: 'Tracking file is missing' });
-    }
+  try {
+    const content = await readFile(path.join(context.changeDir, GOAL_TRACKING_FILE), 'utf8');
+    const validation = validateTaskStructure(content);
+    result.gaps.push(...validation.issues.filter(i => i.severity === 'error').map(i => ({ path: GOAL_TRACKING_FILE, message: i.message })));
+    const { total, completed } = validation.progress;
+    result.goals = { total, completed, remaining: total - completed };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    result.gaps.push({ path: GOAL_TRACKING_FILE, message: 'Tracking file is missing' });
   }
   if (result.gaps.length) result.state = 'blocked';
-  else if (includeQuality && tracks && result.goals.total > 0 && result.goals.remaining === 0) {
+  else if (includeQuality && result.goals.total > 0 && result.goals.remaining === 0) {
     const quality = await readQualityCompletion(context.changeDir, projectRoot);
     result.state = quality.status;
     result.gaps.push(...quality.gaps.map(message => ({ path: '.quality.json', message })));
@@ -74,8 +74,7 @@ export async function statusCommand(options: StatusOptions): Promise<void> {
     return;
   }
   const name = await validateChangeExists(options.change, projectRoot);
-  if (options.schema) validateSchemaExists(options.schema, projectRoot);
-  const status = await loadWorkflowStatus(projectRoot, name, options.schema, options.quality, options.records);
+  const status = await loadWorkflowStatus(projectRoot, name, options.quality, options.records);
   if (options.json) console.log(JSON.stringify(status));
   else printStatusText(status);
 }

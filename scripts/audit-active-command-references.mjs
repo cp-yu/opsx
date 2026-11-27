@@ -7,7 +7,10 @@ const activeRoots = [
   'src',
   'docs',
   'README.md',
-  'schemas',
+  'definitions',
+  'guidance',
+  '.xirang/docs',
+  '.xirang/references',
   '.pi/skills',
   '.claude/skills',
 ];
@@ -19,6 +22,8 @@ const patterns = [
   ['xirang-bootstrap-arch', /\bxirang-bootstrap-arch\b/],
   ['bootstrap-arch', /\bbootstrap-arch\b/],
   ['retired instructions command', /\bxirang\s+instructions\b/],
+  ['retired authoring help', /\bxirang\s+help(?:\s+authoring)?\b/],
+  ['retired workflow selection', /\bxirang\s+(?:schemas|schema\s+(?:which|validate)|templates)\b|\bxirang\s+(?:status|new\s+change)\b[^\n]*--schema\b/],
   ['experimental workflow', /\bexperimental workflow\b/],
 ];
 const allowedActive = new Set([

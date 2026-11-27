@@ -1,44 +1,5 @@
-// Types
-export {
-  ArtifactSchema,
-  SchemaYamlSchema,
-  BUILT_IN_SCHEMA_IDS,
-  FileDefinitionSchema,
-  type Artifact,
-  type FileDefinition,
-  type SchemaYaml,
-  type CompletedSet,
-  type BlockedArtifacts,
-} from './types.js';
-
-// Schema loading and validation
-export { loadSchema, parseSchema, SchemaValidationError } from './schema.js';
-
-// Graph operations
+export { loadChangeArtifactsDefinition, parseChangeArtifactsDefinition, type ArtifactDefinition } from './definition.js';
 export { ArtifactGraph } from './graph.js';
-
-// State detection
 export { detectCompleted } from './state.js';
 export { artifactOutputExists, isGlobPattern, resolveArtifactOutputs } from './outputs.js';
-
-// Schema resolution
-export {
-  resolveSchema,
-  listSchemas,
-  listSchemasWithInfo,
-  getSchemaDir,
-  getPackageSchemasDir,
-  SchemaLoadError,
-  type SchemaInfo,
-} from './resolver.js';
-
-// Instruction loading
-export {
-  loadTemplate,
-  loadChangeContext,
-  formatChangeStatus,
-  TemplateLoadError,
-  type ChangeContext,
-  type ArtifactStatus,
-  type ChangeStatus,
-} from './instruction-loader.js';
+export { loadChangeContext, formatChangeStatus, type ChangeContext, type ArtifactStatus, type ChangeStatus } from './change-context.js';

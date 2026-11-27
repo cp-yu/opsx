@@ -1,11 +1,7 @@
+import { commonReference } from '../../helpers/common-guidance.js';
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
 import { describe, expect, it } from 'vitest';
 
-import { BUSINESS_SPECIFICATION_STANDARD_REFERENCE } from '../../../src/core/templates/fragments/business-specification-standard.js';
-import {
-  SEMANTIC_MODEL_EVOLUTION_GUIDANCE,
-  XIRANG_SHARED_CONTEXT,
-} from '../../../src/core/templates/fragments/xirang-fragments.js';
 import { getApplyChangeSkillTemplate } from '../../../src/core/templates/workflows/apply-change.js';
 import { getArchiveChangeSkillTemplate } from '../../../src/core/templates/workflows/archive-change.js';
 import { getBuildSkillTemplate } from '../../../src/core/templates/workflows/build.js';
@@ -36,8 +32,7 @@ describe('generated Xirang Semantic Model guidance', () => {
     for (const guidance of activeGuidance()) {
       expect(guidance).toContain('xirang-common');
       expect(guidance).toContain('xirang-model-context.md');
-      expect(guidance).not.toContain(XIRANG_SHARED_CONTEXT);
-      expect(getCommonSkillTemplate().referenceFiles?.find(file => file.path === 'references/model-context.md')?.content).toBe(XIRANG_SHARED_CONTEXT);
+      expect(guidance).not.toContain(commonReference('model-context'));
     }
   });
 
@@ -58,7 +53,6 @@ describe('generated Xirang Semantic Model guidance', () => {
       expect(template.instructions).not.toContain('xirang-decomposition-use.md');
       expect(template.instructions).not.toContain(methods);
     }
-    expect(authoring).toContain(SEMANTIC_MODEL_EVOLUTION_GUIDANCE);
     expect(authoring).toContain('be MECE within the confirmed scope');
     expect(authoring).toContain('does not require user approval at each layer');
     expect(methods).not.toContain('breadth-first');
@@ -80,7 +74,7 @@ describe('generated Xirang Semantic Model guidance', () => {
   });
 
   it('uses goal-level verification guidance without task or Check traceability fields', () => {
-    const guidance = BUSINESS_SPECIFICATION_STANDARD_REFERENCE;
+    const guidance = commonReference('business-specification-standard');
     expect(guidance).toContain('Goal-level tasks reference the responsible Contract Section');
     expect(guidance).not.toContain('Tasks and Checks trace back');
     expect(guidance).not.toContain('change-local Element paths and Section anchors');

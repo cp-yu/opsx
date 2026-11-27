@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { parseDocument } from 'yaml';
-import { resolveSchema } from './artifact-graph/resolver.js';
+import { loadChangeArtifactsDefinition } from './artifact-graph/definition.js';
 import { CURRENT_CONFIG_VERSION, ProjectConfigSchema, readProjectConfig } from './project-config.js';
 import { normalizeProjectConfig } from './config-projection.js';
 import { configValue, fieldDefault, allowedConfigValues, PROJECT_CONFIG_FIELDS, IGNORED_PROJECT_CONFIG_PATHS } from './config-fields.js';
@@ -52,8 +52,7 @@ export function inspectConfigValues(raw: unknown, targetVersion = CURRENT_CONFIG
   else if (typeof version === 'number' && version > targetVersion) issue('configVersion', `Version ${version} requires a newer CLI (supported target ${targetVersion}); no downgrade is performed`);
   const context = configValue(raw, 'context');
   if (typeof context === 'string' && Buffer.byteLength(context, 'utf8') > 50 * 1024) issue('context', 'Context exceeds the 50KB limit; runtime ignores this field');
-  const schema = ProjectConfigSchema.shape.schema.safeParse(configValue(raw, 'schema'));
-  const ids = resolveSchema(schema.success ? schema.data : 'semantic-model').artifacts.map(item => item.id);
+  const ids = loadChangeArtifactsDefinition().artifacts.map(item => item.id);
   const rules = configValue(raw, 'rules');
   if (rules && typeof rules === 'object' && !Array.isArray(rules)) for (const [id, values] of Object.entries(rules)) {
     if (!ids.includes(id)) issue(`rules.${id}`, `Unknown artifact rule; possible spelling mistake. Available: ${ids.join(', ')}`);

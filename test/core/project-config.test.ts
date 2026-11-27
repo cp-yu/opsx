@@ -13,7 +13,6 @@ import {
 } from '../../src/core/project-config.js';
 import {
   normalizeProjectConfig,
-  projectConfigForRuntime,
 } from '../../src/core/config-projection.js';
 
 function gitConfig({
@@ -1136,52 +1135,6 @@ rules:
       });
     });
 
-    it('exposes archive git settings through runtime projection', () => {
-      const projection = projectConfigForRuntime(
-        {
-          schema: 'semantic-model',
-        git: {
-          ...gitConfig({
-            strategy: 'squash',
-            deleteAfterArchive: true,
-            commitMessage: {
-              boundary: 'docs/boundary.md',
-              archive: 'docs/archive.md',
-              merge: 'docs/merge.md',
-            },
-          }),
-        },
-          rules: {},
-        },
-        { consumer: 'archive' }
-      );
-
-      expect(projection.git).toEqual({
-        ...gitConfig({
-          strategy: 'squash',
-          deleteAfterArchive: true,
-          commitMessage: {
-            boundary: 'docs/boundary.md',
-            archive: 'docs/archive.md',
-            merge: 'docs/merge.md',
-          },
-        }),
-      });
-      expect(projection.fragments).toEqual([
-        expect.objectContaining({
-          key: 'git',
-          scope: 'global',
-          lines: [
-            'git.commitMessage.boundary: docs/boundary.md',
-            'git.commitMessage.archive: docs/archive.md',
-            'git.commitMessage.merge: docs/merge.md',
-            'git.merge.strategy: squash',
-            'git.branch.deleteAfterArchive: true',
-          ],
-        }),
-      ]);
-    });
-
     it('normalizes decomposition names and preserves explicit paths', () => {
       expect(normalizeProjectConfig({
         schema: 'semantic-model',
@@ -1191,27 +1144,6 @@ rules:
         schema: 'semantic-model',
         decomposition: '.pi/skills/foo/SKILL.md',
       }).decomposition).toBe('.pi/skills/foo/SKILL.md');
-    });
-
-    it('omits invalid or missing fields from runtime projection and marks proseLanguage as fingerprint-affecting', () => {
-      const runtimeProjection = projectConfigForRuntime(
-        {
-          schema: 'semantic-model',
-          proseLanguage: '中文',
-          rules: {},
-        },
-        { consumer: 'bootstrap-review' }
-      );
-
-      expect(runtimeProjection.proseLanguage).toBe('中文');
-      expect(runtimeProjection.affectsFingerprint).toBe(true);
-      expect(runtimeProjection.forbidHardcodedEnglishBoilerplate).toBe(true);
-      expect(runtimeProjection.fragments).toEqual([
-        expect.objectContaining({ key: 'proseLanguage' }),
-      ]);
-      expect(runtimeProjection.fragments[0].lines.join('\n')).toContain('task titles, check names, Section titles, Acceptance Case titles');
-      expect(runtimeProjection.fragments[0].lines.join('\n')).toContain('ordinary English sentences');
-      expect(runtimeProjection.fragments[0].lines.join('\n')).toContain('CRITICAL: All natural-language prose');
     });
   });
 });

@@ -76,7 +76,18 @@ try {
   assert.match(help, /\bcandidate\b/);
   assert.doesNotMatch(help, /^\s+(init|bootstrap|migrate)\b/m);
 
-  console.log('Packed production install command surface verified.');
+  const workspace = path.join(temporaryRoot, 'workspace');
+  await fs.mkdir(workspace);
+  await fs.access(path.join(installedPackage, 'definitions', 'change-artifacts.yaml'));
+  await fs.access(path.join(installedPackage, 'guidance', 'skills', 'common.md'));
+  run(installedBinary, ['setup', workspace, '--tools', 'pi', '--project-definition', 'Verify packaged Xirang guidance.'], temporaryRoot);
+  for (const id of ['proposal', 'semantic-delta', 'design', 'tasks']) {
+    const reference = await fs.readFile(path.join(workspace, '.xirang', 'references', `xirang-artifact-${id}.md`), 'utf8');
+    assert.match(reference, /^## Template$/m);
+  }
+  await fs.access(path.join(workspace, '.pi', 'agents', 'xirang-reviewer.md'));
+  await fs.access(path.join(workspace, '.pi', 'skills', 'xirang-common', 'SKILL.md'));
+  console.log('Packed production install command surface and guidance sync verified.');
 } finally {
   await fs.rm(temporaryRoot, { recursive: true, force: true });
 }

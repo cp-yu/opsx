@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { resolveSchema } from '../../../src/core/artifact-graph/resolver.js';
+import { loadChangeArtifactsDefinition } from '../../../src/core/artifact-graph/definition.js';
 import { ArtifactGraph } from '../../../src/core/artifact-graph/graph.js';
 import { detectCompleted } from '../../../src/core/artifact-graph/state.js';
 import type { BlockedArtifacts } from '../../../src/core/artifact-graph/types.js';
@@ -37,11 +37,11 @@ describe('artifact-graph workflow integration', () => {
   describe('semantic-model workflow', () => {
     it('should progress through complete workflow', () => {
       // 1. Resolve the real built-in schema
-      const schema = resolveSchema('semantic-model');
-      const graph = ArtifactGraph.fromSchema(schema);
+      const schema = loadChangeArtifactsDefinition();
+      const graph = new ArtifactGraph(schema);
 
       // Verify schema structure
-      expect(graph.getName()).toBe('semantic-model');
+
       expect(graph.getAllArtifacts()).toHaveLength(4);
 
       // 2. Initial state - nothing complete, only proposal is ready
@@ -92,8 +92,8 @@ describe('artifact-graph workflow integration', () => {
     });
 
     it('should handle out-of-order file creation', () => {
-      const schema = resolveSchema('semantic-model');
-      const graph = ArtifactGraph.fromSchema(schema);
+      const schema = loadChangeArtifactsDefinition();
+      const graph = new ArtifactGraph(schema);
 
       // Create files in wrong order - design before proposal
       fs.writeFileSync(path.join(tempDir, 'design.md'), '# Design');
@@ -113,8 +113,8 @@ describe('artifact-graph workflow integration', () => {
     });
 
     it('marks specs done for a relationships-only Semantic Delta', () => {
-      const schema = resolveSchema('semantic-model');
-      const graph = ArtifactGraph.fromSchema(schema);
+      const schema = loadChangeArtifactsDefinition();
+      const graph = new ArtifactGraph(schema);
       fs.writeFileSync(path.join(tempDir, 'proposal.md'), '# Proposal');
       const relationshipsDir = path.join(tempDir, 'relationships');
       fs.mkdirSync(relationshipsDir, { recursive: true });
@@ -125,8 +125,8 @@ describe('artifact-graph workflow integration', () => {
     });
 
     it('marks specs done and tasks ready for a no-Delta completion marker', () => {
-      const schema = resolveSchema('semantic-model');
-      const graph = ArtifactGraph.fromSchema(schema);
+      const schema = loadChangeArtifactsDefinition();
+      const graph = new ArtifactGraph(schema);
       fs.writeFileSync(path.join(tempDir, 'proposal.md'), '# Proposal');
       fs.writeFileSync(path.join(tempDir, 'design.md'), '# Design');
       fs.writeFileSync(path.join(tempDir, '.delta-noop'), '');
@@ -140,8 +140,8 @@ describe('artifact-graph workflow integration', () => {
 
   describe('build order consistency', () => {
     it('should return consistent build order across multiple calls', () => {
-      const schema = resolveSchema('semantic-model');
-      const graph = ArtifactGraph.fromSchema(schema);
+      const schema = loadChangeArtifactsDefinition();
+      const graph = new ArtifactGraph(schema);
 
       const order1 = graph.getBuildOrder();
       const order2 = graph.getBuildOrder();
@@ -154,8 +154,8 @@ describe('artifact-graph workflow integration', () => {
 
   describe('empty and edge cases', () => {
     it('should handle empty change directory gracefully', () => {
-      const schema = resolveSchema('semantic-model');
-      const graph = ArtifactGraph.fromSchema(schema);
+      const schema = loadChangeArtifactsDefinition();
+      const graph = new ArtifactGraph(schema);
 
       // Directory exists but is empty
       const completed = detectCompleted(graph, tempDir);
@@ -164,8 +164,8 @@ describe('artifact-graph workflow integration', () => {
     });
 
     it('should handle non-existent change directory', () => {
-      const schema = resolveSchema('semantic-model');
-      const graph = ArtifactGraph.fromSchema(schema);
+      const schema = loadChangeArtifactsDefinition();
+      const graph = new ArtifactGraph(schema);
 
       const nonExistentDir = path.join(tempDir, 'does-not-exist');
       const completed = detectCompleted(graph, nonExistentDir);
@@ -173,8 +173,8 @@ describe('artifact-graph workflow integration', () => {
     });
 
     it('should not count non-matching files in glob directories', () => {
-      const schema = resolveSchema('semantic-model');
-      const graph = ArtifactGraph.fromSchema(schema);
+      const schema = loadChangeArtifactsDefinition();
+      const graph = new ArtifactGraph(schema);
 
       // Create specs directory with wrong file types
       const specsDir = path.join(tempDir, 'semantic-delta');
