@@ -1,4 +1,4 @@
-import { withCommonGuidance } from '../../helpers/common-guidance.js';
+import { projectReferenceRoutes, withCommonGuidance } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
 import { getExploreSkillTemplate } from '../../../src/core/templates/skill-templates.js';
@@ -7,6 +7,13 @@ describe('explore template integration', () => {
   const skill = withCommonGuidance(getExploreSkillTemplate());
   const template = skill.instructions;
   const reference = skill.referenceFiles!.find(file => file.path === 'references/explore/summary.md')!.content;
+
+  it('loads the Explore Summary gate at Summary preparation, not at entry', () => {
+    const route = getExploreSkillTemplate().instructions.split(/(?<=\.)\s+/)
+      .filter(clause => projectReferenceRoutes(clause).includes('.xirang/references/explore/summary.md'));
+    expect(route).toHaveLength(1);
+    expect(route[0]).toMatch(/(?:when|once|only before).*prepar(?:e|ing|ation).*Design Summary/i);
+  });
 
   it('does not override common’s current-guidance reuse policy in Explore', () => {
     const template = getExploreSkillTemplate().instructions;

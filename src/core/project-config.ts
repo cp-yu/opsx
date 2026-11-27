@@ -34,17 +34,17 @@ export const PROJECT_CONFIG_FUNCTIONAL_DEFAULTS = {
   },
 };
 
+function isProjectRootRelativePath(value: string): boolean {
+  const normalized = path.posix.normalize(value);
+  return !path.posix.isAbsolute(value) && !path.win32.isAbsolute(value) && !value.includes('\\') &&
+    !value.split('/').some(segment => /^[a-z]:/i.test(segment)) &&
+    normalized !== '..' && !normalized.startsWith('../');
+}
+
 const decompositionBareNameField = z.string().regex(/^[A-Za-z0-9._-]+$/);
 const decompositionField = z.string().min(1).superRefine((value, ctx) => {
   if (value.includes('/')) {
-    const normalized = path.posix.normalize(value);
-    if (
-      path.posix.isAbsolute(value) ||
-      path.win32.isAbsolute(value) ||
-      value.includes('\\') ||
-      normalized === '..' ||
-      normalized.startsWith('../')
-    ) {
+    if (!isProjectRootRelativePath(value)) {
       ctx.addIssue({ code: 'custom', message: 'decomposition path must be project-root relative' });
     }
     return;
@@ -60,19 +60,7 @@ export function resolveDecompositionPath(value: string): string {
 }
 const gitMergeStrategyField = z.enum(['no-ff', 'ff-only', 'squash']);
 const gitDeleteAfterArchiveField = z.boolean();
-const gitCommitMessagePathField = z
-  .string()
-  .min(1)
-  .refine((value) => {
-    const normalized = path.posix.normalize(value);
-    return (
-      !path.posix.isAbsolute(value) &&
-      !path.win32.isAbsolute(value) &&
-      !value.includes('\\') &&
-      normalized !== '..' &&
-      !normalized.startsWith('../')
-    );
-  });
+const gitCommitMessagePathField = z.string().min(1).refine(isProjectRootRelativePath);
 
 /**
  * Zod schema for project configuration.

@@ -1,5 +1,5 @@
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
-import { withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
+import { projectReferenceRoutes, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -13,6 +13,17 @@ function getProposeBodies(): string[] {
 }
 
 describe('propose template post-validation flow', () => {
+  it('pairs preparation and completion with distinct Propose phase reads', () => {
+    const clauses = getXirangProposeSkillTemplate().instructions.split(/(?<=\.)\s+/);
+    for (const [trigger, expected] of [
+      [/\b(?:after|once|when)\b.*preparation.*(?:complete|finish|passes)|\bafter preparation\b/i, 'propose/drafting.md'],
+      [/\b(?:after|once|when)\b.*artifacts.*(?:complete|finish|ready)/i, 'propose/closing.md'],
+    ] as const) {
+      const route = clauses.find(clause => trigger.test(clause) && projectReferenceRoutes(clause).some(path => path.includes('/propose/')));
+      expect(projectReferenceRoutes(route ?? '')).toEqual([`.xirang/references/${expected}`]);
+    }
+  });
+
   it('保持重大决策的确认门禁与规范写入权限边界', () => {
     const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(body).toContain('ask one focused question and wait before writing the choice as settled');

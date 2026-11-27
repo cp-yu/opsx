@@ -39,3 +39,8 @@
 - [x] [code_fix] 校验登记的 reference 组，验证真实交付路径及各阶段触发分支。
 - [x] [code_fix] 修正 Design Record 呈现规则、Build 回退、Apply Seal 续做及 partial QUESTION 的读取路径。
 - [x] [artifact_fix] Explore 的目标 Contract 不再指向退役文件；保留 checklist 的入口时序和权限边界。
+
+- [x] [code_fix] 普通 update 恢复只剩内部 Agent 未刷新的中间状态，并刷新同版本被编辑的阶段 references。
+- [x] [code_fix] 合并校验完整 reference 登记后再交付；工具专用调用或默认分解目标被占用时给出明确错误，保留用户对象及未迁移的旧默认工作面。
+- [x] [code_fix] YAML 按有效字段键定位，包括别名键；损坏文件中的可确定别名引用也可诊断。拒绝跨平台不可安全解析的盘符相对路径。
+- [x] [code_fix] Build 无适用 Record 时不加载覆盖门禁；Snack 以工具 Skill 方式继续调用；测试各阶段触发与目标文件的对应关系。

@@ -80,7 +80,8 @@ export class UpdateCommand {
     const plan = createWorkflowArtifactPlan(allWorkflowIds, resolvedProjectPath);
     const desiredWorkflows = [...plan.workflows];
 
-    await ArtifactSyncEngine.syncProjectReferences(resolvedProjectPath);
+    const configuredTools = getConfiguredToolsForProfileSync(resolvedProjectPath);
+    await ArtifactSyncEngine.syncProjectReferences(resolvedProjectPath, desiredWorkflows, configuredTools);
     const configMigration = migrateProjectConfigDefaults(resolvedProjectPath);
     if (configMigration.status === 'skipped') {
       diagnostic(
@@ -94,14 +95,9 @@ export class UpdateCommand {
       diagnostic(`Project config updated: ${(configMigration.changes ?? []).join(', ')}`, 'CONFIG_MIGRATED');
     }
 
-    const detectedTools = getAvailableTools(resolvedProjectPath);
-
     // 4. Reconcile obsolete managed settings and workflow remnants after approval.
     this.cleanupObsoleteConfigFields();
     this.cleanupExpandedWorkflowRemnants(resolvedProjectPath);
-
-    // 5. Find configured tools (skills-only surface)
-    const configuredTools = getConfiguredToolsForProfileSync(resolvedProjectPath);
 
     if (configuredTools.length === 0) {
       await ArtifactSyncEngine.retireProjectReferences(resolvedProjectPath);

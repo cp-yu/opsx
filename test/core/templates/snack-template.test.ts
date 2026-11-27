@@ -1,4 +1,4 @@
-import { withCommonGuidance, withPhaseGuidance } from '../../helpers/common-guidance.js';
+import { projectReferenceRoutes, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -9,6 +9,21 @@ import { getSnackSkillTemplate } from '../../../src/core/templates/skill-templat
 describe('snack template code-change evidence collection', () => {
   const template = withCommonGuidance(withPhaseGuidance(getSnackSkillTemplate(), 'snack/reconcile'));
   const instructions = template.instructions;
+
+  it('defers the Snack reconciliation reference until impact is established', () => {
+    const route = getSnackSkillTemplate().instructions.split(/(?<=\.)\s+/)
+      .filter(clause => projectReferenceRoutes(clause).includes('.xirang/references/snack/reconcile.md'));
+    expect(route).toHaveLength(1);
+    expect(route[0]).toMatch(/(?:after|once).*impact scope/i);
+    expect(route[0]).not.toMatch(/before.*impact scope/i);
+  });
+
+  it('identifies Snack continuation as a skill invocation, not a shell command', () => {
+    const continuation = workflowReference(getSnackSkillTemplate(), 'snack/reconcile').split('\n')
+      .find(line => line.includes('**Continue development**'));
+    expect(continuation).toMatch(/(?:invoke|load|call|use).*xirang-snack.*skill/i);
+    expect(continuation).not.toMatch(/\brun `xirang-snack`/i);
+  });
 
   it('includes the Xirang philosophy and shared Contract semantics', () => {
     expect(instructions).toContain('**Xirang Philosophy**');

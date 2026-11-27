@@ -124,7 +124,9 @@ export class SetupCommand {
       await this.writeModelSkeleton(projectPath, xirangPath, projectDefinition!);
     }
 
-    await ArtifactSyncEngine.syncProjectReferences(projectPath);
+    await ArtifactSyncEngine.syncProjectReferences(
+      projectPath, WorkflowManifestRegistry.getAllWorkflowIds(), validatedTools.map(tool => tool.value),
+    );
 
     // Generate skills and commands for each tool
     const results = await this.generateSkillsAndCommands(projectPath, validatedTools);

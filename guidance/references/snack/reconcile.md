@@ -27,4 +27,4 @@
 ⚠️ Generated specs are based on code inference. Review items marked [REVIEW NEEDED]
 
 1. **Quick archive**: `xirang archive "<change-name>" --quick` applies the validated Delta and archives the Change while skipping the Quality Seal gate. Offer it as an option, not authorization to run it.
-2. **Continue development**: review change → modify code → run `xirang-snack` again → continue iterating
+2. **Continue development**: review change → modify code → invoke the `xirang-snack` skill again through your Agent tool → continue iterating

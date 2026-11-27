@@ -1,8 +1,28 @@
-import { withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
+import { projectReferenceRoutes, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 import { getBuildSkillTemplate } from '../../../src/core/templates/workflows/build.js';
 
 describe('xirang-build workflow', () => {
+  it('pairs each Build resume phase with its own reference', () => {
+    const clauses = getBuildSkillTemplate().instructions.split(/(?<=\.)\s+/);
+    for (const [trigger, expected] of [
+      [/\b(?:after|once)\b.*preparation/i, 'build/authoring.md'],
+      [/resum(?:e|ing|ption).*validation.*review/i, 'build/review.md'],
+      [/promotion.*(?:after|once).*confirm/i, 'build/promotion.md'],
+    ] as const) {
+      const route = clauses.find(clause => trigger.test(clause) && projectReferenceRoutes(clause).some(path => path.includes('/build/')));
+      expect(projectReferenceRoutes(route ?? '')).toEqual([`.xirang/references/${expected}`]);
+    }
+  });
+
+  it('gates coverage reading on an applicable active Record, not on the review phase alone', () => {
+    const review = workflowReference(getBuildSkillTemplate(), 'build/review');
+    const coverage = review.split('\n').filter(line => projectReferenceRoutes(line).includes('.xirang/references/records/coverage.md'));
+    expect(coverage).toHaveLength(1);
+    expect(coverage[0]).toMatch(/(?:when|if|with).*active Build record/i);
+    expect(review).toMatch(/(?:with no|without a) record.*skip coverage.*(?:not|retain|still).*validation.*review/i);
+  });
+
   it('records atomic coverage and copies the Build source before final validation, independent review, and exact-digest promotion', () => {
     const instructions = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion')).instructions;
     const coverage = instructions.indexOf('apply its **Coverage gate** to the complete latest record');
@@ -21,7 +41,6 @@ describe('xirang-build workflow', () => {
     expect(instructions).toContain('Do not reuse a pre-copy digest');
     expect(instructions).toContain('record-source.md');
     expect(instructions).toContain('record-coverage.json');
-    expect(instructions).toContain('its **Coverage gate** to current record → complete Candidate');
     expect(instructions).toContain('records/compile.md');
     expect(instructions).not.toMatch(/framing/i);
   });

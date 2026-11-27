@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { isMap, isScalar, parseDocument } from 'yaml';
-import { LEGACY_DECOMPOSITION, minimumSupportedConfigVersion } from './config-migration.js';
+import { parseDocument } from 'yaml';
+import { explicitConfigPairs, LEGACY_DECOMPOSITION, minimumSupportedConfigVersion, resolveConfigScalar } from './config-migration.js';
 import { loadChangeArtifactsDefinition } from './artifact-graph/definition.js';
 import { CURRENT_CONFIG_VERSION, ProjectConfigSchema, readProjectConfig, resolveDecompositionPath } from './project-config.js';
 import { normalizeProjectConfig } from './config-projection.js';
@@ -71,13 +71,10 @@ export function checkProjectConfig(projectRoot: string) {
   try {
     const document = parseDocument(fs.readFileSync(selection.path, 'utf8'));
     if (document.errors.length) {
-      // Diagnose a recognizable literal without treating a damaged document as effective config.
-      if (isMap(document.contents)) {
-        const pairs = document.contents.items.filter(({ key }) => isScalar(key) && key.value === 'decomposition');
-        const value = pairs[0]?.value;
-        if (pairs.length === 1 && isScalar(value) && value.value === LEGACY_DECOMPOSITION) {
-          declaredLegacyDecomposition = resolveDecompositionPath(LEGACY_DECOMPOSITION);
-        }
+      // Diagnose a determinate reference without treating the damaged document as effective config.
+      const pairs = explicitConfigPairs(document, 'decomposition');
+      if (pairs.length === 1 && resolveConfigScalar(document, pairs[0]?.value)?.value === LEGACY_DECOMPOSITION) {
+        declaredLegacyDecomposition = resolveDecompositionPath(LEGACY_DECOMPOSITION);
       }
       throw new Error(document.errors.map(error => error.message).join('; '));
     }

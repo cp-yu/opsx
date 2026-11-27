@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 1,
+  "revision": 2,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -22,6 +22,26 @@
         "CRITICAL [skill-generation / 阶段指导渐进开放: 持久验证须检出错误路径与触发条件] — HEAD 的真实 24 工具快照中，41 个具体路径均可达；持久检查仅把 Pi/Codex 的正文合并后匹配路径集合（`test/core/workflow-installation.test.ts:356-378`），无法区分条件、工具或错指另一个已存在的 reference，而且 `quality/seal.md.bak` 会被正则当作 `quality/seal.md`。`test/core/templates/sync-engine.test.ts:153-163` 仍只匹配旧平铺命名，对新路径零匹配时循环直接通过。Archive 的条件测试自行用预期内容替换分支链接，两个链接互换仍可通过（`test/core/templates/archive-change.test.ts:7-12,41-62`）；另一套测试反而逐字匹配模板路由英文句子，等义重写也会失败（`test/skills/archive-skill-content.test.ts:68-86`）。需要静态检查实际路径与触发分支，而不是用全文、固定英文句子或测试夹具预先补齐路由。"
       ],
       "recordedRevision": 1
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "4638aa4eb5cabf1701efb0d374aa28c260488976",
+      "result": "FAIL",
+      "summary": "独立审查了从 314861feea375cba714b06fb0b7c7514764fd185 到实际 HEAD 的完整累计 Change，包括合成后的 Expected Semantic Model、已确认设计记录、静态工作面、setup/update 与持久验证。Linux 临时快照中，真实 CLI 为全部 24 个工具交付了 168 份 skills、12 份内部 Agent 制品、41 份共享 references；完整旧工作面的普通 update 也成功迁移。原样 HEAD 的定向测试 651 项通过，但仍复现了部分刷新后丢失指导、迁移到不可读目标、合法 YAML 未迁移等缺陷。另有静态路由和正文保全问题；故意改错阶段触发或指向后，定向测试仍全绿。未运行实际 Agent 行为对比。审查前后 HEAD 相同，工作区与暂存区干净。",
+      "findings": [
+        "CRITICAL [workspace-update / Business Logic: 部分刷新后普通 update 必须完成内部 Agent 刷新，再清理旧路径] — 在 Base 生成的 Pi 项目中，保留旧 Agents，同时放入 HEAD 生成的 7 份 skills 和 41 份新 references，模拟写完 skills、尚未写 Agents 的中断点。两次不带 --force 的真实 update 均退出 0；第一次删除了旧 model-context 和 test-quality，第二次仍未修复 Reviewer 对这两份已删除文件的引用。src/core/templates/sync-engine.ts:668–683 确实按此顺序写入；src/core/profile-sync-drift.ts:39–60 检查 skill 中的旧引用，却只检查 Agents 是否存在；src/core/update.ts:118–138 随后仍清理。test/core/workflow-installation.test.ts:175–214 只把 Apply skill 改回旧路径，不能发现这一中断状态。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a（同版本刷新修正覆盖完整旧布局，未覆盖已刷新 skills、未刷新 Agents 的状态）。",
+        "CRITICAL [workspace-update / 默认分解路径迁移: 新方法未成功交付时不得把可读默认值迁到不可读或非内置内容] — 用 Base 建立项目，在新 model/decomposition.md 位置预建用户目录，真实 update 警告并保留目录，却仍升到版本 2、切换配置、删除可用旧方法并退出 0；config check 随后报告目标不是可读文件。改用普通用户文件也会迁移，但配置指向用户内容而非内置方法。src/core/templates/sync-engine.ts:284–292,312–325 将所有权冲突当作跳过写入；src/core/update.ts:83–95,151–166 未据此阻止迁移与清理。应保留用户对象，并报告交付受阻，而不是宣告迁移成功。test/core/update.test.ts:96–122 与 test/core/workflow-installation.test.ts:175–214 只证明目标可写的路径。",
+        "CRITICAL [references-home / 保护用户内容: 普通 update 刷新被编辑的受管阶段 reference] — 在真实 HEAD setup 项目中保留生成标记，只改写 quality/review.md 的正文；同版本普通 update 退出 0，修改后的正文原样保留。src/core/update.ts:83,118–138 和 src/core/templates/sync-engine.ts:644–647 只无条件重投影 common 的 references；src/core/profile-sync-drift.ts:43–60 对其余 references 仅检查是否存在。test/core/templates/sync-engine.test.ts:196–209 直接调用 syncOne 且修改 common 的 configuration/edit.md；test/core/workflow-installation.test.ts:217–244 检查文件缺失，均不能检出受管阶段正文陈旧但仍存在的回归。",
+        "CRITICAL [workspace-update / 项目配置迁移: 按有效 YAML 值只替换精确旧默认值] — 使用合法配置 `context: &key decomposition`，再以 `? *key`、`: xirang-semantic-refinement.md` 声明分解字段。真实 config project 返回旧默认路径和独立的 context；update 却以 `Cannot migrate decomposition without changing other YAML values` 跳过迁移，删除旧方法，留下版本 1 和不可读的有效路径。src/core/config-migration.ts:54–91 将找不到直接键的情形都当成合并继承，插入的覆盖未替换后面的别名键；等值校验阻止了误写，但未完成合法迁移。test/core/update.test.ts:135–151 覆盖别名作为值及合并键，不覆盖别名作为字段键。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a（有效 YAML 迁移的修正不完整）。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 未迁移且已清理旧引用时，check 必须诊断该引用] — 实测 YAML 前半段有唯一且可解析的 `context: &legacy xirang-semantic-refinement.md` 和 `decomposition: *legacy`，后面是不闭合的 `git: [`。update 正确保留损坏的配置并清理受管旧文件，但 config check 只报 CONFIG_UNREADABLE，未报 CONFIG_REFERENCE_UNREADABLE。src/core/config-check.ts:71–89,99–107 的诊断分支只识别直接标量值，不识别明确可解析的别名；应保持配置整体不可用，同时诊断已确定的旧引用。test/core/update.test.ts:154–167 只覆盖损坏 YAML 中的直接标量。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a（直接标量和最低支持版本已修复，异常组合未覆盖完整）。",
+        "CRITICAL [references-home / 文件名与工具中立校验: 冲突须在写入前拒绝] — 在临时安装源中令 Apply 和 common 同时登记 model/context.md，真实 setup 虽退出 1 并报告重复，却已经写出了冲突的 model/context.md 和另外 14 份 references。src/core/setup.ts:119–130 先调用仅校验 common 的 syncProjectReferences，之后才进入完整工具同步；src/core/templates/sync-engine.ts:166–190,644–647 因而发现冲突过晚。update 同样先写 common（src/core/update.ts:78–84）。test/core/workflow-installation.test.ts:369–386 仅证明收集器抛错，不能证明实际入口未先写入冲突文件。",
+        "CRITICAL [references-home / 文件名与工具中立校验: 拒绝未经转换的工具专用语法] — HEAD 的收集器实际接受了带 `/skill:xirang-propose` 和 `/xirang-propose` 的 reference；两者是工具适配器产生的专用调用形式（src/core/templates/transforms/builtin-transforms.ts:25–32）。src/core/templates/sync-engine.ts:160–163,182–188 只拒绝 `/xirang:` 与 `$xirang-`，被接纳的正文会原样交付给全部工具（同文件 :312–325）。test/core/workflow-installation.test.ts:388–399 只用 `/xirang:archive`，无法发现 Pi 或 Claude/OpenCode 专用调用泄漏。当前交付正文里没有观察到这两种泄漏；失败的是拒绝机制。",
+        "CRITICAL [references-home / 跨平台与非法路径: 配置路径须相对项目根解析] — 真实 `config project` 接受并原样返回 `decomposition: C:methods/project.md` 和 `git.commitMessage.archive: C:templates/archive.md`。这类路径不是 Windows 上的项目根相对路径；实测 Node 的 `path.win32.resolve` 会丢弃 `D:\\project` 根并转到 C 盘的当前目录。src/core/project-config.ts:37–75 用 isAbsolute 排除绝对路径，却不排除盘符相对路径；src/core/config-check.ts:99–107 用该值定位物理文件。旧校验被本 Change 的新默认路径和模板路由沿用；test/core/project-config.test.ts:194–211,495–537 的非法路径用例没有保护此边界。这里的 CLI 实测在 Linux，Windows 解析结果来自 Node 的 win32 API，并非原生 Windows CLI 运行。",
+        "CRITICAL [design D1: 无适用 Record 时不得预读 coverage 或要求通过其门禁] — 从无 Record、已记录豁免或无规范内容决定的 Build 续做到校验阶段，guidance/references/build/review.md:6 无条件要求重载 Record、读取 records/coverage.md 并应用覆盖门禁；同文件 :8–10 又分别把覆盖限定为存在 active Record，并要求无记录时跳过覆盖但保留独立校验。两条指令对同一起点给出相反结果。test/core/templates/build.test.ts:6–26 把所有阶段拼接后断言覆盖步骤存在，无法检出有记录与无记录两条路径被合并。这是静态指导冲突，不是实际 Agent 行为结论。",
+        "CRITICAL [design D3: Snack 拆分后保留可用的继续调用方式] — Base 的实际 Pi 工作面指示 `run /skill:xirang-snack`，有专用适配的其它工具各自得到相应入口；HEAD 的共享回写指导却要求 `run xirang-snack`，这是裸 skill 名，不是 CLI 命令，也没有说明通过工具调用该 skill。变更位置是 guidance/references/snack/reconcile.md:25–30；src/core/templates/transforms/builtin-transforms.ts:25–32 仍维护对应工具调用。搬移可以改成工具中立的 skill 调用指引，但不能把有效调用改成裸命令。test/core/templates/snack-template.test.ts:221–230 只检测继续开发标题，漏过了这项正文变化。",
+        "CRITICAL [skill-generation / 阶段指导渐进开放: 持久验证须识别触发条件与目标文件的配对] — 原样 HEAD 的 Propose、Build、Explore、Snack 各有阶段入口（guidance/skills/propose.md:78、build.md:44、explore.md:65、snack.md:66）。但在临时副本中互换 Propose 起草/收尾目标、让 Build 校验续做错读 authoring、让 Explore 和 Snack 提前读取下一阶段，并同步更新 Pi 投影后，30 个测试文件的 401 项仍通过。另把 Archive 的 boundary 与 archive 两个默认模板互换（guidance/references/archive/git-handoff.md:7–8），相关 79 项仍通过。test/core/workflow-installation.test.ts:411–428 能验证各工具的真实文件与路径集合，不能验证哪条条件选哪个文件；test/helpers/common-guidance.ts:26–29 由测试预拼接阶段，掩盖了错误路由；test/core/archive/merge-message.test.ts:18–26 只检查模板内容，不检查默认分支实际指向。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a（存在性与部分门禁已加固，错指已有文件或提前触发仍漏检）。"
+      ],
+      "recordedRevision": 2
     }
   ],
   "opt": null,

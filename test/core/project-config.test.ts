@@ -201,6 +201,8 @@ describe('project-config', () => {
         ['non-string map', '  method: c4'],
         ['empty string', '""'],
         ['absolute path', '/abs/c4.md'],
+        ['Windows drive-relative path', 'C:methods/c4.md'],
+        ['Windows drive-relative path after dot', './C:methods/c4.md'],
         ['parent traversal', '../escape.md'],
         ['invalid bare name', 'bad name!'],
       ])('warns and omits an invalid value: %s', (_label, value) => {
@@ -488,6 +490,16 @@ git:
 
         expect(config?.git).toEqual(gitConfig({ strategy: 'ff-only' }));
         expect(consoleWarnSpy).not.toHaveBeenCalled();
+      });
+
+      it('rejects drive-relative template paths without discarding a valid sibling', () => {
+        const dir = path.join(tempDir, '.xirang');
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'config.yaml'), [
+          'git:', '  commitMessage:', '    boundary: C:templates/boundary.md',
+          '    archive: ./D:templates/archive.md', '    merge: configs/merge.md', '',
+        ].join('\n'));
+        expect(readProjectConfig(tempDir)?.git?.commitMessage).toEqual({ merge: 'configs/merge.md' });
       });
 
       it('should warn per invalid git field and keep valid siblings', () => {

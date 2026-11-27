@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { isAlias, isMap, isScalar, parseDocument, Scalar, visit } from 'yaml';
+import { isAlias, isMap, isScalar, parseDocument, Scalar, visit, type Document } from 'yaml';
 import { CURRENT_CONFIG_VERSION, PROJECT_CONFIG_FUNCTIONAL_DEFAULTS } from './project-config.js';
 import { inspectConfigValues, projectConfigPath } from './config-check.js';
 
@@ -50,11 +50,23 @@ function versionDocument(content: string) {
   return document;
 }
 
+export function resolveConfigScalar(document: Document, node: unknown): Scalar | undefined {
+  const resolved = isAlias(node) ? node.resolve(document) : node;
+  return isScalar(resolved) ? resolved : undefined;
+}
+
+export function explicitConfigPairs(document: Document, field: string) {
+  if (!isMap(document.contents)) return [];
+  return document.contents.items.filter(({ key }) => resolveConfigScalar(document, key)?.value === field);
+}
+
 /** Patch only the selected value and aliases that would otherwise change with it. */
 function replaceEffectiveScalar(content: string, field: string, value: string | number): string {
   const document = versionDocument(content);
   const original = document.toJS();
-  const node = document.get(field, true);
+  const pairs = explicitConfigPairs(document, field);
+  const node = pairs.at(-1)?.value;
+  if (pairs.length > 0 && typeof node === 'undefined') throw new Error(`Cannot identify the effective ${field} declaration`);
   const edits: { start: number; end: number; text: string }[] = [];
   if ((isScalar(node) || isAlias(node)) && node.range) {
     const [start, end] = node.range;

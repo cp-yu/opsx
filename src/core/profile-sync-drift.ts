@@ -2,7 +2,7 @@ import path from 'path';
 import * as fs from 'fs';
 import { AI_TOOLS } from './config.js';
 import { createWorkflowArtifactPlan, getPlannedToolArtifacts } from './workflow-installation.js';
-import { hasGeneratedSkillOwnership, hasRetiredSharedReferenceRoute } from './templates/sync-engine.js';
+import { hasGeneratedSkillOwnership, hasRetiredSharedReferenceRoute, ownsCurrentSubagent } from './templates/sync-engine.js';
 import { getConfiguredTools } from './shared/index.js';
 import {
   ALL_WORKFLOWS,
@@ -27,7 +27,7 @@ export function getConfiguredToolsForProfileSync(projectPath: string): string[] 
 
 /**
  * Detects if a single tool has profile drift against the desired state.
- * Detects missing work surfaces and generated skills using retired reference paths.
+ * Detects missing work surfaces and generated skills or Agents using retired reference paths.
  */
 export function hasToolProfileOrDeliveryDrift(
   projectPath: string,
@@ -57,7 +57,16 @@ export function hasToolProfileOrDeliveryDrift(
   }
 
   const { skillFiles, agentFiles } = getPlannedToolArtifacts(projectPath, toolId, plan);
-  return [...skillFiles, ...agentFiles].some(file => !fs.existsSync(file));
+  if (skillFiles.some(file => !fs.existsSync(file))) return true;
+  for (const file of agentFiles) {
+    if (!fs.existsSync(file)) return true;
+    if (!fs.lstatSync(file).isFile()) continue;
+    const content = fs.readFileSync(file, 'utf8');
+    const extension = path.extname(file);
+    if (hasRetiredSharedReferenceRoute(content) &&
+        ownsCurrentSubagent(content, toolId, path.basename(file, extension), extension.slice(1))) return true;
+  }
+  return false;
 }
 
 /**
