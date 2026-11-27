@@ -82,11 +82,17 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
   function lookupMapping(mapping: YAMLMap): unknown {
     const direct = [];
     const merges = [];
+    // yaml detects duplicate scalar keys by raw value, even when their styles
+    // differ and only one is an active merge. Reject the whole duplicate group.
+    const rejectedScalarValues = new Set(mapping.items.flatMap(({ key }) =>
+      isScalar(key) && isRejectedKey(key) ? [key.value] : []));
+    const inRejectedGroup = (key: unknown) => isScalar(key) ? rejectedScalarValues.has(key.value) : isRejectedKey(key);
     for (const pair of mapping.items) {
       const { key } = pair;
       const resolved = resolve(key);
-      if (!isScalar(resolved) && key !== null) return undefined;
-      if (!isScalar(resolved)) continue;
+      // A resolved collection key is neither this field nor a merge key.
+      if (key === null || isMap(resolved) || isSeq(resolved)) continue;
+      if (!isScalar(resolved)) return undefined;
       if (resolved.value === field) direct.push(pair);
       // Match yaml's merge handling: resolved merge symbols, plus plain keys
       // (including !!str) when implicit merge is enabled. Quoted strings are literal.
@@ -96,11 +102,11 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
     if (direct.length) {
       // Alias keys may resolve to the same key without a YAML duplicate-key error;
       // the converter overwrites in source order. Do not guess for rejected keys.
-      if (direct.some(({ key }) => isRejectedKey(key))) return undefined;
+      if (direct.some(({ key }) => inRejectedGroup(key))) return undefined;
       const value = resolve(direct.at(-1)?.value);
       return isScalar(value) ? value.value : undefined;
     }
-    if (merges.some(({ key }) => isRejectedKey(key))) return undefined;
+    if (merges.some(({ key }) => inRejectedGroup(key))) return undefined;
     // Merge pairs and sequences fill the key in source order. Unknown is distinct
     // from absent: an unresolved earlier source may have supplied this field.
     for (const { value: sourceNode } of merges) {

@@ -277,11 +277,15 @@ const LEGACY_AGENT_HASHES: Readonly<Record<string, string>> = {
   "codex:xirang-experimenter": "249530ca8e4311de37801df39df10913722b959eec399ecb58687b7b705361a1"
 };
 
+function reportPreservedUserOwned(file: string): void {
+  diagnostic(`Preserved user-owned file: ${file}; move it or explicitly adopt managed content before refreshing this surface.`, 'UNMANAGED_FILE');
+}
+
 async function canReplaceManagedFile(file: string, owned: (content: string) => boolean): Promise<boolean> {
   try {
     const stat = await fs.promises.lstat(file);
     if (!stat.isSymbolicLink() && stat.isFile() && owned(await fs.promises.readFile(file, 'utf8'))) return true;
-    diagnostic(`Preserved user-owned file: ${file}; move it or explicitly adopt managed content before refreshing this surface.`, 'UNMANAGED_FILE');
+    reportPreservedUserOwned(file);
     return false;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return true;
@@ -399,12 +403,21 @@ async function readRegularFile(file: string): Promise<string | undefined> {
   }
 }
 
-async function removeOwnedFile(projectPath: string, file: string, owns: (content: string) => boolean): Promise<boolean> {
+async function removeOwnedFile(
+  projectPath: string, file: string, owns: (content: string) => boolean, reportPreserved = false,
+): Promise<boolean> {
   if (!hasRealArtifactParents(projectPath, file)) return false;
-  const content = await readRegularFile(file);
-  if (content === undefined || !owns(content)) return false;
-  await fs.promises.unlink(file);
-  return true;
+  try {
+    if (!(await fs.promises.lstat(file)).isFile() || !owns(await fs.promises.readFile(file, 'utf8'))) {
+      if (reportPreserved) reportPreservedUserOwned(file);
+      return false;
+    }
+    await fs.promises.unlink(file);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw error;
+  }
 }
 
 async function retireToolReferences(projectPath: string, plan: ToolSyncPlan): Promise<void> {
@@ -629,7 +642,7 @@ export const ArtifactSyncEngine = {
       for (const fileName of RETIRED_SHARED_REFERENCE_NAMES) {
         const file = path.join(referencesDir, fileName);
         const knownHash = FLAT_REFERENCE_HASHES[fileName] ?? RETIRED_MANAGED_REFERENCE_HASHES[fileName];
-        if (await removeOwnedFile(projectPath, file, content => ownsRetiredReference(content, knownHash))) removed++;
+        if (await removeOwnedFile(projectPath, file, content => ownsRetiredReference(content, knownHash), true)) removed++;
       }
     } finally {
       if (removed) diagnostic(`Removed ${removed} retired project reference file(s).`, 'REFERENCES_RETIRED');

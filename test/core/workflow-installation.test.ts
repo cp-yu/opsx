@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'fs/promises';
+import nodeFs from 'node:fs';
 import os from 'os';
 import path from 'path';
 import { randomUUID } from 'crypto';
@@ -233,6 +234,56 @@ describe('workflow installation planning', () => {
       expect(migrations[0].message).toContain('.xirang/references/model/decomposition.md');
     } else expect(migrations[0].message).not.toContain('decomposition');
     expect(await runCLI(['update', '--json'], options)).toMatchObject({ exitCode: 0, stdout: '', stderr: '' });
+  });
+
+  it('reports a failed config write without emitting a successful migration diagnostic', async () => {
+    const options = { cwd: testDir, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
+    const setup = await runCLI(['setup', '--tools', 'pi', '--project-definition', 'Migration write failure fixture.', '--json'], options);
+    expect(setup.exitCode, setup.stderr).toBe(0);
+    const config = path.join(testDir, '.xirang', 'config.yaml');
+    const original = 'configVersion: 1\ndecomposition: xirang-semantic-refinement.md\n';
+    await fs.writeFile(config, original);
+    const rename = nodeFs.renameSync;
+    const failure = vi.spyOn(nodeFs, 'renameSync').mockImplementation((from, to) => {
+      if (to === config) throw Object.assign(new Error(`EACCES: ${to}`), { code: 'EACCES' });
+      return rename(from, to);
+    });
+    try {
+      const skipped = await runCLI(['update', '--json'], options);
+      expect(skipped.exitCode, skipped.stderr).toBe(0);
+      expect(skipped.stdout).toBe('');
+      expect(skipped.stderr).toContain('Project config migration skipped');
+      expect(skipped.stderr).toContain('EACCES');
+      expect(skipped.stderr).not.toContain('CONFIG_MIGRATED');
+      await expect(fs.readFile(config, 'utf8')).resolves.toBe(original);
+      expect((await fs.readdir(path.dirname(config))).some(file => /^\.config-.*\.tmp$/.test(file))).toBe(false);
+    } finally {
+      failure.mockRestore();
+    }
+    const retry = await runCLI(['update', '--json'], options);
+    expect(retry.exitCode, retry.stderr).toBe(0);
+    expect(retry.stderr).toContain('CONFIG_MIGRATED');
+    expect(retry.stderr).toContain('.xirang/references/model/decomposition.md');
+  });
+
+  it('reports retained unowned registered flat references but not unregistered user files', async () => {
+    const options = { cwd: testDir, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
+    const setup = await runCLI(['setup', '--tools', 'pi', '--project-definition', 'Retirement ownership notification fixture.', '--json'], options);
+    expect(setup.exitCode, setup.stderr).toBe(0);
+    const root = path.join(testDir, '.xirang', 'references');
+    const retained = path.join(root, 'xirang-test-quality.md');
+    const unrelated = path.join(root, 'xirang-unregistered.md');
+    await fs.writeFile(retained, 'Custom test rules');
+    await fs.writeFile(unrelated, 'Unregistered user content');
+    const update = await runCLI(['update', '--json'], options);
+    expect(update.exitCode, update.stderr).toBe(0);
+    expect(update.stdout).toBe('');
+    expect(update.stderr).toContain('UNMANAGED_FILE');
+    expect(update.stderr).toContain('xirang-test-quality.md');
+    expect(update.stderr).not.toContain('xirang-unregistered.md');
+    expect(update.stderr).not.toMatch(/REFERENCES_RETIRED|RESTART_REQUIRED/);
+    await expect(fs.readFile(retained, 'utf8')).resolves.toBe('Custom test rules');
+    await expect(fs.readFile(unrelated, 'utf8')).resolves.toBe('Unregistered user content');
   });
 
   it.each(['old', 'header only', 'truncated body'] as const)('finishes a same-version refresh with %s Reviewer output and a user-owned skill directory', async incomplete => {

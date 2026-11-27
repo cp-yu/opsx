@@ -35,13 +35,15 @@
 }
 ```
 
-    - Only `BLOCKER` and `HIGH` findings fail the gate. Correct a finding or return to the Modeling Decision Gate as appropriate.
+    - Only `BLOCKER` and `HIGH` findings fail the gate. If a review finding requires a semantic correction, return to authoring and read `.xirang/references/build/authoring.md` before editing the Candidate. Repeat the Modeling Decision Gate if needed.
     - Any Candidate modification invalidates the review. Rerun `xirang candidate validate --details --json` to refresh the comparison and digest, and delegate another new clean-context subagent; never resume or reuse the previous review context.
     - If a clean-context subagent is unavailable, fail closed. Do not substitute author self-review or use `xirang-reviewer`.
-13. Present the Project Root, Metamodel, hierarchy, Element Definitions, Element Contracts, Relationships, Authored Views, important confirmed decisions, Formal comparison, semantic-review result, and returned `reviewDigest` directly to the user.
+13. After independent review passes and before requesting digest confirmation, if the Candidate has Record provenance, read the filename from `record-coverage.json`, resolve that active `.xirang/records/<filename>` by exact name, and compare its exact bytes with Candidate `record-source.md`. Do not infer unchanged active bytes from Candidate validation.
+    - A missing, unreadable, or different source invalidates the review and any prior digest confirmation. Do not request confirmation for that version. Reconcile the active source or the no-Record decision, then restart at Step 11 for applicable coverage, exact copy, validation, and independent review before requesting confirmation again.
+    - Present the Project Root, Metamodel, hierarchy, Element Definitions, Element Contracts, Relationships, Authored Views, important confirmed decisions, Formal comparison, semantic-review result, and returned `reviewDigest` directly to the user, and ask the user to confirm that exact digest.
 
 ## Output and handoff
 
 For a Candidate, record coverage against the active Build record, then copy its exact bytes to the Candidate's `record-source.md` beside `record-coverage.json`. Before copying, use `lstat` on the Candidate ancestors and on `record-source.md`: require real directories and an absent or regular-file destination. Reject symlinks (including dangling links) and non-regular files without following, replacing, or removing them, even on a resumed Candidate. Copy the raw bytes via an exclusively created temporary file in the verified Candidate directory and rename it into place; never write through the destination. Preserve the active record; do not rewrite the snapshot from CLI output. Validate the Candidate after copying, and use that version for review and confirmation. The source and receipt must both exist when using a Record. Recording coverage before the copy is allowed, but a receipt alone cannot produce a review digest. If validation reports changed bytes, stale coverage, or mismatched structure, reconcile the affected source or Candidate and repeat coverage and copying. Promotion retains both files in Build history, outside the formal partitions, and cleans up the active Build record only after success and only if its bytes match the promoted snapshot.
 
-If review returns to authoring, read `.xirang/references/build/authoring.md`. Read `.xirang/references/build/promotion.md` only after the user confirms promotion.
+Read `.xirang/references/build/promotion.md` only after the user confirms promotion.

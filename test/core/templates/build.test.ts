@@ -9,14 +9,14 @@ describe('xirang-build workflow', () => {
     for (const [content, expected] of [
       [build.instructions, [
         ['authoring', /\b(?:after|once)\b.*preparation/i],
-        ['review', /resum(?:e|ing|ption).*validation.*review/i],
+        ['review', /^If resuming validation and review, read `\.xirang\/references\/build\/review\.md`\.$/i],
         ['promotion', confirmed],
       ]],
       [workflowReference(build, 'build/authoring'), [
         ['review', /(?:when|once|after).*five layers/i],
       ]],
       [workflowReference(build, 'build/review'), [
-        ['authoring', /(?:if|when).*review.*(?:return|go|back).*authoring/i],
+        ['authoring', /(?:if|when).*review.*(?:requires|needs).*semantic correction.*return to authoring/i],
         ['promotion', confirmed],
       ]],
       [workflowReference(build, 'build/promotion'), [
@@ -77,17 +77,33 @@ describe('xirang-build workflow', () => {
     expect(instructions).not.toMatch(/framing/i);
   });
 
-  it('compares the active Build source before confirmation and again just before promotion', () => {
-    const instructions = workflowReference(getBuildSkillTemplate(), 'build/promotion');
-    const step = instructions.slice(instructions.indexOf('14. Before promotion'), instructions.indexOf('15. After promotion'));
-    const comparison = step.indexOf('compare its exact bytes with');
-    const confirmation = step.indexOf('after the user confirms');
-    const recheck = step.indexOf('repeat the active-source byte comparison');
-    expect(comparison).toBeGreaterThan(-1);
-    expect(confirmation).toBeGreaterThan(comparison);
-    expect(recheck).toBeGreaterThan(confirmation);
-    expect(recheck).toBeLessThan(step.indexOf('xirang candidate promote --digest'));
-    expect(step).toContain('coverage, exact copy, validation, independent review, and digest confirmation');
+  it('compares the active source before requesting confirmation and again before invoking promotion', () => {
+    const build = getBuildSkillTemplate();
+    const review = workflowReference(build, 'build/review');
+    const handoff = review.slice(review.indexOf('13. '), review.indexOf('## Output and handoff'));
+    const beforeConfirmation = handoff.indexOf('compare its exact bytes with Candidate `record-source.md`');
+    const receipt = handoff.indexOf('from `record-coverage.json`');
+    expect(receipt).toBeGreaterThanOrEqual(0);
+    expect(beforeConfirmation).toBeGreaterThan(receipt);
+    expect(handoff.indexOf('Do not request confirmation for that version')).toBeGreaterThan(beforeConfirmation);
+    expect(handoff.indexOf('restart at Step 11')).toBeGreaterThan(beforeConfirmation);
+    expect(handoff.indexOf('ask the user to confirm that exact digest')).toBeGreaterThan(beforeConfirmation);
+
+    const promotion = workflowReference(build, 'build/promotion');
+    const step = promotion.slice(promotion.indexOf('14. '), promotion.indexOf('15. '));
+    const confirmed = step.indexOf('After the user confirms');
+    const recheck = step.indexOf('repeat the Step 13 active-source byte comparison');
+    expect(confirmed).toBeGreaterThanOrEqual(0);
+    expect(recheck).toBeGreaterThan(confirmed);
+    expect(step.indexOf('prior confirmation is no longer usable')).toBeGreaterThan(recheck);
+    expect(step.indexOf('xirang candidate promote --digest')).toBeGreaterThan(recheck);
+  });
+
+  it('must return to authoring before a semantic correction found during review', () => {
+    const review = workflowReference(getBuildSkillTemplate(), 'build/review');
+    const correction = review.split('\n').find(line => /Only `BLOCKER` and `HIGH`/.test(line));
+    expect(correction).toMatch(/If a review finding requires a semantic correction, return to authoring and read `\.xirang\/references\/build\/authoring\.md` before editing the Candidate\./);
+    expect(correction).toMatch(/repeat the Modeling Decision Gate (?:only )?if needed/i);
   });
 
   it('keeps scope and starting-point decisions with the user', () => {

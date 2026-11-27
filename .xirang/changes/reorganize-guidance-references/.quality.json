@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 7,
+  "revision": 8,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -117,6 +117,22 @@
         "CRITICAL [explore-brainstorming / Explore 使用 todo 跟踪流程: 仅在 todo 工具可用时创建清单，逐项完成后更新] — `guidance/skills/explore.md:14–20` 正确要求在 context 前建立唯一对话清单、完成一项更新一项且不授权写项目文件；common 的实际 context 命令在 `guidance/skills/common.md:56–58`。内存复验中，将 `is available` 改为 `is not available`，或将 `as it completes` 改为 `before it completes`，`test/core/templates/explore-template.test.ts:18–34` 的相关断言仍通过。`git grep -n -Ei 'checklist|as it completes|before it completes' HEAD -- test/core/templates test/core/workflow-installation.test.ts test/skills` 未找到独立保护这两个条件的检查。当前证据覆盖清单位置和权限句，但不能检出创建条件或更新时机反转；这不是实际 Agent 运行结论。Recurs: b1170bddcec5bfa454b4fc5ad59153bbc7eaf4f9（历史 context 时序和权限反例已针对性收紧，清单生命周期的另外两项承诺仍漏检）。"
       ],
       "recordedRevision": 7
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "9d13c21d4918865a16bbf703a0b57b59529fb6da",
+      "result": "FAIL",
+      "summary": "以独立核验的 baseCommit 314861feea375cba714b06fb0b7c7514764fd185 审查完整累计 Change；HEAD 未移动。真实 CLI 的 24 工具安装与旧工作面普通升级交付了相同的 168 份 skills 和 41 份共享 references，26 个相关测试文件共 804 项通过。最新配置迁移诊断能区分版本升级、分解路径改写和写入失败；标准重复键及独立显式值用例也符合预期。仍有损坏 YAML 的诊断错误、Build 静态阶段门禁遗漏及旧文件保留诊断缺失，另有可复现的持久验证缺口。未运行或推断实际 Agent 行为。",
+      "findings": [
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 不从解析器拒绝的合并键推断旧引用] — 在 YAML 1.1 中先写 `!!str <<: {decomposition: xirang-semantic-refinement.md}`，再写字面键 `'<<': {decomposition: c4}`，根映射和嵌套合并源均可复现。真实 update 保留配置原字节并删除受管旧文件；随后 check 同时报 `Map keys must be unique` 和 `CONFIG_REFERENCE_UNREADABLE`。反转键顺序则只报 `CONFIG_UNREADABLE`。`src/core/config-check.ts:70–72,85–110,125–136` 只在已认定为活跃合并的键里查错误偏移；当 YAML 将错误定位到同一重复组中的字面键时，该组仍被用于推断。`test/core/update.test.ts:219–244` 能保护重复直接键、两条活跃合并键及独立显式覆盖，不能检出此种顺序敏感的误报。Recurs: 65cda8d2f0a112c81e4e6bf32d002c10cf6561b5（两个活跃合并键的反例已修正，解析器判重而错误位置落在字面键的组合仍未覆盖）。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 可以独立确定的显式旧引用仍须诊断] — 在同一配置中写显式 `decomposition: xirang-semantic-refinement.md`，再加入独立的集合键 `? [unrelated, key]`、值 `: *undefined`。集合键不能覆盖该显式字段；真实 update 原样保留损坏配置并删除旧方法，但 check 只报 `CONFIG_UNREADABLE`，没有指出已确定的不可读引用。`src/core/config-check.ts:82–101,131–155` 遇到任何非标量键即在检查显式值前退出。`test/core/update.test.ts:156–175,225–244` 保护损坏值和独立于重复合并键的显式值，未保护独立于其他确定键的显式值。Recurs: 792b4d16d0e0328861222a9ddc4d71e11fe6834f（转换异常下的普通显式声明和别名已能诊断；回退仍会被无关键中断）。",
+        "CRITICAL [semantic-model-build / 复制记录来源后确认精确 Candidate: 首次请求最终确认前比较活动 Record 与快照] — Expected Semantic Model 保留确认前和确认后、调用提升前两次检查（`.xirang/model/elements/semantic-model-build.md:345–357`）。按当前静态路由，校验与审阅阶段直接呈现被审阅的 digest（`guidance/references/build/review.md:40–49`）；活动来源的逐字节比较只在 `guidance/references/build/promotion.md:6` 交付，而 `guidance/skills/build.md:42–44` 和 review reference 要求用户确认之后才读它。若来源在复制或审阅后改变，首轮 digest 交接没有要求先比较和使旧确认失效。`test/core/templates/build.test.ts:38–47,80–90` 分别验证读提升指导要等确认、以及提升文件内部的步骤顺序，未验证这两个阶段接起来是否保留确认前的检查。这是静态门禁缺失，不是对实际 Agent 操作的推断。",
+        "CRITICAL [design D2: Build 审阅发现须修正的语义问题时回到编写] — `guidance/references/build/review.md:40–49` 允许在审阅中直接修正 finding，再重跑校验和评审；读取 `build/authoring.md` 却以已经决定返回编写为前提。对无需重新做 Modeling Decision Gate、但确实要重写 Candidate 语义的 finding，指引没有要求先进入编写并取得其规则。目标明确承诺该回退（`.xirang/changes/reorganize-guidance-references/elements/skill-generation.md:19–26,122–124`）；`test/core/templates/build.test.ts:18–34` 只证明回退路径在文本中存在，不能证明修正分支必须经过它。",
+        "CRITICAL [design D4: 保留无受管依据的登记旧文件并报告] — 在已同步的 Pi 工作区只留下无标记、非已知哈希的 `.xirang/references/xirang-test-quality.md`，真实 `update --json` 保留文件且退出 0，但 stdout 和 stderr 均为空。设计要求登记内不满足所有权的对象保留并按现有方式报告（`.xirang/changes/reorganize-guidance-references/design.md:66–71`）。`src/core/templates/sync-engine.ts:392–407,623–636` 将不存在与未获所有权的文件都作为不删除处理，只报告删除数；同文件 :280–285 的保留诊断只覆盖当前交付目标的冲突。`test/core/update.test.ts:97–123` 保护保留结果；`git grep -nEi 'Preserved user-owned|UNMANAGED_FILE' HEAD -- test/core/templates/sync-engine.test.ts test/core/workflow-installation.test.ts test/core/update.test.ts` 无匹配。",
+        "CRITICAL [skill-generation / 阶段指导渐进开放: 持久验证应拒绝 Build 校验续做及 Explore Summary 读取条件被反转] — 当前 `guidance/skills/build.md:42–44` 和 `guidance/skills/explore.md:63–65` 的这两个触发句正确；在隔离副本把它们分别改为不处于校验审阅续做时读 review、不准备 Summary 时读 summary，两套模板测试仍 31 项全绿。把 Explore 清单的 `visual aid if needed` 改为始终给出 visual aid 也被同轮放过。`test/core/templates/build.test.ts:6–47` 和 `test/core/templates/explore-template.test.ts:11–33` 检查了目标路径和正向词，但不排除这些反转。独立对照确认，本轮关于活动 Record 适用性、todo 可用性和完成时机的原反例已分别能检出，等义改写仍通过。Recurs: b1170bddcec5bfa454b4fc5ad59153bbc7eaf4f9（续做及条件限制的持久验证有所加强；已配对路径的相邻触发条件仍可反转而通过）。",
+        "CRITICAL [workspace-update / Business Logic: 仅在配置写入成功后报告迁移成功] — 当前实现正确：在真实 CLI 临时工作区拒绝 `.xirang` 的写入后，update 保留原 `.yml`、报告 EACCES 和跳过迁移，没有 `CONFIG_MIGRATED`；解除限制后重跑才报告实际改变的两个字段，再次运行静默。持久验证尚不能保护失败入口：`test/core/project-config.test.ts:156–170` 只断言迁移函数的状态及原文件，`test/core/workflow-installation.test.ts:218–235` 覆盖成功与重复运行，`test/core/update.test.ts:382–400` 只要求出现跳过警告。`git grep -nE 'CONFIG_MIGRATED|Project config updated|Project config migration skipped|write failure' HEAD -- test` 未找到对写失败后不得报告迁移成功的断言。因此在跳过分支同时错误发出 `CONFIG_MIGRATED`，仍会通过已有相关断言。实现边界见 `src/core/config-migration.ts:131–145`、`src/core/update.ts:85–96`。"
+      ],
+      "recordedRevision": 8
     }
   ],
   "opt": null,

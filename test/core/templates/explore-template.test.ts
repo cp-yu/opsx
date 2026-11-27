@@ -12,7 +12,7 @@ describe('explore template integration', () => {
     const route = getExploreSkillTemplate().instructions.split(/(?<=\.)\s+/)
       .filter(clause => projectReferenceRoutes(clause).includes('.xirang/references/explore/summary.md'));
     expect(route).toHaveLength(1);
-    expect(route[0]).toMatch(/(?:when|once|only before).*prepar(?:e|ing|ation).*Design Summary/i);
+    expect(route[0].trim()).toMatch(/^(?:When preparing to present the Design Summary|While preparing the Design Summary for presentation), read `\.xirang\/references\/explore\/summary\.md`\.$/);
   });
 
   it('starts one conversation-only todo checklist before project context when a todo tool is available', () => {
@@ -29,6 +29,7 @@ describe('explore template integration', () => {
     const [create, update, permission, ...extra] = rule.split(/(?<=\.)\s+/);
     expect(extra).toEqual([]);
     expect(create).toMatch(/^(?:If|When) a todo tool is available, (?:create|set up) (?:one|a single|exactly 1) (?:\w+ )?checklist (?:before|prior to) (?:\w+ )*project context: .*evidence.*visual.*one question.*options.*confirmation.*self-review.*summary.*handoff\.$/i);
+    expect(create).toMatch(/applicable decisions \(visual aid (?:if needed|when useful), one question at a time, options\)/i);
     expect(update).toMatch(/^(?:Tick|Mark|Update) each applicable item (?:as it completes|when complete|on completion)\.$/i);
     expect(permission).toMatch(/^The checklist tracks the conversation and (?:grants no project write permission|does not permit writing project files)\.$/);
   });

@@ -65,3 +65,6 @@
 - [x] [code_fix] 迁移步骤仅在写入成功后报告实际改动；decomposition 重写与仅升级版本的诊断明确区分。
 - [x] [code_fix] 受损 YAML 的退役引用诊断使用解析器的重复键错误否决直接键与合并键；独立的显式值仍可诊断。
 - [x] [code_fix] 持久测试拒绝 Build 的 Record 适用性反转、Explore 的 todo 可用性及完成时机反转；验证等价改写仍通过。
+- [x] [code_fix] Build 审阅交接在请求 digest 确认前核对活动 Record；确认后提升前复核。需修改 Candidate 语义时先回编写并取得规则。
+- [x] [code_fix] 损坏 YAML 诊断按解析器的重复标量键分组，排除引入歧义的合并；独立集合键不阻断可确定的显式值。
+- [x] [code_fix] 保留并报告未能确认所有权的登记旧平铺参考；静态与 CLI 回归覆盖续做、Summary、可选视觉辅助及迁移写失败不报成功。
