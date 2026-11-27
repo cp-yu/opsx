@@ -6,7 +6,11 @@ export const clarificationDiagnostics = {
   },
   sequence: { code: 'CLARIFICATION_COMMIT_SEQUENCE_INVALID', message: 'Use a distinct committed descendant of basedOn.' },
   diff: { code: 'CLARIFICATION_PATH_CHECK_FAILED', message: 'Unable to read the committed clarification diff. Check repository access and both Git objects before retrying.' },
-  paths: { code: 'CLARIFICATION_PATH_SCOPE_INVALID', message: 'Clarification may only change this Change directory or add or update its bound Design Records.' },
+  paths: {
+    code: 'CLARIFICATION_PATH_SCOPE_INVALID',
+    message: 'Clarification may only change this Change directory or add or update its bound Design Records.',
+    condition: 'The committed diff may change paths within this Change directory or add or modify a Design Record. A Record must be a valid regular file bound to this Change in the new commit and, for a modification, also in the base commit.',
+  },
   opt: { code: 'CLARIFICATION_OPT_ALREADY_RECORDED', message: 'Clarification cannot be recorded after an Opt disposition. Do not reset Opt history; return to the applicable Review path.' },
 } as const;
 
@@ -19,6 +23,7 @@ export const optSequenceDiagnostic = {
 export const optReviewRequired = {
   code: 'FULL_CHANGE_REVIEW_REQUIRED',
   message: 'A passing full-change Review is required before recording Opt disposition.',
+  condition: 'The latest full-change Review must be PASS before recording either Opt disposition; an older PASS does not qualify.',
 } as const;
 
 export const optAlreadyDelivered = {
@@ -42,35 +47,42 @@ export const sealReviewRequired = {
 } as const;
 export const sealOptRequired = { code: 'OPT_DISPOSITION_REQUIRED', message: 'Record delivered Opt or not_performed before Seal.' } as const;
 export const sealReviewDiagnostics = {
-  POST_OPT_REVIEW_REQUIRED: 'After the latest delivery that changed the commit, the latest full-change or latest incremental Review must be a PASS recorded after that delivery and bound to its result or a Git descendant.',
+  POST_OPT_REVIEW_REQUIRED: 'A later full-change or incremental PASS on the delivered result or its Git descendant is required.',
   SEAL_REVIEW_COMMIT_MISMATCH: 'Seal must bind the post-Opt reviewed commit.',
 } as const;
 export const conflictingInputSources = { code: 'INVALID_INPUT_SOURCE', message: '--input and --from are mutually exclusive.' } as const;
-export const invalidRevision = { code: 'INVALID_QUALITY_REVISION', message: '--version requires a non-negative integer written with decimal digits only (for example, 0).' } as const;
+export const invalidRevision = {
+  code: 'INVALID_QUALITY_REVISION',
+  message: 'A non-negative --version revision is required.',
+  condition: '--version requires a non-negative integer written with decimal digits only (for example, 0).',
+} as const;
 export const missingQualityPayload = {
   code: 'INVALID_INPUT',
-  message: 'Provide a JSON payload with --input, --from, or non-interactive stdin. With terminal stdin, --input or --from is required.',
+  message: 'A JSON payload is required.',
+  condition: 'Provide a JSON payload with --input, --from, or non-interactive stdin. With terminal stdin, --input or --from is required.',
 } as const;
 
 export const qualityInputDiagnostics = {
   common: [
     conflictingInputSources,
-    invalidRevision,
+    { code: invalidRevision.code, message: invalidRevision.condition },
     { code: staleQualityRevision, message: '--version must match the current record revision.' },
-    missingQualityPayload,
+    { code: missingQualityPayload.code, message: missingQualityPayload.condition },
     { code: 'INVALID_GIT_COMMIT', message: 'Commit must be a full Git object ID.' },
     { code: 'GIT_COMMIT_NOT_FOUND', message: 'Referenced Git commits must exist.' },
   ],
   review: [
     { code: reviewCommitNotAdvanced.code, message: reviewCommitNotAdvanced.condition },
     { code: clarificationDiagnostics.review.code, message: clarificationDiagnostics.review.condition },
-    clarificationDiagnostics.sequence, clarificationDiagnostics.paths,
+    clarificationDiagnostics.sequence,
+    { code: clarificationDiagnostics.paths.code, message: clarificationDiagnostics.paths.condition },
     { code: clarificationDiagnostics.opt.code, message: 'A clarification requires no recorded Opt disposition.' },
     { code: clarificationDiagnostics.diff.code, message: 'Both Git objects and the committed clarification diff must be readable.' },
   ],
-  opt: [optReviewRequired, optAlreadyDelivered, duplicateOptId, { code: optSequenceDiagnostic.code, message: optSequenceDiagnostic.condition }],
+  opt: [{ code: optReviewRequired.code, message: optReviewRequired.condition }, optAlreadyDelivered, duplicateOptId, { code: optSequenceDiagnostic.code, message: optSequenceDiagnostic.condition }],
   seal: [sealReviewRequired, sealOptRequired, { code: sealAssertionRequired, message: 'canRun and testsExpectedToPass must both be true.' },
-    ...Object.entries(sealReviewDiagnostics).map(([code, message]) => ({ code, message }))],
+    { code: 'POST_OPT_REVIEW_REQUIRED' satisfies keyof typeof sealReviewDiagnostics, message: 'After the latest delivery that changed the commit, the latest full-change or latest incremental Review must be a PASS recorded after that delivery and bound to its result or a Git descendant.' },
+    { code: 'SEAL_REVIEW_COMMIT_MISMATCH' satisfies keyof typeof sealReviewDiagnostics, message: sealReviewDiagnostics.SEAL_REVIEW_COMMIT_MISMATCH }],
 } as const;
 
 export function qualityDiagnosticExitCode(code: string): 1 | 2 {

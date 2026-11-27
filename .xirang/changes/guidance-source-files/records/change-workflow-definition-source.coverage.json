@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "filename": "change-workflow-definition-source.md",
   "sourceVersion": "af87ad7237e99c34549f79a5c13481496749e1e65503a738190bb49265507a7a",
-  "targetFingerprint": "6212a9bc34df48eac26daa7740a4b946fcdab2a22570027801d04cce71170d91",
-  "recordedAt": "2026-11-27T12:51:30.952Z",
+  "targetFingerprint": "f04e63c3e5e1c9ff6f3c9a88ba57c30364152d6d4155a822b00f1d37ebeac040",
+  "recordedAt": "2026-11-27T13:04:40.775Z",
   "entries": [
     {
       "identity": "preserve-dynamic-cli-status",
@@ -1016,5 +1016,5 @@
       }
     }
   ],
-  "checksum": "42d89c6ee823985c51e429964eed889a61c241ca422a973b47c074da3c2b2095"
+  "checksum": "f0fd98f84e25d397d74bbd0f61a9ecdf3fc7b882d97d57d7fb7539ac4c96d430"
 }

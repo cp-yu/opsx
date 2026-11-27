@@ -16,6 +16,7 @@
   - Contract: `artifact-graph` / Section "Schema Directory Structure"
   - Contract: `artifact-workflow-commands` / Section "Apply 门槛与目标进度"
   - Contract: `artifact-workflow-commands` / Section "Status Command"
+  - Contract: `quality-aware-instructions` / Section "联合目标与 Quality 判定推进状态"
   - Contract: `artifact-workflow-commands` / Section "Schema Apply Block"
   - Contract: `artifact-workflow-commands` / Section "Semantic Delta 制品查询"
   - Verify: 本仓库现有 Change 的 status 输出（state、applyRequires、goals、gaps、artifacts）与改动前一致；不再从 schema 目录加载定义，也不再读取 `apply` 块。

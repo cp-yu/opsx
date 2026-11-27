@@ -28,6 +28,7 @@ None
 - `change-artifacts`: FileDefinition 由各制品写作指导源文件提供
 - `cli`: 移除 authoring help，帮助统一为 `--help` 且只说明调用与输入
 - `quality-cli-gate`: Quality 命令帮助与 Apply references 的内容分工
+- `quality-aware-instructions`: 按固定目标进度与 Quality 门禁判定推进状态
 - `quality-writeback`: 移除依赖运行时配置投影的回写散文要求
 - `change-archive`: git 配置改经有效配置查询消费
 - `references-home`: 差量指导的投影来源改为写作指导源文件

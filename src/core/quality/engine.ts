@@ -234,7 +234,7 @@ async function validateClarification(input: { changeDir: string; projectRoot: st
   const { review, sequence, diff: diffError, paths, opt } = clarificationDiagnostics;
   const fullChange = latestReviewsByKind(current.reviews).get('full-change');
   if (fullChange?.result !== 'PASS' || fullChange.commit !== clarification.basedOn.toLowerCase() || !fullChange.findings.some(finding => finding.startsWith('QUESTION ['))) {
-    fail(review.code, review.condition);
+    fail(review.code, review.message);
   }
   const base = fullChange.commit;
   if (base === clarification.commit || !await isAncestor(input.projectRoot, base, clarification.commit)) {

@@ -180,7 +180,7 @@ describe('quality v5 public CLI', () => {
     try {
       const result = await cli(['review', 'c1', '--version', '0', '--json']);
       expect(result.exitCode).toBe(2);
-      expect(await payload(result)).toMatchObject({ code: 'INVALID_INPUT' });
+      expect(await payload(result)).toMatchObject({ code: 'INVALID_INPUT', message: 'A JSON payload is required.' });
     } finally {
       if (original) Object.defineProperty(stdin, 'isTTY', original);
       else Reflect.deleteProperty(stdin, 'isTTY');
@@ -194,7 +194,7 @@ describe('quality v5 public CLI', () => {
     for (const flags of [[], ['--version='], ['--version=0.0'], ['--version=-1'], ['--version=0x0'], ['--version=0e0']]) {
       const result = await cli([...args, ...flags]);
       expect(result.exitCode).toBe(2);
-      expect(await payload(result)).toMatchObject({ code: 'INVALID_QUALITY_REVISION' });
+      expect(await payload(result)).toMatchObject({ code: 'INVALID_QUALITY_REVISION', message: 'A non-negative --version revision is required.' });
     }
     expect((await payload(await cli(['status', 'c1', '--json']))).revision).toBe(0);
     const accepted = await cli([...args, '--version', '00']);
@@ -221,6 +221,21 @@ describe('quality v5 public CLI', () => {
     const accepted = await cli(['review', 'c1', '--version', '0', '--json', '--from', source]);
     expect(accepted.exitCode).toBe(0);
     expect(await payload(accepted)).toEqual({ revision: 1 });
+  });
+
+  it('rejects both Opt dispositions when a newer full-change FAIL supersedes PASS', async () => {
+    const review = { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] };
+    await record('review', review, 0);
+    await record('review', { ...review, result: 'FAIL', findings: ['CRITICAL [design D1: Scope] Broken.'] }, 1);
+    for (const input of [
+      { disposition: 'not_performed', reason: 'No Opt.' },
+      { disposition: 'delivered', opinions: [{ opinionId: 'one', baseCommit: commit, resultCommit: commit, summary: 'Unchanged.', findings: [] }] },
+    ]) {
+      const result = await cli(['opt', 'c1', '--version', '2', '--json', '--input', JSON.stringify(input)]);
+      expect(result.exitCode).toBe(1);
+      expect(await payload(result)).toMatchObject({ code: 'FULL_CHANGE_REVIEW_REQUIRED' });
+    }
+    expect((await payload(await cli(['status', 'c1', '--json']))).revision).toBe(2);
   });
 
   it('documents repeat Review and Opt baseline supersession', async () => {
