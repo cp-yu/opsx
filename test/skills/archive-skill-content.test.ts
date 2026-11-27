@@ -78,9 +78,12 @@ describe('xirang archive skill content', () => {
     expect(template.referenceFiles?.map((file) => file.path)).toContain('references/archive/commit-archive.md');
     expect(template.referenceFiles?.map((file) => file.path)).toContain('references/archive/commit-boundary.md');
     expect(template.referenceFiles?.map((file) => file.path)).toContain('references/archive/commit-merge-summary.md');
-    expect(instructions).toContain(`If \`git.commitMessage.archive\` is set, read that project-relative path; otherwise read the project-root file \`${archivePath}\``);
-    expect(instructions).toContain(`If \`git.commitMessage.boundary\` is set, read that project-relative path; otherwise read the project-root file \`${boundaryPath}\``);
-    expect(instructions).toContain(`If \`git.commitMessage.merge\` is set, read that project-relative path; otherwise read the project-root file \`${mergePath}\``);
+    for (const [key, fallback] of [['archive', archivePath], ['boundary', boundaryPath], ['merge', mergePath]]) {
+      const lines = instructions.split('\n').filter(line => line.includes(fallback));
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain(`git.commitMessage.${key}`);
+      expect(lines[0]).toMatch(/\b(?:otherwise|fallback|if unset)\b/i);
+    }
     expect(instructions).not.toContain('read `references/archive/commit-archive.md` before creating the Xirang/docs archive commit');
     expect(instructions).not.toContain('read `references/archive/commit-boundary.md`');
     expect(instructions).not.toContain('read `references/archive/commit-merge-summary.md` before creating a merge or squash commit message');

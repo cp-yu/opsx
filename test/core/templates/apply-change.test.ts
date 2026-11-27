@@ -1,3 +1,4 @@
+import { workflowReference } from '../../helpers/common-guidance.js';
 import { chmodSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -22,6 +23,22 @@ const applyReference = (path: string) => {
 };
 
 describe('apply change workflow template', () => {
+  it('routes pending Opt and Seal-only resumption to different references', () => {
+    const skill = getApplyChangeSkillTemplate().instructions;
+    const sentences = skill.split(/(?<=\.)\s+/);
+    const opt = sentences.find(sentence => /Opt disposition.*(?:pending|remains)/i.test(sentence) && sentence.includes('Step 4'));
+    expect(opt).toContain('.xirang/references/quality/optimization.md');
+    const seal = sentences.find(sentence => /(?:only Seal remains|Seal is the only)/i.test(sentence));
+    expect(seal).toContain('.xirang/references/quality/seal.md');
+    expect(seal).not.toContain('quality/optimization.md');
+  });
+
+  it('routes valid partial QUESTION opinions to the findings gate even when PASS', () => {
+    const partial = workflowReference(getApplyChangeSkillTemplate(), 'apply/partial-review');
+    const route = partial.split('\n').find(line => line.includes('.xirang/references/quality/review-findings.md'));
+    expect(route).toMatch(/\bQUESTION\b.*\bPASS\b/);
+  });
+
   it('does not project retired scope instructions into Apply or Reviewer', () => {
     const apply = getApplyChangeSkillTemplate();
     const surfaces = [apply.instructions, ...apply.referenceFiles!.map(file => file.content), getReviewerSubagentTemplate().prompt];

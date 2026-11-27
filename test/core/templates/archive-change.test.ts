@@ -1,4 +1,4 @@
-import { workflowReference } from '../../helpers/common-guidance.js';
+import { projectReferenceRoutes } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
 import { getApplyChangeSkillTemplate } from '../../../src/core/templates/workflows/apply-change.js';
@@ -6,9 +6,13 @@ import { getArchiveChangeSkillTemplate } from '../../../src/core/templates/workf
 
 function archiveGuidance() {
   const template = getArchiveChangeSkillTemplate();
-  return template.instructions
-    .replace(/^2\. \*\*Abandon without delivery\*\*\n[^\n]*$/m, workflowReference(template, 'archive/abandon'))
-    .replace(/^5–6\. \*\*Git handoff and agent git flow\*\*\n[^\n]*$/m, workflowReference(template, 'archive/git-handoff'));
+  return template.instructions.replace(/^(?:2|5–6)\. \*\*[^\n]+\*\*\n[^\n]*$/gm, branch => {
+    const routes = projectReferenceRoutes(branch);
+    expect(routes).toHaveLength(1);
+    const reference = template.referenceFiles?.find(file => `.xirang/${file.path}` === routes[0]);
+    expect(reference, `unresolved Archive route: ${routes[0]}`).toBeDefined();
+    return reference!.content;
+  });
 }
 
 describe('archive change workflow template', () => {
@@ -45,6 +49,8 @@ describe('archive change workflow template', () => {
   }
 
   it('dispatches abandonment before delivery preparation and ends that branch without Git', () => {
+    const abandonLine = getArchiveChangeSkillTemplate().instructions.split('\n').find(line => line.includes('archive/abandon.md'));
+    expect(abandonLine).toMatch(/(?:when|if).*user.*explicit.*abandon/i);
     const [select, abandon, prepare] = archiveStages();
     expect(abandon.label).toBe('Abandon without delivery');
     expect(prepare.label).toBe('Prepare delivery');
@@ -54,6 +60,8 @@ describe('archive change workflow template', () => {
   });
 
   it('stops Git handoff for an inactive name or a historical receipt, including after active preflight', () => {
+    const handoffLine = getArchiveChangeSkillTemplate().instructions.split('\n').find(line => line.includes('archive/git-handoff.md'));
+    expect(handoffLine).toMatch(/(?:after|once).*new delivery.*Git repository/i);
     const [select, , , run, git] = archiveStages();
     expect(select.body).toMatch(/If the explicitly named Change is no longer active, .*existing archive location and stop; do not resume Git handoff\./);
     expect(run.label).toBe('Run archive CLI');

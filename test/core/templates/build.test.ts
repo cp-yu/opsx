@@ -36,7 +36,7 @@ describe('xirang-build workflow', () => {
     expect(confirmation).toBeGreaterThan(comparison);
     expect(recheck).toBeGreaterThan(confirmation);
     expect(recheck).toBeLessThan(step.indexOf('xirang candidate promote --digest'));
-    expect(step).toContain('restart coverage, exact copy, validation, independent review, and digest confirmation');
+    expect(step).toContain('coverage, exact copy, validation, independent review, and digest confirmation');
   });
 
   it('keeps scope and starting-point decisions with the user', () => {
@@ -236,6 +236,15 @@ describe('xirang-build 2026-08-03 rebuild lessons', () => {
 
     expect(skill.instructions).toContain('recovered legacy/formal content matches current behavior');
     expect(skill.instructions).toContain('does not resurrect retired vocabulary or recorded exclusions');
+  });
+
+  it('routes from resumed promotion back to review for both source and digest changes', () => {
+    const promotion = workflowReference(getBuildSkillTemplate(), 'build/promotion');
+    const sentences = promotion.split(/(?<=\.)\s+/);
+    for (const trigger of [/different source.*blocks promotion/i, /digest differs|candidate edit is known/i]) {
+      const route = sentences.find(sentence => trigger.test(sentence));
+      expect(route).toContain('.xirang/references/build/review.md');
+    }
   });
 
   it('requires independent review and exact digest confirmation for user and Agent revisions', () => {

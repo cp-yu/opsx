@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { parseDocument } from 'yaml';
+import { isMap, isScalar, parseDocument } from 'yaml';
+import { LEGACY_DECOMPOSITION, minimumSupportedConfigVersion } from './config-migration.js';
 import { loadChangeArtifactsDefinition } from './artifact-graph/definition.js';
-import { CURRENT_CONFIG_VERSION, ProjectConfigSchema, readProjectConfig } from './project-config.js';
+import { CURRENT_CONFIG_VERSION, ProjectConfigSchema, readProjectConfig, resolveDecompositionPath } from './project-config.js';
 import { normalizeProjectConfig } from './config-projection.js';
 import { configValue, fieldDefault, allowedConfigValues, PROJECT_CONFIG_FIELDS, IGNORED_PROJECT_CONFIG_PATHS } from './config-fields.js';
 
@@ -66,9 +67,20 @@ export function checkProjectConfig(projectRoot: string) {
   const issues: ConfigIssue[] = [];
   let raw: unknown;
   let parsed = false;
+  let declaredLegacyDecomposition: string | undefined;
   try {
     const document = parseDocument(fs.readFileSync(selection.path, 'utf8'));
-    if (document.errors.length) throw new Error(document.errors.map(error => error.message).join('; '));
+    if (document.errors.length) {
+      // Diagnose a recognizable literal without treating a damaged document as effective config.
+      if (isMap(document.contents)) {
+        const pairs = document.contents.items.filter(({ key }) => isScalar(key) && key.value === 'decomposition');
+        const value = pairs[0]?.value;
+        if (pairs.length === 1 && isScalar(value) && value.value === LEGACY_DECOMPOSITION) {
+          declaredLegacyDecomposition = resolveDecompositionPath(LEGACY_DECOMPOSITION);
+        }
+      }
+      throw new Error(document.errors.map(error => error.message).join('; '));
+    }
     raw = document.toJS();
     parsed = !!raw && typeof raw === 'object' && !Array.isArray(raw);
     issues.push(...inspectConfigValues(raw));
@@ -84,8 +96,8 @@ export function checkProjectConfig(projectRoot: string) {
     if (issues.some(issue => issue.severity === 'error' && (issue.field === field.path || issue.field.startsWith(`${field.path}.`) || field.path.startsWith(`${issue.field}.`)))) source = value === undefined ? 'ignored' : 'fallback';
     return { ...field, allowedValues: allowedConfigValues(field.path), value, source, checkable: parsed };
   });
-  if (effective) for (const field of PROJECT_CONFIG_FIELDS.filter(field => field.reference)) {
-    const value = configValue(effective, field.path);
+  for (const field of PROJECT_CONFIG_FIELDS.filter(field => field.reference)) {
+    const value = effective ? configValue(effective, field.path) : field.path === 'decomposition' ? declaredLegacyDecomposition : undefined;
     if (typeof value !== 'string') continue;
     const target = path.resolve(projectRoot, ...value.split('/'));
     try {
@@ -95,5 +107,5 @@ export function checkProjectConfig(projectRoot: string) {
       issues.push({ severity: 'error', code: 'CONFIG_REFERENCE_UNREADABLE', field: field.path, message: `${target}: ${error instanceof Error ? error.message : String(error)}`, suggestion: 'Correct the reference or provide the readable guidance/template file.' });
     }
   }
-  return { ...selection, version: { current: configValue(raw, 'configVersion'), target: CURRENT_CONFIG_VERSION, retainedOperations: 10, minimumSupportedStart: CURRENT_CONFIG_VERSION }, effective, fields, runtimeWarnings, checkable: parsed, valid: !issues.some(issue => issue.severity === 'error'), issues };
+  return { ...selection, version: { current: configValue(raw, 'configVersion'), target: CURRENT_CONFIG_VERSION, retainedOperations: 10, minimumSupportedStart: minimumSupportedConfigVersion() }, effective, fields, runtimeWarnings, checkable: parsed, valid: !issues.some(issue => issue.severity === 'error'), issues };
 }

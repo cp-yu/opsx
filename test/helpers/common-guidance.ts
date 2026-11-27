@@ -29,3 +29,10 @@ export function withPhaseGuidance(template: SkillTemplate, ...phases: string[]):
     instructions: [template.instructions, ...phases.map(phase => workflowReference(template, phase))].join('\n'),
   };
 }
+
+/** Concrete paths, not examples such as artifacts/<id>.md. Keep suffixes such as .md.bak. */
+export function projectReferenceRoutes(text: string): string[] {
+  return [...text.matchAll(/\.xirang\/references\/[\w./\\-]+/g)]
+    .map(([token]) => token.replace(/\.+$/, ''))
+    .filter(token => !token.endsWith('/'));
+}

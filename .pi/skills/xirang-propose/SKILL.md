@@ -39,7 +39,7 @@ Before forming or reorganizing a hierarchy, run `xirang config project --select 
 
 ## Confirmed design inputs
 
-Load `.xirang/references/records/use.md` at entry. It owns record discovery, confirmation authority, reload/selective reads and user-facing presentation. When selecting or binding an applicable Change-context record, load `.xirang/references/records/compile.md`. Before writing or revising a record, load `.xirang/references/records/write.md`. Apply the maintenance reference’s **User-facing record presentation** rules at record loads and after updates. A record is formation evidence, not a complete Delta.
+Load `.xirang/references/records/use.md` at entry. It owns record discovery, confirmation authority, reload/selective reads and user-facing presentation. When selecting or binding an applicable Change-context record, load `.xirang/references/records/compile.md`. Before writing or revising a record, load `.xirang/references/records/write.md`. Follow **User-facing record presentation** in `.xirang/references/records/use.md` at record loads and after updates. A record is formation evidence, not a complete Delta.
 
 ## Documentation and gap handling
 

@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { isAlias, isMap, isScalar, parseDocument, Scalar } from 'yaml';
+import { isDeepStrictEqual } from 'node:util';
+import { isAlias, isMap, isScalar, parseDocument, Scalar, visit } from 'yaml';
 import { CURRENT_CONFIG_VERSION, PROJECT_CONFIG_FUNCTIONAL_DEFAULTS } from './project-config.js';
 import { inspectConfigValues, projectConfigPath } from './config-check.js';
 
@@ -12,31 +13,26 @@ export interface ConfigMigration {
   changes: readonly string[];
 }
 
+export const LEGACY_DECOMPOSITION = 'xirang-semantic-refinement.md';
+
 // Add only real configuration changes; baseline 1 has no unversioned migration.
 export const CONFIG_MIGRATIONS: readonly ConfigMigration[] = [{
   fromVersion: 1,
   toVersion: 2,
   migrate(content) {
-    const document = versionDocument(content);
-    const node = document.get('decomposition', true);
-    const value = isAlias(node) ? node.resolve(document) : node;
-    const oldPath = 'xirang-semantic-refinement.md';
-    if ((!isScalar(node) && !isAlias(node)) || !node.range || !isScalar(value) || value.value !== oldPath) {
-      return content;
-    }
-    const [start, end] = node.range;
-    const newPath = PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.decomposition;
-    // Update the scalar, not the YAML document, to preserve surrounding bytes.
-    const token = content.slice(start, end);
-    const replacement = isScalar(node) && (node.type === Scalar.BLOCK_FOLDED || node.type === Scalar.BLOCK_LITERAL)
-      ? token.replace(/(\r?\n[ \t]*)xirang-semantic-refinement\.md/, `$1${newPath}`)
-      : isScalar(node) && node.type === Scalar.QUOTE_SINGLE ? `'${newPath}'`
-      : isScalar(node) && node.type === Scalar.QUOTE_DOUBLE ? JSON.stringify(newPath)
-      : newPath;
-    return content.slice(0, start) + replacement + content.slice(end);
+    return versionDocument(content).toJS().decomposition === LEGACY_DECOMPOSITION
+      ? replaceEffectiveScalar(content, 'decomposition', PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.decomposition)
+      : content;
   },
   changes: ['configVersion 1 → 2'],
 }];
+
+export function minimumSupportedConfigVersion(
+  target = CURRENT_CONFIG_VERSION,
+  migrations = CONFIG_MIGRATIONS,
+): number {
+  return Math.min(target, ...migrations.map(step => step.fromVersion));
+}
 
 export function atomicWriteConfig(file: string, content: string): void {
   const temporary = path.join(path.dirname(file), `.config-${process.pid}-${randomBytes(6).toString('hex')}.tmp`);
@@ -54,6 +50,49 @@ function versionDocument(content: string) {
   return document;
 }
 
+/** Patch only the selected value and aliases that would otherwise change with it. */
+function replaceEffectiveScalar(content: string, field: string, value: string | number): string {
+  const document = versionDocument(content);
+  const original = document.toJS();
+  const node = document.get(field, true);
+  const edits: { start: number; end: number; text: string }[] = [];
+  if ((isScalar(node) || isAlias(node)) && node.range) {
+    const [start, end] = node.range;
+    const text = typeof value === 'number' ? String(value)
+      : isScalar(node) && node.type === Scalar.QUOTE_SINGLE ? `'${value}'`
+      : isScalar(node) && node.type === Scalar.QUOTE_DOUBLE ? JSON.stringify(value)
+      : isScalar(node) && (node.type === Scalar.BLOCK_FOLDED || node.type === Scalar.BLOCK_LITERAL)
+        ? content.slice(start, end).replace(/(\r?\n[ \t]*)[^\r\n]+/, `$1${value}`)
+        : value;
+    edits.push({ start, end, text });
+    if (isScalar(node) && node.anchor) visit(document, {
+      Alias(_key, alias) {
+        if (alias.range && alias.resolve(document) === node) {
+          const [start, end] = alias.range;
+          edits.push({ start, end, text: JSON.stringify(original[field]) });
+        }
+      },
+    });
+  } else if (node === undefined && Object.hasOwn(original, field) && isMap(document.contents) && document.contents.range) {
+    // An inherited value needs an explicit override; don't edit the merge source.
+    const [start] = document.contents.range;
+    if (document.contents.flow) edits.push({ start: start + 1, end: start + 1, text: `${field}: ${value}, ` });
+    else {
+      const indent = content.slice(content.lastIndexOf('\n', start - 1) + 1, start);
+      const newline = content.includes('\r\n') ? '\r\n' : '\n';
+      edits.push({ start, end: start, text: `${field}: ${value}${newline}${indent}` });
+    }
+  } else throw new Error(`Cannot migrate ${field} as a YAML scalar`);
+
+  const result = edits.sort((a, b) => b.start - a.start).reduce(
+    (source, { start, end, text }) => source.slice(0, start) + text + source.slice(end), content,
+  );
+  if (!isDeepStrictEqual(versionDocument(result).toJS(), { ...original, [field]: value })) {
+    throw new Error(`Cannot migrate ${field} without changing other YAML values`);
+  }
+  return result;
+}
+
 export function migrateProjectConfigDefaults(projectRoot: string, options: {
   targetVersion?: number;
   migrations?: readonly ConfigMigration[];
@@ -64,12 +103,11 @@ export function migrateProjectConfigDefaults(projectRoot: string, options: {
   const migrations = options.migrations ?? CONFIG_MIGRATIONS;
   try {
     const original = fs.readFileSync(file, 'utf8');
-    const document = versionDocument(original);
-    const current = document.get('configVersion');
+    const current = versionDocument(original).toJS().configVersion;
     if (typeof current !== 'number' || !Number.isInteger(current) || current < 1) throw new Error('invalid-version: configVersion must be an integer >= 1; no unversioned adaptation is performed');
     if (current > target) throw new Error(`newer-version: configVersion ${current} exceeds target ${target}; use a newer CLI, no downgrade`);
     if (migrations.length > 10) throw new Error('migration registry exceeds the 10-operation limit');
-    const minimum = migrations.length ? Math.min(...migrations.map(step => step.fromVersion)) : target;
+    const minimum = minimumSupportedConfigVersion(target, migrations);
     const chain: ConfigMigration[] = [];
     for (let version = current; version < target;) {
       const found = migrations.filter(step => step.fromVersion === version && step.toVersion === version + 1);
@@ -81,10 +119,7 @@ export function migrateProjectConfigDefaults(projectRoot: string, options: {
     let content = original;
     for (const step of chain) {
       content = step.migrate(content);
-      const next = versionDocument(content);
-      const node = next.get('configVersion', true);
-      if (!isScalar(node) || !node.range) throw new Error('migration removed configVersion');
-      content = content.slice(0, node.range[0]) + step.toVersion + content.slice(node.range[1]);
+      content = replaceEffectiveScalar(content, 'configVersion', step.toVersion);
     }
     const final = versionDocument(content).toJS();
     const errors = inspectConfigValues(final, target).filter(issue => issue.severity === 'error');

@@ -27,7 +27,7 @@ Before authoring, follow common’s configuration-use rules and query the effect
 
 ## Confirmed design inputs
 
-At entry, read `.xirang/references/records/use.md`. Before writing or revising a record, read `.xirang/references/records/write.md`. Apply the maintenance reference’s **User-facing record presentation** rules when reading or updating a record. Build uses its own instance of the shared schemaVersion 4 record: pending material is not confirmation, and only the user decides accepted/excluded or permits substantive revisions to confirmed entries and structure. Record confirmed decisions immediately and follow the shared user-facing delta report. A Build record may exist before Candidate initialization; this does not authorize Candidate writes or add a Design Summary stage. With no record, require the declared exemption or absence of normative content on `build.md`; an undeclared absence blocks promotion readiness.
+At entry, read `.xirang/references/records/use.md`. Before writing or revising a record, read `.xirang/references/records/write.md`. Follow **User-facing record presentation** in `.xirang/references/records/use.md` when reading or updating a record. Build uses its own instance of the shared schemaVersion 4 record: pending material is not confirmation, and only the user decides accepted/excluded or permits substantive revisions to confirmed entries and structure. Record confirmed decisions immediately and follow the shared user-facing delta report. A Build record may exist before Candidate initialization; this does not authorize Candidate writes or add a Design Summary stage. With no record, require the declared exemption or absence of normative content on `build.md`; an undeclared absence blocks promotion readiness.
 
 ## Workflow
 

@@ -1,7 +1,8 @@
 import path from 'path';
 import * as fs from 'fs';
 import { AI_TOOLS } from './config.js';
-import { createWorkflowArtifactPlan } from './workflow-installation.js';
+import { createWorkflowArtifactPlan, getPlannedToolArtifacts } from './workflow-installation.js';
+import { hasGeneratedSkillOwnership, hasRetiredSharedReferenceRoute } from './templates/sync-engine.js';
 import { getConfiguredTools } from './shared/index.js';
 import {
   ALL_WORKFLOWS,
@@ -26,7 +27,7 @@ export function getConfiguredToolsForProfileSync(projectPath: string): string[] 
 
 /**
  * Detects if a single tool has profile drift against the desired state.
- * Skills-only surface: only skill files drive drift detection.
+ * Detects missing work surfaces and generated skills using retired reference paths.
  */
 export function hasToolProfileOrDeliveryDrift(
   projectPath: string,
@@ -41,9 +42,9 @@ export function hasToolProfileOrDeliveryDrift(
 
   for (const dirName of plan.expectedSkillDirNames) {
     const skillFile = path.join(skillsDir, dirName, 'SKILL.md');
-    if (!fs.existsSync(skillFile)) {
-      return true;
-    }
+    if (!fs.existsSync(skillFile)) return true;
+    const content = fs.readFileSync(skillFile, 'utf8');
+    if (hasGeneratedSkillOwnership(content) && hasRetiredSharedReferenceRoute(content)) return true;
   }
 
   const expectedSkillDirs = new Set(plan.expectedSkillDirNames);
@@ -55,7 +56,8 @@ export function hasToolProfileOrDeliveryDrift(
     }
   }
 
-  return false;
+  const { skillFiles, agentFiles } = getPlannedToolArtifacts(projectPath, toolId, plan);
+  return [...skillFiles, ...agentFiles].some(file => !fs.existsSync(file));
 }
 
 /**

@@ -80,6 +80,7 @@ export class UpdateCommand {
     const plan = createWorkflowArtifactPlan(allWorkflowIds, resolvedProjectPath);
     const desiredWorkflows = [...plan.workflows];
 
+    await ArtifactSyncEngine.syncProjectReferences(resolvedProjectPath);
     const configMigration = migrateProjectConfigDefaults(resolvedProjectPath);
     if (configMigration.status === 'skipped') {
       diagnostic(
@@ -99,12 +100,11 @@ export class UpdateCommand {
     this.cleanupObsoleteConfigFields();
     this.cleanupExpandedWorkflowRemnants(resolvedProjectPath);
 
-    await ArtifactSyncEngine.syncProjectReferences(resolvedProjectPath);
-
     // 5. Find configured tools (skills-only surface)
     const configuredTools = getConfiguredToolsForProfileSync(resolvedProjectPath);
 
     if (configuredTools.length === 0) {
+      await ArtifactSyncEngine.retireProjectReferences(resolvedProjectPath);
       diagnostic('No configured tools found. Run "xirang setup" to set up tools.', 'NO_CONFIGURED_TOOLS');
       return;
     }
@@ -129,6 +129,7 @@ export class UpdateCommand {
     ]);
 
     if (!this.force && toolsToUpdateSet.size === 0) {
+      await ArtifactSyncEngine.retireProjectReferences(resolvedProjectPath);
       // All tools are up to date
 
       // Still check for new tool directories and extra workflows
@@ -162,6 +163,7 @@ export class UpdateCommand {
     }
 
     if (failedTools.length) throw new Error(`Failed: ${failedTools.map(f => `${f.name} (${f.error})`).join(', ')}`);
+    await ArtifactSyncEngine.retireProjectReferences(resolvedProjectPath);
     this.detectNewTools(resolvedProjectPath, configuredTools);
     this.displayExtraWorkflowsNote(resolvedProjectPath, configuredTools, desiredWorkflows);
     diagnostic('Restart your IDE or current session for refreshed skills to take effect.', 'RESTART_REQUIRED');

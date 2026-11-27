@@ -1,3 +1,4 @@
+import { projectReferenceRoutes } from '../../helpers/common-guidance.js';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import fs from 'fs/promises';
 import os from 'os';
@@ -74,11 +75,13 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
     for (const [name, compressed] of Object.entries(previous)) await fs.writeFile(path.join(references, name), gunzipSync(Buffer.from(compressed, 'base64')).toString('utf8').replace(/\n/g, newline));
     const request = { toolId: 'pi', projectPath: testDir, workflows: ['propose', 'snack'], version: 'test' };
     expect((await ArtifactSyncEngine.syncOne(request)).error).toBeUndefined();
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     for (const name of Object.keys(previous)) {
       expect(await exists(path.join(references, name))).toBe(false);
       await fs.writeFile(path.join(references, name), 'User-owned guidance');
     }
     expect((await ArtifactSyncEngine.syncOne(request)).error).toBeUndefined();
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     for (const name of Object.keys(previous)) expect(await fs.readFile(path.join(references, name), 'utf8')).toBe('User-owned guidance');
     const common = await fs.readFile(path.join(testDir, '.pi', 'skills', 'xirang-common', 'SKILL.md'), 'utf8');
     expect(common).toContain('xirang config project --select context --json');
@@ -142,25 +145,21 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
     }
     const request = { toolId: 'pi', projectPath: testDir, workflows: [workflow], version: 'test' };
     expect((await ArtifactSyncEngine.syncOne(request)).error).toBeUndefined();
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     for (const name of Object.keys(RETIRED_OPTIMIZER_REFERENCE_FIXTURES)) {
       expect(await exists(path.join(referencesDir, name))).toBe(false);
       await fs.writeFile(path.join(referencesDir, name), `User-owned replacement for ${name}\n`);
     }
     expect((await ArtifactSyncEngine.syncOne(request)).error).toBeUndefined();
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     for (const name of Object.keys(RETIRED_OPTIMIZER_REFERENCE_FIXTURES)) {
       expect(await fs.readFile(path.join(referencesDir, name), 'utf8')).toBe(`User-owned replacement for ${name}\n`);
     }
     for (const role of ['optimizer', 'reviewer']) {
       const content = await fs.readFile(path.join(agentsDir, `xirang-${role}.md`), 'utf8');
-      for (const match of content.matchAll(/\.xirang\/references\/(xirang-[a-z0-9-]+\.md)/g)) {
-        expect(await exists(path.join(referencesDir, match[1])), match[1]).toBe(true);
-      }
-    }
-    if (workflow === 'snack') {
-      const skill = await fs.readFile(path.join(testDir, '.pi', 'skills', 'xirang-snack', 'SKILL.md'), 'utf8');
-      for (const match of skill.matchAll(/\.xirang\/references\/(xirang-(?:artifact-[a-z-]+|configuration-edit)\.md)/g)) {
-        expect(await exists(path.join(referencesDir, match[1])), match[1]).toBe(true);
-      }
+      const routes = projectReferenceRoutes(content);
+      expect(routes.length).toBeGreaterThan(0);
+      for (const route of routes) expect(await exists(path.join(testDir, route)), route).toBe(true);
     }
     const optimizer = await fs.readFile(path.join(agentsDir, 'xirang-optimizer.md'), 'utf8');
     const metadata = parseYaml(optimizer.match(/^---\n([\s\S]*?)\n---\n/)![1]);
@@ -205,6 +204,7 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
     for (const file of [active, ...retired.map(name => path.join(references, name))]) await fs.writeFile(file, edited);
     const result = await ArtifactSyncEngine.syncOne(request);
     expect(result.error).toBeUndefined();
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     expect(await fs.readFile(active, 'utf8')).toBe(expected);
     for (const name of retired) expect(await exists(path.join(references, name))).toBe(false);
   });
@@ -231,6 +231,7 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
     });
 
     expect(result.error).toBeUndefined();
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     expect(await exists(path.join(referencesDir, 'xirang-apply-phase2-optimization.md'))).toBe(false);
     for (const retired of [
       'xirang-apply-step-3-phase1-verification.md',
@@ -315,6 +316,7 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
       workflows: ['explore'],
       version: 'test',
     });
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
 
     expect(await exists(path.join(referencesDir, 'xirang-evidence-protocol.md'))).toBe(false);
     expect(await exists(path.join(referencesDir, 'xirang-terminology-awareness.md'))).toBe(false);
@@ -332,6 +334,7 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
       workflows: ['explore'],
       version: 'test',
     });
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     expect(await exists(path.join(referencesDir, 'xirang-report-schema.md'))).toBe(false);
   });
 

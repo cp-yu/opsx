@@ -60,4 +60,4 @@ On defer, use removeCheckout to remove only the temporary checkout created for t
 
 Continue the remaining goals in your own checkout. Use a partial opinion only if its commit matches reviewCommit and the review checkout is still at that commit in detached state. Otherwise discard the opinion and defer or repeat the checks. Track valid advisory findings against their commit and guarantee list in the conversation. If a later review exposes the same guarantee, main checks whether the earlier repair held. Another partial Review is optional. Remove the detached review checkout after the opinion returns. If the delegation ends without a valid opinion, remove its checkout once it is no longer needed for a retry. A delegation error produces no Quality opinion. Never record a partial opinion in Quality.
 
-For advisory FAIL findings, read `.xirang/references/quality/review-findings.md`.
+For any valid advisory opinion with a QUESTION finding (including PASS), or for advisory FAIL, read `.xirang/references/quality/review-findings.md`.

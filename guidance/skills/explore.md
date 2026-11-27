@@ -23,6 +23,8 @@ Read this stage's additional guidance with `xirang config project --select stage
 
 ## Load and navigate
 
+When a todo tool is available, create one checklist before loading project context: evidence → applicable decisions (visual aid if needed, one question at a time, options) → section confirmation → self-review → Summary review and handoff. Tick each applicable item as it completes. The checklist tracks the conversation and grants no project write permission.
+
 Start with `xirang list --json` and `xirang record list --json`. Read relevant active Change artifacts completely. Ground code claims in current project evidence.
 
 {{model-context-entry}}
@@ -39,7 +41,7 @@ Assess Declaration/Definition impact only when concept identity or scope changes
 
 Read `.xirang/references/records/use.md` before using a relevant existing record, preserving a pending question/hypothesis/recommendation, recording or revising design content, or closing a missing record decision before Summary. Ordinary discussion without these triggers does not preload it.
 
-The shared protocol owns nature/decision states, user authority, complete and selective reads, conflict handling, user-facing record presentation and the Summary gate. Before writing or revising a record, read `.xirang/references/records/write.md`. Apply its **User-facing record presentation** rules at record loads and after updates. Apply it immediately after confirmations without asking for separate persistence permission. Proactively preserved suggestions remain pending; only the user permits accepted/excluded decisions and substantive revisions of confirmed content or structure. Keep unconfirmed structure in pending text. Record changes invalidate affected conclusions.
+The shared protocol owns nature/decision states, user authority, complete and selective reads, conflict handling, user-facing record presentation and the Summary gate. Before writing or revising a record, read `.xirang/references/records/write.md`. Follow **User-facing record presentation** in `.xirang/references/records/use.md` at record loads and after updates. Record confirmations immediately without asking for separate persistence permission. Proactively preserved suggestions remain pending; only the user permits accepted/excluded decisions and substantive revisions of confirmed content or structure. Keep unconfirmed structure in pending text. Record changes invalidate affected conclusions.
 
 # Explore design guide
 
@@ -47,7 +49,7 @@ Output language: use the user's main language for prose and non-canonical sectio
 
 ## Design loop
 
-Use a todo checklist when available: evidence → applicable decisions → confirmation → self-review → Summary review. Scale each stage to the actual decisions; a narrow change still needs a clear, confirmed problem, scope, approach and verification method. Reuse confirmations already supplied instead of asking for them again.
+Scale each stage to the actual decisions; a narrow change still needs a clear, confirmed problem, scope, approach and verification method. Reuse confirmations already supplied instead of asking for them again.
 
 1. Understand the problem behind the user's input before settling an approach. The user may express an intent, a proposed approach, or both; do not assume the input is complete. Establish the current situation, desired outcome and constraints needed for this decision, distinguishing suggested approaches from explicit requirements. Ground existing-project claims in the Semantic Model, relevant Change, implementation, tests and Git evidence. Identify material unknowns and affected subsystem boundaries. For independent subsystems, clarify scope and recommend an implementation order.
 2. Actively clarify gaps that could change the problem definition, choice of approach or judgment of success. Investigate facts available from project evidence; ask the user about unclear goals, preferences and trade-offs. When asking, explain your current understanding and the gap, ask one focused question at a time and wait. Reuse established context; continue when the relevant gaps are resolved rather than following a fixed questionnaire. Resolve terminology before dependent choices. Before recommending or adopting an approach, independently assess its feasibility and ability to achieve the intended outcome within the constraints, whether proposed by the user or Agent. State your own assessment and the key reasons behind it. Distinguish established facts, reasoning and assumptions that could affect the decision. Look for constraints or counterexamples that could invalidate an approach, including your own recommendation. Adopting an approach does not establish its technical feasibility. For a key choice, compare 2–3 viable approaches with trade-offs, fit and a reasoned recommendation; include a simpler alternative when useful. Do not manufacture alternatives for settled decisions. Use diagrams only when they clarify architecture, state, flow or dependencies; concise text or tables suffice for routine CLI or field decisions. Do not introduce a browser/server companion for these.

@@ -82,6 +82,14 @@ describe('Design Record reference projection', () => {
     ]) expect(reference + write).toContain(phrase);
   });
 
+  it('routes record presentation to the read protocol in every stage that reads records', () => {
+    for (const skill of [template, getXirangProposeSkillTemplate(), getBuildSkillTemplate()]) {
+      const sentence = skill.instructions.split(/(?<=\.)\s+/).find(part => part.includes('**User-facing record presentation**'));
+      expect(sentence, skill.name).toContain('.xirang/references/records/use.md');
+      expect(sentence, skill.name).not.toContain('records/write.md');
+    }
+  });
+
   it('projects a separate compilation protocol for Propose and Build but not Explore', () => {
     for (const section of ['Writing rules', 'Output and handoff']) {
       expect(compilation).toContain(`## ${section}`);

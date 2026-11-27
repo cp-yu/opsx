@@ -24,6 +24,12 @@ Explore 指导 SHALL NOT 暗示 Explore 可直接编写完整 Change 或落实�
 
 提示词 SHALL 在组合后的上下文中保持精简；在适用位置表达关键判断与边界，复用已有规则，不将同一原则在各阶段重复展开，也不把每个例子或推论都变成独立指令。
 
+## MODIFIED Sections
+
+### Section: Explore 使用 todo 跟踪流程
+
+`xirang-explore` 的 skill 正文 SHALL 在 todo 工具可用时要求：读取项目 context 前创建唯一的 brainstorming checklist，覆盖 context、适用的 visual decision、一次一问、方案比较、分段确认、自查、Summary 审查与交接，并在每个适用阶段完成时更新。该 checklist 只表示对话流程进度，不授权 main explore agent 创建、编辑或删除项目文件。
+
 ## REMOVED Sections
 
 ### Section: Explore 通过 referenceFiles 暴露行为引导

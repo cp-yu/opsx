@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "filename": "change-reference-reorganization.md",
   "sourceVersion": "68f67c80912624f1c2a1a03ee38dc202e2c1b3d2374bb9415ec336c1df0e89ba",
-  "targetFingerprint": "394ad60cee3722491f42931a3366485aff0c36ced2ceec56bbffaad6b514bacc",
-  "recordedAt": "2026-11-27T16:11:54.738Z",
+  "targetFingerprint": "9d9016b70d181f20d85a14c9a1ab1ef3a486e1420abaadb8e3e3d0850a730ba7",
+  "recordedAt": "2026-11-27T17:29:50.611Z",
   "entries": [
     {
       "identity": "reference-delivery-layout",
@@ -1251,5 +1251,5 @@
       }
     }
   ],
-  "checksum": "3581e523491b264da70d87219e00312d3e8f2a425f69dc26c7ce24aee097d469"
+  "checksum": "505c6fe1852ed0e06c394989f313446cebd85e2cdf33889185156f359cca2956"
 }

@@ -7,6 +7,7 @@
   - Contract: `skill-generation` / Section "Key Acceptance Cases"
   - Contract: `explore-brainstorming` / Section "Explore 设计循环与总结关口的指导分配"
   - Contract: `explore-brainstorming` / Section "Explore 通过 referenceFiles 暴露行为引导"
+  - Contract: `explore-brainstorming` / Section "Explore 使用 todo 跟踪流程"
   - Contract: `task-decomposition` / Section "Apply Phase 0 SHALL 依据 task-level TDD 处理 pending task"
   - Contract: `instruction-loader` / Section "向工作面交付静态制品指导"
   - Contract: `agent` / Section "按用户意图修改项目配置"
@@ -30,3 +31,11 @@
   - Contract: `workspace-update` / Section "Edge Cases and Exception Handling"
   - Contract: `workspace-update` / Section "Key Acceptance Cases"
   - Verify: 默认 decomposition 值解析到交付集合中存在的 `model/decomposition.md`。迁移只改写恰为 `xirang-semantic-refinement.md` 的值，`.yml` 原文件迁移、注释保留且重复 update 幂等；断言 configVersion 1 默认值的现有测试改为 2。
+
+## Required Corrections
+
+- [x] [code_fix] 普通 update 处理同版本旧工作面，交付成功后再清理受管旧路径；重跑 setup 不切断旧配置，其他 skill 的同名用户副本保留。
+- [x] [code_fix] 按有效 YAML 值迁移，只改变目标字段；配置检查报告实际支持起点与不可读的旧分解引用。
+- [x] [code_fix] 校验登记的 reference 组，验证真实交付路径及各阶段触发分支。
+- [x] [code_fix] 修正 Design Record 呈现规则、Build 回退、Apply Seal 续做及 partial QUESTION 的读取路径。
+- [x] [artifact_fix] Explore 的目标 Contract 不再指向退役文件；保留 checklist 的入口时序和权限边界。
