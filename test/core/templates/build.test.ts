@@ -16,7 +16,7 @@ describe('xirang-build workflow', () => {
         ['review', /(?:when|once|after).*five layers/i],
       ]],
       [workflowReference(build, 'build/review'), [
-        ['authoring', /(?:if|when).*review.*(?:requires|needs).*semantic correction.*return to authoring/i],
+        ['authoring', /(?:if|when).*any.*changing Candidate semantics.*return to authoring/i],
         ['promotion', confirmed],
       ]],
       [workflowReference(build, 'build/promotion'), [
@@ -81,6 +81,7 @@ describe('xirang-build workflow', () => {
     const build = getBuildSkillTemplate();
     const review = workflowReference(build, 'build/review');
     const handoff = review.slice(review.indexOf('13. '), review.indexOf('## Output and handoff'));
+    expect(handoff).toMatch(/^13\. After independent review passes and before requesting digest confirmation, if the Candidate has Record provenance, read the filename from `record-coverage\.json`, resolve that active `\.xirang\/records\/<filename>` by exact name, and compare its exact bytes with Candidate `record-source\.md`\./);
     const beforeConfirmation = handoff.indexOf('compare its exact bytes with Candidate `record-source.md`');
     const receipt = handoff.indexOf('from `record-coverage.json`');
     expect(receipt).toBeGreaterThanOrEqual(0);
@@ -91,6 +92,7 @@ describe('xirang-build workflow', () => {
 
     const promotion = workflowReference(build, 'build/promotion');
     const step = promotion.slice(promotion.indexOf('14. '), promotion.indexOf('15. '));
+    expect(step).toMatch(/^    - If the Candidate has Record provenance, repeat the Step 13 active-source byte comparison immediately before calling `xirang candidate promote --digest <reviewDigest>`\./m);
     const confirmed = step.indexOf('After the user confirms');
     const recheck = step.indexOf('repeat the Step 13 active-source byte comparison');
     expect(confirmed).toBeGreaterThanOrEqual(0);
@@ -99,11 +101,19 @@ describe('xirang-build workflow', () => {
     expect(step.indexOf('xirang candidate promote --digest')).toBeGreaterThan(recheck);
   });
 
-  it('must return to authoring before a semantic correction found during review', () => {
-    const review = workflowReference(getBuildSkillTemplate(), 'build/review');
-    const correction = review.split('\n').find(line => /Only `BLOCKER` and `HIGH`/.test(line));
-    expect(correction).toMatch(/If a review finding requires a semantic correction, return to authoring and read `\.xirang\/references\/build\/authoring\.md` before editing the Candidate\./);
-    expect(correction).toMatch(/repeat the Modeling Decision Gate (?:only )?if needed/i);
+  it('covers reviewer findings and Record drift with the same pre-edit authoring gate', () => {
+    const build = getBuildSkillTemplate();
+    const review = workflowReference(build, 'build/review');
+    const gate = review.split('\n').find(line => line.startsWith('**Semantic correction gate.**'));
+    expect(gate).toMatch(/If any review or recovery step requires changing Candidate semantics, return to authoring and read `\.xirang\/references\/build\/authoring\.md` before editing the Candidate\./);
+    expect(gate).toMatch(/repeat the Modeling Decision Gate if needed/i);
+    expect(review.indexOf(gate!)).toBeLessThan(review.indexOf('11. '));
+    const reviewSteps = review.split(/(?=^1[123]\. )/m);
+    expect(reviewSteps[1]).toMatch(/resolving a conflict or coverage rejection.*follow the Semantic correction gate/i);
+    expect(reviewSteps[2]).toMatch(/review finding.*follow the Semantic correction gate/i);
+    expect(reviewSteps[3]).toMatch(/restart at Step 11 under the Semantic correction gate/i);
+    const promotion = workflowReference(build, 'build/promotion');
+    expect(promotion).toMatch(/different source blocks promotion:.*return to `\.xirang\/references\/build\/review\.md` at Step 11 under its Semantic correction gate/i);
   });
 
   it('keeps scope and starting-point decisions with the user', () => {

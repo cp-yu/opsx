@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 8,
+  "revision": 9,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -133,6 +133,18 @@
         "CRITICAL [workspace-update / Business Logic: 仅在配置写入成功后报告迁移成功] — 当前实现正确：在真实 CLI 临时工作区拒绝 `.xirang` 的写入后，update 保留原 `.yml`、报告 EACCES 和跳过迁移，没有 `CONFIG_MIGRATED`；解除限制后重跑才报告实际改变的两个字段，再次运行静默。持久验证尚不能保护失败入口：`test/core/project-config.test.ts:156–170` 只断言迁移函数的状态及原文件，`test/core/workflow-installation.test.ts:218–235` 覆盖成功与重复运行，`test/core/update.test.ts:382–400` 只要求出现跳过警告。`git grep -nE 'CONFIG_MIGRATED|Project config updated|Project config migration skipped|write failure' HEAD -- test` 未找到对写失败后不得报告迁移成功的断言。因此在跳过分支同时错误发出 `CONFIG_MIGRATED`，仍会通过已有相关断言。实现边界见 `src/core/config-migration.ts:131–145`、`src/core/update.ts:85–96`。"
       ],
       "recordedRevision": 8
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "c0eceaab4b3b8dd2b27edb5c013981eb207119d7",
+      "result": "FAIL",
+      "summary": "独立核对了 base `314861feea375cba714b06fb0b7c7514764fd185` 到实际 HEAD 的完整累计 Change、确认记录和 Expected Semantic Model；审查期间 HEAD 未移动。全工具临时 setup 交付了 41 份引用，交付集合与正文引用一致；真实旧工作面副本经普通 update 升至配置 v2，重跑静默。登记但未受管的旧文件会保留并报告，配置写失败不会发出 `CONFIG_MIGRATED`（`test/core/workflow-installation.test.ts:239–285`）。Build 正文已有确认前和提升前两次检查，独立 Review finding 的直接编写回退也已修复；仍有一个 CLI 诊断漏报、一个来源漂移后的静态回退缺口，以及两次来源检查的持久验证缺口。未执行或推断实际 Agent 的前后行为。",
+      "findings": [
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 损坏配置中可独立确定的旧分解引用仍须诊断] — 在临时工作区依次写入 `configVersion: 1`、`? *missing`、`: c4`、`decomposition: xirang-semantic-refinement.md`，并放入受管旧指导。真实 update 保留原配置字节并删除旧文件；随后 `config check --json` 退出 1，但只报 `CONFIG_UNREADABLE`，没有应有的 `CONFIG_REFERENCE_UNREADABLE`。未知键在显式声明之前，即便它被修复为指向同一字段，也会被后面的声明覆盖。`src/core/config-check.ts:82–107,137–161` 却在发现未知键时立即退出，不检查后续显式值。`test/core/update.test.ts:154–185,226–268` 保护了坏值、重复合并键和集合键，但没有保护这个顺序边界。目标见 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–89`。Recurs: 9d13c21d4918865a16bbf703a0b57b59529fb6da（集合键反例已修复，但独立显式值的保护仍不完整）。",
+        "CRITICAL [design D2: Build 需要修正 Candidate 语义时先回编写并取得指导] — `guidance/references/build/review.md:40–41` 已正确处理独立 Reviewer 提出的语义修正。但从只加载当前阶段指导的确认或提升续做开始，如果活动 Record 已依法修订、其新语义要求修改 Candidate，确认前检查只指示调和后重启 Step 11，提升前检查也只返回 review；Step 11 要求调和冲突、解决覆盖拒绝，却没有在必须编辑 Candidate 语义时先进入 authoring 的明确路由（`guidance/skills/build.md:42–44`；`guidance/references/build/review.md:6–10,43–45`；`guidance/references/build/promotion.md:6–9`）。因此这条静态路径并未要求在修改前取得 `guidance/references/build/authoring.md:22–35` 的规则。`test/core/templates/build.test.ts:18–24,80–106` 检查了直接 finding 回退和来源失配返回 review，但两条断言均可在该缺口存在时通过。Recurs: 9d13c21d4918865a16bbf703a0b57b59529fb6da（直接 Review finding 的回退已修复，来源失配引出的语义修正仍遗漏）。",
+        "CRITICAL [semantic-model-build / 复制记录来源后确认精确 Candidate: 有来源时必须分别在确认前、提升前比较活动 Record 的精确字节] — 当前指引的两次比较正确（`guidance/references/build/review.md:43–45`、`guidance/references/build/promotion.md:6–9`；保证见 `.xirang/model/elements/semantic-model-build.md:345–357`）。但在内存中分别反转 Step 13 或 Step 14 的 `has Record provenance` 条件，或把 Step 13 的 `.xirang/records/<filename>` 改为 `.xirang/history/<filename>`，`test/core/templates/build.test.ts:80–100` 的专门断言仍通过：它们只保护片段存在和顺序，不保护触发条件或活动来源身份。`git grep -n -Ei 'compare its exact bytes|active-source byte comparison|has record provenance|\\.xirang/records/<filename>' HEAD -- test/core/templates test/skills test/core/workflow-installation.test.ts` 未发现补上这两点的 Build 断言。这是静态回归证据缺口，不是实际 Agent 运行失败。Recurs: 9d13c21d4918865a16bbf703a0b57b59529fb6da（确认前检查已恢复，持久证据尚不能阻止其在有 Record 的路径上失效）。"
+      ],
+      "recordedRevision": 9
     }
   ],
   "opt": null,

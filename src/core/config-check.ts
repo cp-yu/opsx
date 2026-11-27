@@ -82,6 +82,7 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
   function lookupMapping(mapping: YAMLMap): unknown {
     const direct = [];
     const merges = [];
+    let mayShadowField = false;
     // yaml detects duplicate scalar keys by raw value, even when their styles
     // differ and only one is an active merge. Reject the whole duplicate group.
     const rejectedScalarValues = new Set(mapping.items.flatMap(({ key }) =>
@@ -92,13 +93,22 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
       const resolved = resolve(key);
       // A resolved collection key is neither this field nor a merge key.
       if (key === null || isMap(resolved) || isSeq(resolved)) continue;
-      if (!isScalar(resolved)) return undefined;
-      if (resolved.value === field) direct.push(pair);
+      if (!isScalar(resolved)) {
+        mayShadowField = true;
+        continue;
+      }
+      if (resolved.value === field) {
+        direct.push(pair);
+        // Explicit keys overwrite in source order, even if an earlier unknown
+        // key were repaired to name this field. A later unknown can shadow it.
+        mayShadowField = false;
+      }
       // Match yaml's merge handling: resolved merge symbols, plus plain keys
       // (including !!str) when implicit merge is enabled. Quoted strings are literal.
       if (isScalar(key) && (typeof key.value === 'symbol' && key.value.description === '<<' ||
         plainMergeEnabled && key.value === '<<' && (!key.type || key.type === Scalar.PLAIN))) merges.push(pair);
     }
+    if (mayShadowField) return undefined;
     if (direct.length) {
       // Alias keys may resolve to the same key without a YAML duplicate-key error;
       // the converter overwrites in source order. Do not guess for rejected keys.
