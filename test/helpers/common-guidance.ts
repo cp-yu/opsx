@@ -10,3 +10,9 @@ export function withCommonGuidance(template: SkillTemplate): SkillTemplate {
     referenceFiles: [...(template.referenceFiles ?? []), ...(common.referenceFiles ?? [])],
   };
 }
+
+export function commonReference(name: string): string {
+  const reference = getCommonSkillTemplate().referenceFiles?.find(file => file.path === `references/${name}.md`);
+  if (!reference) throw new Error(`Common did not deliver ${name}.md`);
+  return reference.content;
+}

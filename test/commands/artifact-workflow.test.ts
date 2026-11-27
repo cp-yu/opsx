@@ -160,7 +160,23 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       expect(data).toMatchObject({ state: 'needs_review', goals: { total: 1, completed: 1, remaining: 0 } });
       await fs.writeFile(tasks, '## Goals\n\n- [x] G1: Missing verification');
       result = await runCLI(['status', '--change', 'goal-state', '--json'], { cwd: tempDir });
-      expect(JSON.parse(result.stdout).state).toBe('blocked');
+      expect(JSON.parse(result.stdout)).toMatchObject({ state: 'blocked', gaps: expect.arrayContaining([
+        { path: 'tasks.md', message: expect.stringContaining('verification direction') },
+      ]) });
+    });
+    it.each([
+      ['## Goals\n', 'must contain at least one goal'],
+      ['## Tasks\n\n- [x] Legacy step\n', '## Goals section'],
+    ])('reports the tasks.md gap when goal tracking cannot start: %j', async (content, diagnostic) => {
+      const name = 'invalid-goal-tracking';
+      const dir = await createTestChange(name, ['proposal', 'design', 'semantic-delta', 'tasks']);
+      await fs.writeFile(path.join(dir, 'tasks.md'), content);
+      const result = await runCLI(['status', '--change', name, '--json'], { cwd: tempDir });
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        state: 'blocked', goals: { total: 0, completed: 0, remaining: 0 },
+        gaps: expect.arrayContaining([{ path: 'tasks.md', message: expect.stringContaining(diagnostic) }]),
+      });
     });
     it('uses parsed Goals for progress even when examples contain checkbox syntax', async () => {
       const name = 'goal-boundaries';
@@ -200,6 +216,23 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       }
     });
 
+    it('reports an unsupported Quality version at its record path without changing it', async () => {
+      const name = 'old-quality';
+      const dir = await createTestChange(name, ['proposal', 'design', 'semantic-delta', 'tasks']);
+      const tasks = path.join(dir, 'tasks.md');
+      await fs.writeFile(tasks, (await fs.readFile(tasks, 'utf8')).replace('[ ]', '[x]'));
+      const file = path.join(dir, '.quality.json');
+      const oldRecord = JSON.stringify({ schemaVersion: 4 });
+      await fs.writeFile(file, oldRecord);
+      const result = await runCLI(['status', '--change', name, '--json'], { cwd: tempDir });
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        state: 'needs_review', goals: { total: 1, completed: 1, remaining: 0 },
+        gaps: expect.arrayContaining([{ path: '.quality.json', message: expect.stringContaining('UNSUPPORTED_QUALITY_VERSION') }]),
+      });
+      expect(await fs.readFile(file, 'utf8')).toBe(oldRecord);
+    });
+
     it('reports hidden Delta units in artifact-only status but excludes writeback staging and placeholders', async () => {
       const name = 'hidden-delta';
       const directory = await createTestChange(name, ['proposal', 'design', 'tasks']);
@@ -231,12 +264,12 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       await fs.symlink(project, alias, process.platform === 'win32' ? 'junction' : 'dir');
 
       const expectedPath = (file: string) => path.relative(project, path.join(change, file)).split(path.sep).join('/');
-      const direct = await loadWorkflowStatus(project, name, undefined, false);
+      const direct = await loadWorkflowStatus(project, name, false);
       expect(direct.artifacts).toEqual(expect.arrayContaining([
         expect.objectContaining({ id: 'proposal', outputs: [expectedPath('proposal.md')] }),
         expect.objectContaining({ id: 'semantic-delta', completionMarker: { path: expectedPath('.delta-noop'), present: true } }),
       ]));
-      await expect(loadWorkflowStatus(alias, name, undefined, false)).resolves.toEqual(direct);
+      await expect(loadWorkflowStatus(alias, name, false)).resolves.toEqual(direct);
     });
 
     it('shows status for scaffolded change without proposal.md', async () => {
@@ -346,25 +379,85 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       expect(output).toContain('existing-change');
     });
 
-    it('supports --schema option', async () => {
-      await createTestChange('schema-change');
-
-      const result = await runCLI(['status', '--change', 'schema-change', '--schema', 'semantic-model'], {
-        cwd: tempDir,
-      });
-      expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('semantic-model');
+    it('rejects the archive container and lists available active Changes', async () => {
+      await fs.mkdir(path.join(changesDir, 'archive', 'archived-change'), { recursive: true });
+      await createTestChange('active-change');
+      const result = await runCLI(['status', '--change', 'archive', '--json'], { cwd: tempDir });
+      expect(result.exitCode).toBe(1);
+      expect(result.stdout).toBe('');
+      expect(getOutput(result)).toContain("Change 'archive' not found");
+      expect(getOutput(result)).toContain('active-change');
+      expect(getOutput(result)).not.toContain('archived-change');
     });
 
-    it('errors for unknown schema', async () => {
-      await createTestChange('test-change');
+    it.each(['schema: bootstrap', 'not: [valid YAML'])('ignores legacy per-Change metadata (%s)', async metadata => {
+      const changeDir = await createTestChange('legacy-change', ['proposal', 'design', 'semantic-delta', 'tasks']);
+      const file = path.join(changeDir, '.xirang.yaml');
+      const baseline = await runCLI(['status', '--change', 'legacy-change', '--json'], { cwd: tempDir });
+      await fs.writeFile(file, metadata);
+      const result = await runCLI(['status', '--change', 'legacy-change', '--json'], { cwd: tempDir });
+      expect(result.exitCode).toBe(0);
+      expect(result.stderr).toBe('');
+      expect(JSON.parse(result.stdout)).toEqual(JSON.parse(baseline.stdout));
+      expect(await fs.readFile(file, 'utf8')).toBe(metadata);
+    });
 
-      const result = await runCLI(['status', '--change', 'test-change', '--schema', 'unknown'], {
-        cwd: tempDir,
+    it('preserves project configuration warnings while reporting artifact status', async () => {
+      await createTestChange('project-warning', ['proposal', 'design', 'semantic-delta', 'tasks']);
+      await fs.writeFile(path.join(tempDir, '.xirang', 'config.yml'), 'schema: bootstrap\n');
+      const result = await runCLI(['status', '--change', 'project-warning', '--json'], { cwd: tempDir });
+      expect(result.exitCode).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({ state: 'ready', schemaName: 'semantic-model' });
+      expect(JSON.parse(result.stderr)).toMatchObject({ code: 'CONFIG_WARNING', message: expect.stringContaining('bootstrap') });
+    });
+
+    it('reports a non-file tasks prerequisite as blocked with a path-specific gap', async () => {
+      const changeDir = await createTestChange('directory-tasks', ['proposal', 'design', 'semantic-delta']);
+      await fs.mkdir(path.join(changeDir, 'tasks.md'));
+      const result = await runCLI(['status', '--change', 'directory-tasks', '--json'], { cwd: tempDir });
+      expect(result.exitCode).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({ state: 'blocked', gaps: expect.arrayContaining([
+        { path: 'tasks.md', message: expect.stringMatching(/regular file/i) },
+      ]) });
+    });
+
+    // Creating file symlinks on Windows may require privileges not available to the runner.
+    it.skipIf(process.platform === 'win32')('reports an unresolvable tasks symlink without breaking status', async () => {
+      const name = 'linked-tasks';
+      const changeDir = await createTestChange(name, ['proposal', 'design', 'semantic-delta', 'tasks']);
+      const tracking = path.join(changeDir, 'tasks.md');
+      await fs.rename(tracking, path.join(changeDir, 'goals.md'));
+      await fs.symlink('goals.md', tracking, 'file');
+      const status = async () => {
+        const response = await runCLI(['status', '--change', name, '--json'], { cwd: tempDir });
+        expect(response.exitCode, response.stderr).toBe(0);
+        return JSON.parse(response.stdout);
+      };
+      expect(await status()).toMatchObject({ state: 'ready', goals: { total: 1, remaining: 1 } });
+      await fs.unlink(tracking);
+      await fs.symlink('tasks.md', tracking, 'file');
+      expect(await status()).toMatchObject({
+        state: 'blocked', goals: { total: 0, completed: 0, remaining: 0 },
+        artifacts: expect.arrayContaining([expect.objectContaining({ id: 'tasks', status: 'ready', outputs: [] })]),
+        gaps: expect.arrayContaining([{ path: 'tasks.md', message: expect.stringContaining('ELOOP') }]),
       });
-      expect(result.exitCode).toBe(1);
-      const output = getOutput(result);
-      expect(output).toContain("Schema 'unknown' not found");
+    });
+
+    it.each(['project', 'user data'])('ignores artifact definitions in the %s directory', async location => {
+      const dataHome = path.join(tempDir, 'data-home');
+      const shadow = location === 'project'
+        ? path.join(tempDir, '.xirang', 'definitions')
+        : path.join(dataHome, 'xirang', 'definitions');
+      await fs.mkdir(shadow, { recursive: true });
+      await fs.writeFile(path.join(shadow, 'change-artifacts.yaml'), 'artifacts: []\n');
+      await createTestChange('fixed-graph', ['proposal', 'design', 'semantic-delta']);
+      const result = await runCLI(['status', '--change', 'fixed-graph', '--json'], { cwd: tempDir, env: { XDG_DATA_HOME: dataHome } });
+      expect(result.exitCode).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        state: 'blocked', schemaName: 'semantic-model', applyRequires: ['tasks'],
+        goals: { total: 0, completed: 0, remaining: 0 },
+        gaps: expect.arrayContaining([expect.objectContaining({ path: 'tasks.md', message: expect.stringContaining('tasks') })]),
+      });
     });
 
     it('rejects path traversal in change name', async () => {
@@ -389,44 +482,6 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
     });
   });
 
-  describe('templates command', () => {
-    it('shows template paths for default schema', async () => {
-      const result = await runCLI(['templates'], { cwd: tempDir });
-      expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('Schema: semantic-model');
-      expect(result.stdout).toContain('proposal:');
-      expect(result.stdout).toContain('design:');
-      expect(result.stdout).toContain('semantic-delta:');
-      expect(result.stdout).toContain('tasks:');
-    });
-
-    it('shows template paths for specified schema', async () => {
-      const result = await runCLI(['templates', '--schema', 'semantic-model'], { cwd: tempDir });
-      expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('Schema: semantic-model');
-      expect(result.stdout).toContain('proposal:');
-      expect(result.stdout).toContain('design:');
-    });
-
-    it('outputs JSON mapping of templates', async () => {
-      const result = await runCLI(['templates', '--json'], { cwd: tempDir });
-      expect(result.exitCode).toBe(0);
-      expect(result.stderr).toBe('');
-
-      const json = JSON.parse(result.stdout);
-      expect(json.proposal).toBeDefined();
-      expect(json.proposal.path).toContain('proposal.md');
-      expect(json.proposal.source).toBe('package');
-    });
-
-    it('errors for unknown schema', async () => {
-      const result = await runCLI(['templates', '--schema', 'nonexistent'], { cwd: tempDir });
-      expect(result.exitCode).toBe(1);
-      const output = getOutput(result);
-      expect(output).toContain("Schema 'nonexistent' not found");
-    });
-  });
-
   describe('new change command', () => {
     it('creates a new change directory', async () => {
       const result = await runCLI(['new', 'change', 'my-new-feature'], { cwd: tempDir });
@@ -437,6 +492,18 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       const changeDir = path.join(changesDir, 'my-new-feature');
       const stat = await fs.stat(changeDir);
       expect(stat.isDirectory()).toBe(true);
+      expect(await fs.readdir(changeDir)).toEqual([]);
+      const status = await runCLI(['status', '--change', 'my-new-feature', '--json'], { cwd: tempDir });
+      expect(status.exitCode, status.stderr).toBe(0);
+      expect(JSON.parse(status.stdout)).toMatchObject({ changeName: 'my-new-feature', state: 'blocked' });
+    });
+
+    it('rejects the reserved archive name before creating the directory', async () => {
+      const archive = path.join(changesDir, 'archive');
+      await expect(fs.stat(archive)).rejects.toMatchObject({ code: 'ENOENT' });
+      const result = await runCLI(['new', 'change', 'archive'], { cwd: tempDir });
+      expect(result.exitCode).toBe(1);
+      await expect(fs.stat(archive)).rejects.toMatchObject({ code: 'ENOENT' });
     });
 
     it('creates README.md when --description is provided', async () => {
@@ -479,12 +546,6 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       const result = await runCLI(['status', '--help']);
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain('Display artifact completion status');
-    });
-
-    it('templates command help shows description', async () => {
-      const result = await runCLI(['templates', '--help']);
-      expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('Show resolved template paths');
     });
 
     it('new command help shows description', async () => {

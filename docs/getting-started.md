@@ -240,5 +240,5 @@ xirang view
 
 - [Workflows](workflows.md) - Common patterns and when to use each command
 - [Commands](commands.md) - Full reference for all slash commands
-- [Concepts](concepts.md) - Deeper understanding of specs, changes, and schemas
+- [Concepts](concepts.md) - Deeper understanding of Contracts, Changes, and artifacts
 - [Customization](customization.md) - Make Xirang work your way

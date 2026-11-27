@@ -1,10 +1,10 @@
+import { commonReference } from '../../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
-import { resolveSchema } from '../../../../src/core/artifact-graph/resolver.js';
+import { loadChangeArtifactsDefinition } from '../../../../src/core/artifact-graph/definition.js';
 import { artifactReferences } from '../../../../src/core/templates/fragments/artifact-references.js';
 import { PARTITIONS } from '../../../../src/core/model/types.js';
 import {
   ARCHITECTURE_GENERATE_DELTA,
-  SEMANTIC_MODEL_UNIT_NOTATION,
 } from '../../../../src/core/templates/fragments/xirang-fragments.js';
 
 const FIELD_ROWS = [
@@ -37,7 +37,7 @@ describe('Semantic Model notation consistency', () => {
   it('keeps shared entity fields, identity syntax, and retired notation aligned', () => {
     const reference = artifactReferences().find(item => item.path === 'references/artifact-semantic-delta.md')!;
     const surfaces = [
-      SEMANTIC_MODEL_UNIT_NOTATION,
+      commonReference('model-notation'),
       ARCHITECTURE_GENERATE_DELTA,
       reference.content,
     ];
@@ -52,7 +52,7 @@ describe('Semantic Model notation consistency', () => {
   });
 
   it('keeps the specs output partitions aligned with the model compiler', () => {
-    const outputPath = resolveSchema('semantic-model').artifacts.find(artifact => artifact.id === 'semantic-delta')!.generates;
+    const outputPath = loadChangeArtifactsDefinition().artifacts.find(artifact => artifact.id === 'semantic-delta')!.generates;
     const projectedPartitions = outputPath.match(/^\{([^}]+)\}/)?.[1].split(',').sort();
 
     expect(projectedPartitions).toEqual([...PARTITIONS].sort());

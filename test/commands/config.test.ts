@@ -413,6 +413,20 @@ describe('config project command', () => {
     expect(fs.readFileSync(configPath, 'utf8')).toBe(bytes);
   });
 
+  it.each([
+    [undefined, 'no-ff', false],
+    [{ schema: 'semantic-model' }, 'no-ff', false],
+    [{ schema: 'semantic-model', git: { merge: { strategy: 'ff-only' }, branch: { deleteAfterArchive: true } } }, 'ff-only', true],
+  ] as const)('reports effective Git defaults and respects explicit policy (%j)', async (config, strategy, deleteAfterArchive) => {
+    if (config) {
+      const dir = path.join(tempDir, '.xirang');
+      fs.mkdirSync(dir);
+      fs.writeFileSync(path.join(dir, 'config.yaml'), stringify(config));
+    }
+    await runProjectCommand(['--json', '--select', 'git']);
+    expect(JSON.parse(consoleLogSpy.mock.calls.at(-1)![0])).toEqual({ git: { merge: { strategy }, branch: { deleteAfterArchive } } });
+  });
+
   it('distinguishes absent optional fields from invalid selections', async () => {
     await runProjectCommand(['--json', '--select', 'git.commitMessage.archive']);
     expect(JSON.parse(consoleLogSpy.mock.calls.at(-1)![0])).toEqual({});
@@ -507,8 +521,8 @@ rules:
       ...configured,
       ...(configured ? {
         decomposition: '.xirang/references/xirang-semantic-refinement.md',
-        git: { merge: { strategy: 'no-ff' }, branch: { deleteAfterArchive: false } },
       } : {}),
+      git: { merge: { strategy: 'no-ff' }, branch: { deleteAfterArchive: false } },
       architecture: { outline: { definitionDepth: 2 } },
       rules: {},
     });

@@ -146,10 +146,10 @@ describe('quality v5 single-file protocol', () => {
   const deliver = (revision: number, base: string, result = base) => recordQualityOpt({
     ...context(revision), disposition: 'delivered', opinions: [{ opinionId: 'inspection', baseCommit: base, resultCommit: result, summary: 'Optimizer delivered.', findings: [] }],
   });
-  const rejectUnchanged = async (action: () => Promise<unknown>, code: string) => {
+  const rejectUnchanged = async (action: () => Promise<unknown>, code: string, message?: string) => {
     const file = path.join(changeDir, QUALITY_FILE);
     const before = await fs.readFile(file);
-    await expect(action()).rejects.toMatchObject({ code });
+    await expect(action()).rejects.toMatchObject({ code, ...(message === undefined ? {} : { message }) });
     expect(await fs.readFile(file)).toEqual(before);
   };
 
@@ -185,7 +185,8 @@ describe('quality v5 single-file protocol', () => {
     await clarify(1, commit, b);
     const c = await revise('export const value = 2;', path.join(root, 'source.ts'));
     await deliver(2, b, c);
-    await rejectUnchanged(() => recordQualitySeal({ ...context(3), seal: sealAt(c) }), 'POST_OPT_REVIEW_REQUIRED');
+    await rejectUnchanged(() => recordQualitySeal({ ...context(3), seal: sealAt(c) }), 'POST_OPT_REVIEW_REQUIRED',
+      'A later full-change or incremental PASS on the delivered result or its Git descendant is required.');
     // A persisted later clarification must not count, even with qualifying ancestry and revision.
     await transactQualityRecord(changeDir, 3, current => ({ ...current, reviews: [
       ...current.reviews, { reviewKind: 'clarification', commit: c, basedOn: commit, result: 'PASS', summary: 'Not a Review.', findings: [], recordedRevision: 4 },
@@ -254,9 +255,20 @@ describe('quality v5 single-file protocol', () => {
         else await recordQualityOpt({ ...context(revision++), disposition: 'not_performed', reason: 'No Opt.' });
         code = 'CLARIFICATION_OPT_ALREADY_RECORDED';
       }
-      await rejectUnchanged(() => clarify(revision, base, b), code);
+      await rejectUnchanged(() => clarify(revision, base, b), code, code === 'CLARIFICATION_OPT_ALREADY_RECORDED'
+        ? 'Clarification cannot be recorded after an Opt disposition. Do not reset Opt history; return to the applicable Review path.'
+        : undefined);
     },
   );
+
+  it.each(['PASS', 'FAIL'] as const)('does not fall back to an older full-change PASS with a QUESTION (latest: %s)', async result => {
+    await review(0, commit, [question]);
+    const newest = await revise('Newest review.');
+    await review(1, newest, [], result);
+    const wording = await revise('Clarified wording.');
+    await rejectUnchanged(() => clarify(2, commit, wording), 'CLARIFICATION_FULL_CHANGE_REQUIRED',
+      'Clarification must reference the latest passing full-change Review with a QUESTION finding.');
+  });
 
   function boundRecord(change: string | undefined, content: string) {
     return renderDesignRecord({

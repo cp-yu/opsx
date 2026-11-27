@@ -3,11 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ARCHITECTURE_GENERATE_DELTA,
-  ELEMENT_CONTRACT_SEMANTICS,
-  ELEMENT_DEFINITION_SEMANTICS,
-  SEMANTIC_MODEL_EVOLUTION_GUIDANCE,
-  SEMANTIC_REFINEMENT_REFERENCE,
-  XIRANG_PHILOSOPHY,
 } from '../../../src/core/templates/fragments/xirang-fragments.js';
 import { getSnackSkillTemplate } from '../../../src/core/templates/skill-templates.js';
 
@@ -16,8 +11,8 @@ describe('snack template code-change evidence collection', () => {
   const instructions = template.instructions;
 
   it('includes the Xirang philosophy and shared Contract semantics', () => {
-    expect(instructions).toContain(XIRANG_PHILOSOPHY);
-    expect(instructions).toContain(ELEMENT_CONTRACT_SEMANTICS);
+    expect(instructions).toContain('**Xirang Philosophy**');
+    expect(instructions).toContain('**Element Contract Semantics**');
   });
 
   it('treats conversation context as a first-class evidence source', () => {
@@ -143,7 +138,7 @@ describe('snack template artifact reconciliation', () => {
   });
 
   it('reconciles Definitions only from sufficient conceptual evidence', () => {
-    expect(instructions).toContain(ELEMENT_DEFINITION_SEMANTICS);
+    expect(instructions).toContain('**Element Definition Semantics**');
     expect(instructions).toContain('Do not infer a Definition from file names, symbols, imports, or call relationships');
     expect(instructions).toContain('stop and ask one focused question instead of guessing');
   });
@@ -155,8 +150,8 @@ describe('snack template artifact reconciliation', () => {
   });
 
   it('uses decomposition only for authorized durable hierarchy reconciliation', () => {
-    expect(instructions).toContain(SEMANTIC_MODEL_EVOLUTION_GUIDANCE);
-    expect(instructions).toContain(SEMANTIC_REFINEMENT_REFERENCE);
+    expect(instructions).toContain('**Model evolution and hierarchy formation**');
+    expect(instructions).toContain('# Semantic Refinement');
     expect(instructions).toContain('xirang config project --select decomposition --json');
     expect(instructions).not.toContain('xirang-decomposition-use.md');
     expect(instructions).toContain('authorized evidence requires a new or reorganized durable hierarchy');

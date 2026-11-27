@@ -10,13 +10,9 @@ import { runCLI } from '../../helpers/run-cli.js';
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
 import { describe, expect, it } from 'vitest';
 
-import {
-  CONTRACT_BEHAVIOR_GUIDANCE,
-  QUALITY_CLI_JSON_SCHEMA_REFERENCE,
-  QUALITY_ERROR_RECOVERY_GUIDE,
-} from '../../../src/core/templates/fragments/xirang-fragments.js';
 import { getApplyChangeSkillTemplate } from '../../../src/core/templates/workflows/apply-change.js';
 import { getReviewerSubagentTemplate } from '../../../src/core/templates/workflows/reviewer.js';
+import { guidancePlaceholders } from '../../../src/core/templates/guidance-templates.js';
 import { runTransforms } from '../../../src/core/templates/transforms/index.js';
 
 const applyReference = (path: string) => {
@@ -239,9 +235,11 @@ describe('apply change workflow template', () => {
   });
 
   it('projects the shared contract behavior guidance into Apply and Reviewer, not common', () => {
-    expect(getApplyChangeSkillTemplate().instructions).toContain(CONTRACT_BEHAVIOR_GUIDANCE);
-    expect(getReviewerSubagentTemplate().prompt).toContain(CONTRACT_BEHAVIOR_GUIDANCE);
-    expect(getCommonSkillTemplate().instructions).not.toContain(CONTRACT_BEHAVIOR_GUIDANCE);
+    const { body } = guidancePlaceholders['contract-behavior-guidance']();
+    expect(body.trim()).not.toBe('');
+    expect(getApplyChangeSkillTemplate().instructions).toContain(body);
+    expect(getReviewerSubagentTemplate().prompt).toContain(body);
+    expect(getCommonSkillTemplate().instructions).not.toContain(body);
   });
 
   it('omits the retired correction instruction from Apply and its references', () => {
@@ -760,13 +758,6 @@ describe('apply change workflow template', () => {
     expect(isolationReferences).toContain('baseCommit');
     expect(isolationReferences).toContain('immutable evidence baseline');
     expect(isolationReferences).toContain('git status --short');
-  });
-
-  it('renders the shared quality fragments only through the shared constants', () => {
-    const reference = applyReference('references/quality-cli.md');
-
-    expect(reference).toContain(QUALITY_CLI_JSON_SCHEMA_REFERENCE);
-    expect(reference).toContain(QUALITY_ERROR_RECOVERY_GUIDE);
   });
 
   it('uses canonical archive source reference for archive-ready handoff', () => {

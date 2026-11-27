@@ -20,7 +20,7 @@ import {
   DEFAULT_CONFIG,
 } from '../core/config-schema.js';
 import { readProjectConfig, ProjectConfigSchema } from '../core/project-config.js';
-import { resolveSchema } from '../core/artifact-graph/index.js';
+import { loadChangeArtifactsDefinition } from '../core/artifact-graph/index.js';
 import { normalizeProjectConfig } from '../core/config-projection.js';
 
 import { describeProjectConfig } from '../core/config-fields.js';
@@ -100,7 +100,7 @@ export function registerConfigCommand(program: Command): void {
       const report = (message: string, code: string) => console.error(options.json
         ? JSON.stringify({ code, message }) : message);
       const normalized = normalizeProjectConfig(readProjectConfig(process.cwd(), (message) => report(message, 'CONFIG_WARNING')));
-      const artifactIds = resolveSchema(normalized.schema ?? 'semantic-model', process.cwd()).artifacts.map(a => a.id);
+      const artifactIds = loadChangeArtifactsDefinition().artifacts.map(a => a.id);
       if (options.artifact && !artifactIds.includes(options.artifact)) {
         report(`Unknown artifact '${options.artifact}'. Available: ${artifactIds.join(', ')}`, 'INVALID_ARTIFACT');
         process.exitCode = 1;

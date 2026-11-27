@@ -40,6 +40,11 @@ export const sealSchema = z.object({
   assessment: text,
 }).strict();
 
+// Syntax accepts booleans; the Seal gate separately requires affirmative assertions.
+export const affirmativeSealSchema = sealSchema.extend({
+  commit: z.string().min(1), canRun: z.literal(true), testsExpectedToPass: z.literal(true),
+});
+
 export const qualityOptionMetadata = {
   version: { flags: '--version <number>', label: 'expected record revision' },
   input: { flags: '--input <json>', label: 'JSON payload' },

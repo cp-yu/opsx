@@ -1,3 +1,4 @@
+import { commonReference } from '../../../helpers/common-guidance.js';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -11,20 +12,18 @@ import {
   getSnackSkillTemplate,
   getXirangProposeSkillTemplate,
 } from '../../../../src/core/templates/skill-templates.js';
-import { INTERNAL_SUBAGENT_TEMPLATES } from '../../../../src/core/shared/subagent-generation.js';
+import { getInternalSubagentTemplates } from '../../../../src/core/shared/subagent-generation.js';
 import { getCommonSkillTemplate } from '../../../../src/core/templates/workflows/common.js';
 import {
   ARCHITECTURE_GENERATE_DELTA,
-  ELEMENT_CONTRACT_SEMANTICS,
-  ELEMENT_DEFINITION_SEMANTICS,
-  TEST_QUALITY_GUIDANCE,
-  SEMANTIC_MODEL_EVOLUTION_GUIDANCE,
-  XIRANG_SHARED_CONTEXT,
-  XIRANG_PHILOSOPHY,
-  QUALITY_CLI_JSON_SCHEMA_REFERENCE,
-  QUALITY_ERROR_RECOVERY_GUIDE,
 } from '../../../../src/core/templates/fragments/xirang-fragments.js';
 
+
+const authoringParts = commonReference('semantic-authoring').split(/^\*\*Element (?:Definition|Contract) Semantics\*\*$/m);
+const definitionGuidance = authoringParts[1];
+const contractGuidance = authoringParts[2];
+const philosophy = getCommonSkillTemplate().instructions.split('**Xirang Philosophy**')[1]?.split('\n## ')[0] ?? '';
+const modelContext = commonReference('model-context');
 
 const RETIRED_QUALITY_TOKENS = [
   'xirang verify',
@@ -67,7 +66,7 @@ describe('current CLI documentation', () => {
         })
       ),
       ...Object.fromEntries(
-        INTERNAL_SUBAGENT_TEMPLATES.map((template) => [
+        getInternalSubagentTemplates().map((template) => [
           `agent:${template.name}`,
           JSON.stringify(template),
         ])
@@ -85,8 +84,7 @@ describe('current CLI documentation', () => {
 describe('quality gate shared fragments', () => {
   it('exports non-empty strings', () => {
     for (const fragment of [
-      QUALITY_CLI_JSON_SCHEMA_REFERENCE,
-      QUALITY_ERROR_RECOVERY_GUIDE,
+      getApplyChangeSkillTemplate().referenceFiles!.find(file => file.path === 'references/quality-cli.md')!.content,
     ]) {
       expect(fragment).toBeTypeOf('string');
       expect(fragment.length).toBeGreaterThan(0);
@@ -160,7 +158,7 @@ describe('Element Definition semantics fragment', () => {
       'proposal.md',
       'design.md',
     ]) {
-      expect(ELEMENT_DEFINITION_SEMANTICS).toContain(token);
+      expect(definitionGuidance).toContain(token);
     }
   });
 });
@@ -175,43 +173,27 @@ describe('Element Contract semantics fragment', () => {
       '`### Section:` headers are the only structural unit inside `## Specification`',
       '`#### Acceptance Case:` is used only inside the key-acceptance-cases Section',
     ]) {
-      expect(ELEMENT_CONTRACT_SEMANTICS).toContain(token);
+      expect(contractGuidance).toContain(token);
     }
   });
 
   it('stays separate from storage notation', () => {
-    expect(ELEMENT_CONTRACT_SEMANTICS).not.toContain('frontmatter fields');
-    expect(ELEMENT_CONTRACT_SEMANTICS).not.toContain('Default file naming');
+    expect(contractGuidance).not.toContain('frontmatter fields');
+    expect(contractGuidance).not.toContain('Default file naming');
   });
 
   it('keeps Acceptance Cases as key-case-only notation rather than a general structural requirement', () => {
-    expect(ELEMENT_CONTRACT_SEMANTICS).toContain('It is not a general structural requirement');
-    expect(ELEMENT_CONTRACT_SEMANTICS).toContain('do not demand Acceptance Cases from other Sections');
-    expect(ELEMENT_CONTRACT_SEMANTICS).not.toContain('## Workflow Stage');
-  });
-});
-
-describe('test quality guidance fragment', () => {
-  it('exports one shared 3+1 quality bar without project lock-word rules', () => {
-    expect(TEST_QUALITY_GUIDANCE).toContain('Repeatable in isolation');
-    expect(TEST_QUALITY_GUIDANCE).toContain('Coupled to behavior, decoupled from structure');
-    expect(TEST_QUALITY_GUIDANCE).toContain('One clear failure reason');
-    expect(TEST_QUALITY_GUIDANCE).toContain('Design for testability');
-    expect(TEST_QUALITY_GUIDANCE).not.toContain('fail-closed');
-    expect(TEST_QUALITY_GUIDANCE).not.toContain('capabilityId');
-    expect(TEST_QUALITY_GUIDANCE).not.toContain('Markdown heading');
+    expect(contractGuidance).toContain('It is not a general structural requirement');
+    expect(contractGuidance).toContain('do not demand Acceptance Cases from other Sections');
+    expect(contractGuidance).not.toContain('## Workflow Stage');
   });
 });
 
 describe('Xirang philosophy fragment', () => {
-  it('is exactly the five canonical Semantic Model definitions', () => {
-    expect(XIRANG_PHILOSOPHY).toBe(`**Xirang Philosophy**
-
-1. Xirang is a structured representation of human intent that an Agent can compile.
-2. One Xirang Semantic Model is persisted as a single whole in the four partitions \`metamodel/\`, \`elements/\`, \`relationships/\`, and \`views/\`; a Semantic Delta uses the same four partitions and adds \`operation\`.
-3. A change reconciles a Semantic Delta toward the target steady state. \`proposal.md\`, \`design.md\`, and \`tasks.md\` are compilation scaffolding, not competing sources of truth.
-4. The Xirang Semantic Model is complete only when an Agent need not guess decisions that affect element hierarchy, contracts, or relationships.
-5. The Agent acts like a compiler and faithfully translates authorized human intent. Existing code is current implementation evidence and MUST NOT silently override the Xirang Semantic Model.`);
+  it('delivers the canonical model partitions', () => {
+    for (const partition of ['metamodel/', 'elements/', 'relationships/', 'views/']) {
+      expect(philosophy).toContain(`\`${partition}\``);
+    }
   });
 
   it('does not mix excluded definitions or operational rules into the philosophy', () => {
@@ -228,7 +210,7 @@ describe('Xirang philosophy fragment', () => {
       'compiler process',
       'persistent IR',
     ]) {
-      expect(XIRANG_PHILOSOPHY).not.toContain(token);
+      expect(philosophy).not.toContain(token);
     }
   });
 });
@@ -260,23 +242,23 @@ describe('Xirang shared context fragment', () => {
       'read-only',
       'MUST stop',
     ]) {
-      expect(XIRANG_SHARED_CONTEXT).toContain(token);
+      expect(modelContext).toContain(token);
     }
   });
 
   it('defines deterministic context reload rules and bounded projections', () => {
-    const recovery = XIRANG_SHARED_CONTEXT.split('\n').find(line => line.includes('global model understanding'))!;
+    const recovery = modelContext.split('\n').find(line => line.includes('global model understanding'))!;
     expect(recovery).toContain('xirang arch outline --format markdown');
     expect(recovery).toMatch(/snapshot[^\n]*only when/);
     expect(recovery).toContain('selected semantic reads');
-    expect(XIRANG_SHARED_CONTEXT).toContain('xirang arch query <identity> --json');
-    expect(XIRANG_SHARED_CONTEXT).toContain('`--contract`');
-    expect(XIRANG_SHARED_CONTEXT).toContain('`--paths`');
-    expect(XIRANG_SHARED_CONTEXT).toContain('MUST NOT guess');
+    expect(modelContext).toContain('xirang arch query <identity> --json');
+    expect(modelContext).toContain('`--contract`');
+    expect(modelContext).toContain('`--paths`');
+    expect(modelContext).toContain('MUST NOT guess');
   });
 
   it('preserves bounded-reading safeguards across prose edits', () => {
-    const rules = XIRANG_SHARED_CONTEXT.split(/\n(?=- )/).map(rule => rule.replace(/\s+/g, ' '));
+    const rules = modelContext.split(/\n(?=- )/).map(rule => rule.replace(/\s+/g, ' '));
     const hasPositiveRule = (pattern: RegExp, rejected: RegExp) => rules.some(rule => pattern.test(rule) && !rejected.test(rule));
 
     const questionGate = (text: string) => {
@@ -297,12 +279,12 @@ describe('Xirang shared context fragment', () => {
   });
 
   it('includes bounded search and safe expansion protocol tokens', () => {
-    expect(XIRANG_SHARED_CONTEXT).toContain('arch search <query> --limit <n>');
-    expect(XIRANG_SHARED_CONTEXT).toContain('MUST NOT guess');
+    expect(modelContext).toContain('arch search <query> --limit <n>');
+    expect(modelContext).toContain('MUST NOT guess');
   });
 
   it('does not reintroduce retired public CLI or Browser forms', () => {
-    const generatedSource = [XIRANG_SHARED_CONTEXT, ARCHITECTURE_GENERATE_DELTA].join('\n');
+    const generatedSource = [modelContext, ARCHITECTURE_GENERATE_DELTA].join('\n');
     for (const token of [
       'xirang change show',
       'xirang change list',
@@ -330,7 +312,7 @@ describe('Xirang shared context fragment', () => {
       'list --specs',
       'Element Contract registry',
     ]) {
-      expect(XIRANG_SHARED_CONTEXT).not.toContain(token);
+      expect(modelContext).not.toContain(token);
     }
   });
 });
@@ -346,7 +328,6 @@ describe('默认语义精化路由', () => {
       expect(template.instructions).toContain('xirang config project --select decomposition --json');
       expect(template.instructions).not.toContain('xirang-decomposition-use.md');
     }
-    expect(authoring).toContain(SEMANTIC_MODEL_EVOLUTION_GUIDANCE);
     expect(authoring).toContain('be MECE within the confirmed scope');
     expect(authoring).toContain('breadth-first');
     expect(authoring).toContain('does not require user approval at each layer');

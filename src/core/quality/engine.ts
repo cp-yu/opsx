@@ -5,8 +5,8 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
-import { reviewSchema, reviewerOpinionSchema, clarificationSchema, optSchema, type ReviewPayload, type Clarification, type OptPayload } from './command-schema.js';
-import { clarificationDiagnostics, optSequenceDiagnostic } from './diagnostics.js';
+import { reviewSchema, reviewerOpinionSchema, clarificationSchema, optSchema, affirmativeSealSchema, type ReviewPayload, type Clarification, type OptPayload } from './command-schema.js';
+import { clarificationDiagnostics, optSequenceDiagnostic, optReviewRequired, optAlreadyDelivered, sealAssertionRequired, staleQualityRevision, reviewCommitNotAdvanced, duplicateOptId, sealReviewRequired, sealOptRequired, sealReviewDiagnostics, qualityStorageDiagnostics, qualityGitDiagnostics, type qualityStatusDescriptions, type qualityStatusGapDescriptions } from './diagnostics.js';
 import { parseDesignRecord } from '../record/document.js';
 import { validateRecordFilename, projectRelativePosix } from '../record/paths.js';
 
@@ -32,7 +32,8 @@ export interface QualitySeal {
   assessment: string;
 }
 
-export type QualityStatus = 'needs_review' | 'needs_optimize' | 'all_done';
+export type QualityStatus = keyof typeof qualityStatusDescriptions;
+type QualityStatusGap = keyof typeof qualityStatusGapDescriptions;
 
 export interface QualityRecord {
   schemaVersion: 5;
@@ -70,10 +71,6 @@ const storedReviewSchema = z.union([
   clarificationSchema.extend({ recordedRevision }),
 ]);
 const optOpinionSchema = optSchema.options[1].shape.opinions.element.extend({ recordedRevision });
-const sealSchema = z.object({
-  commit: z.string().min(1), canRun: z.literal(true), testsExpectedToPass: z.literal(true),
-  testScope: z.string().trim().min(1), assessment: z.string().trim().min(1),
-}).strict();
 const qualityRecordSchema = z.object({
   schemaVersion: z.literal(5), changeId: z.string().min(1), revision: z.number().int().nonnegative(),
   reviews: z.array(storedReviewSchema),
@@ -82,7 +79,7 @@ const qualityRecordSchema = z.object({
     z.object({ disposition: z.literal('not_performed'), reason: z.string().trim().min(1) }).strict(),
     z.object({ disposition: z.literal('delivered'), opinions: z.array(optOpinionSchema).min(1) }).strict(),
   ]),
-  seal: sealSchema.nullable(),
+  seal: affirmativeSealSchema.nullable(),
 }).strict().superRefine((record, ctx) => {
   const reviews = record.reviews.map(opinion => opinion.recordedRevision);
   const opts = record.opt?.disposition === 'delivered' ? record.opt.opinions.map(opinion => opinion.recordedRevision) : [];
@@ -108,12 +105,12 @@ async function assertNoSymlinkPath(base: string, target: string): Promise<void> 
   const resolvedBase = path.resolve(base);
   const resolvedTarget = path.resolve(target);
   const relative = path.relative(resolvedBase, resolvedTarget);
-  if (relative.startsWith('..') || path.isAbsolute(relative)) fail('UNSAFE_CHANGE_DIR', 'Quality path must remain inside the project change directory.', target);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) fail(qualityStorageDiagnostics.unsafeDirectory.code, 'Quality path must remain inside the project change directory.', target);
   let current = resolvedBase;
   for (const part of relative.split(path.sep).filter(Boolean)) {
     current = path.join(current, part);
     try {
-      if ((await fs.lstat(current)).isSymbolicLink()) fail('UNSAFE_SYMLINK', 'Quality storage paths must not traverse symlinks.', current);
+      if ((await fs.lstat(current)).isSymbolicLink()) fail(qualityStorageDiagnostics.symlink.code, qualityStorageDiagnostics.symlink.message, current);
     } catch (cause) {
       if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return;
       throw cause;
@@ -124,14 +121,14 @@ async function assertNoSymlinkPath(base: string, target: string): Promise<void> 
 async function validateChangeDir(changeDir: string): Promise<void> {
   const resolved = path.resolve(changeDir);
   if (path.basename(path.dirname(resolved)) !== 'changes' || path.basename(path.dirname(path.dirname(resolved))) !== '.xirang') {
-    fail('UNSAFE_CHANGE_DIR', 'Quality storage requires a .xirang/changes/<change> directory.', resolved);
+    fail(qualityStorageDiagnostics.unsafeDirectory.code, qualityStorageDiagnostics.unsafeDirectory.message, resolved);
   }
   const projectRoot = path.dirname(path.dirname(path.dirname(resolved)));
   await assertNoSymlinkPath(projectRoot, resolved);
   const file = path.join(resolved, QUALITY_FILE);
   await assertNoSymlinkPath(resolved, file);
   try {
-    if (!(await fs.lstat(file)).isFile()) fail('UNSAFE_PATH', 'Quality record must be a regular file.', file);
+    if (!(await fs.lstat(file)).isFile()) fail(qualityStorageDiagnostics.unsafeRecord.code, qualityStorageDiagnostics.unsafeRecord.message, file);
   } catch (cause) {
     if ((cause as NodeJS.ErrnoException).code !== 'ENOENT') throw cause;
   }
@@ -148,14 +145,14 @@ export async function readQualityRecord(changeDir: string): Promise<QualityRecor
   }
   let parsedJson: unknown;
   try { parsedJson = JSON.parse(bytes.toString('utf8')); }
-  catch { return fail('MALFORMED_QUALITY_RECORD', `Malformed JSON in ${QUALITY_FILE}.`, file); }
+  catch { return fail(qualityStorageDiagnostics.malformed.code, `Malformed JSON in ${QUALITY_FILE}.`, file); }
   if (parsedJson && typeof parsedJson === 'object' && 'schemaVersion' in parsedJson && parsedJson.schemaVersion !== 5) {
-    fail('UNSUPPORTED_QUALITY_VERSION', `Unsupported Quality record schemaVersion ${String(parsedJson.schemaVersion)}; expected version 5. The file was left unchanged.`, file);
+    fail(qualityStorageDiagnostics.version.code, `Unsupported Quality record schemaVersion ${String(parsedJson.schemaVersion)}; expected version 5. The file was left unchanged.`, file);
   }
   const parsed = qualityRecordSchema.safeParse(parsedJson);
-  if (!parsed.success) fail('INVALID_QUALITY_RECORD', parsed.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '), file);
+  if (!parsed.success) fail(qualityStorageDiagnostics.invalid.code, parsed.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '), file);
   if (parsed.data.changeId !== path.basename(path.resolve(changeDir))) {
-    fail('QUALITY_CHANGE_MISMATCH', 'Quality record Change identity does not match its directory.', file);
+    fail(qualityStorageDiagnostics.mismatch.code, qualityStorageDiagnostics.mismatch.message, file);
   }
   return parsed.data;
 }
@@ -174,17 +171,17 @@ export async function transactQualityRecord(
   let lock;
   try { lock = await fs.open(lockPath, 'wx'); }
   catch (cause) {
-    if ((cause as NodeJS.ErrnoException).code === 'EEXIST') fail('QUALITY_RECORD_LOCKED', 'A Quality record write is already in progress.', lockPath);
+    if ((cause as NodeJS.ErrnoException).code === 'EEXIST') fail(qualityStorageDiagnostics.locked.code, qualityStorageDiagnostics.locked.message, lockPath);
     throw cause;
   }
   let temporaryFile: string | undefined;
   try {
     const current = await readQualityRecord(changeDir);
-    if (current.revision !== expectedRevision) fail('STALE_QUALITY_REVISION', `Expected revision ${expectedRevision}, current revision is ${current.revision}.`);
+    if (current.revision !== expectedRevision) fail(staleQualityRevision, `Expected revision ${expectedRevision}, current revision is ${current.revision}.`);
     const proposed = update(structuredClone(current));
     const candidate = { ...proposed, schemaVersion: 5 as const, changeId: current.changeId, revision: current.revision + 1 };
     const parsed = qualityRecordSchema.safeParse(candidate);
-    if (!parsed.success) fail('INVALID_QUALITY_RECORD', parsed.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
+    if (!parsed.success) fail(qualityStorageDiagnostics.invalid.code, parsed.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
     const target = path.join(changeDir, QUALITY_FILE);
     temporaryFile = path.join(changeDir, `.${QUALITY_FILE}.${randomUUID()}.tmp`);
     const handle = await fs.open(temporaryFile, 'wx');
@@ -202,12 +199,12 @@ export async function transactQualityRecord(
 }
 
 async function requireExistingCommit(projectRoot: string, commit: string): Promise<string> {
-  if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(commit)) fail('INVALID_GIT_COMMIT', 'Commit must be a full Git object ID.');
+  if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(commit)) fail(qualityGitDiagnostics.invalid.code, qualityGitDiagnostics.invalid.message);
   try {
     const result = await execFileAsync('git', ['rev-parse', '--verify', `${commit}^{commit}`], { cwd: projectRoot });
     return result.stdout.trim();
   } catch {
-    fail('GIT_COMMIT_NOT_FOUND', `Git commit does not exist: ${commit}.`);
+    fail(qualityGitDiagnostics.missing.code, `Git commit does not exist: ${commit}.`);
   }
 }
 
@@ -217,7 +214,7 @@ export async function recordQualityReview(input: {
   const { changeDir, projectRoot, expectedRevision, ...payload } = input;
   const commit = await requireExistingCommit(projectRoot, payload.commit);
   const current = await readQualityRecord(changeDir);
-  if (current.revision !== expectedRevision) fail('STALE_QUALITY_REVISION', `Expected revision ${expectedRevision}, current revision is ${current.revision}.`);
+  if (current.revision !== expectedRevision) fail(staleQualityRevision, `Expected revision ${expectedRevision}, current revision is ${current.revision}.`);
   const opinion = reviewSchema.safeParse({ ...payload, commit });
   if (!opinion.success) fail('INVALID_REVIEW_OPINION', opinion.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
   const data = opinion.data.reviewKind === 'clarification'
@@ -226,7 +223,7 @@ export async function recordQualityReview(input: {
   if (data.reviewKind !== 'clarification') {
     const latestOfKind = current.reviews.filter(review => review.reviewKind === data.reviewKind).at(-1);
     if (latestOfKind?.result === 'FAIL' && data.result === 'PASS' && latestOfKind.commit === commit) {
-      fail('REVIEW_COMMIT_NOT_ADVANCED', 'A passing re-review after failure must bind a different Git commit.');
+      fail(reviewCommitNotAdvanced.code, reviewCommitNotAdvanced.message);
     }
   }
   return transactQualityRecord(changeDir, expectedRevision, record => ({
@@ -314,11 +311,11 @@ export async function recordQualityOpt(input: {
   disposition: 'not_performed' | 'delivered'; reason?: string; opinions?: Extract<OptPayload, { disposition: 'delivered' }>['opinions'];
 }): Promise<QualityRecord> {
   const current = await readQualityRecord(input.changeDir);
-  if (current.revision !== input.expectedRevision) fail('STALE_QUALITY_REVISION', `Expected revision ${input.expectedRevision}, current revision is ${current.revision}.`);
+  if (current.revision !== input.expectedRevision) fail(staleQualityRevision, `Expected revision ${input.expectedRevision}, current revision is ${current.revision}.`);
   const fullChange = latestReviewsByKind(current.reviews).get('full-change');
-  if (!fullChange || fullChange.result !== 'PASS') fail('FULL_CHANGE_REVIEW_REQUIRED', 'A passing full-change Review is required before recording Opt disposition.');
+  if (!fullChange || fullChange.result !== 'PASS') fail(optReviewRequired.code, optReviewRequired.message);
   if (input.disposition === 'not_performed') {
-    if (current.opt?.disposition === 'delivered') fail('OPT_ALREADY_DELIVERED', 'Delivered Opt history cannot be replaced by not_performed.');
+    if (current.opt?.disposition === 'delivered') fail(optAlreadyDelivered.code, optAlreadyDelivered.message);
     if (!input.reason?.trim()) fail('INVALID_OPT_DISPOSITION', 'not_performed requires a non-empty reason.');
     return transactQualityRecord(input.changeDir, input.expectedRevision, record => ({
       ...record, opt: { disposition: 'not_performed', reason: input.reason!.trim() }, seal: null,
@@ -340,7 +337,7 @@ export async function recordQualityOpt(input: {
   for (const raw of input.opinions) {
     const opinion = optSchema.options[1].shape.opinions.element.safeParse(raw);
     if (!opinion.success) fail('INVALID_OPT_OPINION', opinion.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
-    if (previousIds.has(opinion.data.opinionId) || validated.some(item => item.opinionId === opinion.data.opinionId)) fail('DUPLICATE_OPT_ID', 'Opt opinion identity already exists.');
+    if (previousIds.has(opinion.data.opinionId) || validated.some(item => item.opinionId === opinion.data.opinionId)) fail(duplicateOptId.code, duplicateOptId.message);
     if (opinion.data.baseCommit !== expectedBase) fail(optSequenceDiagnostic.code, optSequenceDiagnostic.message);
     await requireExistingCommit(input.projectRoot, opinion.data.baseCommit);
     const resultCommit = await requireExistingCommit(input.projectRoot, opinion.data.resultCommit);
@@ -362,11 +359,11 @@ async function isAncestor(projectRoot: string, ancestor: string, descendant: str
     return true;
   } catch (cause) {
     if ((cause as { code?: number }).code === 1) return false;
-    fail('GIT_ANCESTRY_CHECK_FAILED', 'Unable to determine Git commit ancestry.');
+    fail(qualityGitDiagnostics.ancestry.code, qualityGitDiagnostics.ancestry.message);
   }
 }
 
-async function postOptReviewGap(record: QualityRecord, projectRoot: string, sealCommit?: string): Promise<string | undefined> {
+async function postOptReviewGap(record: QualityRecord, projectRoot: string, sealCommit?: string): Promise<keyof typeof sealReviewDiagnostics | undefined> {
   const changed = record.opt?.disposition === 'delivered'
     ? record.opt.opinions.filter(opinion => opinion.baseCommit !== opinion.resultCommit).at(-1) : undefined;
   if (!changed) return;
@@ -384,23 +381,23 @@ export async function recordQualitySeal(input: {
   changeDir: string; projectRoot: string; expectedRevision: number; seal: QualitySeal;
 }): Promise<QualityRecord> {
   const current = await readQualityRecord(input.changeDir);
-  if (current.revision !== input.expectedRevision) fail('STALE_QUALITY_REVISION', `Expected revision ${input.expectedRevision}, current revision is ${current.revision}.`);
+  if (current.revision !== input.expectedRevision) fail(staleQualityRevision, `Expected revision ${input.expectedRevision}, current revision is ${current.revision}.`);
   const latestReviews = latestReviewsByKind(current.reviews);
   const fullChange = latestReviews.get('full-change');
   if (!fullChange || fullChange.result !== 'PASS' || [...latestReviews.values()].some(review => review.result !== 'PASS')) {
-    fail('FULL_CHANGE_REVIEW_REQUIRED', 'A passing full-change Review and passing latest opinion for each reviewed kind are required before Seal.');
+    fail(sealReviewRequired.code, sealReviewRequired.message);
   }
-  if (!current.opt) fail('OPT_DISPOSITION_REQUIRED', 'Record delivered Opt or not_performed before Seal.');
-  const seal = sealSchema.safeParse(input.seal);
-  if (!seal.success) fail('SEAL_ASSERTION_REQUIRED', seal.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
+  if (!current.opt) fail(sealOptRequired.code, sealOptRequired.message);
+  const seal = affirmativeSealSchema.safeParse(input.seal);
+  if (!seal.success) fail(sealAssertionRequired, seal.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
   const commit = await requireExistingCommit(input.projectRoot, seal.data.commit);
   const gap = await postOptReviewGap(current, input.projectRoot, commit);
-  if (gap) fail(gap, gap === 'POST_OPT_REVIEW_REQUIRED' ? 'A later full-change or incremental PASS on the delivered result or its Git descendant is required.' : 'Seal must bind the post-Opt reviewed commit.');
+  if (gap) fail(gap, sealReviewDiagnostics[gap]);
   return transactQualityRecord(input.changeDir, input.expectedRevision, record => ({ ...record, seal: { ...seal.data, commit } }));
 }
 
 export async function readQualityRecordStatus(changeDir: string, projectRoot: string): Promise<{
-  status: QualityStatus; qualityStatus: 'valid' | 'missing'; revision: number; record: QualityRecord; gaps: string[];
+  status: QualityStatus; qualityStatus: 'valid' | 'missing'; revision: number; record: QualityRecord; gaps: QualityStatusGap[];
 }> {
   const record = await readQualityRecord(changeDir);
   if (record.revision === 0) return { status: 'needs_review', qualityStatus: 'missing', revision: 0, record, gaps: ['FULL_CHANGE_REVIEW_REQUIRED'] };
@@ -411,9 +408,14 @@ export async function readQualityRecordStatus(changeDir: string, projectRoot: st
     ? 'needs_review'
     : !record.opt || !record.seal ? 'needs_optimize' : 'all_done';
   if (record.seal) await requireExistingCommit(projectRoot, record.seal.commit);
-  const gaps: string[] = postOptGap ? [postOptGap] : [];
+  const gaps: QualityStatusGap[] = postOptGap ? [postOptGap] : [];
   if (!fullChange) gaps.push('FULL_CHANGE_REVIEW_REQUIRED');
-  for (const review of latestReviews.values()) if (review.result !== 'PASS') gaps.push(`${review.reviewKind.toUpperCase().replaceAll('-', '_')}_REVIEW_REQUIRED`);
+  for (const review of latestReviews.values()) {
+    if (review.result !== 'PASS') {
+      const codes = { 'full-change': 'FULL_CHANGE_REVIEW_REQUIRED', incremental: 'INCREMENTAL_REVIEW_REQUIRED', supplemental: 'SUPPLEMENTAL_REVIEW_REQUIRED' } as const;
+      gaps.push(codes[review.reviewKind]);
+    }
+  }
   if (!record.opt) gaps.push('OPT_DISPOSITION_REQUIRED');
   if (!record.seal) gaps.push('SEAL_REQUIRED');
   return { status, qualityStatus: 'valid', revision: record.revision, record, gaps };

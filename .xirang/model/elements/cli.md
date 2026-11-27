@@ -24,54 +24,6 @@ CLI SHALL 负责可确定性复现的操作，SHALL NOT 替代用户授权或 Ag
   - 输入不足以唯一决定目标层级或行为
   - CLI 报告问题而不创作或规范化语义
 
-### Section: 提供 model-driven authoring help
-
-`xirang help authoring semantic-delta` SHALL 从当前项目 Semantic Model 的 Metamodel 只读投影 Relationship Kinds，SHALL NOT 维护代码内置默认 relationship kinds 或预设 relationship entries。
-
-- **Relationship Kinds 来自当前 Metamodel**
-
-  - 用户运行 `xirang help authoring semantic-delta`
-  - output SHALL 列出当前 `.xirang/model/metamodel/` 声明的全部 Relationship Kinds
-  - SHALL NOT 包含当前 Metamodel 未声明的 Kind
-
-- **同时指导 Relationship 与 Relationship Kind 新增**
-
-  - help 渲染 authoring 指导
-  - output SHALL 包含新增 Relationship 的占位语法
-  - SHALL 包含新增 Relationship Kind 的占位语法
-  - SHALL NOT 输出预设的 Relationship entries 或伪 Element identities
-
-- **端点约束区分缺失与显式空**
-
-  - Relationship Kind 的 `sourceKinds` 或 `targetKinds` 缺失
-  - help SHALL 显示为 unrestricted
-  - Relationship Kind 的 `sourceKinds` 或 `targetKinds` 为显式空数组
-  - help SHALL 显示为不允许任何 Element Kind
-  - 两种语义 SHALL NOT 合并为同一显示
-
-- **Kind body 原样输出**
-
-  - Relationship Kind 声明了非空 body
-  - help SHALL 原样输出该 body
-  - SHALL NOT 由 CLI 补写、摘要或改写其语义
-
-- **缺失或空 Semantic Model 被拒绝**
-
-  - 当前项目缺少 `.xirang/model/` 或该目录存在但无任何 Element Kind 与 Element
-  - help SHALL 报告 Semantic Model unavailable 而非显示空 Kind 列表
-
-- **语义无效 Semantic Model 被拒绝**
-
-  - 当前 Semantic Model 存在 ERROR 级别 semantic diagnostic
-  - help SHALL 报告该 diagnostic 而非基于无效模型生成输出
-
-- **Authoring help JSON 返回 Metamodel 声明**
-
-  - 用户运行 `xirang help authoring semantic-delta --json`
-  - stdout SHALL be valid JSON with `file`、`definition`、`relationshipDelta` 和 `relationshipKinds`
-  - `relationshipKinds` SHALL 包含当前 Metamodel 声明的 Kind identity、可选 endpoint constraints 与 body
-  - SHALL NOT 包含名为 `relations` 的虚构 Relationship entries 属性
-
 ### Section: 从已安装运行时启动嵌入式 LikeC4
 
 `xirang view` SHALL 在缺少 LikeC4 workspace 源码的部署安装中从随包发布的 LikeC4 dist 启动嵌入式浏览器服务，且 SHALL NOT 因缺少 workspace 源码或 tsx 而失败；在包含 LikeC4 workspace 源码的开发环境中，CLI SHALL 在任一 CLI runtime 包的源码新于其 dist 产物时以 tsx 从源码运行，否则 SHALL 使用 dist。
@@ -220,4 +172,14 @@ CLI SHALL 从 setup 完成引导、顶层 help 及 config 命令提供项目配�
 
 ### Section: Semantic Delta 制品身份
 
-CLI SHALL 以 semantic-delta 统一标识 semantic-model schema 的四分区语义差量制品；状态、依赖、模板映射、authoring help 与项目规则选择使用同一身份。help authoring semantic-delta SHALL 从该制品取得定义及模板，config project --artifact semantic-delta SHALL 取得 rules.semantic-delta；只读查询不改写模型、Change 或配置。
+CLI SHALL 以 semantic-delta 统一标识内置 Change 制品定义中的四分区语义差量制品；状态、依赖与项目规则选择使用同一身份。config project --artifact semantic-delta SHALL 取得 rules.semantic-delta；只读查询不改写模型、Change 或配置。
+
+### Section: 命令帮助
+
+CLI SHALL 统一通过目标命令的 `--help` 提供命令帮助：`xirang --help` 显示顶层命令，命令组的 `--help` 显示其子命令，具体命令的 `--help` 显示用法、选项与输入要求。顶层与各命令组 SHALL NOT 注册 `help` 子命令，也不提供 authoring 等专用帮助入口。
+
+命令帮助 SHALL 只说明如何调用命令及其接受的输入，包括 CLI 会校验的条件；SHALL NOT 包含 Agent 何时执行某项工作、如何处理用户裁定或失败后恢复等工作流程指导，这些由 skill 与 reference 交付。
+
+- 用户运行 `xirang help` 或 `xirang help authoring semantic-delta`：报告未知命令，非零退出。
+- 用户运行 `xirang arch --help`：列出 arch 的子命令，不含 `help` 子命令。
+- 用户运行 `xirang quality review --help`：显示用法、选项与输入 JSON 要求，不含何时发起 Review 或如何处理 QUESTION 的指导。

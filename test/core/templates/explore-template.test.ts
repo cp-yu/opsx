@@ -1,11 +1,6 @@
 import { withCommonGuidance } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
-import {
-  TEST_QUALITY_GUIDANCE,
-  XIRANG_PHILOSOPHY,
-  XIRANG_SHARED_CONTEXT,
-} from '../../../src/core/templates/fragments/xirang-fragments.js';
 import { getExploreSkillTemplate } from '../../../src/core/templates/skill-templates.js';
 
 describe('explore template integration', () => {
@@ -19,7 +14,7 @@ describe('explore template integration', () => {
   });
 
   it('includes the shared model, decomposition and test protocols', () => {
-    for (const fragment of [XIRANG_PHILOSOPHY, XIRANG_SHARED_CONTEXT, TEST_QUALITY_GUIDANCE]) {
+    for (const fragment of ['**Xirang Philosophy**', '**Xirang Semantic Model Context**', '**Test Quality Guidance**']) {
       expect(template).toContain(fragment);
     }
     for (const command of [

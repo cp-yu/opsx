@@ -12,40 +12,41 @@ import {
   recordQualityReview,
   recordQualitySeal,
 } from '../core/quality/engine.js';
+import { conflictingInputSources, invalidQualityChange, invalidRevision, missingQualityPayload, qualityDiagnosticExitCode, qualityOperationFailed } from '../core/quality/diagnostics.js';
 import { commandSchemas, qualityOptionMetadata } from '../core/quality/command-schema.js';
-import { renderQualityOverview, renderQualityErrorRecovery, renderReviewHelp, renderOptHelp, renderSealHelp } from '../core/quality/protocol.js';
+import { renderQualityCommandHelp, renderQualityStatusHelp } from '../core/quality/protocol.js';
 import { validateChangeExists } from './workflow/shared.js';
 
 type QualityOptions = { input?: string; from?: string; json?: boolean; version?: string };
 
 export function registerQualityCommand(program: Command): void {
   const quality = program.command('quality').description('Record commit-bound Review, Opt disposition and Seal opinions')
-    .option('--no-color', 'Disable color output')
-    .addHelpText('after', () => `\n${renderQualityOverview()}\n${renderQualityErrorRecovery()}`);
+    .option('--no-color', 'Disable color output');
 
-  quality.command('review <change-name>').addHelpText('after', () => `\n${renderReviewHelp()}`)
+  quality.command('review <change-name>').addHelpText('after', () => `\n${renderQualityCommandHelp('review')}`)
     .option(qualityOptionMetadata.version.flags, qualityOptionMetadata.version.label)
     .option(qualityOptionMetadata.input.flags, qualityOptionMetadata.input.label)
     .option(qualityOptionMetadata.from.flags, qualityOptionMetadata.from.label)
     .option(qualityOptionMetadata.json.flags, qualityOptionMetadata.json.label)
     .action(async (name: string, options: QualityOptions) => run(() => review(name, options)));
 
-  quality.command('opt <change-name>').addHelpText('after', () => `\n${renderOptHelp()}`)
+  quality.command('opt <change-name>').addHelpText('after', () => `\n${renderQualityCommandHelp('opt')}`)
     .option(qualityOptionMetadata.version.flags, qualityOptionMetadata.version.label)
     .option(qualityOptionMetadata.input.flags, qualityOptionMetadata.input.label)
     .option(qualityOptionMetadata.from.flags, qualityOptionMetadata.from.label)
     .option(qualityOptionMetadata.json.flags, qualityOptionMetadata.json.label)
     .action(async (name: string, options: QualityOptions) => run(() => opt(name, options)));
 
-  quality.command('seal <change-name>').addHelpText('after', () => `\n${renderSealHelp()}`)
+  quality.command('seal <change-name>').addHelpText('after', () => `\n${renderQualityCommandHelp('seal')}`)
     .option(qualityOptionMetadata.version.flags, qualityOptionMetadata.version.label)
     .option(qualityOptionMetadata.input.flags, qualityOptionMetadata.input.label)
     .option(qualityOptionMetadata.from.flags, qualityOptionMetadata.from.label)
     .option(qualityOptionMetadata.json.flags, qualityOptionMetadata.json.label)
     .action(async (name: string, options: QualityOptions) => run(() => seal(name, options)));
 
-  quality.command('status <change-name>').option(qualityOptionMetadata.json.flags, qualityOptionMetadata.json.label)
+  quality.command('status').argument('<change-name>', invalidQualityChange.message).option(qualityOptionMetadata.json.flags, qualityOptionMetadata.json.label)
     .option('--history', 'Include full opinion history')
+    .addHelpText('after', () => `\n${renderQualityStatusHelp()}`)
     .action(async (name: string, options: QualityOptions & { history?: boolean }) => run(() => status(name, options)));
   for (const command of quality.commands) command.option('--no-color', 'Disable color output');
 }
@@ -90,23 +91,23 @@ async function resolveContext(name: string): Promise<{ projectRoot: string; chan
   const projectRoot = process.cwd();
   let validated: string;
   try { validated = await validateChangeExists(name, projectRoot); }
-  catch (cause) { throw new QualityEngineError('INVALID_CHANGE', cause instanceof Error ? cause.message : String(cause)); }
+  catch (cause) { throw new QualityEngineError(invalidQualityChange.code, cause instanceof Error ? cause.message : String(cause)); }
   return { projectRoot, changeDir: path.join(projectRoot, XIRANG_DIR_NAME, 'changes', validated) };
 }
 
 async function readPayload(options: QualityOptions): Promise<unknown> {
-  if (options.input && options.from) throw new QualityEngineError('INVALID_INPUT_SOURCE', '--input and --from are mutually exclusive.');
+  if (options.input && options.from) throw new QualityEngineError(conflictingInputSources.code, conflictingInputSources.message);
   let raw = options.input;
   if (options.from) {
     try { raw = await fs.readFile(path.resolve(process.cwd(), options.from), 'utf8'); }
-    catch (cause) { throw new QualityEngineError('INVALID_INPUT_SOURCE', cause instanceof Error ? cause.message : String(cause)); }
+    catch (cause) { throw new QualityEngineError(conflictingInputSources.code, cause instanceof Error ? cause.message : String(cause)); }
   }
   if (raw === undefined && !process.stdin.isTTY) {
     const chunks: Buffer[] = [];
     for await (const chunk of process.stdin) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
     raw = Buffer.concat(chunks).toString('utf8');
   }
-  if (!raw?.trim()) throw new QualityEngineError('INVALID_INPUT', 'A JSON payload is required.');
+  if (!raw?.trim()) throw new QualityEngineError(missingQualityPayload.code, missingQualityPayload.message);
   try { return JSON.parse(raw); } catch { throw new QualityEngineError('INVALID_INPUT', 'Input is not valid JSON.'); }
 }
 
@@ -138,7 +139,7 @@ function payloadDiagnostics(issue: z.core.$ZodIssue, payload: unknown): QualityD
 }
 
 function requiredRevision(value: string | undefined): number {
-  if (value === undefined || !/^\d+$/.test(value)) throw new QualityEngineError('INVALID_QUALITY_REVISION', 'A non-negative --version revision is required.');
+  if (value === undefined || !/^\d+$/.test(value)) throw new QualityEngineError(invalidRevision.code, invalidRevision.message);
   return Number(value);
 }
 
@@ -149,8 +150,8 @@ function success(revision: number): number {
 async function run(handler: () => Promise<number>): Promise<void> {
   try { const code = await handler(); if (code !== 0) process.exitCode = code; }
   catch (cause) {
-    const error = cause instanceof QualityEngineError ? cause : new QualityEngineError('QUALITY_OPERATION_FAILED', cause instanceof Error ? cause.message : String(cause));
-    const code = error.code.startsWith('INVALID_') || error.code.startsWith('UNSAFE_') || error.code.startsWith('MALFORMED_') ? 2 : 1;
+    const error = cause instanceof QualityEngineError ? cause : new QualityEngineError(qualityOperationFailed.code, cause instanceof Error ? cause.message : String(cause));
+    const code = qualityDiagnosticExitCode(error.code);
     process.exitCode = code;
     console.error(JSON.stringify({ code: error.code, message: error.message, diagnostics: error.diagnostics }));
   }

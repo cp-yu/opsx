@@ -4,9 +4,10 @@ import { existsSync, readFileSync } from 'fs';
 import path from 'path';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
-import { resolveSchema } from './artifact-graph/resolver.js';
+import { loadChangeArtifactsDefinition } from './artifact-graph/definition.js';
 import { WorkflowManifestRegistry } from './templates/manifest/registry.js';
-import { BuiltInSchemaIdSchema } from './artifact-graph/types.js';
+
+const BuiltInSchemaIdSchema = z.enum(['semantic-model']);
 
 export const CURRENT_CONFIG_VERSION = 1;
 
@@ -531,7 +532,7 @@ export function readProjectConfig(projectRoot: string, warn: (message: string) =
     }
 
     if (config.rules) {
-      const ids = new Set(resolveSchema(config.schema ?? 'semantic-model').artifacts.map(artifact => artifact.id));
+      const ids = new Set(loadChangeArtifactsDefinition().artifacts.map(artifact => artifact.id));
       for (const warning of validateConfigRules(config.rules, ids, config.schema ?? 'semantic-model')) {
         if (!emittedRuleWarnings.has(warning)) { emittedRuleWarnings.add(warning); warn(warning); }
       }
@@ -546,8 +547,7 @@ export function readProjectConfig(projectRoot: string, warn: (message: string) =
 }
 
 /**
- * Validate artifact IDs in rules against a schema's artifacts.
- * Called during instruction loading (when schema is known).
+ * Validate artifact IDs in rules against the built-in Change artifact definition.
  * Returns warnings for unknown artifact IDs.
  *
  * @param rules - The rules object from config

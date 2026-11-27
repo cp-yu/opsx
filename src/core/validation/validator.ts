@@ -14,6 +14,7 @@ import {
   extractContractProse,
 } from '../parsers/section-blocks.js';
 import { sectionNotationIssues } from '../model/delta.js';
+import { DELTA_NOOP_MARKER } from '../model/paths.js';
 import { splitFrontmatter } from '../model/frontmatter.js';
 import { readEntity, readDeltaFiles } from '../model/parser.js';
 import type { ChangeDiagnostic } from '../semantic-diff.js';
@@ -117,7 +118,7 @@ export class Validator {
 
 /** `.delta-noop` is the explicit declaration that a Change intentionally carries no Semantic Delta. */
 async function declaresExplicitNoDelta(changeDir: string): Promise<boolean> {
-  return fs.lstat(path.join(changeDir, '.delta-noop')).then(stat => stat.isFile()).catch(() => false);
+  return fs.lstat(path.join(changeDir, DELTA_NOOP_MARKER)).then(stat => stat.isFile()).catch(() => false);
 }
 
 /** Section notation applies by declared entity, independent of which partition holds the unit. */

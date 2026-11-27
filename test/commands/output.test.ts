@@ -33,12 +33,11 @@ vi.mock('@inquirer/prompts', async importOriginal => {
 let root: string;
 beforeEach(async () => { root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'xirang-output-'))); });
 afterEach(async () => { await fs.rm(root, { recursive: true, force: true }); });
-it('creates changes and validates built-in schemas without success receipts in either mode', async () => {
+it('creates changes without success receipts in either mode', async () => {
   for (const json of [[], ['--json']]) {
     const name = json.length ? 'json-change' : 'text-change';
     expect(await runCLI(['new', 'change', name, ...json], { cwd: root })).toMatchObject({ exitCode: 0, stdout: '', stderr: '' });
     expect((await fs.stat(path.join(root, '.xirang/changes', name))).isDirectory()).toBe(true);
-    expect(await runCLI(['schema', 'validate', 'semantic-model', ...json], { cwd: root })).toMatchObject({ exitCode: 0, stdout: '', stderr: '' });
   }
 });
 it('keeps problem-free noninteractive bulk validation silent without a negated flag', async () => {
@@ -1305,7 +1304,7 @@ it('encodes format-json model and argument failures as diagnostics', async () =>
   }
 });
 it('reports operation and argument failures as JSON diagnostics without result data', async () => {
-  for (const args of [['new', 'change', 'BAD NAME'], ['schema', 'validate', 'missing'], ['new', 'change']]) {
+  for (const args of [['new', 'change', 'BAD NAME'], ['new', 'change']]) {
     const result = await runCLI([...args, '--json'], { cwd: root });
     expect(result.exitCode).not.toBe(0);
     expect(result.stdout).toBe('');

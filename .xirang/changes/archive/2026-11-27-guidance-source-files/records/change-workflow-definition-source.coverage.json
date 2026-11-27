@@ -1,0 +1,1020 @@
+{
+  "schemaVersion": 2,
+  "filename": "change-workflow-definition-source.md",
+  "sourceVersion": "af87ad7237e99c34549f79a5c13481496749e1e65503a738190bb49265507a7a",
+  "targetFingerprint": "f04e63c3e5e1c9ff6f3c9a88ba57c30364152d6d4155a822b00f1d37ebeac040",
+  "recordedAt": "2026-11-27T13:04:40.775Z",
+  "entries": [
+    {
+      "identity": "preserve-dynamic-cli-status",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "status 继续动态输出当前 Change 状态",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "Status Command"
+          },
+          "quote": "系统 SHALL 通过 xirang status --change <id> 只读返回活动 Change 的制品完成状态、依赖缺口、目标完成概况及必要的 Quality 概况"
+        },
+        {
+          "detail": "静态指导不替代 CLI 的动态判断",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "以文件指导与查询协同推进"
+          },
+          "quote": "制品依赖与校验 SHALL 继续由 CLI 确定，静态指导不替代动态门禁"
+        }
+      ]
+    },
+    {
+      "identity": "scope-of-change",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "格式校验职责",
+          "location": {
+            "element": "artifact-graph",
+            "section": "Change 制品定义加载"
+          },
+          "quote": "定义的字段格式由格式校验 schema 检查"
+        },
+        {
+          "detail": "工作流定义只供程序读取",
+          "location": {
+            "element": "artifact-graph",
+            "section": "Change 制品定义加载"
+          },
+          "quote": "Agent 写作指导、模板与 Apply 门槛不在定义中"
+        },
+        {
+          "detail": "Agent 指导正文独立维护",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "代码只负责读取与组装，不内嵌正文"
+        },
+        {
+          "detail": "以 apply 部分检验衔接",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "Apply 门槛与目标进度"
+          },
+          "quote": "该门槛与进度来源由 status 实现固定表达"
+        }
+      ]
+    },
+    {
+      "identity": "reference-delivery-layout",
+      "result": "not-applicable",
+      "reason": "该条目约束第二个 Change（reference 按职责重组）的范围或做法；本 Change 只做原样迁移与 CLI 清理，交付结构与内容去向保持不变，按已确认的两步拆分由后续 Change 承接。"
+    },
+    {
+      "identity": "cli-static-prompt-output",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "CLI 帮助不复述工作指导",
+          "location": {
+            "element": "cli",
+            "section": "命令帮助"
+          },
+          "quote": "SHALL NOT 包含 Agent 何时执行某项工作、如何处理用户裁定或失败后恢复等工作流程指导，这些由 skill 与 reference 交付"
+        },
+        {
+          "detail": "不另设聚合提示词的 CLI 入口",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "以文件指导与查询协同推进"
+          },
+          "quote": "CLI SHALL 不注册 instructions 命令或用另一统一 context 命令重新聚合这些提示词与数据"
+        },
+        {
+          "detail": "保留动态状态输出",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "Status Command"
+          },
+          "quote": "系统 SHALL 通过 xirang status --change <id> 只读返回活动 Change 的制品完成状态"
+        }
+      ]
+    },
+    {
+      "identity": "retire-authoring-help",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "不提供 authoring 专用入口",
+          "location": {
+            "element": "cli",
+            "section": "命令帮助"
+          },
+          "quote": "也不提供 authoring 等专用帮助入口"
+        },
+        {
+          "detail": "直接退役、无兼容入口",
+          "location": {
+            "element": "cli",
+            "section": "命令帮助"
+          },
+          "quote": "用户运行 `xirang help` 或 `xirang help authoring semantic-delta`：报告未知命令，非零退出。"
+        },
+        {
+          "detail": "普通命令帮助保留",
+          "location": {
+            "element": "cli",
+            "section": "命令帮助"
+          },
+          "quote": "CLI SHALL 统一通过目标命令的 `--help` 提供命令帮助"
+        }
+      ]
+    },
+    {
+      "identity": "command-help-vs-agent-guidance",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Quality 帮助只说明调用与输入",
+          "location": {
+            "element": "quality-cli-gate",
+            "section": "协议说明的单一来源与投影"
+          },
+          "quote": "Quality 命令帮助 SHALL 只说明调用方式与输入要求"
+        },
+        {
+          "detail": "工作指导不进 CLI 帮助",
+          "location": {
+            "element": "quality-cli-gate",
+            "section": "协议说明的单一来源与投影"
+          },
+          "quote": "SHALL NOT 包含 Agent 何时发起 Review、如何处理裁定、并发冲突或失败后恢复等工作指导"
+        },
+        {
+          "detail": "工作指导由 reference 交付",
+          "location": {
+            "element": "quality-cli-gate",
+            "section": "协议说明的单一来源与投影"
+          },
+          "quote": "Apply 的 Quality 执行 references SHALL 同时交付上述调用说明与工作指导"
+        },
+        {
+          "detail": "保留具体诊断",
+          "location": {
+            "element": "quality-cli-gate",
+            "section": "统一输出与诊断结构"
+          },
+          "quote": "失败诊断 SHALL 保留稳定 code"
+        },
+        {
+          "detail": "quality review 帮助示例",
+          "location": {
+            "element": "cli",
+            "section": "命令帮助"
+          },
+          "quote": "用户运行 `xirang quality review --help`：显示用法、选项与输入 JSON 要求，不含何时发起 Review 或如何处理 QUESTION 的指导。"
+        },
+        {
+          "detail": "已存在 Opt 时拒绝澄清，保留运行时诊断原提示，帮助只说明条件",
+          "location": {
+            "element": "quality-cli-gate",
+            "section": "协议说明的单一来源与投影"
+          },
+          "quote": "此帮助的内容限制 SHALL NOT 改写实际失败时已有的诊断。例如已有 Opt 处置而拒绝澄清时，运行时诊断保留不要重置 Opt 历史、回到适用 Review 路径的提示；`--help` 只说明拒绝条件，不复述该提示。"
+        }
+      ]
+    },
+    {
+      "identity": "one-cli-help-method",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "统一用 --help 并逐级显示",
+          "location": {
+            "element": "cli",
+            "section": "命令帮助"
+          },
+          "quote": "`xirang --help` 显示顶层命令，命令组的 `--help` 显示其子命令，具体命令的 `--help` 显示用法、选项与输入要求"
+        },
+        {
+          "detail": "顶层与命令组都不保留 help 子命令",
+          "location": {
+            "element": "cli",
+            "section": "命令帮助"
+          },
+          "quote": "顶层与各命令组 SHALL NOT 注册 `help` 子命令"
+        },
+        {
+          "detail": "arch 命令组示例",
+          "location": {
+            "element": "cli",
+            "section": "命令帮助"
+          },
+          "quote": "用户运行 `xirang arch --help`：列出 arch 的子命令，不含 `help` 子命令。"
+        }
+      ]
+    },
+    {
+      "identity": "references-organized-by-action",
+      "result": "not-applicable",
+      "reason": "该条目约束第二个 Change（reference 按职责重组）的范围或做法；本 Change 只做原样迁移与 CLI 清理，交付结构与内容去向保持不变，按已确认的两步拆分由后续 Change 承接。"
+    },
+    {
+      "identity": "skill-vs-reference-loading",
+      "result": "not-applicable",
+      "reason": "该条目约束第二个 Change（reference 按职责重组）的范围或做法；本 Change 只做原样迁移与 CLI 清理，交付结构与内容去向保持不变，按已确认的两步拆分由后续 Change 承接。"
+    },
+    {
+      "identity": "review-workflow-naming-end-to-end",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "源文件按职责命名",
+          "location": {
+            "element": "artifact-graph",
+            "section": "Change 制品定义加载"
+          },
+          "quote": "系统 SHALL 仅从安装包内的 `definitions/change-artifacts.yaml` 加载 Change 制品定义"
+        },
+        {
+          "detail": "用户可见的选择入口按实际作用处理",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "单一内置 Change 制品定义"
+          },
+          "quote": "两者均不提供工作流选择选项"
+        },
+        {
+          "detail": "配置 schema 字段维持现状",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Business Logic"
+          },
+          "quote": "schema: semantic-model"
+        }
+      ]
+    },
+    {
+      "identity": "authored-static-guidance-source",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Markdown 源文件维护",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "以随安装包发布的 Markdown + YAML frontmatter 源文件维护"
+        },
+        {
+          "detail": "TS 只组装",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "代码只负责读取与组装，不内嵌正文"
+        },
+        {
+          "detail": "共享片段与生成内容由程序提供",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "必须与代码保持一致的内容（如 Quality 命令的参数与输入形状、阶段表）SHALL 由程序生成"
+        },
+        {
+          "detail": "制品写作指导同样以文件维护",
+          "location": {
+            "element": "instruction-loader",
+            "section": "制品写作指导加载"
+          },
+          "quote": "YAML frontmatter 为制品的 FileDefinition，正文为写作指导与模板"
+        }
+      ]
+    },
+    {
+      "identity": "all-schema-instructions-move-out",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "instruction 不留在程序定义中",
+          "location": {
+            "element": "artifact-graph",
+            "section": "Change 制品定义加载"
+          },
+          "quote": "Agent 写作指导、模板与 Apply 门槛不在定义中"
+        },
+        {
+          "detail": "制品 instruction 归入写作指导",
+          "location": {
+            "element": "instruction-loader",
+            "section": "制品写作指导加载"
+          },
+          "quote": "正文为写作指导与模板"
+        }
+      ]
+    },
+    {
+      "identity": "named-placeholder-composition",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "统一命名占位",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "以单独成行的命名占位（如 `{{model-context-entry}}`）引入共享片段或程序生成内容"
+        },
+        {
+          "detail": "显式清单解析",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "名称经代码中的显式清单解析为 `fragments.md` 中的片段或生成函数"
+        },
+        {
+          "detail": "不用 HTML 注释或路径 include",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "不使用 HTML 注释或路径 include 表示引用"
+        },
+        {
+          "detail": "未知名称报错",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "源文件引用清单中不存在的占位名：生成失败，报告源文件与占位名"
+        },
+        {
+          "detail": "未使用条目可检出",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "清单中某条目未被任何源文件使用：一致性验证报告该条目"
+        }
+      ]
+    },
+    {
+      "identity": "guidance-source-format",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Markdown + YAML frontmatter",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "Markdown + YAML frontmatter 源文件"
+        },
+        {
+          "detail": "frontmatter 承载结构化信息",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "frontmatter 承载名称、描述等结构化信息"
+        }
+      ]
+    },
+    {
+      "identity": "guidance-source-granularity",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "一对一",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "一份交付文件对应一份源文件"
+        },
+        {
+          "detail": "只用一次的内容不拆出",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "只用一次的内容直接写入使用它的源文件"
+        },
+        {
+          "detail": "复用短片段集中一个文件",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "`fragments.md` 集中多处复用的短片段并按名称区分"
+        },
+        {
+          "detail": "与代码一致的内容由程序生成",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "SHALL 由程序生成，不另建源文件"
+        }
+      ]
+    },
+    {
+      "identity": "references-subdirectories-by-action",
+      "result": "not-applicable",
+      "reason": "该条目约束第二个 Change（reference 按职责重组）的范围或做法；本 Change 只做原样迁移与 CLI 清理，交付结构与内容去向保持不变，按已确认的两步拆分由后续 Change 承接。"
+    },
+    {
+      "identity": "apply-gate-out-of-definition",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Apply 需要 tasks",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "Apply 门槛与目标进度"
+          },
+          "quote": "Apply 开工前 SHALL 要求 tasks 制品已完成"
+        },
+        {
+          "detail": "进度读 tasks.md 的 Goals",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "Apply 门槛与目标进度"
+          },
+          "quote": "目标进度 SHALL 从 Change 目录 `tasks.md` 的 `## Goals` 目标勾选读取"
+        },
+        {
+          "detail": "不由制品定义配置",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "Apply 门槛与目标进度"
+          },
+          "quote": "SHALL NOT 由 Change 制品定义配置"
+        },
+        {
+          "detail": "status 继续输出阻塞与进度",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "Apply 门槛与目标进度"
+          },
+          "quote": "status SHALL 以 applyRequires 返回 `[\"tasks\"]`"
+        }
+      ]
+    },
+    {
+      "identity": "definition-fields-split",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "定义只含 id、generates、completionMarker、requires、guidance",
+          "location": {
+            "element": "artifact-graph",
+            "section": "Change 制品定义加载"
+          },
+          "quote": "定义 SHALL 仅包含各制品的 `id`、产出位置 `generates`、可选完成标记 `completionMarker`、依赖 `requires` 及写作指导路径 `guidance`"
+        },
+        {
+          "detail": "显式 guidance 路径",
+          "location": {
+            "element": "instruction-loader",
+            "section": "制品写作指导加载"
+          },
+          "quote": "按 Change 制品定义中每个制品的 `guidance` 路径"
+        },
+        {
+          "detail": "definition 入 frontmatter，instruction 与模板入正文",
+          "location": {
+            "element": "instruction-loader",
+            "section": "制品写作指导加载"
+          },
+          "quote": "YAML frontmatter 为制品的 FileDefinition，正文为写作指导与模板"
+        }
+      ]
+    },
+    {
+      "identity": "source-layout-and-naming",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "definitions/change-artifacts.yaml",
+          "location": {
+            "element": "artifact-graph",
+            "section": "Change 制品定义加载"
+          },
+          "quote": "`definitions/change-artifacts.yaml`"
+        },
+        {
+          "detail": "guidance 目录布局",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "`skills/<skill>.md` 对应 common 与各阶段 SKILL.md，`agents/<agent>.md` 对应内部 Agent 制品，`references/` 下的文件对应各 reference（含各制品写作指导）"
+        },
+        {
+          "detail": "schema 只指格式校验",
+          "location": {
+            "element": "artifact-graph",
+            "section": "Change 制品定义加载"
+          },
+          "quote": "定义的字段格式由格式校验 schema 检查"
+        }
+      ]
+    },
+    {
+      "identity": "config-schema-field-unchanged",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "配置 schema 唯一值保持现状",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Business Logic"
+          },
+          "quote": "schema: semantic-model"
+        }
+      ]
+    },
+    {
+      "identity": "retire-schema-selection-surfaces",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "--schema 按未知选项拒绝",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "单一内置 Change 制品定义"
+          },
+          "quote": "传入 `--schema` 时 SHALL 按未知选项拒绝并非零退出"
+        },
+        {
+          "detail": "不提供 schema/schemas/templates 命令",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "单一内置 Change 制品定义"
+          },
+          "quote": "CLI SHALL NOT 提供列出、定位或校验内置定义以及查询模板路径的命令（`schema`、`schemas`、`templates`）"
+        },
+        {
+          "detail": "新 Change 不生成 .xirang.yaml，已有文件被忽略",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "单一内置 Change 制品定义"
+          },
+          "quote": "new change SHALL NOT 在 Change 目录创建 `.xirang.yaml`；已有 Change 中的 `.xirang.yaml` SHALL 被忽略"
+        },
+        {
+          "detail": "旧 bootstrap 值按内置定义处理",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "单一内置 Change 制品定义"
+          },
+          "quote": "已有 Change 的 `.xirang.yaml` 写有 `schema: bootstrap`：status 按内置定义返回制品状态，不报错。"
+        },
+        {
+          "detail": "定义损坏时加载即报错",
+          "location": {
+            "element": "artifact-graph",
+            "section": "Change 制品定义加载"
+          },
+          "quote": "系统抛出指明制品与字段路径的错误"
+        }
+      ]
+    },
+    {
+      "identity": "remove-runtime-config-prompt-projection",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "git 配置经有效配置查询",
+          "location": {
+            "element": "change-archive",
+            "section": "Archive 通过有效配置消费 git 配置"
+          },
+          "quote": "archive 流程 SHALL 通过 `xirang config project` 返回的归一化有效配置消费 `git` 配置节点"
+        },
+        {
+          "detail": "语言规则由 common 交付",
+          "location": {
+            "element": "change-archive",
+            "section": "Archive 通过有效配置消费 git 配置"
+          },
+          "quote": "prose guidance SHALL 遵循 common 的配置使用规则"
+        }
+      ]
+    },
+    {
+      "identity": "migration-existing-projects",
+      "result": "not-applicable",
+      "reason": "该条目约束第二个 Change（reference 按职责重组）的范围或做法；本 Change 只做原样迁移与 CLI 清理，交付结构与内容去向保持不变，按已确认的两步拆分由后续 Change 承接。"
+    },
+    {
+      "identity": "split-into-two-changes",
+      "result": "not-applicable",
+      "reason": "该条目决定 Change 的划分与先后，体现在本 Change 的 proposal 范围与 Non-Goals 中，不形成 Expected Semantic Model 的承诺；本 Change 即其中第一个。"
+    },
+    {
+      "identity": "change1-verification",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "help 入口不可用",
+          "location": {
+            "element": "cli",
+            "section": "命令帮助"
+          },
+          "quote": "用户运行 `xirang help` 或 `xirang help authoring semantic-delta`：报告未知命令，非零退出。"
+        },
+        {
+          "detail": "--schema 视为未知选项",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "单一内置 Change 制品定义"
+          },
+          "quote": "用户运行 `xirang status --change add-feature --schema semantic-model`：报告未知选项 `--schema`，非零退出。"
+        },
+        {
+          "detail": "schema/schemas/templates 不可用",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "单一内置 Change 制品定义"
+          },
+          "quote": "用户运行 `xirang templates`、`xirang schemas` 或 `xirang schema which`：报告未知命令，非零退出。"
+        },
+        {
+          "detail": "quality review --help 内容边界",
+          "location": {
+            "element": "cli",
+            "section": "命令帮助"
+          },
+          "quote": "用户运行 `xirang quality review --help`：显示用法、选项与输入 JSON 要求，不含何时发起 Review 或如何处理 QUESTION 的指导。"
+        },
+        {
+          "detail": "new change 不生成 .xirang.yaml",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "单一内置 Change 制品定义"
+          },
+          "quote": "用户运行 `xirang new change add-feature`：创建 `.xirang/changes/add-feature/`，目录中没有 `.xirang.yaml`。"
+        },
+        {
+          "detail": "缺 tasks.md 时 Apply 阻塞",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "Apply 门槛与目标进度"
+          },
+          "quote": "proposal、semantic-delta、design 已完成而 tasks.md 缺失：applyRequires 为 `[\"tasks\"]`，state 为 blocked，gaps 指出缺失的 tasks。"
+        },
+        {
+          "detail": "未知占位名报错",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "源文件引用清单中不存在的占位名：生成失败，报告源文件与占位名"
+        },
+        {
+          "detail": "清单未用条目检出",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "指导源文件与组装"
+          },
+          "quote": "清单中某条目未被任何源文件使用：一致性验证报告该条目"
+        },
+        {
+          "detail": "每个制品都有写作指导",
+          "location": {
+            "element": "instruction-loader",
+            "section": "制品写作指导加载"
+          },
+          "quote": "系统抛出指明制品与路径的错误，不交付缺失指导"
+        }
+      ]
+    },
+    {
+      "identity": "change2-content-explore-deferred",
+      "result": "not-applicable",
+      "reason": "该条目约束第二个 Change（reference 按职责重组）的范围或做法；本 Change 只做原样迁移与 CLI 清理，交付结构与内容去向保持不变，按已确认的两步拆分由后续 Change 承接。"
+    },
+    {
+      "identity": "new-change-does-not-load-definition",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "创建入口不选择、绑定、加载或校验制品定义",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "单一内置 Change 制品定义"
+          },
+          "quote": "new change SHALL 只创建 Change 目录并按需写入描述，不选择、绑定、加载或校验制品定义"
+        },
+        {
+          "detail": "损坏包不阻塞创建但阻塞状态读取；报告定义路径",
+          "location": {
+            "element": "artifact-workflow-commands",
+            "section": "单一内置 Change 制品定义"
+          },
+          "quote": "安装包内的制品定义损坏：合法的 `new change` 仍可创建目录；随后 `status` 加载定义时非零退出并报告定义路径。"
+        }
+      ]
+    },
+    {
+      "identity": "archive-effective-git-defaults",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "无配置或未声明策略时查询返回既定默认值",
+          "location": {
+            "element": "change-archive",
+            "section": "Archive 通过有效配置消费 git 配置"
+          },
+          "quote": "项目配置不存在或未声明相应 Git 策略时，`xirang config project --select git --json` SHALL 返回有效默认值：`git.merge.strategy: no-ff` 与 `git.branch.deleteAfterArchive: false`"
+        },
+        {
+          "detail": "显式有效值优先",
+          "location": {
+            "element": "change-archive",
+            "section": "Archive 通过有效配置消费 git 配置"
+          },
+          "quote": "已显式声明的有效值优先"
+        },
+        {
+          "detail": "静态交付仍不嵌入当前配置",
+          "location": {
+            "element": "instruction-loader",
+            "section": "向工作面交付静态制品指导"
+          },
+          "quote": "静态交付 SHALL 不嵌入某个 Change 的实时完成状态或当前项目配置"
+        }
+      ]
+    }
+  ],
+  "baseline": [
+    {
+      "ref": {
+        "identity": "schema-resolution"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "schema-resolution",
+            "kind": "element",
+            "parent": "deterministic-operations",
+            "title": "Schema Resolution",
+            "definition": "Schema Resolution 定义项目本地 schema 解析行为：仅从 package 内置 schema 目录解析固定 `semantic-model` Schema，project-local 与 user data 目录不参与 lookup，不暴露内置 bootstrap schema，并保留 Schema binding 但合法值限于 `semantic-model`。"
+          },
+          "sections": [
+            {
+              "name": "Built-in Schema resolution",
+              "body": "系统 SHALL 仅从 package 内置 Schema directory 解析固定 `semantic-model` Schema。Project-local 与 user data Schema directories MUST NOT 参与 lookup、listing、template resolution 或 shadowing，且系统 SHALL NOT 暴露内置 `bootstrap` schema。\n\n- **内置 Schema 解析**\n  - 系统解析 `semantic-model`\n  - SHALL 返回 package 内置 semantic-model Schema directory\n  - SHALL 加载其 `schema.yaml` 与 templates\n\n- **Bootstrap Schema 不存在**\n  - 系统解析或列出 `bootstrap`\n  - SHALL 报告 Schema 不存在\n  - SHALL NOT 回退到旧 bootstrap 目录\n\n- **未知 Schema 明确失败**\n  - 系统解析其他 Schema ID\n  - SHALL 报告 Schema 不存在\n  - SHALL 列出固定合法 ID `semantic-model`\n\n- **User data 目录不参与解析**\n  - 存在 `${XDG_DATA_HOME}/xirang/schemas/<name>/` 等 user data schema 目录\n  - 系统 SHALL NOT 使用该目录覆盖或 shadowing 内置 Schema\n  - SHALL 仍解析 package 内置目录\n\n- **List available schemas**\n  - listing schemas\n  - the system returns only package built-in schema names（`semantic-model`）\n\n- **无 user override 机制**\n  - schema 解析执行\n  - 不存在 user override 回退；解析结果 SHALL 始终来自 package 内置目录\n\n- **跨平台内置路径解析**\n  - workflow 在 macOS、Linux 或 Windows 解析内置 Schema 或 template path\n  - 系统 SHALL 使用 Node.js path APIs 构造路径\n  - MUST NOT 依赖硬编码路径分隔符、路径大小写启发式或正则检测 Schema source",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Built-in Schema binding",
+              "body": "New change、project config、change metadata 与 workflow CLI SHALL 保留 Schema binding，但合法值 SHALL 限于 `semantic-model`。Resolution precedence SHALL 保持 explicit CLI option → change metadata → project config → `semantic-model` default。\n\n- **Change 持久化 binding**\n  - 创建 change\n  - change metadata SHALL 持久化 `semantic-model`\n  - 后续 status、instructions 与 apply SHALL 使用该 binding\n\n- **Bootstrap binding 被拒绝**\n  - config 或 change metadata 引用 `bootstrap`\n  - workflow context SHALL fail fast 并提供 `semantic-model` Required Corrections\n  - MUST NOT 静默改写磁盘文件或加载退役 schema",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "instruction-loader"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "instruction-loader",
+            "kind": "element",
+            "parent": "deterministic-operations",
+            "title": "Instruction Loader",
+            "definition": "Instruction Loader 是制品定义、模板与 Change 上下文的加载能力。它独立承载模板解析、制品依赖与完成状态加载，将静态指导供工作面文件投影、动态状态供 status 查询；不生成混合当前配置、状态和静态提示词的指令响应，也不承担目标语义创作。"
+          },
+          "sections": [
+            {
+              "name": "Template Loading",
+              "body": "系统 SHALL 从 schema 目录加载 templates。\n\n- **Load template from schema directory**\n  - `loadTemplate(schemaName, templatePath)` 被调用\n  - 系统从 `schemas/<schemaName>/templates/<templatePath>` 加载 template\n\n- **Template file not found**\n  - template 文件在 schema 的 templates 目录中不存在\n  - 系统抛出带 template path 的错误",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Change Context Loading",
+              "body": "系统 SHALL 加载结合 graph 与完成状态的 change context。\n\n- **Load context for existing change**\n  - 对既有 change 调用 `loadChangeContext`\n  - 系统返回带 graph、completed set、schema name 与 change info 的 context\n\n- **Load context for non-existent change directory**\n  - 对不存在的 change 目录调用 `loadChangeContext`\n  - 系统返回带空 completed set 的 context\n\n- **Load context with schema binding**\n  - `loadChangeContext(projectRoot, changeName, schemaName)` is called\n  - the system validates `schemaName` against the sole legal built-in ID `semantic-model`\n  - 非内置 ID SHALL 被拒绝（`Schema not found`），不加载任何用户/自定义 schema",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Status Formatting",
+              "body": "系统 SHALL 将 change status 格式化为可读输出。\n\n- **Mixed completion status**\n  - 部分 artifacts 完成\n  - status 显示 completed 为 \"done\"、ready 为 \"ready\"、blocked 为 \"blocked\"\n\n- **Blocked artifact details**\n  - artifact 被阻塞\n  - status 显示哪些 dependencies 缺失\n\n- **All artifacts completed**\n  - all artifacts are completed\n  - status shows all artifacts as \"done\"\n\n- **Include output paths**\n  - status is formatted\n  - each artifact shows its output path pattern",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Artifact current state projection",
+              "body": "制品状态加载 SHALL 将 completion detection、实际 output paths 与可选 completion marker 投影到 status --change 的 artifact 数据，不嵌入文件正文。已有输出只提供 canonical 路径；marker 存在时报告其路径与 present: true，不存在时仍保留预期路径与 present: false。这些状态 SHALL 独立于静态定义、模板和配置数据，模板不负责计算当前磁盘状态。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "向工作面交付静态制品指导",
+              "body": "制品定义、写作指导与模板 SHALL 从受管单一来源投影到 skill/reference，供工作流按当前制品需要读取。semantic-model 的四分区差量制品 ID 为 semantic-delta，其完整静态指导交付到项目根 `.xirang/references/xirang-artifact-semantic-delta.md`；Propose、Snack 及共享 Delta 编写入口读取该文件，并通过 `xirang config project --artifact semantic-delta` 获取适用配置。\n\n静态交付 SHALL 不嵌入某个 Change 的实时完成状态或当前项目配置；这些数据分别由 status --change 与 config project 获取。模板加载失败 SHALL 保留带路径的具体诊断，不静默交付缺失模板。authoring help 的 semantic-delta 主题 SHALL 使用同一 schema 制品定义及模板。\n\n- 生成 Propose/Snack 工作面：差量指导入口指向可读的 xirang-artifact-semantic-delta.md，配置查询使用同名制品 ID。\n- `help authoring semantic-delta` 与 reference 的 Definition/Guidance/Template 来自同一规范来源，不另设映射到另一制品的身份。",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "apply"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "apply",
+            "kind": "element",
+            "parent": "change-implementation",
+            "title": "Apply",
+            "definition": "Apply 是 Change Implementation 中落实 Change 项目改动的活动，独立承载按 Expected Semantic Model、Change Plan 与当前状态实施普通项目工作及处理相应修正。存在 tasks.md 时按执行与验证安排推进，并将结果交给 Verify；优化阶段集成受托 Opt 的实施与主 Agent 的最终验证编排，不承担逐方向选择协议或模型同步归档。"
+          },
+          "sections": [
+            {
+              "name": "以 Expected Semantic Model 为目标",
+              "body": "Apply SHALL 以 Expected Semantic Model 为项目目标状态。\n\n- **开始 Change Implementation**\n  - 当前模型与 Delta 可推导 Expected Model\n  - Apply 依据该目标判断实现工作\n\nApply SHALL 从首次实现和首次修正起，按完整用户承诺而非已有实现或测试确定预期。从用户起点追到可观察结果；对契约要求不同结果的入口，分别核对区分条件及其结果。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "落实全部项目改动",
+              "body": "Apply SHALL 结合 Change Plan 与当前项目状态落实 Change 要求的全部项目改动。\n\n- **Change 含多个影响面**\n  - 实现尚未覆盖全部目标语义\n  - Apply 继续直到完整落实",
+              "acceptanceCases": []
+            },
+            {
+              "name": "遵循现有 Tasks 安排",
+              "body": "当 `tasks.md` 存在时，Apply SHALL 以其中与用户对齐的目标和验证方向推进，遵守用户明确要求的先后次序；对未指定顺序的目标 SHALL 根据当前代码与测试现状安排实施顺序、文件、测试动作、层级、命令和具体操作。Apply SHALL 不以这些现场判断修改已确认的目标语义或业务时序。\n\n- **Change 具有目标任务**\n  - Apply 开始执行\n  - 先读取目标 Contract 与 Plan，再确定实际实施与验证方法\n\n- **用户指定目标顺序**\n  - 任务排列及 Plan 明确目标 A 须先于 B\n  - Apply SHALL 在 A 完成后推进 B",
+              "acceptanceCases": []
+            },
+            {
+              "name": "处理 Required Corrections",
+              "body": "收到任一 Review 意见时，Apply SHALL 先把该轮全部未裁定的范围问题（QUESTION）一次交用户裁定，说明各读法、后果与推荐，不自行定夺；恢复时若当前上下文不含完整意见，则从 Quality 历史还原其 findings，结合已确认裁定和修订结果核对，未完成前不开始修正、Opt 或 Seal；裁定作为设计变更处理，采用较宽读法时新增的承诺情况并入 Required Corrections。\n\n收到 Required Corrections 时，Apply SHALL 把 findings 当作证据而非处方：对每条 finding 写出受影响的用户可观察结果，在该保证的覆盖范围内找出其他条件成立时单独出错仍导致错误结果的条件，以这些反例核对送审前的保证清单与现有证据，再确定修正范围；并说明该保证为何没守住：清单未列出该情况、列出的证据没有测出、后来的改动破坏了它，或需求本身变化。与 finding 归因不同时，须证明新的归因能解释原故障。修正范围由契约和已证实的原因界定，而非以 findings 清单为限。完成修正后，对修正影响的每项保证重新自查，形成新提交，才交付完整独立 Review。同一保证再次失守时按恢复纪律处理；仅需裁决意图或范围时才交回用户。目标和修正进度由主 Agent 按需更新，Reviewer 与 Quality CLI 不自动修改任务文件。Opt 引入的问题按证据修正或撤销；基线漏掉的本 Change 缺陷经修复后须独立针对性审查。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "产出可独立评估的项目状态",
+              "body": "Apply SHALL 产出可交由 Verify 独立评估的项目状态。\n\n- **一轮 Apply 完成**\n  - 当前修改已完成\n  - 项目状态可供 clean-context Review",
+              "acceptanceCases": []
+            },
+            {
+              "name": "提供可复现证据",
+              "body": "Apply SHALL 为当前项目状态提供可复现证据。\n\n- **状态交给 Verify**\n  - Apply 声明当前实现可评估\n  - Verify 可取得证明目标行为的证据",
+              "acceptanceCases": []
+            },
+            {
+              "name": "集成受托优化执行",
+              "body": "通过基线 full-change Review 后，协调 Agent SHALL 默认委托干净上下文的 Optimizer 执行一次只读 inspection，再依据证据、项目目标、约束、预期收益、成本和风险授权一组相关改进或说明停止理由；无需先找到具体改法才委托检查。每批 implementation 交付后，协调者核对实际改动与验证证据，决定继续当前 Opt、请求新的干净上下文 inspection 或停止；后续实施保持明确授权范围，以实际进展和预期价值判断继续，不强制每轮重启或固定轮数。\n\n每批交付后，协调 Agent SHALL 核对并提交保留改动，再用真实 baseCommit/resultCommit 记录 Opt opinion；不要求每次编辑提交。Optimizer 负责受托修改、验证与报告，结果提交由协调者负责。没有保留改动时复用原提交，不创建空提交；baseCommit == resultCommit 仅表示未交付新的实现状态，不证明过程只读，尝试后完全撤销也可复用原提交并如实报告。不同提交表示新的交付状态，产生后续 Review 义务；不通过内容等价比较免除此义务。\n\nSeal 前，所有保留且尚未独立审查的累计优化改动 SHALL 通过 full-change 或 incremental Review；协调者按累计影响选择范围，风险决定审查范围而非是否审查。允许多批后累计审查或提前审查；通过后继续修改，新增改动及其影响须再次独立审查。无变更交付不新增义务，也不取消先前未完成的审查或已确认缺陷修复义务。\n\n实际完成的只读检查或无改动工作 SHALL 使用 delivered，not_performed 仅表示 Opt 确实未运行，并记录简短理由。没有值得实施的机会，与发现机会但协调者选择不实施须区分；后一情况保留发现与实际取舍理由，不能写成未发现机会。\n\n优化修改不自动重复普通 Apply 任务循环；代码历史和恢复由 Git 承载，Quality SHALL NOT 创建代码 checkpoint。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "实现取舍与维护质量",
+              "body": "Apply SHALL 选择使职责与控制流清晰、使修改集中于相关位置的抽象与代码组织，避免增加对当前实现没有具体收益的结构。合理的提取、增加、合并或删除抽象均可；不以文件、函数、层数或代码行数直接判断优劣，也不为假想未来扩展增加结构。\n\n实现纪律 SHALL 保留对删除不必要代码、使用标准库或平台能力及直接表达的偏好。\n\nApply SHALL 选择能完整兑现目标的高效实现，不以改动量最小为目标。缺陷修复须定位并消除原因，重跑暴露故障的检查，并验证契约要求的受影响行为；原反例转绿本身不能证明修正完整。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "进入前确认绑定记录已落实",
+              "body": "Apply SHALL 以整个 Change 为单位开工：Change 中仍有影响目标的未决决策时不开始实现，不支持先实现已就绪的局部目标而其余目标继续设计。每次进入 Apply，包括首次开始与中途暂停后恢复，SHALL 读取 CLI 报告的每份绑定记录覆盖状态，不重做覆盖检查。覆盖缺失或过期时 SHALL 在实现前停止并返回 Propose；相关范围发生 drift 时 SHALL 停止并先与用户解决设计；全部为当前且无相关 drift 时才继续实现。实现后、交给 Review 前不再重复该核对。Apply 中用户要求或裁定设计修改时，SHALL 先更新记录；改动局限于其点名的 Section 时，以 Propose 职责完成定点修订后直接继续 Apply，否则由 Propose 更新 Change 与覆盖后再重新进入 Apply。\n\n- **记录在暂停期间被修订**\n\n  - Apply 暂停后用户在 Explore 修订了绑定记录 r1，恢复 Apply\n  - status 报告 r1 过期，Apply 不继续实现，先回 Propose 更新 Change 并重新记录覆盖。\n\n- **无关归档不阻塞**\n\n  - 暂停期间另一个 Change 归档，只修改了与 r1 相关范围无关的 Element\n  - 恢复时 r1 仍为当前，Apply 继续。\n\n- **相关范围被修改**\n\n  - 暂停期间另一个 Change 归档修改了 r1 覆盖位置所在的 Section\n  - Apply 停止并先与用户确认设计前提是否仍成立。\n\n- **没有绑定记录**\n\n  - Change 没有绑定记录\n  - 入口核对不阻塞，按既有准备流程继续。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "送审前按保证自查",
+              "body": "首次进场时，Apply SHALL 从目标 Contract 及其 Acceptance Cases 独立列出本次 Change 的承诺，包括未被 Goal 或修正项点名的承诺。每项写明条件、入口及预期可观察结果；实现可满足一个结果却违反另一个时分别列出。主题名可用于分组，但不能充当承诺。恢复时对照当前目标核对同一清单，只补遗漏或更新已变化的项。关联已有证据；缺证据时写明应检查的入口与结果，不据此断言缺陷。\n\n动手前独立识别可能遗漏的情况；修后用原先暴露问题的案例验证修复，并检查原行为应保持的相邻情况。追踪依赖同一承诺的其他入口、调用方和工作流；不同实现路径分别验证，已有证据只有覆盖同一路径和结果才可复用。分别说明发现的问题与已验证的修复。交审前回看目标 Contract 查漏，再按清单核对累计实现。\n\n每次请求 Review（包括可选的提前部分审查）前，Apply SHALL 按共享的保证检查标准分析实现机制，在对话中展示受审工作建立或影响的每项保证、Contract、design 决定和项目声明的支持环境所覆盖的失败情况及其证据；每项证据应能检出该情况失守，范围外情况不列、不要求逐项说明理由。清单只出现在对话中，不写入 `tasks.md`、`design.md` 或其他文件；不规定表格等呈现格式。自查发现确有问题的情况时，Apply SHALL 先自行修补并再次自查，直到自己看不到问题才送审，不依赖 Reviewer 逐轮发现。\n\n- **自查发现问题先修补**\n  - 清单中“受管祖先目录是符号链接”这一情况没有能失败的证据，补测后确认实现会经过该链接\n  - Apply 修复并重新自查，验证范围内的情况均有能检出失守的证据才送审",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "element": "artifact-workflow-commands",
+        "section": "Status Command"
+      },
+      "value": {
+        "name": "Status Command",
+        "body": "系统 SHALL 通过 xirang status --change <id> 只读返回活动 Change 的制品完成状态、依赖缺口、目标完成概况及必要的 Quality 概况，支持仅有目录的 scaffolded Change。每个 artifact SHALL 标明 done、ready 或 blocked；blocked SHALL 列出缺失依赖，状态 SHALL 保留 outputPath 及实际已存在的输出路径，不嵌入文件正文。\n\nJSON SHALL 包含 changeName、schemaName、isComplete、artifacts、applyRequires、state、goals 与 gaps。isComplete 表达制品完整性，SHALL NOT 被解释为 Quality 完成；goals 仅包含 total、completed、remaining 计数，不回传目标正文。gaps SHALL 定位缺失或非法的 prerequisite。具备任务完成后判断条件时，quality SHALL 仅提供当前 Quality 状态概况，不重复完整意见或历史；具体 Review、Opt、Seal 缺口通过 quality status 获取。\n\n- scaffolded Change 的全部 artifacts 尚不存在：根 artifact 为 ready，依赖它的 artifacts 为 blocked，并列出缺失依赖；state 为 blocked。\n- 必需制品齐全但 tasks.md 缺失、无目标或为不支持格式：state 为 blocked，gaps 指出实际缺口。\n- 存在未完成目标：state 为 ready，返回完成与剩余计数，目标内容由 tasks.md 读取。\n- 目标全部完成：联合 Quality 门禁给出 needs_review、needs_optimize 或 all_done；计数完成不得单独产生 all_done。\n- 无 apply.tracks 且 required artifacts 完整：state 为 ready。\n- 用户未指定 --change 且存在活动 Change，或指定的 Change 不存在：非零退出，stderr 给出具体诊断及可用 Change；无活动 Change 且未指定时按空查询返回。\n\n文本 SHALL 表达同一制品状态、具体缺口和目标完成概况；不依赖 spinner 传递状态。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "artifact-workflow-commands",
+        "section": "以文件指导与查询协同推进"
+      },
+      "value": {
+        "name": "以文件指导与查询协同推进",
+        "body": "静态制品定义、写作指导和模板 SHALL 由按需加载的 skill/reference 提供；config project SHALL 提供当前有效配置，status --change SHALL 提供制品与推进状态，quality status SHALL 提供当前质量详情。CLI SHALL 不注册 instructions 命令或用另一统一 context 命令重新聚合这些提示词与数据。\n\n缺少必需制品或有效目标清单时，Apply workflow SHALL 根据 status 的具体缺口返回 Propose 调和输入，不自行创建缺失的形成制品。制品依赖与校验 SHALL 继续由 CLI 确定，静态指导不替代动态门禁。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "artifact-graph",
+        "section": "Change 制品定义加载"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "agent-workbench-projection",
+        "section": "指导源文件与组装"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "artifact-workflow-commands",
+        "section": "Apply 门槛与目标进度"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "cli",
+        "section": "命令帮助"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "quality-cli-gate",
+        "section": "协议说明的单一来源与投影"
+      },
+      "value": {
+        "name": "协议说明的单一来源与投影",
+        "body": "系统 SHALL 从实现使用的同一批协议常量和字段定义生成 Quality help 及 Apply 的 Quality 执行 references，覆盖 Review opinion、clarification、Opt disposition、Seal、commit 关联、最小合法 JSON 示例、CAS revision 和失败诊断。不维护平行手写 schema 或旧方向指令；CLI 只校验 JSON 结构、Git commit identity、声明的流程条件及关联，不运行测试或评分自然语言充分性。\n\nReviewer 工作面 SHALL 只投影 Reviewer 可交付的 reviewKind 与意见形状，不包含 clarification 或 basedOn。\n\nArchive 工作面 SHALL NOT 投影 Apply 专属的 Quality 执行或恢复 references。默认交付时，Archive SHALL 仅通过归档 CLI 消费已记录的有效 Seal；Seal 被拒绝时转达具体诊断并交回 Apply，不在 Archive 中执行或恢复 Quality。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "quality-cli-gate",
+        "section": "统一输出与诊断结构"
+      },
+      "value": {
+        "name": "统一输出与诊断结构",
+        "body": "所有 xirang quality 子命令 SHALL 将请求的结果写入 stdout，将警告和错误写入 stderr。写入成功 SHALL 只返回供后续 CAS 使用的新 revision，不回显提交的完整 opinion、Opt 或 Seal，也不附 ok 或通用 allowedNextOperations。\n\n门槛或关联不满足 SHALL 以 exit 1 退出；输入形状非法 SHALL 以 exit 2 退出并使用 INVALID_INPUT。失败诊断 SHALL 保留稳定 code；适用的字段诊断 SHALL 包含 path、expected、actual 与 fix。--json 时 stderr SHALL 使用结构化 JSON。成功状态查询的待办缺口 SHALL 作为所请求的状态数据返回；命令执行失败不得伪装成空成功。\n\n缺少 Opt 后通过 Review、写入顺序不满足、Git 祖先关联不满足、Seal 受审提交不匹配，以及 clarification 的基准、QUESTION、祖先、路径边界或 Opt 处置条件不满足时，SHALL 返回稳定的具体门禁诊断；不能判定 Git 关联时报告失败，不当作满足。字段输入、CAS 或写入失败不推进 revision，不产生部分历史。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "artifact-workflow-commands",
+        "section": "单一内置 Change 制品定义"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "project-config-loading",
+        "section": "Business Logic"
+      },
+      "value": {
+        "name": "Business Logic",
+        "body": "项目规则 SHALL 使用当前 schema 的制品 ID。四分区差量的规则键为 `rules.semantic-delta`，它作用于 semantic-delta 制品的完整内容；`--artifact semantic-delta` SHALL 选择该规则，proposal/design/tasks 查询不混入该规则。\n\n项目配置 SHALL 经文件选择、字段解析和归一化形成有效值，再按字段作用域供对应工作消费。\n\n#### 文件与有效数据\n\n读取 SHALL 优先 `.xirang/config.yaml`，缺失时选用 `.xirang/config.yml`，不合并；Windows、macOS、Linux 通过平台路径解析定位。每次 CLI 查询读取当前磁盘内容。字段独立校验，合法值经共享管线归一化，消费者不重解 raw YAML。解析层 schema 可省略；有效值为非空合法字符串。\n\n新配置功能性默认值 SHALL 为 configVersion: 1、schema: semantic-model、decomposition: xirang-semantic-refinement.md、architecture.outline.definitionDepth: 2、apply.defaultIsolation: ask、git.merge.strategy: no-ff、git.branch.deleteAfterArchive: false。可选 context、rules、语言覆盖和 git.commitMessage 路径以注释示例介绍。setup 使用这些默认值；适用版本迁移只补缺失的必要字段，保留仍适用值、嵌套内容、注释和排版。\n\nconfigVersion SHALL 是不小于 1 的整数，由 setup/update 管理，与 CLI 软件版本和工作流 schema 区分；普通解析保留真实合法值，不为无效或缺失值制造 1。Apply 未配置隔离方式时采用 ask，已有 worktree 等合法值保持。\n\n#### 语言、背景与规则\n\n有效语言 SHALL 优先 proseLanguage；未配置时使用 docLanguage 的有效字符串读取别名，不改写磁盘。两者均未配置时不产生覆盖。新写或改写的自然语言标题、描述、理由、目标、风险及总结遵循有效语言；SHALL/MUST、结构及模板标题、IDs、schema keys、relation types、paths、commands 和代码标识保留原文。业务规格四个固定标题保持英文，MODIFIED Section 使用 exact title。英文项目术语可嵌入目标语言，普通句子不能被示例语言覆盖。\n\ncontext SHALL 为不超过 50KB 的字符串，原样保留换行、Markdown、URL、<、>、& 和引号；JSON 转义不改变解码内容。Agent 加载 common 后通过 `xirang config project --select context --json` 获取并读取背景。同 Agent、同项目、内容仍可用且未变时复用；切换项目、上下文丢失或自行修改相关配置后重读。用户外部编辑不触发文件监听或 session 自动刷新。缺失 context 不生成背景义务，重新读取核对不证明自然语言规则已执行。\n\nrules SHALL 为按制品名组织的非空字符串数组，内容、Markdown 与换行原样保留，多行规则不拆分。有效配置按当前 schema 合法 artifact IDs 校验键；每个未知 ID 单独告警并列出合法 IDs，同一进程同一警告只交付一次。`config project --artifact <id>` 只返回匹配规则，空、缺失或不匹配时返回空 rules；规则是内置 Definition、Guidance、Template 之外的附加要求，不替代它们。\n\nproseLanguage/context 作用于所有适用制品；rules 仅作用于匹配制品，缺失 context 或空/不匹配规则不产生附加义务。Apply 按需读取 apply.defaultIsolation；Archive 按需读取 git.merge.strategy、git.branch.deleteAfterArchive 和 git.commitMessage.*。非结构工作不加载分解方法，不相关工作面不取得无关操作要求。配置使用规则由 common 统一交付，修改协议由 edit reference 按需提供；已知未变配置不逐制品重复查询，不要求逐制品英文散文扫描。查询交付数据，静态指导单独承载规则。\n\n#### 指导与 Git 路径\n\ndecomposition SHALL 为非空字符串。含 `/` 时保留为项目根相对路径；否则裸名称限于 `[A-Za-z0-9._-]+`，解析到 `.xirang/references/<值>`，仅在未以 .md 结尾时补后缀。字段缺失采用默认方法；加载不维护方法名单、不解释方法内容、不检查文件存在性，消费端在指导不可读时停止相关工作，check 检查引用可用性。\n\ngit.merge.strategy 接受 no-ff、ff-only、squash；branch.deleteAfterArchive 为布尔值。commitMessage.boundary/archive/merge 为可选项目根相对 POSIX 路径，无默认覆盖值；Archive 按场景读取已配置用户模板，否则读取 references 中对应内置模板。路径字符串不改写，平台差异仅影响物理定位。\n\n#### 阶段规则\n\nstageRules SHALL 为独立于 context 和 rules 的阶段名到字符串数组映射，仅支持 explore、propose、apply、archive、build、snack 六个键。每个阶段仅加载 stageRules.<当前阶段>，作为内置指导之外的附加要求；缺失或空数组不增加义务。离开阶段后不将其作为后续阶段规则执行，不声称清除会话记忆；规则本身不自动成为 Semantic Model 或设计制品，期间用户确认的设计决定正常交接。内部 Optimizer、Reviewer、Experimenter 不设阶段规则键，也不自动继承 stageRules.apply；协调者传入与受托任务相关的项目约束。\n\nstageRules 与 rules 同样保留有效字符串的原文、Markdown 和换行，空数组有效。合法阶段名来自已登记的六阶段集合，不按路径或名称模式推断。context 为共同背景，rules 只约束对应制品，不借 rules.design 承载 Explore 阶段指导。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "instruction-loader",
+        "section": "制品写作指导加载"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "change-archive",
+        "section": "Archive 通过有效配置消费 git 配置"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "instruction-loader",
+        "section": "向工作面交付静态制品指导"
+      },
+      "value": {
+        "name": "向工作面交付静态制品指导",
+        "body": "制品定义、写作指导与模板 SHALL 从受管单一来源投影到 skill/reference，供工作流按当前制品需要读取。semantic-model 的四分区差量制品 ID 为 semantic-delta，其完整静态指导交付到项目根 `.xirang/references/xirang-artifact-semantic-delta.md`；Propose、Snack 及共享 Delta 编写入口读取该文件，并通过 `xirang config project --artifact semantic-delta` 获取适用配置。\n\n静态交付 SHALL 不嵌入某个 Change 的实时完成状态或当前项目配置；这些数据分别由 status --change 与 config project 获取。模板加载失败 SHALL 保留带路径的具体诊断，不静默交付缺失模板。authoring help 的 semantic-delta 主题 SHALL 使用同一 schema 制品定义及模板。\n\n- 生成 Propose/Snack 工作面：差量指导入口指向可读的 xirang-artifact-semantic-delta.md，配置查询使用同名制品 ID。\n- `help authoring semantic-delta` 与 reference 的 Definition/Guidance/Template 来自同一规范来源，不另设映射到另一制品的身份。",
+        "acceptanceCases": []
+      }
+    }
+  ],
+  "checksum": "f0fd98f84e25d397d74bbd0f61a9ecdf3fc7b882d97d57d7fb7539ac4c96d430"
+}

@@ -3,12 +3,6 @@ import { withCommonGuidance } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
 import {
-  ELEMENT_CONTRACT_SEMANTICS,
-  ELEMENT_DEFINITION_SEMANTICS,
-  XIRANG_PHILOSOPHY,
-  XIRANG_SHARED_CONTEXT,
-} from '../../../src/core/templates/fragments/xirang-fragments.js';
-import {
   getXirangProposeSkillTemplate,
 } from '../../../src/core/templates/workflows/propose.js';
 
@@ -71,13 +65,13 @@ describe('propose template post-validation flow', () => {
 
   it('includes the Xirang philosophy and shared Contract semantics in the skill surface', () => {
     const instructions = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
-    expect(instructions).toContain(XIRANG_PHILOSOPHY);
-    expect(instructions).toContain(ELEMENT_CONTRACT_SEMANTICS);
+    expect(instructions).toContain('**Xirang Philosophy**');
+    expect(instructions).toContain('**Element Contract Semantics**');
   });
 
   it('writes complete target Definitions while gating only material boundary choices', () => {
     const instructions = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
-    expect(instructions).toContain(ELEMENT_DEFINITION_SEMANTICS);
+    expect(instructions).toContain('**Element Definition Semantics**');
     expect(instructions).toContain('complete target Definition');
     expect(instructions).toContain('not a summary of what changed');
     expect(instructions).toContain('multiple compliant organizations alone are not blockers');
@@ -118,7 +112,7 @@ describe('propose template post-validation flow', () => {
       'xirang arch query <identity> --json',
       'xirang arch snapshot --format json',
     ]) expect(instructions).toContain(token);
-    expect(instructions).toContain(XIRANG_SHARED_CONTEXT);
+    expect(instructions).toContain('**Xirang Semantic Model Context**');
 
     const outline = instructions.indexOf('xirang arch outline --format markdown');
     const impact = instructions.indexOf('xirang arch impact <identity> --depth <n> --json', outline);

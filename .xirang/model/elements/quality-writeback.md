@@ -29,17 +29,6 @@ Review opinion 与已记录的 Opt opinions SHALL 按追加历史保留在同一
 
 已交付 Opt 历史 SHALL NOT 通过改写 not_performed 清除；无变更交付追加真实意见，也保留此前累计审查义务。
 
-### Section: 回写内容遵循 runtime projection
-
-系统 SHALL 在为 `tasks.md` 生成回写内容时使用从项目配置编译的 runtime projection 决定自然语言散文。
-
-- **回写散文遵循投影语言策略**
-
-  - 系统追加或刷新 `## Required Corrections` 内容
-  - runtime projection 定义了 prose language policy
-  - 回写描述 SHALL 遵循该策略
-  - task checkbox、`### Section:` header、Section 引用与其他 canonical token SHALL 保持不变
-
 ### Section: 质量记录的受控轮换
 
 新协议 SHALL NOT 提供旧记录迁移或轮换：不读取、不转换、不重写、不删除 `.quality-state.json`、`.quality-log.jsonl`、`.quality-lock`、`.quality-evidence/` 或历史归档。既有 `.gitignore` 规则与旧文件保持原样。没有 `.quality.json` 时按新协议记录缺失处理，不把旧 Review、Opt、测试或 Checkpoint 记录解释为新协议证据。

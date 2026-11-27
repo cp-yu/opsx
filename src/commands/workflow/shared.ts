@@ -1,4 +1,4 @@
-import { XIRANG_DIR_NAME } from '../../core/config.js';
+import { CHANGE_ARCHIVE_DIR_NAME, XIRANG_DIR_NAME } from '../../core/config.js';
 /**
  * Shared Types and Utilities for Artifact Workflow Commands
  *
@@ -9,22 +9,7 @@ import { XIRANG_DIR_NAME } from '../../core/config.js';
 import chalk from 'chalk';
 import path from 'path';
 import * as fs from 'fs';
-import { getSchemaDir, listSchemas } from '../../core/artifact-graph/index.js';
 import { validateChangeName } from '../../utils/change-utils.js';
-
-// -----------------------------------------------------------------------------
-// Types
-// -----------------------------------------------------------------------------
-
-// -----------------------------------------------------------------------------
-// Constants
-// -----------------------------------------------------------------------------
-
-export const DEFAULT_SCHEMA = 'semantic-model';
-
-// -----------------------------------------------------------------------------
-// Utility Functions
-// -----------------------------------------------------------------------------
 
 /**
  * Checks if color output is disabled via NO_COLOR env or --no-color flag.
@@ -74,7 +59,7 @@ export async function getAvailableChanges(projectRoot: string): Promise<string[]
   try {
     const entries = await fs.promises.readdir(changesPath, { withFileTypes: true });
     return entries
-      .filter((e) => e.isDirectory() && e.name !== 'archive' && !e.name.startsWith('.'))
+      .filter((e) => e.isDirectory() && e.name !== CHANGE_ARCHIVE_DIR_NAME && !e.name.startsWith('.'))
       .map((e) => e.name);
   } catch (error: unknown) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
@@ -85,10 +70,12 @@ export async function getAvailableChanges(projectRoot: string): Promise<string[]
 /**
  * Validates that a change exists and returns available changes if not.
  * Checks directory existence directly to support scaffolded changes (without proposal.md).
+ * Active-only queries exclude the archive container; Quality retains explicit directory lookup.
  */
 export async function validateChangeExists(
   changeName: string | undefined,
-  projectRoot: string
+  projectRoot: string,
+  { activeOnly = false }: { activeOnly?: boolean } = {},
 ): Promise<string> {
   if (!changeName) {
     const available = await getAvailableChanges(projectRoot);
@@ -108,7 +95,7 @@ export async function validateChangeExists(
 
   // Check directory existence directly
   const changePath = path.join(projectRoot, XIRANG_DIR_NAME, 'changes', changeName);
-  const exists = fs.existsSync(changePath) && fs.statSync(changePath).isDirectory();
+  const exists = !(activeOnly && changeName === CHANGE_ARCHIVE_DIR_NAME) && fs.existsSync(changePath) && fs.statSync(changePath).isDirectory();
 
   if (!exists) {
     const available = await getAvailableChanges(projectRoot);
@@ -123,21 +110,4 @@ export async function validateChangeExists(
   }
 
   return changeName;
-}
-
-/**
- * Validates that a schema exists and returns available schemas if not.
- *
- * @param schemaName - The schema name to validate
- * @param projectRoot - Optional project root retained for API compatibility
- */
-export function validateSchemaExists(schemaName: string, projectRoot?: string): string {
-  const schemaDir = getSchemaDir(schemaName, projectRoot);
-  if (!schemaDir) {
-    const availableSchemas = listSchemas(projectRoot);
-    throw new Error(
-      `Schema '${schemaName}' not found. Available schemas:\n  ${availableSchemas.join('\n  ')}`
-    );
-  }
-  return schemaName;
 }

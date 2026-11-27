@@ -6,14 +6,15 @@ Successful writes without a necessary result produce no stdout, including with `
 
 ## Summary
 
+Use `xirang --help` or pass `--help` to the specific command or command group. Agent authoring guidance is delivered through skills and references, not command help.
+
 | Category | Commands | Purpose |
 |----------|----------|---------|
 | **Setup** | `setup`, `update` | Set up and update Xirang in your project |
 | **Browsing** | `list`, `view`, `show` | Explore Changes and the Semantic Model |
 | **Validation** | `validate` | Check Changes and Element Contracts for issues |
 | **Lifecycle** | `archive` | Deliver or abandon Changes |
-| **Workflow** | `status`, `templates`, `schemas` | Artifact-driven workflow support |
-| **Schemas** | `schema validate`, `schema which` | Inspect and validate built-in workflows |
+| **Workflow** | `status`, `new change` | Inspect Change progress and create Change directories |
 | **Config** | `config` | View and modify settings |
 | **Utility** | `feedback`, `completion` | Feedback and shell integration |
 
@@ -46,8 +47,6 @@ These commands support `--json` output for programmatic use by AI agents and scr
 | `xirang validate` | Check for issues | `--all --json` for bulk validation |
 | `xirang status` | See artifact progress | `--json` for structured status |
 | `xirang config project` | Read current effective configuration | `--select <key>` and `--artifact <id>` narrow the result |
-| `xirang templates` | Find template paths | `--json` for path resolution |
-| `xirang schemas` | List available schemas | `--json` for schema discovery |
 | `xirang quality` | Record review and optimization conclusions | `--json` for current commit associations, revision receipts, and diagnostics |
 
 Xirang's quality gate records commit-bound Review opinions, an explicit Opt disposition and the main Agent's Seal. Use `xirang quality review`, `xirang quality opt` and `xirang quality seal` to persist those decisions with CAS revisions. Agents run tests, judge whether evidence still applies and manage recovery through Git; the CLI validates record structure, revisions and referenced commits. Default Archive requires a valid Seal and applies the Semantic Delta as part of delivery. See [`xirang archive`](#xirang-archive) for quick delivery and abandonment.
@@ -376,8 +375,7 @@ xirang status [options]
 
 | Option | Description |
 |--------|-------------|
-| `--change <id>` | Change name (prompts if omitted) |
-| `--schema <name>` | Schema override (auto-detected from change's config) |
+| `--change <id>` | Change name (required when active Changes exist) |
 | `--no-quality` | Report artifacts and goal counts without reading or evaluating Quality; `ready` is not a Quality result |
 | `--no-records` | Skip reading bound Records and their coverage, for example during Archive artifact preflight |
 | `--json` | Output as JSON |
@@ -385,9 +383,6 @@ xirang status [options]
 **Examples:**
 
 ```bash
-# Interactive status check
-xirang status
-
 # Status for specific change
 xirang status --change add-dark-mode
 
@@ -395,17 +390,21 @@ xirang status --change add-dark-mode
 xirang status --change add-dark-mode --json
 ```
 
+With a proposal and a `.delta-noop` marker present, but without `design.md` or `tasks.md`:
+
 **Output (text):**
 
-```
-Change: add-dark-mode
-Schema: semantic-model
-Progress: 2/4 artifacts complete
-
-[x] proposal
-[ ] design
-[x] specs
-[-] tasks (blocked by: design)
+```text
+add-dark-mode (semantic-model): blocked
+2/4 artifacts complete; 0/0 goals complete
+[x] proposal: proposal.md
+  .xirang/changes/add-dark-mode/proposal.md
+[ ] design: design.md
+[x] semantic-delta: {elements,metamodel,relationships,views}/**/*
+  .xirang/changes/add-dark-mode/.delta-noop: present
+[-] tasks: tasks.md (requires: design)
+tasks.md: Missing required artifact: tasks
+tasks.md: Tracking file is missing
 ```
 
 **Output (JSON):**
@@ -415,12 +414,59 @@ Progress: 2/4 artifacts complete
   "changeName": "add-dark-mode",
   "schemaName": "semantic-model",
   "isComplete": false,
-  "applyRequires": ["tasks"],
+  "applyRequires": [
+    "tasks"
+  ],
   "artifacts": [
-    {"id": "proposal", "outputPath": "proposal.md", "status": "done"},
-    {"id": "design", "outputPath": "design.md", "status": "ready"},
-    {"id": "specs", "outputPath": "{elements,metamodel,relationships,views}/**/*", "status": "done"},
-    {"id": "tasks", "outputPath": "tasks.md", "status": "blocked", "missingDeps": ["design"]}
+    {
+      "id": "proposal",
+      "outputPath": "proposal.md",
+      "status": "done",
+      "outputs": [
+        ".xirang/changes/add-dark-mode/proposal.md"
+      ]
+    },
+    {
+      "id": "design",
+      "outputPath": "design.md",
+      "status": "ready",
+      "outputs": []
+    },
+    {
+      "id": "semantic-delta",
+      "outputPath": "{elements,metamodel,relationships,views}/**/*",
+      "status": "done",
+      "outputs": [],
+      "completionMarker": {
+        "path": ".xirang/changes/add-dark-mode/.delta-noop",
+        "present": true
+      }
+    },
+    {
+      "id": "tasks",
+      "outputPath": "tasks.md",
+      "status": "blocked",
+      "missingDeps": [
+        "design"
+      ],
+      "outputs": []
+    }
+  ],
+  "state": "blocked",
+  "goals": {
+    "total": 0,
+    "completed": 0,
+    "remaining": 0
+  },
+  "gaps": [
+    {
+      "path": "tasks.md",
+      "message": "Missing required artifact: tasks"
+    },
+    {
+      "path": "tasks.md",
+      "message": "Tracking file is missing"
+    }
   ]
 }
 ```
@@ -429,7 +475,7 @@ Progress: 2/4 artifacts complete
 
 ### Artifact guidance and current state
 
-Read `.xirang/references/xirang-artifact-<id>.md` only for the artifact being authored, in Definition, Guidance, Template order. Setup/update generate these references from the built-in schema. Reuse a reference already read in the current conversation.
+Read `.xirang/references/xirang-artifact-<id>.md` only for the artifact being authored, in Definition, Guidance, Template order. Setup and update generate these references from the packaged guidance sources. Reuse a reference already read in the current conversation. For current Element Kinds and Relationship Kinds, use `xirang arch outline --metamodel`.
 
 Use `config project --artifact <id> --select proseLanguage --select context --select rules --json` for current authoring configuration. Repeat `--select` for effective point paths; nesting is preserved, legal unconfigured optional fields are omitted, and invalid paths or unknown artifacts fail. `--artifact` limits only rules before selection.
 
@@ -437,155 +483,9 @@ Use `status --change <name> --json` for artifact paths, dependencies, goal count
 
 ---
 
-### `xirang templates`
+### `xirang new change`
 
-Show resolved template paths for all artifacts in a schema.
-
-```
-xirang templates [options]
-```
-
-**Options:**
-
-| Option | Description |
-|--------|-------------|
-| `--schema <name>` | Schema to inspect (default: `semantic-model`) |
-| `--json` | Output as JSON |
-
-**Examples:**
-
-```bash
-# Show template paths for default schema
-xirang templates
-
-# JSON for programmatic use
-xirang templates --json
-```
-
-**Output (text):**
-
-```
-Schema: semantic-model
-
-Templates:
-  proposal  → <package>/schemas/semantic-model/templates/proposal.md
-  specs     → <package>/schemas/semantic-model/templates/spec.md
-  design    → <package>/schemas/semantic-model/templates/design.md
-  tasks     → <package>/schemas/semantic-model/templates/tasks.md
-```
-
----
-
-### `xirang schemas`
-
-List available workflow schemas with their descriptions and artifact flows.
-
-```
-xirang schemas [options]
-```
-
-**Options:**
-
-| Option | Description |
-|--------|-------------|
-| `--json` | Output as JSON |
-
-**Example:**
-
-```bash
-xirang schemas
-```
-
-**Output:**
-
-```
-Available schemas:
-
-  semantic-model (package)
-    The default semantic-model development workflow
-    Flow: proposal → specs → design → tasks
-
-```
-
----
-
-## Schema Commands
-
-Xirang ships exactly one package-owned schema: `semantic-model`. Project-local and user override schemas are not resolved, and `schema init` and `schema fork` are not available.
-
-### `xirang schema validate`
-
-Validate a schema's structure and templates.
-
-```
-xirang schema validate [name] [options]
-```
-
-**Arguments:**
-
-| Argument | Required | Description |
-|----------|----------|-------------|
-| `name` | No | Schema to validate (validates all if omitted) |
-
-**Options:**
-
-| Option | Description |
-|--------|-------------|
-| `--verbose` | Show detailed validation steps |
-| `--json` | Output as JSON |
-
-**Example:**
-
-```bash
-# Validate a specific built-in schema
-xirang schema validate semantic-model
-
-# Validate both built-in schemas
-xirang schema validate
-```
-
----
-
-### `xirang schema which`
-
-Show the package location of a built-in schema.
-
-```
-xirang schema which [name] [options]
-```
-
-**Arguments:**
-
-| Argument | Required | Description |
-|----------|----------|-------------|
-| `name` | No | Schema name |
-
-**Options:**
-
-| Option | Description |
-|--------|-------------|
-| `--all` | List both built-in schemas |
-| `--json` | Output as JSON |
-
-**Example:**
-
-```bash
-# Check where a schema comes from
-xirang schema which semantic-model
-```
-
-**Output:**
-
-```
-semantic-model resolves from: package
-  Source: <package>/schemas/semantic-model
-```
-
-**Resolution:**
-
-Both schemas resolve directly from the installed package. Project and user directories do not participate in lookup or shadowing.
-
----
+`xirang new change <name> [--description <text>]` creates an active Change directory. The name `archive` is reserved for archived Changes. The command does not write per-Change metadata. Status uses the package-owned artifact definition and ignores legacy per-Change metadata files.
 
 ## Configuration Commands
 
@@ -734,7 +634,6 @@ xirang completion uninstall
 
 - [Commands](commands.md) - AI slash commands (`/xirang:propose`, `/xirang:apply`, etc.)
 - [Workflows](workflows.md) - Common patterns and when to use each command
-- [Schema Commands](#schema-commands) - Inspect built-in schemas and templates
 - [Getting Started](getting-started.md) - First-time setup guide
 
 ### Record and Candidate results

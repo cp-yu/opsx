@@ -1,52 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import { ArtifactGraph } from '../../../src/core/artifact-graph/graph.js';
-import type { SchemaYaml } from '../../../src/core/artifact-graph/types.js';
+import type { ChangeArtifactsDefinition } from '../../../src/core/artifact-graph/definition.js';
 
 describe('artifact-graph/graph', () => {
-  const createSchema = (artifacts: SchemaYaml['artifacts']): SchemaYaml => ({
-    name: 'test',
-    version: 1,
+  const createDefinition = (artifacts: ChangeArtifactsDefinition['artifacts']): ChangeArtifactsDefinition => ({
     artifacts,
-  });
-
-  describe('fromSchema', () => {
-    it('should create graph from schema object', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-      ]);
-
-      const graph = ArtifactGraph.fromSchema(schema);
-
-      expect(graph.getName()).toBe('test');
-      expect(graph.getVersion()).toBe(1);
-    });
-  });
-
-  describe('fromYamlContent', () => {
-    it('should create graph from YAML string', () => {
-      const yaml = `
-name: my-workflow
-version: 2
-artifacts:
-  - id: doc
-    generates: doc.md
-    description: Documentation
-    template: templates/doc.md
-`;
-      const graph = ArtifactGraph.fromYamlContent(yaml);
-
-      expect(graph.getName()).toBe('my-workflow');
-      expect(graph.getVersion()).toBe(2);
-      expect(graph.getArtifact('doc')).toBeDefined();
-    });
   });
 
   describe('getArtifact', () => {
     it('should return artifact by ID', () => {
-      const schema = createSchema([
-        { id: 'proposal', generates: 'proposal.md', description: 'Proposal', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'proposal', generates: 'proposal.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       const artifact = graph.getArtifact('proposal');
 
@@ -56,10 +22,10 @@ artifacts:
     });
 
     it('should return undefined for non-existent ID', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       expect(graph.getArtifact('nonexistent')).toBeUndefined();
     });
@@ -67,12 +33,12 @@ artifacts:
 
   describe('getAllArtifacts', () => {
     it('should return all artifacts', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-        { id: 'B', generates: 'b.md', description: 'B', template: 't.md', requires: ['A'] },
-        { id: 'C', generates: 'c.md', description: 'C', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
+        { id: 'B', generates: 'b.md', guidance: 't.md', requires: ['A'] },
+        { id: 'C', generates: 'c.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       const artifacts = graph.getAllArtifacts();
 
@@ -83,12 +49,12 @@ artifacts:
 
   describe('getBuildOrder', () => {
     it('should return correct order for linear chain A → B → C', () => {
-      const schema = createSchema([
-        { id: 'C', generates: 'c.md', description: 'C', template: 't.md', requires: ['B'] },
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-        { id: 'B', generates: 'b.md', description: 'B', template: 't.md', requires: ['A'] },
+      const schema = createDefinition([
+        { id: 'C', generates: 'c.md', guidance: 't.md', requires: ['B'] },
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
+        { id: 'B', generates: 'b.md', guidance: 't.md', requires: ['A'] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       const order = graph.getBuildOrder();
 
@@ -97,13 +63,13 @@ artifacts:
 
     it('should handle diamond dependency correctly', () => {
       // A → B, A → C, B → D, C → D
-      const schema = createSchema([
-        { id: 'D', generates: 'd.md', description: 'D', template: 't.md', requires: ['B', 'C'] },
-        { id: 'B', generates: 'b.md', description: 'B', template: 't.md', requires: ['A'] },
-        { id: 'C', generates: 'c.md', description: 'C', template: 't.md', requires: ['A'] },
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'D', generates: 'd.md', guidance: 't.md', requires: ['B', 'C'] },
+        { id: 'B', generates: 'b.md', guidance: 't.md', requires: ['A'] },
+        { id: 'C', generates: 'c.md', guidance: 't.md', requires: ['A'] },
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       const order = graph.getBuildOrder();
 
@@ -115,12 +81,12 @@ artifacts:
     });
 
     it('should return independent artifacts in stable sorted order', () => {
-      const schema = createSchema([
-        { id: 'Z', generates: 'z.md', description: 'Z', template: 't.md', requires: [] },
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-        { id: 'M', generates: 'm.md', description: 'M', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'Z', generates: 'z.md', guidance: 't.md', requires: [] },
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
+        { id: 'M', generates: 'm.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       const order = graph.getBuildOrder();
 
@@ -131,12 +97,12 @@ artifacts:
 
   describe('getNextArtifacts', () => {
     it('should return root artifacts when nothing completed', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-        { id: 'B', generates: 'b.md', description: 'B', template: 't.md', requires: ['A'] },
-        { id: 'C', generates: 'c.md', description: 'C', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
+        { id: 'B', generates: 'b.md', guidance: 't.md', requires: ['A'] },
+        { id: 'C', generates: 'c.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       const ready = graph.getNextArtifacts(new Set());
 
@@ -144,11 +110,11 @@ artifacts:
     });
 
     it('should include artifact when all deps completed', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-        { id: 'B', generates: 'b.md', description: 'B', template: 't.md', requires: ['A'] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
+        { id: 'B', generates: 'b.md', guidance: 't.md', requires: ['A'] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       const ready = graph.getNextArtifacts(new Set(['A']));
 
@@ -156,11 +122,11 @@ artifacts:
     });
 
     it('should not include completed artifacts', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-        { id: 'B', generates: 'b.md', description: 'B', template: 't.md', requires: ['A'] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
+        { id: 'B', generates: 'b.md', guidance: 't.md', requires: ['A'] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       const ready = graph.getNextArtifacts(new Set(['A', 'B']));
 
@@ -169,13 +135,13 @@ artifacts:
 
     it('should handle diamond dependency correctly', () => {
       // D requires B and C
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-        { id: 'B', generates: 'b.md', description: 'B', template: 't.md', requires: ['A'] },
-        { id: 'C', generates: 'c.md', description: 'C', template: 't.md', requires: ['A'] },
-        { id: 'D', generates: 'd.md', description: 'D', template: 't.md', requires: ['B', 'C'] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
+        { id: 'B', generates: 'b.md', guidance: 't.md', requires: ['A'] },
+        { id: 'C', generates: 'c.md', guidance: 't.md', requires: ['A'] },
+        { id: 'D', generates: 'd.md', guidance: 't.md', requires: ['B', 'C'] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       // Only A completed - B and C ready, D not
       expect(graph.getNextArtifacts(new Set(['A'])).sort()).toEqual(['B', 'C']);
@@ -190,21 +156,21 @@ artifacts:
 
   describe('isComplete', () => {
     it('should return true when all artifacts completed', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-        { id: 'B', generates: 'b.md', description: 'B', template: 't.md', requires: ['A'] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
+        { id: 'B', generates: 'b.md', guidance: 't.md', requires: ['A'] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       expect(graph.isComplete(new Set(['A', 'B']))).toBe(true);
     });
 
     it('should return false when some artifacts incomplete', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-        { id: 'B', generates: 'b.md', description: 'B', template: 't.md', requires: ['A'] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
+        { id: 'B', generates: 'b.md', guidance: 't.md', requires: ['A'] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       expect(graph.isComplete(new Set(['A']))).toBe(false);
       expect(graph.isComplete(new Set())).toBe(false);
@@ -213,54 +179,54 @@ artifacts:
 
   describe('getBlocked', () => {
     it('should return empty object when nothing is blocked', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       expect(graph.getBlocked(new Set())).toEqual({});
     });
 
     it('should return artifact blocked by single dependency', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-        { id: 'B', generates: 'b.md', description: 'B', template: 't.md', requires: ['A'] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
+        { id: 'B', generates: 'b.md', guidance: 't.md', requires: ['A'] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       expect(graph.getBlocked(new Set())).toEqual({ B: ['A'] });
     });
 
     it('should return artifact blocked by multiple dependencies', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-        { id: 'B', generates: 'b.md', description: 'B', template: 't.md', requires: [] },
-        { id: 'C', generates: 'c.md', description: 'C', template: 't.md', requires: ['A', 'B'] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
+        { id: 'B', generates: 'b.md', guidance: 't.md', requires: [] },
+        { id: 'C', generates: 'c.md', guidance: 't.md', requires: ['A', 'B'] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       // Neither A nor B completed
       expect(graph.getBlocked(new Set())).toEqual({ C: ['A', 'B'] });
     });
 
     it('should only list unmet dependencies', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-        { id: 'B', generates: 'b.md', description: 'B', template: 't.md', requires: [] },
-        { id: 'C', generates: 'c.md', description: 'C', template: 't.md', requires: ['A', 'B'] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
+        { id: 'B', generates: 'b.md', guidance: 't.md', requires: [] },
+        { id: 'C', generates: 'c.md', guidance: 't.md', requires: ['A', 'B'] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       // A completed, B not
       expect(graph.getBlocked(new Set(['A']))).toEqual({ C: ['B'] });
     });
 
     it('should not include completed artifacts', () => {
-      const schema = createSchema([
-        { id: 'A', generates: 'a.md', description: 'A', template: 't.md', requires: [] },
-        { id: 'B', generates: 'b.md', description: 'B', template: 't.md', requires: ['A'] },
+      const schema = createDefinition([
+        { id: 'A', generates: 'a.md', guidance: 't.md', requires: [] },
+        { id: 'B', generates: 'b.md', guidance: 't.md', requires: ['A'] },
       ]);
-      const graph = ArtifactGraph.fromSchema(schema);
+      const graph = new ArtifactGraph(schema);
 
       expect(graph.getBlocked(new Set(['A', 'B']))).toEqual({});
     });

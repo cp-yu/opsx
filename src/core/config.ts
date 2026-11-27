@@ -1,4 +1,5 @@
 export const XIRANG_DIR_NAME = '.xirang';
+export const CHANGE_ARCHIVE_DIR_NAME = 'archive';
 
 export const XIRANG_MARKERS = {
   start: '<!-- XIRANG:START -->',
