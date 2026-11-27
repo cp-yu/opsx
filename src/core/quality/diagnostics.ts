@@ -50,7 +50,15 @@ export const sealReviewDiagnostics = {
   POST_OPT_REVIEW_REQUIRED: 'A later full-change or incremental PASS on the delivered result or its Git descendant is required.',
   SEAL_REVIEW_COMMIT_MISMATCH: 'Seal must bind the post-Opt reviewed commit.',
 } as const;
-export const conflictingInputSources = { code: 'INVALID_INPUT_SOURCE', message: '--input and --from are mutually exclusive.' } as const;
+export const conflictingInputSources = {
+  code: 'INVALID_INPUT_SOURCE',
+  message: '--input and --from are mutually exclusive.',
+  condition: 'Do not supply non-empty values for both --input and --from. A non-empty --from must name a readable file; --from= is ignored.',
+} as const;
+export const invalidQualityChange = {
+  code: 'INVALID_CHANGE',
+  message: '<change-name> must identify an existing active Change in the current project.',
+} as const;
 export const invalidRevision = {
   code: 'INVALID_QUALITY_REVISION',
   message: 'A non-negative --version revision is required.',
@@ -59,12 +67,13 @@ export const invalidRevision = {
 export const missingQualityPayload = {
   code: 'INVALID_INPUT',
   message: 'A JSON payload is required.',
-  condition: 'Provide a JSON payload with --input, --from, or non-interactive stdin. With terminal stdin, --input or --from is required.',
+  condition: 'Provide valid JSON matching the input schema; string values subject to a minimum length must not be blank after trimming. The source is a non-empty --from, otherwise --input if supplied (an empty value is not JSON), otherwise non-interactive stdin. With terminal stdin, supply an explicit payload.',
 } as const;
 
 export const qualityInputDiagnostics = {
   common: [
-    conflictingInputSources,
+    invalidQualityChange,
+    { code: conflictingInputSources.code, message: conflictingInputSources.condition },
     { code: invalidRevision.code, message: invalidRevision.condition },
     { code: staleQualityRevision, message: '--version must match the current record revision.' },
     { code: missingQualityPayload.code, message: missingQualityPayload.condition },

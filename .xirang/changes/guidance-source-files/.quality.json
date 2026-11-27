@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "guidance-source-files",
-  "revision": 6,
+  "revision": 7,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -93,6 +93,19 @@
         "WARNING [design D4: 跨平台安装包读取] — Linux 打包日志证明已安装 CLI 能读取资源并同步；`.gitattributes:1–3` 和两个加载器的 Node.js 路径构造提供跨平台静态依据。未取得 Windows 或 macOS 的打包运行结果。`.github/workflows/xirang-v2-cross-platform.yml:16–19,41–48` 在三平台运行常规构建和测试，不运行打包探针；`scripts/test-packed-install.mjs:9–31` 的 Windows `.cmd` 启动方式也不能作为已验证的 Windows 运行证据。未观察到生产资源读取故障。"
       ],
       "recordedRevision": 6
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "d5d35cf905afe319ca43e2e23d2b9bed24902870",
+      "result": "FAIL",
+      "summary": "独立审查了累计 G1–G5 的 Completeness、Correctness、Coherence 和 Cleanliness。复比所给的 24 种工具、900 个生成文件，逐字节无差异；所给 Linux 安装包日志支持安装后同步。阻塞项是 Quality 帮助清理改变了既有运行时结果、帮助未完整说明实际输入条件，以及 status 的持久证据缺口。未运行实际 Agent，未写回 Quality；审查前后 HEAD 相同，工作区和索引无变化。",
+      "findings": [
+        "CRITICAL [design D5: 帮助清理不得改变既有运行时诊断] — 基线按选项值的真值处理 `--input` 和 `--from`，HEAD 改为按选项是否出现处理。直接从两个提交的 Git 对象运行 `readPayload` 的只读探针确认：`--input= --from payload.json` 原读取有效文件，现在返回 `INVALID_INPUT_SOURCE`；`--input '{}' --from=` 原读取内联 JSON，现在同样拒绝；仅传 `--from=` 原可读取管道，现在尝试读取当前目录并返回文件读取诊断；两项均为空原返回 `INVALID_INPUT`，现在返回互斥诊断。三个写入口都经过该路径。见 `e1888f61:src/commands/quality.ts:97–110` 与 `src/commands/quality.ts:53–70,97–110,149–155`。`test/commands/quality.test.ts:205–224` 明确锁定了部分新行为，只证明新行为被执行，不能证明保持了原运行时结果。Recurs: 20b8f8f2dea296f161b273be4f3f03ba1eb89398。上轮指出的诊断正文已恢复；同一保证仍遗漏空值输入触发的诊断与接受结果变化。",
+        "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: 帮助准确说明 CLI 接受的输入及其校验条件] — 实际 review、opt、seal 帮助把 `INVALID_INPUT_SOURCE` 只解释为选项互斥，把 `INVALID_INPUT` 只解释为输入渠道，却不说明无法读取 `--from` 文件也产生前者，或非法 JSON、空白字符串字段和不符合结构的 payload 产生后者。所展示的 JSON Schema 只给字符串 `minLength: 1`，例如 `summary: \" \"` 看似满足 Review 的帮助，实际先 trim 再拒绝；Opt 的 `reason`、Seal 的 `testScope` 等共用该规则。帮助还未说明 `<change-name>` 必须指向现有活动 Change，实际三个写入口和 status 都会先拒绝无效 Change。见 `src/core/quality/protocol.ts:20–22,57–65`、`src/core/quality/diagnostics.ts:65–85`、`src/core/quality/command-schema.ts:3–41`、`src/commands/quality.ts:47–70,89–117`。`test/core/quality/protocol.test.ts:22–44` 核对结构、示例和共享诊断行，`test/commands/quality.test.ts:139–224` 核对部分门禁；即使共享诊断表漏列上述真实条件，这些断言也能通过。这是当前帮助文字和形状的缺口，不要求持久测试解释自然语言。Recurs: 20b8f8f2dea296f161b273be4f3f03ba1eb89398。上轮的 Opt 最新 PASS 和 Record 两端绑定说明已修正；这里是同一保证此前遗漏的输入边界。",
+        "CRITICAL [artifact-workflow-commands / Status Command: 无目标或非法目标格式须返回 blocked 并定位缺口] — `src/commands/workflow/status.ts:46–64` 当前会把 Goals 校验错误转成 `tasks.md` 的 gaps 并阻止执行 Quality；未观察到当前实现违反该行为。但 `test/commands/artifact-workflow.test.ts:148–170` 的非法内容用例只断言 blocked 和部分计数，不检查缺口路径与原因；将所有正文错误的 gap 错误归到其他文件仍会通过。`git grep -nE 'no goals|no goal|unsupported format' HEAD -- test/commands/artifact-workflow.test.ts` 无结果；`test/commands/validate.test.ts:79–88` 的无目标测试只调用 validate，不能检出 status 把存在但无目标的 tasks 当作 ready 的回归。目录和循环链接测试覆盖不同的读取失败（`test/commands/artifact-workflow.test.ts:370–399`）。Recurs: cab8e19aef82b65894d1b4680c89746eaeba17cf。此前的读取分支已有修正；相同定位保证的正文校验分支仍缺可信持久证据。",
+        "WARNING [design D4: 跨平台安装包读取] — Linux 安装包日志支持安装和同步；`package.json:33–40`、`.gitattributes:1–3`、`src/core/artifact-graph/definition.ts:24,73–80` 与 `src/core/templates/guidance-source.ts:6–22` 提供资源路径和换行的静态依据。未看到本提交在 Windows 或 macOS 的安装包运行结果。跨平台 CI 执行常规构建和测试，未运行打包探针（`.github/workflows/xirang-v2-cross-platform.yml:16–19,41–48`）；现有探针在 Windows 下直接用 `spawnSync` 调用 `.cmd`（`scripts/test-packed-install.mjs:9–31`），不能用来证明 Windows 已安装场景。未观察到生产读取故障。"
+      ],
+      "recordedRevision": 7
     }
   ],
   "opt": null,

@@ -160,7 +160,23 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       expect(data).toMatchObject({ state: 'needs_review', goals: { total: 1, completed: 1, remaining: 0 } });
       await fs.writeFile(tasks, '## Goals\n\n- [x] G1: Missing verification');
       result = await runCLI(['status', '--change', 'goal-state', '--json'], { cwd: tempDir });
-      expect(JSON.parse(result.stdout).state).toBe('blocked');
+      expect(JSON.parse(result.stdout)).toMatchObject({ state: 'blocked', gaps: expect.arrayContaining([
+        { path: 'tasks.md', message: expect.stringContaining('verification direction') },
+      ]) });
+    });
+    it.each([
+      ['## Goals\n', 'must contain at least one goal'],
+      ['## Tasks\n\n- [x] Legacy step\n', '## Goals section'],
+    ])('reports the tasks.md gap when goal tracking cannot start: %j', async (content, diagnostic) => {
+      const name = 'invalid-goal-tracking';
+      const dir = await createTestChange(name, ['proposal', 'design', 'semantic-delta', 'tasks']);
+      await fs.writeFile(path.join(dir, 'tasks.md'), content);
+      const result = await runCLI(['status', '--change', name, '--json'], { cwd: tempDir });
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        state: 'blocked', goals: { total: 0, completed: 0, remaining: 0 },
+        gaps: expect.arrayContaining([{ path: 'tasks.md', message: expect.stringContaining(diagnostic) }]),
+      });
     });
     it('uses parsed Goals for progress even when examples contain checkbox syntax', async () => {
       const name = 'goal-boundaries';

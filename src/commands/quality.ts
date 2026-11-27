@@ -12,7 +12,7 @@ import {
   recordQualityReview,
   recordQualitySeal,
 } from '../core/quality/engine.js';
-import { conflictingInputSources, invalidRevision, missingQualityPayload, qualityDiagnosticExitCode } from '../core/quality/diagnostics.js';
+import { conflictingInputSources, invalidQualityChange, invalidRevision, missingQualityPayload, qualityDiagnosticExitCode } from '../core/quality/diagnostics.js';
 import { commandSchemas, qualityOptionMetadata } from '../core/quality/command-schema.js';
 import { renderQualityCommandHelp } from '../core/quality/protocol.js';
 import { validateChangeExists } from './workflow/shared.js';
@@ -44,7 +44,7 @@ export function registerQualityCommand(program: Command): void {
     .option(qualityOptionMetadata.json.flags, qualityOptionMetadata.json.label)
     .action(async (name: string, options: QualityOptions) => run(() => seal(name, options)));
 
-  quality.command('status <change-name>').option(qualityOptionMetadata.json.flags, qualityOptionMetadata.json.label)
+  quality.command('status').argument('<change-name>', invalidQualityChange.message).option(qualityOptionMetadata.json.flags, qualityOptionMetadata.json.label)
     .option('--history', 'Include full opinion history')
     .action(async (name: string, options: QualityOptions & { history?: boolean }) => run(() => status(name, options)));
   for (const command of quality.commands) command.option('--no-color', 'Disable color output');
@@ -90,16 +90,16 @@ async function resolveContext(name: string): Promise<{ projectRoot: string; chan
   const projectRoot = process.cwd();
   let validated: string;
   try { validated = await validateChangeExists(name, projectRoot); }
-  catch (cause) { throw new QualityEngineError('INVALID_CHANGE', cause instanceof Error ? cause.message : String(cause)); }
+  catch (cause) { throw new QualityEngineError(invalidQualityChange.code, cause instanceof Error ? cause.message : String(cause)); }
   return { projectRoot, changeDir: path.join(projectRoot, XIRANG_DIR_NAME, 'changes', validated) };
 }
 
 async function readPayload(options: QualityOptions): Promise<unknown> {
-  if (options.input !== undefined && options.from !== undefined) throw new QualityEngineError(conflictingInputSources.code, conflictingInputSources.message);
+  if (options.input && options.from) throw new QualityEngineError(conflictingInputSources.code, conflictingInputSources.message);
   let raw = options.input;
-  if (options.from !== undefined) {
+  if (options.from) {
     try { raw = await fs.readFile(path.resolve(process.cwd(), options.from), 'utf8'); }
-    catch (cause) { throw new QualityEngineError('INVALID_INPUT_SOURCE', cause instanceof Error ? cause.message : String(cause)); }
+    catch (cause) { throw new QualityEngineError(conflictingInputSources.code, cause instanceof Error ? cause.message : String(cause)); }
   }
   if (raw === undefined && !process.stdin.isTTY) {
     const chunks: Buffer[] = [];

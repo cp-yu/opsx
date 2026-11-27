@@ -202,25 +202,47 @@ describe('quality v5 public CLI', () => {
     expect(await payload(accepted)).toEqual({ revision: 1 });
   });
 
-  it('rejects both input flags even when either value is empty', async () => {
+  it('preserves empty-value behavior for inline, file and piped input', async () => {
     const source = path.join(root, 'opinion.json');
     const review = { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] };
-    await fs.writeFile(source, JSON.stringify(review));
-    for (const flags of [
-      ['--input', JSON.stringify(review), '--from', source],
-      ['--input=', '--from', source],
-      ['--input', JSON.stringify(review), '--from='],
-      ['--input=', '--from='],
-    ]) {
-      const result = await cli(['review', 'c1', '--version', '0', '--json', ...flags]);
-      expect(result.exitCode).toBe(2);
-      expect(await payload(result)).toMatchObject({ code: 'INVALID_INPUT_SOURCE' });
+    const json = JSON.stringify(review);
+    await fs.writeFile(source, json);
+    const args = ['review', 'c1', '--json'];
+    const conflict = await cli([...args, '--version', '0', '--input', json, '--from', source]);
+    expect(conflict.exitCode).toBe(2);
+    expect(await payload(conflict)).toMatchObject({ code: 'INVALID_INPUT_SOURCE', message: '--input and --from are mutually exclusive.' });
+    const empty = await cli([...args, '--version', '0', '--input=', '--from=']);
+    expect(empty.exitCode).toBe(2);
+    expect(await payload(empty)).toMatchObject({ code: 'INVALID_INPUT', message: 'A JSON payload is required.' });
+    for (const [revision, flags] of [['0', ['--input=', '--from', source]], ['1', ['--input', json, '--from=']]] as const) {
+      const result = await cli([...args, '--version', revision, ...flags]);
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(await payload(result)).toEqual({ revision: Number(revision) + 1 });
     }
-    expect((await cli(['review', '--help'])).stdout).toContain('INVALID_INPUT_SOURCE (exit 2)');
+    const executable = fileURLToPath(new URL('../../bin/xirang.js', import.meta.url));
+    const piped = spawnSync(process.execPath, [executable, 'quality', ...args, '--version', '2', '--from='], {
+      cwd: root, encoding: 'utf8', input: json, timeout: 10_000,
+    });
+    expect(piped.error).toBeUndefined();
+    expect(piped.status, piped.stderr).toBe(0);
+    expect(JSON.parse(piped.stdout)).toEqual({ revision: 3 });
+  });
+
+  it('reports invalid Changes and payloads with the documented diagnostic codes', async () => {
+    const inputs = [
+      [['review', 'missing', '--version', '0'], 'INVALID_CHANGE'],
+      [['review', 'c1', '--version', '0', '--from', 'missing.json'], 'INVALID_INPUT_SOURCE'],
+      [['review', 'c1', '--version', '0', '--input', '{'], 'INVALID_INPUT'],
+      [['review', 'c1', '--version', '0', '--input', JSON.stringify({ reviewKind: 'full-change', commit, result: 'PASS', summary: ' ', findings: [] })], 'INVALID_INPUT'],
+    ] as const;
+    const help = await cli(['review', '--help']);
+    for (const [args, code] of inputs) {
+      const result = await cli([...args, '--json']);
+      expect(result.exitCode).toBe(2);
+      expect(await payload(result)).toMatchObject({ code });
+      expect(help.stdout).toContain(`${code} (exit 2)`);
+    }
     expect((await payload(await cli(['status', 'c1', '--json']))).revision).toBe(0);
-    const accepted = await cli(['review', 'c1', '--version', '0', '--json', '--from', source]);
-    expect(accepted.exitCode).toBe(0);
-    expect(await payload(accepted)).toEqual({ revision: 1 });
   });
 
   it('rejects both Opt dispositions when a newer full-change FAIL supersedes PASS', async () => {
