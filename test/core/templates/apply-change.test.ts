@@ -1,4 +1,4 @@
-import { workflowReference } from '../../helpers/common-guidance.js';
+import { projectReferenceRoutes, workflowReference } from '../../helpers/common-guidance.js';
 import { chmodSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -242,9 +242,15 @@ describe('apply change workflow template', () => {
 
     expect(instructions).toContain('Step 2: Isolation router');
     expect(preparation).toContain('At Step 2, read exactly one');
-    expect(preparation).toContain('apply/isolation-branch.md');
-    expect(preparation).toContain('apply/isolation-worktree.md');
-    expect(preparation).toContain('apply/isolation-current-branch.md');
+    const routes = instructions.split('\n').flatMap(line => {
+      const paths = projectReferenceRoutes(line).filter(path => path.startsWith('.xirang/references/apply/isolation-'));
+      return paths.map(path => [line.match(/^\s*-\s*([^:]+):/)?.[1], path]);
+    });
+    expect(routes).toEqual([
+      ['branch', '.xirang/references/apply/isolation-branch.md'],
+      ['worktree', '.xirang/references/apply/isolation-worktree.md'],
+      ['none/current branch', '.xirang/references/apply/isolation-current-branch.md'],
+    ]);
     expect(preparation).toContain('MUST NOT read the other two');
     expect(preparation).toContain('Do not read the selected reference during Preparation');
   });

@@ -1,8 +1,7 @@
 import path from 'path';
 import * as fs from 'fs';
 import { AI_TOOLS } from './config.js';
-import { createWorkflowArtifactPlan, getPlannedToolArtifacts } from './workflow-installation.js';
-import { hasGeneratedSkillOwnership, hasRetiredSharedReferenceRoute, ownsCurrentSubagent } from './templates/sync-engine.js';
+import { ArtifactSyncEngine } from './templates/sync-engine.js';
 import { getConfiguredTools } from './shared/index.js';
 import {
   ALL_WORKFLOWS,
@@ -25,48 +24,14 @@ export function getConfiguredToolsForProfileSync(projectPath: string): string[] 
   return getConfiguredTools(projectPath);
 }
 
-/**
- * Detects if a single tool has profile drift against the desired state.
- * Detects missing work surfaces and generated skills or Agents using retired reference paths.
- */
+/** Check complete generated content and ignore user-owned objects. */
 export function hasToolProfileOrDeliveryDrift(
   projectPath: string,
   toolId: string,
-  desiredWorkflows: readonly string[]
+  desiredWorkflows: readonly string[],
+  version: string,
 ): boolean {
-  const tool = AI_TOOLS.find((t) => t.value === toolId);
-  if (!tool?.skillsDir) return false;
-
-  const plan = createWorkflowArtifactPlan(toKnownWorkflows(desiredWorkflows), projectPath);
-  const skillsDir = path.join(projectPath, tool.skillsDir, 'skills');
-
-  for (const dirName of plan.expectedSkillDirNames) {
-    const skillFile = path.join(skillsDir, dirName, 'SKILL.md');
-    if (!fs.existsSync(skillFile)) return true;
-    const content = fs.readFileSync(skillFile, 'utf8');
-    if (hasGeneratedSkillOwnership(content) && hasRetiredSharedReferenceRoute(content)) return true;
-  }
-
-  const expectedSkillDirs = new Set(plan.expectedSkillDirNames);
-  for (const dirName of plan.managedSkillDirNames) {
-    if (expectedSkillDirs.has(dirName)) continue;
-    const skillDir = path.join(skillsDir, dirName);
-    if (fs.existsSync(skillDir)) {
-      return true;
-    }
-  }
-
-  const { skillFiles, agentFiles } = getPlannedToolArtifacts(projectPath, toolId, plan);
-  if (skillFiles.some(file => !fs.existsSync(file))) return true;
-  for (const file of agentFiles) {
-    if (!fs.existsSync(file)) return true;
-    if (!fs.lstatSync(file).isFile()) continue;
-    const content = fs.readFileSync(file, 'utf8');
-    const extension = path.extname(file);
-    if (hasRetiredSharedReferenceRoute(content) &&
-        ownsCurrentSubagent(content, toolId, path.basename(file, extension), extension.slice(1))) return true;
-  }
-  return false;
+  return ArtifactSyncEngine.hasToolDrift({ projectPath, toolId, workflows: toKnownWorkflows(desiredWorkflows), version });
 }
 
 /**
@@ -75,11 +40,12 @@ export function hasToolProfileOrDeliveryDrift(
 export function getToolsNeedingProfileSync(
   projectPath: string,
   desiredWorkflows: readonly string[],
+  version: string,
   configuredTools?: readonly string[]
 ): string[] {
   const tools = configuredTools ? [...new Set(configuredTools)] : getConfiguredToolsForProfileSync(projectPath);
   return tools.filter((toolId) =>
-    hasToolProfileOrDeliveryDrift(projectPath, toolId, desiredWorkflows)
+    hasToolProfileOrDeliveryDrift(projectPath, toolId, desiredWorkflows, version)
   );
 }
 
@@ -110,10 +76,11 @@ function getInstalledWorkflowsForTool(
  */
 export function hasProjectConfigDrift(
   projectPath: string,
-  desiredWorkflows: readonly string[]
+  desiredWorkflows: readonly string[],
+  version: string,
 ): boolean {
   const configuredTools = getConfiguredToolsForProfileSync(projectPath);
-  if (getToolsNeedingProfileSync(projectPath, desiredWorkflows, configuredTools).length > 0) {
+  if (getToolsNeedingProfileSync(projectPath, desiredWorkflows, version, configuredTools).length > 0) {
     return true;
   }
 

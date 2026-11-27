@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 2,
+  "revision": 3,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -42,6 +42,22 @@
         "CRITICAL [skill-generation / 阶段指导渐进开放: 持久验证须识别触发条件与目标文件的配对] — 原样 HEAD 的 Propose、Build、Explore、Snack 各有阶段入口（guidance/skills/propose.md:78、build.md:44、explore.md:65、snack.md:66）。但在临时副本中互换 Propose 起草/收尾目标、让 Build 校验续做错读 authoring、让 Explore 和 Snack 提前读取下一阶段，并同步更新 Pi 投影后，30 个测试文件的 401 项仍通过。另把 Archive 的 boundary 与 archive 两个默认模板互换（guidance/references/archive/git-handoff.md:7–8），相关 79 项仍通过。test/core/workflow-installation.test.ts:411–428 能验证各工具的真实文件与路径集合，不能验证哪条条件选哪个文件；test/helpers/common-guidance.ts:26–29 由测试预拼接阶段，掩盖了错误路由；test/core/archive/merge-message.test.ts:18–26 只检查模板内容，不检查默认分支实际指向。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a（存在性与部分门禁已加固，错指已有文件或提前触发仍漏检）。"
       ],
       "recordedRevision": 2
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "792b4d16d0e0328861222a9ddc4d71e11fe6834f",
+      "result": "FAIL",
+      "summary": "独立审查了从 314861feea375cba714b06fb0b7c7514764fd185 到实际 HEAD 的完整累计 Change，覆盖完整性、正确性、一致性和清洁性。原样 HEAD 的 28 个定向测试文件、738 项测试通过；Linux 临时工作区中，真实 CLI 为 24 个工具生成了 168 份 skills、12 份内部 Agent 制品和 41 份 references。以下阻断项分别由真实 CLI、合成后的 Expected Semantic Model 或静态变异测试复现。未运行 Agent 行为对比。HEAD 未移动，工作区与暂存区未变。",
+      "findings": [
+        "CRITICAL [references-home / 文件名与工具中立校验：冲突须在任何写入前拒绝] — 在临时安装副本中，让 Apply 与 common 同时登记 `model/context.md`，对空目录运行真实 `setup --tools pi --project-definition ... --json`。命令报重复并退出 1，也没有写 reference 正文，但已经创建 `.xirang`、模型四分区、`project.root.md` 和三个 Kind。`src/core/setup.ts:119–129,363–391,426–428` 先创建骨架及写 seed，才调用登记校验。持久测试 `test/core/workflow-installation.test.ts:274–298` 只验证 references 目录没有内容，漏掉了模型写入。Recurs: 4638aa4eb5cabf1701efb0d374aa28c260488976（修正把校验移到了指导文件写入前，仍未移到首次持久写入前）。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling：未迁移且已清理旧引用时，check 必须诊断该引用] — 在 Base 安装的工作区写入四行配置：`configVersion: 1`、`legacy: &legacy xirang-semantic-refinement.md`、`decomposition: *legacy`、`context: *undefined`。三个前置声明足以确定旧引用；第四行的未定义别名使配置整体不可用。真实 `update` 保留配置并删除旧方法；`config check --json` 的 stderr 只有 `CONFIG_UNREADABLE`，没有 `CONFIG_REFERENCE_UNREADABLE`。`src/core/config-check.ts:71–85,96–104` 只在 `document.errors` 非空时提取可确定的引用，`document.toJS()` 抛错则跳过提取。`test/core/update.test.ts:155–171` 能检出未闭合序列中的别名回归，不能检出 YAML 转换时才暴露的损坏。Recurs: 4638aa4eb5cabf1701efb0d374aa28c260488976（已修正语法解析报错分支，未覆盖转换报错分支）。",
+        "CRITICAL [workspace-update / Business Logic：普通 update 完成内部 Agent 的中断刷新，再清理旧路径] — 用 Base 初始化 Pi，再置入 HEAD 的 skills、新 references、v2 配置及已刷新的 Optimizer/Experimenter；Reviewer 只保留 HEAD 生成的完整受管 frontmatter，模拟正文尚未写入的状态。两次普通 `update` 均退出 0；第一次删除旧 `xirang-model-context.md`，Reviewer 两次都只剩七行 frontmatter。`src/core/templates/sync-engine.ts:520–528,546–568` 能确认该文件的所有权，但正文是直接写入而非原子替换（`src/utils/file-system.ts:205–208`）；`src/core/profile-sync-drift.ts:59–69` 只用文件存在及旧路径识别 Agent 漂移，`src/core/update.ts:117–134` 因此跳过刷新并清理。`test/core/workflow-installation.test.ts:218–241` 保护完整旧正文的恢复，不保护写入中断后已无旧路径的受管文件。Recurs: 4638aa4eb5cabf1701efb0d374aa28c260488976（完整旧 Agent 已可恢复，部分写入状态仍未覆盖）。",
+        "CRITICAL [references-home / Business Logic：新指导成功交付后才清理受管旧路径] — 用 Base 安装 Pi，在新 `.xirang/references/quality/review.md` 预先放入无托管标记的用户笔记，再运行普通 `update`。命令退出 0，保留用户笔记并删除旧的 `xirang-apply-step-3-review.md`；新 Apply skill 的 Review 入口随即指向用户笔记，而非独立审查协议。应保护笔记，但不能把该受阻路径当作已交付。`src/core/templates/sync-engine.ts:320–338` 只对默认分解目标的冲突报错，对其他受阻目标直接跳过；`src/core/update.ts:147–165` 随后照常清理。实际入口见 `guidance/skills/apply-change.md:38–44`；`test/core/workflow-installation.test.ts:244–272,433–454` 覆盖分解冲突和可替换的受管正文，不覆盖阶段指导目标冲突。",
+        "CRITICAL [workspace-update / Business Logic：保护同名用户对象时，仍能刷新其余受管工作面] — 在同版本 Pi 工作区，将 `.pi/skills/xirang-snack/SKILL.md` 换成包含用户笔记的目录，并保留一份仍引用旧路径的受管 Reviewer。普通 `update` 退出 1，只报不带路径的 `EISDIR: illegal operation on a directory, read`，Reviewer 未刷新。`src/core/profile-sync-drift.ts:43–47` 在确认对象类型及所有权前直接读取 `SKILL.md`，没有到达能保留用户对象的同步逻辑（`src/core/templates/sync-engine.ts:285–294,395–409`）。同名目录不应使另一个受管制品的恢复中止。",
+        "CRITICAL [apply-workflow / Apply 准备阶段按覆盖状态分流：定点设计修订必须指向可读的新指导] — 对 committed HEAD 调用 `compileChange`，合成后的 Expected Semantic Model 仍在 `apply-workflow` 的该 Section 要求使用 `xirang-apply-design-revision.md`（来源 `.xirang/model/elements/apply-workflow.md:64–81`；`git grep -n 'apply-workflow' HEAD -- .xirang/changes/reorganize-guidance-references/elements` 无匹配）。真实 CLI 只交付新路径，Apply 也已改读新路径（`guidance/skills/apply-change.md:49–50`）；旧名被列为清理对象（`src/core/templates/sync-engine.ts:206–210,644–653`）。因此局部裁定的目标 Contract 仍指定一个已退役的文件，和实际交付冲突。",
+        "CRITICAL [skill-generation / 阶段指导渐进开放：持久验证须检出错指已有文件及提前读取] — 原始 HEAD 的实际静态路由正确。分别在临时副本做了两种变异：① 只互换 Apply 的 branch/worktree 目标（`guidance/skills/apply-change.md:57–61`）；② 保留正确的 Propose 收尾入口，同时在准备前新增无条件读取 `propose/closing.md` 的指令，并同步 Pi 投影（`guidance/skills/propose.md:43–45,63–78`）。两次均有同样的 738 项测试通过。`test/core/templates/apply-change.test.ts:239–249` 检查三个路径和互斥措辞是否出现，不检查方法到路径的配对；`test/core/templates/propose-template.test.ts:16–24` 只查找正确的触发句，不排除另一个提前入口。`test/core/workflow-installation.test.ts:499–515` 能检查交付路径集合，但这两个变异都不改变集合。Recurs: 4638aa4eb5cabf1701efb0d374aa28c260488976（部分原反例已有覆盖，触发时机与具体目标的持久验证仍有漏检）。"
+      ],
+      "recordedRevision": 3
     }
   ],
   "opt": null,

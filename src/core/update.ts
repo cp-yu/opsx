@@ -81,7 +81,8 @@ export class UpdateCommand {
     const desiredWorkflows = [...plan.workflows];
 
     const configuredTools = getConfiguredToolsForProfileSync(resolvedProjectPath);
-    await ArtifactSyncEngine.syncProjectReferences(resolvedProjectPath, desiredWorkflows, configuredTools);
+    const references = ArtifactSyncEngine.planProjectReferences(desiredWorkflows, configuredTools);
+    await ArtifactSyncEngine.syncProjectReferences(resolvedProjectPath, references);
     const configMigration = migrateProjectConfigDefaults(resolvedProjectPath);
     if (configMigration.status === 'skipped') {
       diagnostic(
@@ -117,6 +118,7 @@ export class UpdateCommand {
     const toolsNeedingConfigSync = getToolsNeedingProfileSync(
       resolvedProjectPath,
       desiredWorkflows,
+      XIRANG_VERSION,
       configuredTools
     );
     const toolsToUpdateSet = new Set<string>([

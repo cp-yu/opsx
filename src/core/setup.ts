@@ -116,6 +116,10 @@ export class SetupCommand {
     const validatedTools = this.validateTools(selectedToolIds, toolStates);
     const projectDefinition = await this.resolveProjectDefinition(extendMode);
 
+    const references = ArtifactSyncEngine.planProjectReferences(
+      WorkflowManifestRegistry.getAllWorkflowIds(), validatedTools.map(tool => tool.value),
+    );
+
     // Create directory structure and config
     await this.createDirectoryStructure(xirangPath, extendMode);
 
@@ -124,9 +128,7 @@ export class SetupCommand {
       await this.writeModelSkeleton(projectPath, xirangPath, projectDefinition!);
     }
 
-    await ArtifactSyncEngine.syncProjectReferences(
-      projectPath, WorkflowManifestRegistry.getAllWorkflowIds(), validatedTools.map(tool => tool.value),
-    );
+    await ArtifactSyncEngine.syncProjectReferences(projectPath, references);
 
     // Generate skills and commands for each tool
     const results = await this.generateSkillsAndCommands(projectPath, validatedTools);

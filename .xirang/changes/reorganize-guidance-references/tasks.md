@@ -8,6 +8,7 @@
   - Contract: `explore-brainstorming` / Section "Explore 设计循环与总结关口的指导分配"
   - Contract: `explore-brainstorming` / Section "Explore 通过 referenceFiles 暴露行为引导"
   - Contract: `explore-brainstorming` / Section "Explore 使用 todo 跟踪流程"
+  - Contract: `apply-workflow` / Section "Apply 准备阶段按覆盖状态分流"
   - Contract: `task-decomposition` / Section "Apply Phase 0 SHALL 依据 task-level TDD 处理 pending task"
   - Contract: `instruction-loader` / Section "向工作面交付静态制品指导"
   - Contract: `agent` / Section "按用户意图修改项目配置"
@@ -44,3 +45,8 @@
 - [x] [code_fix] 合并校验完整 reference 登记后再交付；工具专用调用或默认分解目标被占用时给出明确错误，保留用户对象及未迁移的旧默认工作面。
 - [x] [code_fix] YAML 按有效字段键定位，包括别名键；损坏文件中的可确定别名引用也可诊断。拒绝跨平台不可安全解析的盘符相对路径。
 - [x] [code_fix] Build 无适用 Record 时不加载覆盖门禁；Snack 以工具 Skill 方式继续调用；测试各阶段触发与目标文件的对应关系。
+
+- [x] [code_fix] setup 在首次持久写入前拒绝无效登记；共享 reference 被用户对象阻断时停止更新，不迁移配置或清理旧文件。
+- [x] [code_fix] 用完整生成内容识别受管制品漂移，原子写入指导文件，并在检测时跳过同名用户目录；修复 YAML 转换异常的旧引用诊断。
+- [x] [artifact_fix] Apply 定点设计修订的目标 Contract 使用实际交付路径。
+- [x] [code_fix] 测试 Apply 的隔离方法与路径配对，以及 Propose 同时存在正确和提前读取入口时拒绝错误路由。

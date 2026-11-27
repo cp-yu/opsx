@@ -15,12 +15,15 @@ function getProposeBodies(): string[] {
 describe('propose template post-validation flow', () => {
   it('pairs preparation and completion with distinct Propose phase reads', () => {
     const clauses = getXirangProposeSkillTemplate().instructions.split(/(?<=\.)\s+/);
+    const references = clauses.flatMap(clause => projectReferenceRoutes(clause).filter(path => path.startsWith('.xirang/references/propose/')).map(path => ({ clause, path })));
     for (const [trigger, expected] of [
       [/\b(?:after|once|when)\b.*preparation.*(?:complete|finish|passes)|\bafter preparation\b/i, 'propose/drafting.md'],
       [/\b(?:after|once|when)\b.*artifacts.*(?:complete|finish|ready)/i, 'propose/closing.md'],
     ] as const) {
-      const route = clauses.find(clause => trigger.test(clause) && projectReferenceRoutes(clause).some(path => path.includes('/propose/')));
-      expect(projectReferenceRoutes(route ?? '')).toEqual([`.xirang/references/${expected}`]);
+      const routes = references.filter(route => route.path === `.xirang/references/${expected}`);
+      expect(routes).toHaveLength(1);
+      expect(routes[0].clause).toMatch(trigger);
+      expect(projectReferenceRoutes(routes[0].clause)).toEqual([`.xirang/references/${expected}`]);
     }
   });
 

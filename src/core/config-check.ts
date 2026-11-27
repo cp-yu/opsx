@@ -70,14 +70,12 @@ export function checkProjectConfig(projectRoot: string) {
   let declaredLegacyDecomposition: string | undefined;
   try {
     const document = parseDocument(fs.readFileSync(selection.path, 'utf8'));
-    if (document.errors.length) {
-      // Diagnose a determinate reference without treating the damaged document as effective config.
-      const pairs = explicitConfigPairs(document, 'decomposition');
-      if (pairs.length === 1 && resolveConfigScalar(document, pairs[0]?.value)?.value === LEGACY_DECOMPOSITION) {
-        declaredLegacyDecomposition = resolveDecompositionPath(LEGACY_DECOMPOSITION);
-      }
-      throw new Error(document.errors.map(error => error.message).join('; '));
+    // Retain a determinate reference for diagnostics even if parsing or conversion fails.
+    const pairs = explicitConfigPairs(document, 'decomposition');
+    if (pairs.length === 1 && resolveConfigScalar(document, pairs[0]?.value)?.value === LEGACY_DECOMPOSITION) {
+      declaredLegacyDecomposition = resolveDecompositionPath(LEGACY_DECOMPOSITION);
     }
+    if (document.errors.length) throw new Error(document.errors.map(error => error.message).join('; '));
     raw = document.toJS();
     parsed = !!raw && typeof raw === 'object' && !Array.isArray(raw);
     issues.push(...inspectConfigValues(raw));
