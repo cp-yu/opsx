@@ -62,3 +62,6 @@
 - [x] [code_fix] setup 与 update 在共享指导目录路径包含链接或非目录时拒绝交付，保留原配置与旧平铺文件。
 - [x] [code_fix] 受损 YAML 的字段诊断按解析器顺序处理合并源内别名键覆盖，不推断解析器实际拒绝的重复键。
 - [x] [code_fix] Explore 清单先于 common 的 context 查询；持久测试覆盖真实 context 入口、清单权限及 Build 续做和提升门禁。
+- [x] [code_fix] 迁移步骤仅在写入成功后报告实际改动；decomposition 重写与仅升级版本的诊断明确区分。
+- [x] [code_fix] 受损 YAML 的退役引用诊断使用解析器的重复键错误否决直接键与合并键；独立的显式值仍可诊断。
+- [x] [code_fix] 持久测试拒绝 Build 的 Record 适用性反转、Explore 的 todo 可用性及完成时机反转；验证等价改写仍通过。

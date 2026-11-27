@@ -68,6 +68,8 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
   const resolve = (node: unknown) => isAlias(node) ? node.resolve(document) : node;
   const results = new Map<YAMLMap, unknown>();
   const plainMergeEnabled = document.schema.tags.some(tag => tag.tag === 'tag:yaml.org,2002:merge' && tag.default);
+  const rejectedKeys = new Set(document.errors.filter(error => error.code === 'DUPLICATE_KEY').map(error => error.pos[0]));
+  const isRejectedKey = (node: unknown) => (isScalar(node) || isAlias(node)) && node.range != null && rejectedKeys.has(node.range[0]);
   function lookup(node: unknown): unknown {
     const mapping = resolve(node);
     if (!isMap(mapping)) return undefined;
@@ -80,29 +82,29 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
   function lookupMapping(mapping: YAMLMap): unknown {
     const direct = [];
     const merges = [];
-    for (const { key, value } of mapping.items) {
+    for (const pair of mapping.items) {
+      const { key } = pair;
       const resolved = resolve(key);
       if (!isScalar(resolved) && key !== null) return undefined;
       if (!isScalar(resolved)) continue;
-      if (resolved.value === field) direct.push({ key, value });
+      if (resolved.value === field) direct.push(pair);
       // Match yaml's merge handling: resolved merge symbols, plus plain keys
       // (including !!str) when implicit merge is enabled. Quoted strings are literal.
       if (isScalar(key) && (typeof key.value === 'symbol' && key.value.description === '<<' ||
-        plainMergeEnabled && key.value === '<<' && (!key.type || key.type === Scalar.PLAIN))) merges.push(value);
+        plainMergeEnabled && key.value === '<<' && (!key.type || key.type === Scalar.PLAIN))) merges.push(pair);
     }
     if (direct.length) {
       // Alias keys may resolve to the same key without a YAML duplicate-key error;
       // the converter overwrites in source order. Do not guess for rejected keys.
-      const duplicate = direct.some(({ key }) => (isScalar(key) || isAlias(key)) &&
-        document.errors.some(error => error.code === 'DUPLICATE_KEY' && error.pos[0] === key.range?.[0]));
-      if (duplicate) return undefined;
+      if (direct.some(({ key }) => isRejectedKey(key))) return undefined;
       const value = resolve(direct.at(-1)?.value);
       return isScalar(value) ? value.value : undefined;
     }
+    if (merges.some(({ key }) => isRejectedKey(key))) return undefined;
     // Merge pairs and sequences fill the key in source order. Unknown is distinct
     // from absent: an unresolved earlier source may have supplied this field.
-    for (const pair of merges) {
-      const merge = resolve(pair);
+    for (const { value: sourceNode } of merges) {
+      const merge = resolve(sourceNode);
       for (const source of isSeq(merge) ? merge.items : [merge]) {
         const value = lookup(source);
         if (value !== absent) return value;

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 6,
+  "revision": 7,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -104,6 +104,19 @@
         "CRITICAL [explore-brainstorming / Explore 使用 todo 跟踪流程: 读取项目 context 前建立唯一对话清单且不扩大写权限] — 当前 Explore skill 明文要求在 context 前创建清单并声明不授予写权限（`guidance/skills/explore.md:14–28`）。但持久断言用 `xirang list --json` 当作时序边界，而实际读取 context 的命令在 common（`guidance/skills/common.md:56–58`）；检查的是含 `checklist` 的段落数及正向词组，没有确认创建动作唯一或排除同段的权限例外。内存复验中，在清单之前插入真实的 `config project --select context --json` 读取指令、并把权限句改成“除删除项目文件外不授予写权限”，原断言仍通过（`test/core/templates/explore-template.test.ts:18–30,65–70`）。源与 Pi 投影相等的检查不会拒绝同步的语义回归（`test/core/templates/skill-templates-parity.test.ts:88–99`）。这是静态证据缺口，不是 Agent 行为结论。Recurs: 4e97266ec48c71a5d8b0f7b2709b411a19ca4a1e（删除整条规则已能检出，真实 context 时序和权限例外仍不可检出）。"
       ],
       "recordedRevision": 6
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "65cda8d2f0a112c81e4e6bf32d002c10cf6561b5",
+      "result": "FAIL",
+      "summary": "独立核实 baseCommit 为 314861feea375cba714b06fb0b7c7514764fd185；审查期间 HEAD 未变化。30 个相关测试文件的 836 项通过。真实历史工作区经普通 update 交付 41 份分组指导、移除 30 份当时实际安装的平铺指导，第二次更新无输出；另核对了第 31 份历史文件的已知内容哈希。七种历史工具路径、无正文刷新时的有权清理、共享路径链接拒绝，以及真实 EACCES 下先报告部分移除再报告错误均有证据支持。仍有两项实际 CLI 缺陷和两项持久静态验证缺口；未做 Agent 前后行为对比。",
+      "findings": [
+        "CRITICAL [workspace-update / Business Logic: 报告 1 → 2 迁移实际修改的字段] — 真实 `update --json` 把旧默认 `decomposition` 改为 `.xirang/references/model/decomposition.md`，但与保留 `decomposition: c4` 的更新发出完全相同的 `CONFIG_MIGRATED` 消息：只报告 `configVersion 1 → 2`。契约要求报告实际修改（`.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:25–31`）。原因是 `src/core/config-migration.ts:19–28,130–140` 只返回迁移步骤的固定说明，`src/core/update.ts:85–96` 原样报告。`test/core/update.test.ts:97–134` 验证文件值与保留结果，不区分两种 stderr；`git grep -n -E 'CONFIG_MIGRATED|Project config updated|configVersion 1 → 2' HEAD -- test` 无匹配。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 损坏 YAML 不得把解析器拒绝的重复键推断为有效旧引用] — 在 `%YAML 1.1` 中写两个 `!!str <<` 键，分别继承旧默认分解值与 `c4`。真实 update 正确保留原配置并移除受管旧文件，但 `config check --json` 同时报告 `Map keys must be unique` 和 `CONFIG_REFERENCE_UNREADABLE`，把有歧义的第一项误当成有效分解引用。`src/core/config-check.ts:80–110,129–134` 只对直接 `decomposition` 键检查 `DUPLICATE_KEY`，不检查提供该值的合并键；同样的误报也在嵌套合并源复现。`test/core/update.test.ts:189–223` 能区分合法的 `!!str <<` 与普通 `<<`、合法的别名覆盖和非法的直接重复键，不能区分非法的重复合并键。Recurs: b1170bddcec5bfa454b4fc5ad59153bbc7eaf4f9（合法别名键覆盖已修复，诊断与正常解析一致的保证仍未覆盖解析器拒绝的合并键）。",
+        "CRITICAL [skill-generation / 阶段指导渐进开放: Build 仅在有适用的活动 Record 时读取覆盖门禁] — 当前 `guidance/references/build/review.md:6–10` 的指令正确：适用 Record 才读覆盖指导，无 Record 仍校验并独立审阅。但是把 `applicable` 改成 `inapplicable` 后，内存复验中 `test/core/templates/build.test.ts:50–56` 的所有相关匹配仍通过：它只要求该行出现条件词与 `active Build record`。`git grep -n -Ei 'applicable active build|records/coverage|skip coverage' HEAD -- test/core/templates test/core/workflow-installation.test.ts test/skills` 未找到补上该条件判别的断言。现有测试能检出额外的阶段路径和部分提前提升指令，但不能检出覆盖门禁的适用条件被反转。Recurs: 4638aa4eb5cabf1701efb0d374aa28c260488976（正文中的无 Record 路由已修复，静态证据仍无法保护适用性边界）。",
+        "CRITICAL [explore-brainstorming / Explore 使用 todo 跟踪流程: 仅在 todo 工具可用时创建清单，逐项完成后更新] — `guidance/skills/explore.md:14–20` 正确要求在 context 前建立唯一对话清单、完成一项更新一项且不授权写项目文件；common 的实际 context 命令在 `guidance/skills/common.md:56–58`。内存复验中，将 `is available` 改为 `is not available`，或将 `as it completes` 改为 `before it completes`，`test/core/templates/explore-template.test.ts:18–34` 的相关断言仍通过。`git grep -n -Ei 'checklist|as it completes|before it completes' HEAD -- test/core/templates test/core/workflow-installation.test.ts test/skills` 未找到独立保护这两个条件的检查。当前证据覆盖清单位置和权限句，但不能检出创建条件或更新时机反转；这不是实际 Agent 运行结论。Recurs: b1170bddcec5bfa454b4fc5ad59153bbc7eaf4f9（历史 context 时序和权限反例已针对性收紧，清单生命周期的另外两项承诺仍漏检）。"
+      ],
+      "recordedRevision": 7
     }
   ],
   "opt": null,

@@ -51,7 +51,7 @@ describe('xirang-build workflow', () => {
     const review = workflowReference(getBuildSkillTemplate(), 'build/review');
     const coverage = review.split('\n').filter(line => projectReferenceRoutes(line).includes('.xirang/references/records/coverage.md'));
     expect(coverage).toHaveLength(1);
-    expect(coverage[0]).toMatch(/(?:when|if|with).*active Build record/i);
+    expect(coverage[0]).toMatch(/^\s*- (?:When|If) an applicable active Build record (?:exists|is available), /i);
     expect(review).toMatch(/(?:with no|without a) record.*skip coverage.*(?:not|retain|still).*validation.*review/i);
   });
 

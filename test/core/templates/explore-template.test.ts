@@ -28,8 +28,8 @@ describe('explore template integration', () => {
     expect(template).toContain('`xirang config project --select context --json`');
     const [create, update, permission, ...extra] = rule.split(/(?<=\.)\s+/);
     expect(extra).toEqual([]);
-    expect(create).toMatch(/^(?:If|When|With)\b.*\btodo tool\b.*\bavailab.*(?:create|set up) (?:one|a single|exactly 1) (?:\w+ )?checklist (?:before|prior to) (?:\w+ )*project context: .*evidence.*visual.*one question.*options.*confirmation.*self-review.*summary.*handoff\.$/i);
-    expect(update).toMatch(/^(?:Tick|Mark|Update)\b.*(?:applicable|completed|complete).*\.$/i);
+    expect(create).toMatch(/^(?:If|When) a todo tool is available, (?:create|set up) (?:one|a single|exactly 1) (?:\w+ )?checklist (?:before|prior to) (?:\w+ )*project context: .*evidence.*visual.*one question.*options.*confirmation.*self-review.*summary.*handoff\.$/i);
+    expect(update).toMatch(/^(?:Tick|Mark|Update) each applicable item (?:as it completes|when complete|on completion)\.$/i);
     expect(permission).toMatch(/^The checklist tracks the conversation and (?:grants no project write permission|does not permit writing project files)\.$/);
   });
 

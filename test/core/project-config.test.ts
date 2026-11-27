@@ -96,8 +96,9 @@ describe('project-config', () => {
   describe('migrateProjectConfigDefaults', () => {
     const steps = Array.from({ length: 10 }, (_, index) => ({
       fromVersion: index + 5, toVersion: index + 6,
-      migrate: (content: string) => content.replace('# managed old', '# managed current'),
-      changes: ['Refresh managed description'],
+      migrate: (content: string) => content.includes('# managed old')
+        ? { content: content.replace('# managed old', '# managed current'), changes: ['Refresh managed description'] }
+        : { content },
     }));
     function write(source: string, name = 'config.yaml') {
       fs.mkdirSync(path.join(tempDir, '.xirang'), { recursive: true });
@@ -113,7 +114,9 @@ describe('project-config', () => {
     it('executes ten migrations atomically in the selected yml while preserving user bytes', () => {
       const source = '# my comment\r\nconfigVersion: 5 # version\r\nschema: semantic-model\r\ncontext: |\r\n  Keep this background\r\napply: { defaultIsolation: worktree }\r\n# managed old\r\n';
       const file = write(source, 'config.yml');
-      expect(migrateProjectConfigDefaults(tempDir, { targetVersion: 15, migrations: steps })).toMatchObject({ status: 'updated', path: file });
+      const result = migrateProjectConfigDefaults(tempDir, { targetVersion: 15, migrations: steps });
+      expect(result).toMatchObject({ status: 'updated', path: file });
+      expect(result.changes?.filter(change => change === 'Refresh managed description')).toHaveLength(1);
       const expected = source.replace('configVersion: 5', 'configVersion: 15').replace('# managed old', '# managed current');
       expect(fs.readFileSync(file, 'utf8')).toBe(expected);
       expect(fs.existsSync(path.join(tempDir, '.xirang', 'config.yaml'))).toBe(false);
@@ -137,7 +140,7 @@ describe('project-config', () => {
         migrate: (text: string) => {
           const next = step.fromVersion === 6 ? text + 'architecture: { outline: { definitionDepth: -1 } }\n' : text;
           outputs.push(next);
-          return next;
+          return { content: next };
         },
       }));
       const writeBoundary = vi.fn();

@@ -9,8 +9,7 @@ import { inspectConfigValues, projectConfigPath } from './config-check.js';
 export interface ConfigMigration {
   fromVersion: number;
   toVersion: number;
-  migrate: (content: string) => string;
-  changes: readonly string[];
+  migrate: (content: string) => { content: string; changes?: readonly string[] };
 }
 
 export const LEGACY_DECOMPOSITION = 'xirang-semantic-refinement.md';
@@ -20,11 +19,13 @@ export const CONFIG_MIGRATIONS: readonly ConfigMigration[] = [{
   fromVersion: 1,
   toVersion: 2,
   migrate(content) {
-    return versionDocument(content).toJS().decomposition === LEGACY_DECOMPOSITION
-      ? replaceEffectiveScalar(content, 'decomposition', PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.decomposition)
-      : content;
+    if (versionDocument(content).toJS().decomposition !== LEGACY_DECOMPOSITION) return { content };
+    const next = PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.decomposition;
+    return {
+      content: replaceEffectiveScalar(content, 'decomposition', next),
+      changes: [`decomposition ${LEGACY_DECOMPOSITION} → ${next}`],
+    };
   },
-  changes: ['configVersion 1 → 2'],
 }];
 
 export function minimumSupportedConfigVersion(
@@ -129,15 +130,17 @@ export function migrateProjectConfigDefaults(projectRoot: string, options: {
     }
     if (!chain.length) return { status: 'unchanged', path: file };
     let content = original;
+    const changes: string[] = [];
     for (const step of chain) {
-      content = step.migrate(content);
-      content = replaceEffectiveScalar(content, 'configVersion', step.toVersion);
+      const migrated = step.migrate(content);
+      content = replaceEffectiveScalar(migrated.content, 'configVersion', step.toVersion);
+      changes.push(`configVersion ${step.fromVersion} → ${step.toVersion}`, ...(migrated.changes ?? []));
     }
     const final = versionDocument(content).toJS();
     const errors = inspectConfigValues(final, target).filter(issue => issue.severity === 'error');
     if (errors.length) throw new Error(`invalid-result: ${errors.map(issue => `${issue.field}: ${issue.message}`).join('; ')}`);
     (options.write ?? atomicWriteConfig)(file, content);
-    return { status: 'updated', path: file, changes: chain.flatMap(step => [...step.changes]) };
+    return { status: 'updated', path: file, changes };
   } catch (error) {
     return { status: 'skipped', path: file, reason: error instanceof Error ? error.message : String(error) };
   }

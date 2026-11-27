@@ -215,6 +215,26 @@ describe('workflow installation planning', () => {
     expect(await fs.readFile(config, 'utf8')).toContain('decomposition: .xirang/references/model/decomposition.md');
   });
 
+  it.each(['xirang-semantic-refinement.md', 'c4', undefined])('reports only fields actually changed by config migration (%s)', async decomposition => {
+    const options = { cwd: testDir, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
+    const setup = await runCLI(['setup', '--tools', 'pi', '--project-definition', 'Migration diagnostics fixture.', '--json'], options);
+    expect(setup.exitCode, setup.stderr).toBe(0);
+    const config = path.join(testDir, '.xirang', 'config.yaml');
+    await fs.writeFile(config, `configVersion: 1\n${decomposition === undefined ? '' : `decomposition: ${decomposition}\n`}`);
+    const update = await runCLI(['update', '--json'], options);
+    expect(update.exitCode, update.stderr).toBe(0);
+    expect(update.stdout).toBe('');
+    const diagnostics = update.stderr.trim().split('\n').map(line => JSON.parse(line));
+    const migrations = diagnostics.filter(item => item.code === 'CONFIG_MIGRATED');
+    expect(migrations).toHaveLength(1);
+    expect(migrations[0].message).toContain('configVersion 1 → 2');
+    if (decomposition === 'xirang-semantic-refinement.md') {
+      expect(migrations[0].message).toContain('decomposition');
+      expect(migrations[0].message).toContain('.xirang/references/model/decomposition.md');
+    } else expect(migrations[0].message).not.toContain('decomposition');
+    expect(await runCLI(['update', '--json'], options)).toMatchObject({ exitCode: 0, stdout: '', stderr: '' });
+  });
+
   it.each(['old', 'header only', 'truncated body'] as const)('finishes a same-version refresh with %s Reviewer output and a user-owned skill directory', async incomplete => {
     const options = { cwd: testDir, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
     const setup = await runCLI(['setup', '--tools', 'pi', '--project-definition', 'Interrupted refresh fixture.', '--json'], options);
