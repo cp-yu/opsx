@@ -390,6 +390,35 @@ describe('workflow installation planning', () => {
     await expect(fs.readFile(userRetiredSkill, 'utf8')).resolves.toBe('User skill');
   });
 
+  it('retires unmarked baseline bodies only at their registered paths', async () => {
+    const options = { cwd: testDir, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
+    const setup = await runCLI(['setup', '--tools', 'pi', '--project-definition', 'Legacy reference ownership fixture.', '--json'], options);
+    expect(setup.exitCode, setup.stderr).toBe(0);
+    const skills = path.join(testDir, '.pi', 'skills');
+    const root = path.join(testDir, '.xirang', 'references');
+    const readLegacy = (name: string) => fs.readFile(new URL(`../fixtures/legacy-reference-bodies/${name}`, import.meta.url), 'utf8');
+    const testQuality = await readLegacy('test-quality.md');
+    const oldReview = await readLegacy('apply-step-3-review.md');
+    const retired = [
+      [path.join(skills, 'xirang-common', 'references', 'test-quality.md'), testQuality.replace(/\r?\n/g, '\r\n')],
+      [path.join(skills, 'xirang-apply-change', 'references', 'apply-step-3-review.md'), oldReview],
+      [path.join(root, 'xirang-test-quality.md'), testQuality],
+    ];
+    const preserved = [
+      [path.join(skills, 'xirang-explore', 'references', 'apply-step-3-review.md'), oldReview],
+      [path.join(root, 'xirang-apply-step-3-review.md'), oldReview + '\nUser addition'],
+    ];
+    for (const [file, content] of [...retired, ...preserved]) {
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      await fs.writeFile(file, content);
+    }
+    const update = await runCLI(['update', '--json'], options);
+    expect(update.exitCode, update.stderr).toBe(0);
+    expect(update.stderr).not.toContain('RESTART_REQUIRED');
+    for (const [file] of retired) await expect(fs.access(file), file).rejects.toMatchObject({ code: 'ENOENT' });
+    for (const [file, content] of preserved) await expect(fs.readFile(file, 'utf8')).resolves.toBe(content);
+  });
+
   it.each(['claude', 'cursor', 'windsurf', 'codex', 'gemini', 'continue', 'cline'] as const)(
     'cleans registered expanded-workflow artifacts at the historical path for configured %s', async tool => {
       const options = { cwd: testDir, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };

@@ -61,6 +61,34 @@ function explicitConfigPairs(document: Document, field: string) {
   return document.contents.items.filter(({ key }) => resolveConfigScalar(document, key)?.value === field);
 }
 
+/** Keep the token's style and layout while changing its decoded value. */
+function renderScalarReplacement(node: Scalar, source: string, value: string | number): string {
+  // An explicit float tag needs float syntax even for integral values.
+  const text = typeof value === 'number' && node.tag === 'tag:yaml.org,2002:float'
+    ? `${value}.0` : String(value);
+  if (node.type === Scalar.BLOCK_FOLDED || node.type === Scalar.BLOCK_LITERAL) {
+    return source.replace(/(\r?\n[ \t]*)[^ \t\r\n][^\r\n]*/, (_, indent: string) => indent + text);
+  }
+  if (node.type === Scalar.QUOTE_SINGLE) return `'${text.replaceAll("'", "''")}'`;
+  if (node.type === Scalar.QUOTE_DOUBLE) {
+    // Escaped newlines and their indentation are not part of the decoded value.
+    // Keep them in place, replacing only the fragments of the original value.
+    const fragments = source.slice(1, -1).split(/(\\\r?\n[ \t]*)/);
+    const escaped = JSON.stringify(text).slice(1, -1);
+    // When widths match, keep all value fragments on their original lines.
+    const sourceWidth = fragments.reduce((width, part, index) => width + (index % 2 ? 0 : part.length), 0);
+    let offset = 0;
+    return `"${fragments.map((part, index) => {
+      if (index % 2 || !part) return part;
+      const end = sourceWidth === escaped.length ? offset + part.length : escaped.length;
+      const replacement = escaped.slice(offset, end);
+      offset = end;
+      return replacement;
+    }).join('')}"`;
+  }
+  return text;
+}
+
 /** Patch only the selected value and aliases that would otherwise change with it. */
 function replaceEffectiveScalar(content: string, field: string, value: string | number): string {
   const document = versionDocument(content);
@@ -71,11 +99,7 @@ function replaceEffectiveScalar(content: string, field: string, value: string | 
   const edits: { start: number; end: number; text: string }[] = [];
   if ((isScalar(node) || isAlias(node)) && node.range) {
     const [start, end] = node.range;
-    const text = isScalar(node) && (node.type === Scalar.BLOCK_FOLDED || node.type === Scalar.BLOCK_LITERAL)
-      ? content.slice(start, end).replace(/(\r?\n[ \t]*)[^\r\n]+/, (_, indent: string) => indent + value)
-      : isScalar(node) && node.type === Scalar.QUOTE_SINGLE ? `'${value}'`
-      : isScalar(node) && node.type === Scalar.QUOTE_DOUBLE ? JSON.stringify(String(value))
-      : String(value);
+    const text = isScalar(node) ? renderScalarReplacement(node, content.slice(start, end), value) : String(value);
     edits.push({ start, end, text });
     if (isScalar(node) && node.anchor) visit(document, {
       Alias(_key, alias) {

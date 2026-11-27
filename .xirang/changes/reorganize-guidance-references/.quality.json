@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 10,
+  "revision": 11,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -157,6 +157,19 @@
         "CRITICAL [semantic-model-build / 复制记录来源后确认精确 Candidate: 两次来源核对都须在活动源缺失、不可读或不同时关闭交接] — 当前提交的静态指引正确：`guidance/references/build/review.md:45–47` 和 `guidance/references/build/promotion.md:6–9` 均要求三种来源失败阻断，并经 `guidance/references/build/review.md:6–12,42–46` 在需要语义修改时先回编写。临时快照中分别把确认前或提升前的 `A missing, unreadable, or different source` 缩为 `A different source`，每次现有 23 项 Build 测试仍全绿。`test/core/templates/build.test.ts:18–35,80–116` 能拒绝反转有来源条件、把活动路径改成 history、移除编写回退，但不能拒绝这两种明确失败结果从任一交接点消失。保证见 `.xirang/model/elements/semantic-model-build.md:345–357`。这是静态回归证据缺口，不是实际 Agent 行为失败。Recurs: c0eceaab4b3b8dd2b27edb5c013981eb207119d7（此前条件和路径反例现会失败；两次核对的失败结果覆盖仍有遗漏）。"
       ],
       "recordedRevision": 10
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "599e3110b47672e52df1531655b74d4f6552655d",
+      "result": "FAIL",
+      "summary": "独立核对了确认记录、全部 14 份 Delta、Expected Semantic Model 和累计实现。实际 HEAD 在审查期间未变。真实全工具 setup 与旧版 update 均交付 41 份分组参考，二次 update 静默；stage/common skill 读取失败均定位路径并保住原配置与旧参考。Build 两处静态指引明确阻断来源缺失、不可读和字节不一致，分别删除任一原因的六次变异均被检出，但测试仍可放过交接动作绕行。另确认两处合法 YAML 迁移边界及一处旧工具局部参考清理回归。",
+      "findings": [
+        "CRITICAL [workspace-update / Business Logic：迁移须保留合法带标签版本的引号与排版] — 在真实旧版工作区中，用带反斜杠续行的 `!!int` 双引号标量声明版本 1。`config project` 返回整数 1，`config check` 通过；update 成功升到 2，却把原两行折叠为 `configVersion: !!int \"2\"`，删除了可保留的换行与缩进。`src/core/config-migration.ts:72–79` 重建整个引号标量；`test/core/update.test.ts:136–148` 只保护单行双引号和两种块标量。Recurs: 92f5aeb57d82633fc5185c2919f53210e8bf0fad（字面块和折叠块的原反例已修复；合法引号续行的排版仍被改写）。",
+        "CRITICAL [workspace-update / Business Logic：读取与校验认可的版本 1 须能完成迁移] — 将真实旧版工作区的版本改为 `!!float \"1.0\"`，保留旧默认 decomposition。`config project` 返回整数 1，`config check` 通过；update 却跳过迁移，删除旧默认参考，随后 check 报 `CONFIG_REFERENCE_UNREADABLE`。`src/core/config-migration.ts:72–79,99–104,117–120,133–144` 接受数值 1，但保留标签后把标量写成 `\"2\"`，不能在该标签下重新解析为整数；`src/core/update.ts:85–96,121–127` 随后按未迁移分支退役旧参考。`test/core/update.test.ts:126–148` 不覆盖读取层认可、但不能直接替换为 `2` 的标签表示。Recurs: 92f5aeb57d82633fc5185c2919f53210e8bf0fad（同一有效 YAML 迁移保证仍有未覆盖的标量表示）。",
+        "CRITICAL [references-home / Business Logic：普通 update 须清理可确认归属的登记工具局部旧副本] — 在真实旧版 Pi 样本的对应受管 skill 内放置 `references/apply-step-3-review.md` 和 `references/test-quality.md`，内容分别取旧版真实交付正文，不含生成标记。基线用精确模板正文确认并移除这些登记副本（`314861feea375cba714b06fb0b7c7514764fd185:src/core/templates/sync-engine.ts:265–268,320–328`）；当前两次普通 update 都保留它们。`src/core/templates/sync-engine.ts:260–264,296–299,354–394,423–435` 改用仅覆盖少数文件的平铺哈希，丢失了原先的精确正文所有权依据。`test/core/workflow-installation.test.ts:344–390` 只保护带标记副本的移除和无标记用户笔记的保留，不能检出已知正文被误保留。Recurs: c1c067c7ffbc4f7cd6de99d85738ac589a6b9b43（仅剩清理时现已执行退役流程，但其所有权判断不完整）。",
+        "CRITICAL [semantic-model-build / 复制记录来源后确认精确 Candidate：两次交接都不得绕过来源阻断] — 当前 `guidance/references/build/review.md:45–47` 和 `guidance/references/build/promotion.md:6–9` 的静态指引正确。`test/core/templates/build.test.ts:80–104` 能检出任一阶段删去缺失、不可读或字节不同的失败原因；但分别将最终确认或提升动作变异为「Candidate 校验仍通过时，即使活动 Record 不可读也继续」，两次实际执行同一 Build 测试文件，均为 23 项通过。检查覆盖了失败原因的文字及片段顺序，没有覆盖最终动作仍受来源检查约束。这是静态回归证据缺口，不是 Agent 执行结论。Recurs: 92f5aeb57d82633fc5185c2919f53210e8bf0fad（三种原因被删去的原反例已覆盖，交接绕行仍可通过）。"
+      ],
+      "recordedRevision": 11
     }
   ],
   "opt": null,

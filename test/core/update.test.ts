@@ -137,6 +137,11 @@ describe('UpdateCommand', () => {
     ['literal', '!!int |- # keep\n  1', '!!int |- # keep\n  2', '\n'],
     ['folded CRLF', '!!int >- # keep\r\n  1', '!!int >- # keep\r\n  2', '\r\n'],
     ['quoted', '!!int "1" # keep', '!!int "2" # keep', '\n'],
+    ['quoted continuation prefix', '!!int "\\\n  1" # keep', '!!int "\\\n  2" # keep', '\n'],
+    ['quoted continuation suffix CRLF', '!!int "1\\\r\n  " # keep', '!!int "2\\\r\n  " # keep', '\r\n'],
+    ['quoted float', '!!float "1.0" # keep', '!!float "2.0" # keep', '\n'],
+    ['fragmented float', '!!float "1\\\n  .0" # keep', '!!float "2\\\n  .0" # keep', '\n'],
+    ['block float', '!!float >- # keep\n  1.0', '!!float >- # keep\n  2.0', '\n'],
   ])('preserves the layout of a tagged version scalar (%s)', async (_style, before, after, newline) => {
     const config = path.join(testDir, '.xirang', 'config.yaml');
     await fs.writeFile(config, `configVersion: ${before}${newline}decomposition: xirang-semantic-refinement.md${newline}context: custom # keep${newline}`);

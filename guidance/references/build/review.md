@@ -44,7 +44,7 @@
     - If a clean-context subagent is unavailable, fail closed. Do not substitute author self-review or use `xirang-reviewer`.
 13. After independent review passes and before requesting digest confirmation, if the Candidate has Record provenance, read the filename from `record-coverage.json`, resolve that active `.xirang/records/<filename>` by exact name, and compare its exact bytes with Candidate `record-source.md`. Do not infer unchanged active bytes from Candidate validation.
     - A missing, unreadable, or different source invalidates the review and any prior digest confirmation. Do not request confirmation for that version. Reconcile the active source or the no-Record decision, then restart at Step 11 under the Semantic correction gate for applicable coverage, exact copy, validation, and independent review before requesting confirmation again.
-    - Present the Project Root, Metamodel, hierarchy, Element Definitions, Element Contracts, Relationships, Authored Views, important confirmed decisions, Formal comparison, semantic-review result, and returned `reviewDigest` directly to the user, and ask the user to confirm that exact digest.
+    - Only after the applicable source check passes, present the Project Root, Metamodel, hierarchy, Element Definitions, Element Contracts, Relationships, Authored Views, important confirmed decisions, Formal comparison, semantic-review result, and returned `reviewDigest` directly to the user, and ask the user to confirm that exact digest.
 
 ## Output and handoff
 

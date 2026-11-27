@@ -89,7 +89,9 @@ describe('xirang-build workflow', () => {
     expect(beforeConfirmation).toBeGreaterThan(receipt);
     expect(handoff.indexOf('Do not request confirmation for that version')).toBeGreaterThan(beforeConfirmation);
     expect(handoff.indexOf('restart at Step 11')).toBeGreaterThan(beforeConfirmation);
-    expect(handoff.indexOf('ask the user to confirm that exact digest')).toBeGreaterThan(beforeConfirmation);
+    const confirm = handoff.split('\n').filter(line => /ask the user to confirm/i.test(line));
+    expect(confirm).toEqual([expect.stringMatching(/^    - Only after the applicable source check passes, present [^.]+, and ask the user to confirm that exact digest\.$/)]);
+    expect(handoff.indexOf(confirm[0])).toBeGreaterThan(beforeConfirmation);
 
     const promotion = workflowReference(build, 'build/promotion');
     const step = promotion.slice(promotion.indexOf('14. '), promotion.indexOf('15. '));
@@ -100,6 +102,9 @@ describe('xirang-build workflow', () => {
     expect(confirmed).toBeGreaterThanOrEqual(0);
     expect(recheck).toBeGreaterThan(confirmed);
     expect(step.indexOf('prior confirmation is no longer usable')).toBeGreaterThan(recheck);
+    const invoke = step.split('\n').filter(line => /invoke promotion/i.test(line));
+    expect(invoke).toEqual([expect.stringMatching(/^    - Only after validation and the applicable source check pass, invoke promotion with the exact confirmed digest\.$/)]);
+    expect(step.indexOf(invoke[0])).toBeGreaterThan(recheck);
     expect(step.indexOf('xirang candidate promote --digest')).toBeGreaterThan(recheck);
   });
 
@@ -214,7 +219,7 @@ describe('xirang-build workflow', () => {
     const instructions = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion')).instructions;
     const validateIndex = instructions.indexOf('xirang candidate validate --json');
     const reviewIndex = instructions.indexOf('generic read-only subagent with a clean context');
-    const presentIndex = instructions.indexOf('Present the Project Root');
+    const presentIndex = instructions.indexOf('present the Project Root');
 
     expect(reviewIndex).toBeGreaterThan(validateIndex);
     expect(presentIndex).toBeGreaterThan(reviewIndex);
