@@ -294,6 +294,18 @@ function ownsRetiredReference(content: string, knownHash?: string): boolean {
     createHash('sha256').update(content.replace(/\r\n/g, '\n')).digest('hex') === knownHash);
 }
 
+/** Validate the whole parent chain before creating or retiring any shared reference. */
+function checkProjectReferenceDirectories(projectPath: string, references: readonly SharedReferenceFile[]): void {
+  const workspace = path.join(projectPath, XIRANG_DIR_NAME);
+  const referencesDir = path.join(workspace, 'references');
+  const groups = new Set(references.map(({ fileName }) => path.dirname(path.join(referencesDir, fileName))));
+  for (const dir of [workspace, referencesDir, ...groups]) {
+    if (!hasRealArtifactParents(projectPath, path.join(dir, '_'))) {
+      throw new Error(`Managed reference directory is not a real directory: ${dir}`);
+    }
+  }
+}
+
 async function ensureReferenceDirectory(dir: string): Promise<void> {
   try {
     await fs.promises.mkdir(dir, { recursive: true });
@@ -309,6 +321,7 @@ async function writeSharedReferences(
   projectPath: string,
   references: readonly SharedReferenceFile[]
 ): Promise<number> {
+  checkProjectReferenceDirectories(projectPath, references);
   const referencesDir = path.join(projectPath, XIRANG_DIR_NAME, 'references');
   await ensureReferenceDirectory(referencesDir);
 
@@ -397,18 +410,21 @@ async function removeOwnedFile(projectPath: string, file: string, owns: (content
 async function retireToolReferences(projectPath: string, plan: ToolSyncPlan): Promise<void> {
   const skillsDir = path.join(projectPath, plan.skillsDir, 'skills');
   let removed = 0;
-  for (const [dirName, names] of Object.entries(LEGACY_SKILL_REFERENCES)) {
-    const skillDir = path.join(skillsDir, dirName);
-    const file = path.join(skillDir, 'SKILL.md');
-    if (!hasRealArtifactParents(projectPath, file)) continue;
-    const skill = await readRegularFile(file);
-    if (skill === undefined || !hasGeneratedSkillOwnership(skill)) continue;
-    for (const name of names) {
-      if (await removeOwnedFile(projectPath, path.join(skillDir, 'references', name),
-        content => ownsRetiredReference(content, FLAT_REFERENCE_HASHES[`xirang-${name}`]))) removed++;
+  try {
+    for (const [dirName, names] of Object.entries(LEGACY_SKILL_REFERENCES)) {
+      const skillDir = path.join(skillsDir, dirName);
+      const file = path.join(skillDir, 'SKILL.md');
+      if (!hasRealArtifactParents(projectPath, file)) continue;
+      const skill = await readRegularFile(file);
+      if (skill === undefined || !hasGeneratedSkillOwnership(skill)) continue;
+      for (const name of names) {
+        if (await removeOwnedFile(projectPath, path.join(skillDir, 'references', name),
+          content => ownsRetiredReference(content, FLAT_REFERENCE_HASHES[`xirang-${name}`]))) removed++;
+      }
     }
+  } finally {
+    if (removed) diagnostic(`Removed ${removed} retired tool-local reference file(s) for ${plan.toolName}.`, 'REFERENCES_RETIRED');
   }
-  if (removed) diagnostic(`Removed ${removed} retired tool-local reference file(s) for ${plan.toolName}.`, 'REFERENCES_RETIRED');
 }
 
 function renderSkill(entry: SkillWriteEntry, toolId: string, version: string): string {
@@ -570,29 +586,32 @@ async function retireToolArtifacts(request: ArtifactSyncRequest, plan: ToolSyncP
   let commandsRemoved = 0;
   let agentsRemoved = 0;
   let skillsRemoved = 0;
-  for (const relativePath of RETIRED_MANAGED_COMMANDS[toolId] ?? []) {
-    const file = path.join(projectPath, plan.skillsDir, relativePath);
-    if (await removeOwnedFile(projectPath, file, hasGeneratedSkillOwnership)) commandsRemoved++;
-  }
-  if (plan.agentsDir && plan.agentFormat) {
-    const extension = plan.agentFormat === 'toml' ? 'toml' : 'md';
-    for (const name of RETIRED_SWEEPER_AGENT_NAMES) {
-      const file = path.join(projectPath, plan.agentsDir, 'agents', `${name}.${extension}`);
-      if (await removeOwnedFile(projectPath, file, content => hasGeneratedAgentOwnership(content, name, extension))) agentsRemoved++;
+  try {
+    for (const relativePath of RETIRED_MANAGED_COMMANDS[toolId] ?? []) {
+      const file = path.join(projectPath, plan.skillsDir, relativePath);
+      if (await removeOwnedFile(projectPath, file, hasGeneratedSkillOwnership)) commandsRemoved++;
     }
-  }
-  const expected = new Set(plan.expectedSkillDirNames);
-  for (const name of plan.managedSkillDirNames) {
-    if (expected.has(name)) continue;
-    const dir = path.join(projectPath, plan.skillsDir, 'skills', name);
-    if (!await removeOwnedFile(projectPath, path.join(dir, 'SKILL.md'), hasGeneratedSkillOwnership)) continue;
-    skillsRemoved++;
-    try { await fs.promises.rmdir(dir); } catch (error) {
-      if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
+    if (plan.agentsDir && plan.agentFormat) {
+      const extension = plan.agentFormat === 'toml' ? 'toml' : 'md';
+      for (const name of RETIRED_SWEEPER_AGENT_NAMES) {
+        const file = path.join(projectPath, plan.agentsDir, 'agents', `${name}.${extension}`);
+        if (await removeOwnedFile(projectPath, file, content => hasGeneratedAgentOwnership(content, name, extension))) agentsRemoved++;
+      }
     }
+    const expected = new Set(plan.expectedSkillDirNames);
+    for (const name of plan.managedSkillDirNames) {
+      if (expected.has(name)) continue;
+      const dir = path.join(projectPath, plan.skillsDir, 'skills', name);
+      if (!await removeOwnedFile(projectPath, path.join(dir, 'SKILL.md'), hasGeneratedSkillOwnership)) continue;
+      skillsRemoved++;
+      try { await fs.promises.rmdir(dir); } catch (error) {
+        if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
+      }
+    }
+  } finally {
+    const removed = skillsRemoved + agentsRemoved + commandsRemoved;
+    if (removed) diagnostic(`Removed ${removed} retired tool artifact(s) for ${plan.toolName}.`, 'TOOL_ARTIFACTS_RETIRED');
   }
-  const removed = skillsRemoved + agentsRemoved + commandsRemoved;
-  if (removed) diagnostic(`Removed ${removed} retired tool artifact(s) for ${plan.toolName}.`, 'TOOL_ARTIFACTS_RETIRED');
   return { skillsRemoved, commandsRemoved };
 }
 
@@ -602,15 +621,19 @@ async function retireToolArtifacts(request: ArtifactSyncRequest, plan: ToolSyncP
 
 export const ArtifactSyncEngine = {
   async retireProjectReferences(projectPath: string): Promise<void> {
+    checkProjectReferenceDirectories(projectPath, []);
     const referencesDir = path.join(projectPath, XIRANG_DIR_NAME, 'references');
     await ensureReferenceDirectory(referencesDir);
     let removed = 0;
-    for (const fileName of RETIRED_SHARED_REFERENCE_NAMES) {
-      const file = path.join(referencesDir, fileName);
-      const knownHash = FLAT_REFERENCE_HASHES[fileName] ?? RETIRED_MANAGED_REFERENCE_HASHES[fileName];
-      if (await removeOwnedFile(projectPath, file, content => ownsRetiredReference(content, knownHash))) removed++;
+    try {
+      for (const fileName of RETIRED_SHARED_REFERENCE_NAMES) {
+        const file = path.join(referencesDir, fileName);
+        const knownHash = FLAT_REFERENCE_HASHES[fileName] ?? RETIRED_MANAGED_REFERENCE_HASHES[fileName];
+        if (await removeOwnedFile(projectPath, file, content => ownsRetiredReference(content, knownHash))) removed++;
+      }
+    } finally {
+      if (removed) diagnostic(`Removed ${removed} retired project reference file(s).`, 'REFERENCES_RETIRED');
     }
-    if (removed) diagnostic(`Removed ${removed} retired project reference file(s).`, 'REFERENCES_RETIRED');
   },
 
   planProjectReferences(workflows: readonly string[], toolIds: readonly string[]): SharedReferenceFile[] {
@@ -622,6 +645,7 @@ export const ArtifactSyncEngine = {
     ]);
   },
 
+  checkProjectReferenceDirectories,
   syncProjectReferences: writeSharedReferences,
 
   hasToolDrift(request: ArtifactSyncRequest): boolean {

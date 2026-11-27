@@ -58,3 +58,7 @@
 - [x] [code_fix] 统一工具受管所有权判断：用户文件、目录和链接不构成已配置 skill；退役 skill、Agent、command 与局部 reference 在无正文刷新时也独立收敛。
 - [x] [code_fix] 统一 YAML 1.1 合并键与有效配置解析，避免对 `!!str <<` 漏报或对非有效继承误报。
 - [x] [code_fix] Build 各阶段与 Explore todo 清单的触发、顺序、唯一性和权限边界加入变异验证。
+- [x] [code_fix] 使用工具 ID 关联既有历史清理路径；清理部分成功时先报告已移除文件，再报告后续失败路径。
+- [x] [code_fix] setup 与 update 在共享指导目录路径包含链接或非目录时拒绝交付，保留原配置与旧平铺文件。
+- [x] [code_fix] 受损 YAML 的字段诊断按解析器顺序处理合并源内别名键覆盖，不推断解析器实际拒绝的重复键。
+- [x] [code_fix] Explore 清单先于 common 的 context 查询；持久测试覆盖真实 context 入口、清单权限及 Build 续做和提升门禁。

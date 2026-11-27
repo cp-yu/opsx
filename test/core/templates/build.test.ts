@@ -35,6 +35,18 @@ describe('xirang-build workflow', () => {
     }
   });
 
+  it('requires phase selection on resume and has no alternative to confirmed promotion', () => {
+    const build = getBuildSkillTemplate();
+    const review = workflowReference(build, 'build/review');
+    const entry = build.instructions.split(/\n\s*\n/).find(paragraph => projectReferenceRoutes(paragraph).some(route => route.endsWith('/build/promotion.md')));
+    expect(entry).toMatch(/^On resume, determine the current phase first\. Continue preparation here if needed; otherwise load only the applicable reference\./);
+    const rules = [entry!, review].map(text => text.split(/(?<=\.)\s+/)
+      .find(sentence => projectReferenceRoutes(sentence).includes('.xirang/references/build/promotion.md'))?.trim());
+    // Whole sentences: a positive match alone would allow a second authorization in the same instruction.
+    expect(rules[0]).toMatch(/^(?:For promotion after user confirmation|Following the user's confirmation to promote), read `\.xirang\/references\/build\/promotion\.md`\.$/);
+    expect(rules[1]).toMatch(/^Read `\.xirang\/references\/build\/promotion\.md` (?:only after the user confirms|once the user has confirmed) promotion\.$/);
+  });
+
   it('gates coverage reading on an applicable active Record, not on the review phase alone', () => {
     const review = workflowReference(getBuildSkillTemplate(), 'build/review');
     const coverage = review.split('\n').filter(line => projectReferenceRoutes(line).includes('.xirang/references/records/coverage.md'));

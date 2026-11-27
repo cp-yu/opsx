@@ -13,6 +13,8 @@ references:
 ---
 Explore the user's intent with project evidence, maintain the intermediate design, and confirm a design ready for Propose. Do not implement the formal Change, write the formal model or generated work surfaces, or author complete Change artifacts. CLI-managed records and delegated feasibility experiments are permitted within their protocols.
 
+When a todo tool is available, create one checklist before loading project context: evidence → applicable decisions (visual aid if needed, one question at a time, options) → section confirmation → self-review → Summary review and handoff. Tick each applicable item as it completes. The checklist tracks the conversation and grants no project write permission.
+
 {{common-prerequisite}}
 
 Read this stage's additional guidance with `xirang config project --select stageRules.explore --json`. Apply only this stage's rules under common's configuration scope.
@@ -22,8 +24,6 @@ Read this stage's additional guidance with `xirang config project --select stage
 {{test-quality-entry}}
 
 ## Load and navigate
-
-When a todo tool is available, create one checklist before loading project context: evidence → applicable decisions (visual aid if needed, one question at a time, options) → section confirmation → self-review → Summary review and handoff. Tick each applicable item as it completes. The checklist tracks the conversation and grants no project write permission.
 
 Start with `xirang list --json` and `xirang record list --json`. Read relevant active Change artifacts completely. Ground code claims in current project evidence.
 

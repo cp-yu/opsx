@@ -8,7 +8,7 @@ import { diagnostic } from '../utils/output.js';
 
 import path from 'path';
 import chalk from 'chalk';
-import * as fs from 'fs';
+import fs from 'node:fs';
 import { createRequire } from 'module';
 import { FileSystemUtils } from '../utils/file-system.js';
 import { AI_TOOLS, XIRANG_DIR_NAME } from './config.js';
@@ -208,68 +208,53 @@ export class UpdateCommand {
 
     const removedCommandSlugs = ['new', 'continue', 'ff', 'verify', 'sync', 'bulk-archive', 'onboard'];
 
-    const toolDirs: Array<{ skills: string; commands: string }> = [
-      { skills: '.claude/skills', commands: '.claude/commands/xirang' },
-      { skills: '.cursor/skills', commands: '.cursor/commands' },
-      { skills: '.windsurf/skills', commands: '.windsurf/workflows' },
-      { skills: '.codex/skills', commands: '' },
-      { skills: '.gemini/skills', commands: '.gemini/commands/xirang' },
-      { skills: '.continue/skills', commands: '.continue/prompts' },
-      { skills: '.clinerules/skills', commands: '.clinerules/workflows' },
-    ];
-
+    const toolDirs = [
+      ['claude', '.claude', 'commands/xirang'],
+      ['cursor', '.cursor', 'commands'],
+      ['windsurf', '.windsurf', 'workflows'],
+      ['codex', '.codex', ''],
+      ['gemini', '.gemini', 'commands/xirang'],
+      ['continue', '.continue', 'prompts'],
+      ['cline', '.clinerules', 'workflows'],
+    ] as const;
+    const configured = new Set(configuredTools);
     let cleaned = 0;
-
-    const configured = new Set(configuredTools.map(id => AI_TOOLS.find(tool => tool.value === id)?.skillsDir));
-    const isOwnedFile = (file: string) => hasRealArtifactParents(projectPath, file) && fs.lstatSync(file).isFile() &&
-      hasGeneratedSkillOwnership(fs.readFileSync(file, 'utf8'));
-    for (const { skills, commands } of toolDirs) {
-      if (!configured.has(path.dirname(skills))) continue;
-      const skillsBase = path.join(projectPath, skills);
-      for (const dirName of removedSkillDirNames) {
-        const skillDir = path.join(skillsBase, dirName);
-        try {
-          if (isOwnedFile(path.join(skillDir, 'SKILL.md'))) {
-            fs.rmSync(path.join(skillDir, 'SKILL.md'));
-            try { fs.rmdirSync(skillDir); } catch (error) {
-              if (!['ENOTEMPTY', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
-            }
-            cleaned++;
-          }
-        } catch {
-          // Ignore errors
-        }
+    const remove = (file: string): boolean => {
+      try {
+        if (!hasRealArtifactParents(projectPath, file) || !fs.lstatSync(file).isFile() ||
+          !hasGeneratedSkillOwnership(fs.readFileSync(file, 'utf8'))) return false;
+        fs.unlinkSync(file);
+        cleaned++;
+        return true;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+        throw new Error(`Cannot remove retired artifact ${file}: ${(error as Error).message}`, { cause: error });
       }
-
-      if (commands) {
-        const commandsBase = path.join(projectPath, commands);
+    };
+    try {
+      for (const [toolId, legacyDir, commands] of toolDirs) {
+        if (!configured.has(toolId)) continue;
+        const base = path.join(projectPath, legacyDir);
+        for (const name of removedSkillDirNames) {
+          const dir = path.join(base, 'skills', name);
+          if (!remove(path.join(dir, 'SKILL.md'))) continue;
+          try { fs.rmdirSync(dir); } catch (error) {
+            if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? '')) {
+              throw new Error(`Cannot remove retired skill directory ${dir}: ${(error as Error).message}`, { cause: error });
+            }
+          }
+        }
+        if (!commands) continue;
         for (const slug of removedCommandSlugs) {
-          // Try multiple extensions
+          const dir = path.join(base, commands);
           for (const ext of ['.md', '.toml', '.prompt', '.prompt.md']) {
-            const cmdFile = path.join(commandsBase, `xirang-${slug}${ext}`);
-            try {
-              if (isOwnedFile(cmdFile)) {
-                fs.rmSync(cmdFile, { force: true });
-                cleaned++;
-              }
-            } catch {
-              // Ignore errors
-            }
+            remove(path.join(dir, `xirang-${slug}${ext}`));
           }
-          // Claude-style flat slug commands
-          const flatCmdFile = path.join(commandsBase, `${slug}.md`);
-          try {
-            if (isOwnedFile(flatCmdFile)) {
-              fs.rmSync(flatCmdFile, { force: true });
-              cleaned++;
-            }
-          } catch {
-            // Ignore errors
-          }
+          remove(path.join(dir, `${slug}.md`));
         }
       }
+    } finally {
+      if (cleaned) diagnostic(`Removed ${cleaned} retired workflow artifact(s).`, 'TOOL_ARTIFACTS_RETIRED');
     }
-
-    if (cleaned) diagnostic(`Removed ${cleaned} retired workflow artifact(s).`, 'TOOL_ARTIFACTS_RETIRED');
   }
 }

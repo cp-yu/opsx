@@ -119,6 +119,8 @@ export class SetupCommand {
       WorkflowManifestRegistry.getAllWorkflowIds(), validatedTools.map(tool => tool.value),
     );
 
+    ArtifactSyncEngine.checkProjectReferenceDirectories(projectPath, references);
+
     // Permission probing can create parents, so it must follow read-only validation.
     if (!(await FileSystemUtils.ensureWritePermissions(projectPath))) {
       throw new Error(`Insufficient permissions to write to ${projectPath}`);
