@@ -258,6 +258,14 @@ describe('quality v5 single-file protocol', () => {
     },
   );
 
+  it.each(['PASS', 'FAIL'] as const)('does not fall back to an older full-change PASS with a QUESTION (latest: %s)', async result => {
+    await review(0, commit, [question]);
+    const newest = await revise('Newest review.');
+    await review(1, newest, [], result);
+    const wording = await revise('Clarified wording.');
+    await rejectUnchanged(() => clarify(2, commit, wording), 'CLARIFICATION_FULL_CHANGE_REQUIRED');
+  });
+
   function boundRecord(change: string | undefined, content: string) {
     return renderDesignRecord({
       metadata: { entity: 'confirmed-design-record', semanticModelFingerprint: 'f'.repeat(64), ...(change ? { change } : {}) },

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "guidance-source-files",
-  "revision": 3,
+  "revision": 4,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -52,6 +52,19 @@
         "WARNING [design D5: 破坏性退役的替代入口应可发现] — `docs/cli.md:7–17,475–488` 和 `docs/customization.md:43–55` 已反映 `--help`、制品 reference 和固定定义。设计还列出 `xirang arch outline --metamodel` 作为原 authoring help 的模型数据替代（`.xirang/changes/guidance-source-files/design.md:92`）；该选项确实存在于 `src/commands/arch/index.ts:73–94`，但 `git grep -nE 'arch outline.*--metamodel' HEAD -- docs README.md .changeset CHANGELOG.md` 无结果，且 `.changeset/` 只有说明和配置文件。用户可以从命令帮助发现它，但现有迁移说明没有明确交代这条替代路径。"
       ],
       "recordedRevision": 3
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "0bebfa8b5cdbfba2dddd55edf1c76fb0660f9349",
+      "result": "FAIL",
+      "summary": "独立审查了 G1–G5 的累计变更，覆盖 Completeness、Correctness、Coherence 和 Cleanliness。从 base 与 HEAD 的已提交代码和资源在内存中重新生成，24 种工具的 900 个交付文件逐字节一致。实际 Quality 帮助未发现用户裁定、恢复或其他 Agent 流程指导，但部分输入说明与实际门禁不符；另有占位符静默漏检和制品指导路由的持久验证缺口。未运行真实 Agent，不将静态交付或 CLI 证据视为 Agent 行为证据。审查前后 HEAD 不变，未修改仓库或 Quality。",
+      "findings": [
+        "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: 帮助应准确说明接受的输入方式和校验条件] — 实际 `quality review --help` 说不提供 `--input` 或 `--from` 时使用 stdin，但在伪终端中以有效 Change 和 revision 省略两项，CLI 不读取终端输入，立即以 exit 2 和 `INVALID_INPUT` 退出。帮助还将 revision 写为非负 `<number>`，未说明只接受十进制数字串；使用结构合法的 JSON 和 `--version 0.0` 实测返回 exit 2、`INVALID_QUALITY_REVISION`。帮助来源见 `src/core/quality/diagnostics.ts:44–54`、`src/core/quality/command-schema.ts:48–53`、`src/core/quality/protocol.ts:57–65`；行为见 `src/commands/quality.ts:97–111,140–143`，三个 Quality 写命令共用这两条路径。`test/commands/quality.test.ts:164–194` 保护管道和文件输入及选项互斥，不保护 TTY 缺输入的拒绝；`git grep -nE 'INVALID_QUALITY_REVISION|isTTY' HEAD -- test/commands/quality.test.ts test/core/quality/protocol.test.ts` 无结果。这里是已提交帮助的实际准确性缺陷，不是要求自动化判断散文。Recurs: 5c6e2929afcbf7450f5a52b0767541f81de55106。上一轮的用法括号和空值互斥已修正，TTY 与 revision 格式是同一保证此前未覆盖的边界。",
+        "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: 澄清关联须准确说明哪条 Review 有效] — 实际 Review 帮助说澄清必须关联「the latest passing full-change Review with a QUESTION finding」，按字面允许选择最近一条满足 PASS 和 QUESTION 的历史意见；CLI 实际只看最新一条 full-change，且要求这一条本身同时是 PASS 并含 QUESTION。如果旧意见符合但后来有 FAIL 或不含 QUESTION 的 PASS，引用旧意见仍会被拒绝。帮助直接复用 `src/core/quality/diagnostics.ts:1–7,56–59` 的诊断正文，实际选择见 `src/core/quality/engine.ts:233–238,302–305`。`test/core/quality/engine.test.ts:233–252` 检查拒绝门禁；`test/core/quality/protocol.test.ts:38–49` 检查帮助使用共享诊断条目，不改变当前正文的含义。Recurs: 5c6e2929afcbf7450f5a52b0767541f81de55106。属于同一帮助准确性保证下此前遗漏的 commit 关联条件。",
+        "CRITICAL [agent-workbench-projection / 指导源文件与组装: 独立成行的未知占位必须报名称和源路径，不得原样交付] — 对已提交的 `assembleGuidance` 做内存探针：独立一行 `{{missing}}` 正确报错，但同一行末尾有两个 Markdown 空格时，返回原样的 `{{missing}}  `；已登记名称加同样的尾随空格也不会展开。原因是 `src/core/templates/guidance-source.ts:29–40` 允许行首空白却要求闭合花括号后立即行结束；`src/core/templates/guidance-templates.ts:69–86` 使用返回文本生成工作面。`test/core/templates/guidance-source.test.ts:10–29,42–48` 和 `scripts/test-packed-install.mjs:90–95` 保护无尾随空格的直接及嵌套占位，不会发现这个静默交付分支。Recurs: 7bf3719d28107d6b34f4c667bcf590c1c5a33522。嵌套占位已修正；本次是同一保证此前遗漏的行尾边界。",
+        "CRITICAL [instruction-loader / 制品写作指导加载: 每个制品必须交付对应源文件的指导] — 当前 `definitions/change-artifacts.yaml:1–22` 路由正确，且本次字节对照验证了当前产物；持久测试不能保护 proposal 与 design 的源文件路由。在内存中只交换这两个 `guidance` 值，`src/core/templates/fragments/artifact-references.ts:7–24,31–32` 仍生成正确文件名和三个章节，但 proposal reference 装入 design 的 Definition、Guidance、Template，design 反之；实测 `test/core/templates/guidance-source.test.ts:32–39` 的三项断言均仍成立。`scripts/test-packed-install.mjs:83–87` 检查 Template 标题，`test/integration/snack-workflow.test.ts:111–113` 检查引用路径，也无法区分这次互换；`git grep -nEi 'artifact-(proposal|design|tasks)|references/artifact-' HEAD -- test scripts` 未定位另一条检查这两个产物内容来源的断言。缺的是制品到内容来源的路由证据，不是散文快照或 Agent 执行证据。"
+      ],
+      "recordedRevision": 4
     }
   ],
   "opt": null,

@@ -172,6 +172,36 @@ describe('quality v5 public CLI', () => {
     expect(JSON.parse(result.stdout)).toEqual({ revision: 1 });
   });
 
+  it('requires an explicit JSON input source when stdin is a terminal', async () => {
+    // Simulate only the terminal boundary; run the same registered CLI command as the pipe test.
+    const stdin = process.stdin;
+    const original = Object.getOwnPropertyDescriptor(stdin, 'isTTY');
+    Object.defineProperty(stdin, 'isTTY', { value: true, configurable: true });
+    try {
+      const result = await cli(['review', 'c1', '--version', '0', '--json']);
+      expect(result.exitCode).toBe(2);
+      expect(await payload(result)).toMatchObject({ code: 'INVALID_INPUT' });
+    } finally {
+      if (original) Object.defineProperty(stdin, 'isTTY', original);
+      else Reflect.deleteProperty(stdin, 'isTTY');
+    }
+    expect((await payload(await cli(['status', 'c1', '--json']))).revision).toBe(0);
+  });
+
+  it('accepts a decimal revision and rejects non-digit representations without writing', async () => {
+    const review = { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] };
+    const args = ['review', 'c1', '--json', '--input', JSON.stringify(review)];
+    for (const flags of [[], ['--version='], ['--version=0.0'], ['--version=-1'], ['--version=0x0'], ['--version=0e0']]) {
+      const result = await cli([...args, ...flags]);
+      expect(result.exitCode).toBe(2);
+      expect(await payload(result)).toMatchObject({ code: 'INVALID_QUALITY_REVISION' });
+    }
+    expect((await payload(await cli(['status', 'c1', '--json']))).revision).toBe(0);
+    const accepted = await cli([...args, '--version', '00']);
+    expect(accepted.exitCode).toBe(0);
+    expect(await payload(accepted)).toEqual({ revision: 1 });
+  });
+
   it('rejects both input flags even when either value is empty', async () => {
     const source = path.join(root, 'opinion.json');
     const review = { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] };

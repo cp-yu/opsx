@@ -28,7 +28,7 @@ type PlaceholderManifest = Readonly<Record<string, () => string | GuidanceBody>>
 
 export function assembleGuidance(source: GuidanceBody, manifest: PlaceholderManifest, used?: Set<string>): string {
   function expand({ body, sourcePath }: GuidanceBody, active: readonly string[]): string {
-    return body.replace(/^[\t ]*\{\{([a-z][a-z0-9-]*)\}\}$/gm, (whole, name: string) => {
+    return body.replace(/^[\t ]*\{\{([A-Za-z0-9_-]+)\}\}[\t ]*$/gm, (whole, name: string) => {
       if (!Object.hasOwn(manifest, name)) throw new Error(`Unknown guidance placeholder '${name}' in '${sourcePath}'`);
       if (active.includes(name)) throw new Error(`Cyclic guidance placeholder '${name}' in '${sourcePath}'`);
       used?.add(name);

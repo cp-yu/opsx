@@ -12,7 +12,7 @@ import {
   recordQualityReview,
   recordQualitySeal,
 } from '../core/quality/engine.js';
-import { conflictingInputSources, invalidRevision, qualityDiagnosticExitCode } from '../core/quality/diagnostics.js';
+import { conflictingInputSources, invalidRevision, missingQualityPayload, qualityDiagnosticExitCode } from '../core/quality/diagnostics.js';
 import { commandSchemas, qualityOptionMetadata } from '../core/quality/command-schema.js';
 import { renderQualityCommandHelp } from '../core/quality/protocol.js';
 import { validateChangeExists } from './workflow/shared.js';
@@ -106,7 +106,7 @@ async function readPayload(options: QualityOptions): Promise<unknown> {
     for await (const chunk of process.stdin) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
     raw = Buffer.concat(chunks).toString('utf8');
   }
-  if (!raw?.trim()) throw new QualityEngineError('INVALID_INPUT', 'A JSON payload is required.');
+  if (!raw?.trim()) throw new QualityEngineError(missingQualityPayload.code, missingQualityPayload.message);
   try { return JSON.parse(raw); } catch { throw new QualityEngineError('INVALID_INPUT', 'Input is not valid JSON.'); }
 }
 

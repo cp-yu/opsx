@@ -1,5 +1,9 @@
 export const clarificationDiagnostics = {
-  review: { code: 'CLARIFICATION_FULL_CHANGE_REQUIRED', message: 'Clarification must reference the latest passing full-change Review with a QUESTION finding.' },
+  review: {
+    code: 'CLARIFICATION_FULL_CHANGE_REQUIRED',
+    message: 'Clarification must reference the latest passing full-change Review with a QUESTION finding.',
+    condition: 'basedOn must equal the commit of the latest full-change Review. That Review itself must be PASS and contain a finding starting with QUESTION [; an older PASS does not qualify.',
+  },
   sequence: { code: 'CLARIFICATION_COMMIT_SEQUENCE_INVALID', message: 'Use a distinct committed descendant of basedOn.' },
   diff: { code: 'CLARIFICATION_PATH_CHECK_FAILED', message: 'Unable to read the committed clarification diff. Check repository access and both Git objects before retrying.' },
   paths: { code: 'CLARIFICATION_PATH_SCOPE_INVALID', message: 'Clarification may only change this Change directory or add or update its bound Design Records.' },
@@ -38,23 +42,29 @@ export const sealReviewRequired = {
 } as const;
 export const sealOptRequired = { code: 'OPT_DISPOSITION_REQUIRED', message: 'Record delivered Opt or not_performed before Seal.' } as const;
 export const sealReviewDiagnostics = {
-  POST_OPT_REVIEW_REQUIRED: 'A later full-change or incremental PASS on the delivered result or its Git descendant is required.',
+  POST_OPT_REVIEW_REQUIRED: 'After the latest delivery that changed the commit, the latest full-change or latest incremental Review must be a PASS recorded after that delivery and bound to its result or a Git descendant.',
   SEAL_REVIEW_COMMIT_MISMATCH: 'Seal must bind the post-Opt reviewed commit.',
 } as const;
 export const conflictingInputSources = { code: 'INVALID_INPUT_SOURCE', message: '--input and --from are mutually exclusive.' } as const;
-export const invalidRevision = { code: 'INVALID_QUALITY_REVISION', message: 'A non-negative --version revision is required.' } as const;
+export const invalidRevision = { code: 'INVALID_QUALITY_REVISION', message: '--version requires a non-negative integer written with decimal digits only (for example, 0).' } as const;
+export const missingQualityPayload = {
+  code: 'INVALID_INPUT',
+  message: 'Provide a JSON payload with --input, --from, or non-interactive stdin. With terminal stdin, --input or --from is required.',
+} as const;
 
 export const qualityInputDiagnostics = {
   common: [
     conflictingInputSources,
     invalidRevision,
     { code: staleQualityRevision, message: '--version must match the current record revision.' },
-    { code: 'INVALID_INPUT', message: 'A JSON payload conforming to the input schema is required; stdin is used when neither --input nor --from is supplied.' },
+    missingQualityPayload,
     { code: 'INVALID_GIT_COMMIT', message: 'Commit must be a full Git object ID.' },
     { code: 'GIT_COMMIT_NOT_FOUND', message: 'Referenced Git commits must exist.' },
   ],
   review: [
-    { code: reviewCommitNotAdvanced.code, message: reviewCommitNotAdvanced.condition }, clarificationDiagnostics.review, clarificationDiagnostics.sequence, clarificationDiagnostics.paths,
+    { code: reviewCommitNotAdvanced.code, message: reviewCommitNotAdvanced.condition },
+    { code: clarificationDiagnostics.review.code, message: clarificationDiagnostics.review.condition },
+    clarificationDiagnostics.sequence, clarificationDiagnostics.paths,
     { code: clarificationDiagnostics.opt.code, message: 'A clarification requires no recorded Opt disposition.' },
     { code: clarificationDiagnostics.diff.code, message: 'Both Git objects and the committed clarification diff must be readable.' },
   ],
