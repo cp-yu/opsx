@@ -493,6 +493,17 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       const stat = await fs.stat(changeDir);
       expect(stat.isDirectory()).toBe(true);
       expect(await fs.readdir(changeDir)).toEqual([]);
+      const status = await runCLI(['status', '--change', 'my-new-feature', '--json'], { cwd: tempDir });
+      expect(status.exitCode, status.stderr).toBe(0);
+      expect(JSON.parse(status.stdout)).toMatchObject({ changeName: 'my-new-feature', state: 'blocked' });
+    });
+
+    it('rejects the reserved archive name before creating the directory', async () => {
+      const archive = path.join(changesDir, 'archive');
+      await expect(fs.stat(archive)).rejects.toMatchObject({ code: 'ENOENT' });
+      const result = await runCLI(['new', 'change', 'archive'], { cwd: tempDir });
+      expect(result.exitCode).toBe(1);
+      await expect(fs.stat(archive)).rejects.toMatchObject({ code: 'ENOENT' });
     });
 
     it('creates README.md when --description is provided', async () => {

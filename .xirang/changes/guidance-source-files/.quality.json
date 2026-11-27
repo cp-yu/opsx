@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "guidance-source-files",
-  "revision": 8,
+  "revision": 9,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -121,6 +121,17 @@
         "WARNING [design D4: 跨平台安装包读取] — Linux 安装包日志支持打包、安装及同步；`package.json:33–40`、`.gitattributes:1–3`、`src/core/artifact-graph/definition.ts:24,73–80` 与 `src/core/templates/guidance-source.ts:6–23` 提供资源和平台路径的静态依据。未取得 Windows 或 macOS 安装包运行结果。跨平台 CI 执行常规构建和测试，但不执行打包探针（`.github/workflows/xirang-v2-cross-platform.yml:16–19,41–48`）；`scripts/test-packed-install.mjs:9–31` 在 Windows 直接以无 shell 的 `spawnSync` 调用 `.cmd`，不能作为 Windows 打包运行证据。该探针启动方式与基线相同，未观察到生产读取故障。Recurs: d5d35cf905afe319ca43e2e23d2b9bed24902870。证据限制仍然存在。"
       ],
       "recordedRevision": 8
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "9f34974fad92e31044b7f9655d35146f69f3e506",
+      "result": "FAIL",
+      "summary": "独立审查了累计 G1–G5 的 Completeness、Correctness、Coherence 和 Cleanliness。基线与 HEAD 的 24 种工具、900 个生成文件逐字节一致；272 项定向测试通过；从 HEAD 打出的 Linux tarball 安装后通过 setup 和 update。普通 status 拒绝归档容器，Quality 显式查找仍与基线一致；显式空内联优先于有效 stdin、普通 status 的旧版 Quality 诊断均有持久证据。仍有两个阻塞项：创建入口能返回一个不可查询的活动 Change，Quality 帮助仍未准确说明各命令的 Git 校验范围。审查前后 HEAD 一致，索引和工作区无变化，未写回 Quality。未验证 Windows/macOS 打包或实际 Agent 行为。",
+      "findings": [
+        "CRITICAL [artifact-workflow-commands / 单一内置 Change 制品定义: new change 创建可供工作流查询的活动 Change] — 在没有归档目录的临时项目中，实际 `xirang new change archive` 返回 0 并创建 `.xirang/changes/archive`；紧接着 `xirang status --change archive --json` 返回 exit 1 和 `Change 'archive' not found`。新建入口按通用 kebab-case 校验后直接建目录（`src/commands/workflow/new-change.ts:23–33`、`src/utils/change-utils.ts:28–37,70–87`），普通 status 则正确排除归档容器（`src/commands/workflow/status.ts:76–85`、`src/commands/workflow/shared.ts:90–109`）。这不符合创建活动 Change、随后支持仅有目录的 Change 查询的承诺（`.xirang/changes/guidance-source-files/elements/artifact-workflow-commands.md:7–17,31–41`、`docs/cli.md:486–488`）。现有测试分别覆盖一般名称的创建和既有归档容器的拒绝（`test/commands/artifact-workflow.test.ts:382–391,485–530`），创建入口再次接受保留名仍会通过；`git grep -nE 'archive.{0,30}(reserved|new change)|new change.{0,30}archive' HEAD -- test src docs` 未找到对应测试。Recurs: 379635a84fabc7288b5823032e590e676b2ff2cb。上一轮指出的普通 status 行为已修正；同一活动目录边界遗漏了创建入口，不应通过改变 Quality 的显式目录查找来修正。",
+        "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: 四条命令的帮助准确说明实际 Git 对象与提交关联校验] — 实际 `quality status --help` 把 `GIT_COMMIT_NOT_FOUND (exit 1)` 一概说明为 `Referenced Git commits must exist`，没有说明读取只验证已有 Seal 的对象以及适用的变更 Opt 后审关联，并不逐条重验历史意见。独立 CLI 探针先写入 Review(A)、`not_performed`、Seal(B)，三次均成功；在临时记录中把 Review(A) 的 ID 换成不存在的完整 ID，再查询仍以 exit 0 返回 `all_done` 和该 ID。这符合现行状态读取逻辑，不是要求修改运行时。`quality seal --help` 也只写出 post-Opt 不匹配时的限制，没有说明没有变更 Opt 时 Seal(B) 无需等于 Review(A)；这是一条已明确的既有边界（`.xirang/model/elements/quality-cli-gate.md:66–70`）。共同原因是两种帮助都投影同一组无条件 Git 诊断文案（`src/core/quality/diagnostics.ts:84–102,113–115`、`src/core/quality/protocol.ts:57–72`），没有对应实际分支（`src/core/quality/engine.ts:200–207,353–376,379–415`）。`test/core/quality/protocol.test.ts:33–54` 从相同诊断表取得期望；`test/commands/quality.test.ts:316–339,353–357` 保护记录格式的代码和退出码，以及 Review 拒绝不存在的对象，但不能证明帮助说明了各入口何时验证哪些对象。这里是实测帮助文字的准确性问题，不要求持久测试判断自然语言。Recurs: 379635a84fabc7288b5823032e590e676b2ff2cb。上一轮缺失的诊断代码已加入，实际 Git 校验范围的说明仍不完整。"
+      ],
+      "recordedRevision": 9
     }
   ],
   "opt": null,

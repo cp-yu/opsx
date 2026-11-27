@@ -1,5 +1,5 @@
 import { describeError, diagnostic } from '../utils/output.js';
-import { XIRANG_DIR_NAME } from './config.js';
+import { CHANGE_ARCHIVE_DIR_NAME, XIRANG_DIR_NAME } from './config.js';
 import { constants, promises as fs } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
@@ -287,7 +287,7 @@ export class ArchiveCommand {
     if (options.quick && options.abandon) throw new Error('--quick and --abandon are mutually exclusive.');
     const projectRoot = process.cwd();
     const changesDir = path.join(projectRoot, XIRANG_DIR_NAME, 'changes');
-    const archiveDir = path.join(changesDir, 'archive');
+    const archiveDir = path.join(changesDir, CHANGE_ARCHIVE_DIR_NAME);
     try {
       await fs.access(changesDir);
     } catch (error) {
@@ -306,7 +306,7 @@ export class ArchiveCommand {
       }
     }
     const name = validateChangeName(changeName);
-    if (!name.valid || changeName === 'archive') throw new Error(name.error ?? 'Invalid archive Change name.');
+    if (!name.valid || changeName === CHANGE_ARCHIVE_DIR_NAME) throw new Error(name.error ?? 'Invalid archive Change name.');
     const changeDir = path.join(changesDir, changeName);
     const active = await statIfPresent(changeDir);
     const report = (location: string, alreadyArchived = false, movedRecords: string[] = []) => {

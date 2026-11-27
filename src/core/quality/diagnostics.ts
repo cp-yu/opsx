@@ -90,11 +90,22 @@ export const qualityGitDiagnostics = {
 export const qualityOperationFailed = { code: 'QUALITY_OPERATION_FAILED', message: 'An unexpected operation error occurred, such as a filesystem I/O failure.' } as const;
 
 const { locked, ...readStorageDiagnostics } = qualityStorageDiagnostics;
-export const qualityReadDiagnostics = [invalidQualityChange, ...Object.values(readStorageDiagnostics), ...Object.values(qualityGitDiagnostics), qualityOperationFailed];
+const qualityRecordDiagnostics = [invalidQualityChange, ...Object.values(readStorageDiagnostics), qualityOperationFailed];
+
+function gitChecks(requiredCommits: string) {
+  return [qualityGitDiagnostics.invalid, { code: qualityGitDiagnostics.missing.code, message: requiredCommits }, qualityGitDiagnostics.ancestry];
+}
+
+const postOptAncestry = 'If Opt changed the commit, ancestry checks compare the latest such delivery’s result against the latest full-change and incremental opinions that are PASS and were recorded after that delivery. The commits compared must exist.';
+
+export const qualityReadDiagnostics = [
+  ...qualityRecordDiagnostics,
+  ...gitChecks(`If the record contains a Seal, its commit must exist. ${postOptAncestry} Status does not revalidate every historical opinion commit.`),
+];
 
 export const qualityInputDiagnostics = {
   common: [
-    ...qualityReadDiagnostics,
+    ...qualityRecordDiagnostics,
     locked,
     { code: conflictingInputSources.code, message: conflictingInputSources.condition },
     { code: invalidRevision.code, message: invalidRevision.condition },
@@ -102,6 +113,7 @@ export const qualityInputDiagnostics = {
     { code: missingQualityPayload.code, message: missingQualityPayload.condition },
   ],
   review: [
+    ...gitChecks('The submitted Review commit must exist. A clarification also checks its basedOn commit when validating ancestry.'),
     { code: reviewCommitNotAdvanced.code, message: reviewCommitNotAdvanced.condition },
     { code: clarificationDiagnostics.review.code, message: clarificationDiagnostics.review.condition },
     clarificationDiagnostics.sequence,
@@ -109,10 +121,18 @@ export const qualityInputDiagnostics = {
     { code: clarificationDiagnostics.opt.code, message: 'A clarification requires no recorded Opt disposition.' },
     { code: clarificationDiagnostics.diff.code, message: 'Both Git objects and the committed clarification diff must be readable.' },
   ],
-  opt: [{ code: optReviewRequired.code, message: optReviewRequired.condition }, optAlreadyDelivered, duplicateOptId, { code: optSequenceDiagnostic.code, message: optSequenceDiagnostic.condition }],
-  seal: [sealReviewRequired, sealOptRequired, { code: sealAssertionRequired, message: 'canRun and testsExpectedToPass must both be true.' },
+  opt: [
+    ...gitChecks('For delivered Opt, each submitted baseCommit and resultCommit must exist. When resolving a later reviewed baseline, ancestry checks also validate the prior resultCommit and the candidate PASS commits they compare. not_performed performs no Git commit check.'),
+    { code: optReviewRequired.code, message: optReviewRequired.condition },
+    optAlreadyDelivered,
+    duplicateOptId,
+    { code: optSequenceDiagnostic.code, message: optSequenceDiagnostic.condition },
+  ],
+  seal: [
+    ...gitChecks(`The submitted Seal commit must exist. ${postOptAncestry}`),
+    sealReviewRequired, sealOptRequired, { code: sealAssertionRequired, message: 'canRun and testsExpectedToPass must both be true.' },
     { code: 'POST_OPT_REVIEW_REQUIRED' satisfies keyof typeof sealReviewDiagnostics, message: 'After the latest delivery that changed the commit, the latest full-change or latest incremental Review must be a PASS recorded after that delivery and bound to its result or a Git descendant.' },
-    { code: 'SEAL_REVIEW_COMMIT_MISMATCH' satisfies keyof typeof sealReviewDiagnostics, message: sealReviewDiagnostics.SEAL_REVIEW_COMMIT_MISMATCH }],
+    { code: 'SEAL_REVIEW_COMMIT_MISMATCH' satisfies keyof typeof sealReviewDiagnostics, message: 'If Opt changed the commit, Seal.commit must match a qualifying post-Opt Review commit. Otherwise it may be any existing commit; it need not equal the Review commit.' }],
 } as const;
 
 export function qualityDiagnosticExitCode(code: string): 1 | 2 {

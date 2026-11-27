@@ -1,6 +1,6 @@
 import path from 'path';
 import { FileSystemUtils } from './file-system.js';
-import { XIRANG_DIR_NAME } from '../core/config.js';
+import { CHANGE_ARCHIVE_DIR_NAME, XIRANG_DIR_NAME } from '../core/config.js';
 /**
  * Result of validating a change name.
  */
@@ -72,6 +72,10 @@ export async function createChange(projectRoot: string, name: string): Promise<v
   const validation = validateChangeName(name);
   if (!validation.valid) {
     throw new Error(validation.error);
+  }
+
+  if (name === CHANGE_ARCHIVE_DIR_NAME) {
+    throw new Error(`Change name '${name}' is reserved for archived Changes.`);
   }
 
   // Build the change directory path

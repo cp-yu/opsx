@@ -1,4 +1,4 @@
-import { XIRANG_DIR_NAME } from '../../core/config.js';
+import { CHANGE_ARCHIVE_DIR_NAME, XIRANG_DIR_NAME } from '../../core/config.js';
 /**
  * Shared Types and Utilities for Artifact Workflow Commands
  *
@@ -59,7 +59,7 @@ export async function getAvailableChanges(projectRoot: string): Promise<string[]
   try {
     const entries = await fs.promises.readdir(changesPath, { withFileTypes: true });
     return entries
-      .filter((e) => e.isDirectory() && e.name !== 'archive' && !e.name.startsWith('.'))
+      .filter((e) => e.isDirectory() && e.name !== CHANGE_ARCHIVE_DIR_NAME && !e.name.startsWith('.'))
       .map((e) => e.name);
   } catch (error: unknown) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
@@ -95,7 +95,7 @@ export async function validateChangeExists(
 
   // Check directory existence directly
   const changePath = path.join(projectRoot, XIRANG_DIR_NAME, 'changes', changeName);
-  const exists = !(activeOnly && changeName === 'archive') && fs.existsSync(changePath) && fs.statSync(changePath).isDirectory();
+  const exists = !(activeOnly && changeName === CHANGE_ARCHIVE_DIR_NAME) && fs.existsSync(changePath) && fs.statSync(changePath).isDirectory();
 
   if (!exists) {
     const available = await getAvailableChanges(projectRoot);

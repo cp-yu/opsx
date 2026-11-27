@@ -1,4 +1,5 @@
 import { promises as fs } from 'fs';
+import { CHANGE_ARCHIVE_DIR_NAME } from './config.js';
 import { validateChangeName } from '../utils/change-utils.js';
 import { formatTaskStatus, getTaskProgressForChange } from '../utils/task-progress.js';
 
@@ -13,7 +14,7 @@ export async function listActiveChangeDirectories(changesDir: string): Promise<s
     throw error;
   });
   return entries
-    .filter((entry) => entry.isDirectory() && entry.name !== 'archive' && validateChangeName(entry.name).valid)
+    .filter((entry) => entry.isDirectory() && entry.name !== CHANGE_ARCHIVE_DIR_NAME && validateChangeName(entry.name).valid)
     .map((entry) => entry.name)
     .sort();
 }

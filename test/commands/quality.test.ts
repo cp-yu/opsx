@@ -120,6 +120,34 @@ describe('quality v5 public CLI', () => {
     expect(await fs.readdir(changeDir)).toEqual(['.quality.json', 'tasks.md']);
   });
 
+  it('seals a different existing commit without changed Opt and checks only the applicable Git objects in status', async () => {
+    await record('review', { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] }, 0);
+    await record('opt', { disposition: 'not_performed', reason: 'No Opt.' }, 1);
+    await execFileAsync('git', ['commit', '--allow-empty', '-qm', 'delivery'], { cwd: root });
+    const delivery = (await execFileAsync('git', ['rev-parse', 'HEAD'], { cwd: root })).stdout.trim();
+    expect(delivery).not.toBe(commit);
+    await record('seal', { commit: delivery, canRun: true, testsExpectedToPass: true, testScope: 'Tests', assessment: 'Reviewed.' }, 2);
+
+    const file = path.join(changeDir, '.quality.json');
+    const stored = JSON.parse(await fs.readFile(file, 'utf8'));
+    const missing = '0'.repeat(commit.length);
+    stored.reviews[0].commit = missing;
+    const bytes = JSON.stringify(stored);
+    await fs.writeFile(file, bytes);
+    const status = await cli(['status', 'c1', '--json']);
+    expect(status.exitCode, status.stderr).toBe(0);
+    expect(await payload(status)).toMatchObject({
+      status: 'all_done', revision: 3, reviews: { 'full-change': { commit: missing } }, seal: { commit: delivery },
+    });
+    expect(await fs.readFile(file, 'utf8')).toBe(bytes);
+
+    stored.seal.commit = missing;
+    await fs.writeFile(file, JSON.stringify(stored));
+    const invalid = await cli(['status', 'c1', '--json']);
+    expect(invalid.exitCode).toBe(1);
+    expect(await payload(invalid)).toMatchObject({ code: 'GIT_COMMIT_NOT_FOUND' });
+  });
+
   it('returns the latest delivered Opt commit association without loading opinion history', async () => {
     await record('review', { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] }, 0);
     await execFileAsync('git', ['commit', '--allow-empty', '-qm', 'optimized'], { cwd: root });

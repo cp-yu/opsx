@@ -485,7 +485,7 @@ Use `status --change <name> --json` for artifact paths, dependencies, goal count
 
 ### `xirang new change`
 
-`xirang new change <name> [--description <text>]` creates an active Change directory. It does not write per-Change metadata. Status uses the package-owned artifact definition and ignores legacy per-Change metadata files.
+`xirang new change <name> [--description <text>]` creates an active Change directory. The name `archive` is reserved for archived Changes. The command does not write per-Change metadata. Status uses the package-owned artifact definition and ignores legacy per-Change metadata files.
 
 ## Configuration Commands
 
