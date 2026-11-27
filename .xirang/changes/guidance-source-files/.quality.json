@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "guidance-source-files",
-  "revision": 4,
+  "revision": 5,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -65,6 +65,20 @@
         "CRITICAL [instruction-loader / 制品写作指导加载: 每个制品必须交付对应源文件的指导] — 当前 `definitions/change-artifacts.yaml:1–22` 路由正确，且本次字节对照验证了当前产物；持久测试不能保护 proposal 与 design 的源文件路由。在内存中只交换这两个 `guidance` 值，`src/core/templates/fragments/artifact-references.ts:7–24,31–32` 仍生成正确文件名和三个章节，但 proposal reference 装入 design 的 Definition、Guidance、Template，design 反之；实测 `test/core/templates/guidance-source.test.ts:32–39` 的三项断言均仍成立。`scripts/test-packed-install.mjs:83–87` 检查 Template 标题，`test/integration/snack-workflow.test.ts:111–113` 检查引用路径，也无法区分这次互换；`git grep -nEi 'artifact-(proposal|design|tasks)|references/artifact-' HEAD -- test scripts` 未定位另一条检查这两个产物内容来源的断言。缺的是制品到内容来源的路由证据，不是散文快照或 Agent 执行证据。"
       ],
       "recordedRevision": 4
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "cab8e19aef82b65894d1b4680c89746eaeba17cf",
+      "result": "FAIL",
+      "summary": "已审查累计 Change 的 Completeness、Correctness、Coherence、Cleanliness，HEAD 未变。24 个工具的 900 个生成文件逐字节一致；退役入口、固定制品图及 Archive 有效配置的主要路径有证据支持。仍有一个 status 错误分支不满足契约，以及两个可由明确行为变异绕过的持久验证缺口。静态指导与 CLI 证据不代表实际 Agent 行为。",
+      "findings": [
+        "CRITICAL [artifact-workflow-commands / Status Command: 非法 prerequisite 必须返回 blocked 并在 gaps 中定位] — 当项目的 tasks.md 是循环符号链接时，制品扫描把它判为无可用输出，但进度读取的 stat 返回 ELOOP 后被重新抛出，CLI 非零退出而没有 status JSON。契约要求返回 blocked 并定位非法 prerequisite。对提交源码注入同一文件系统错误，确认 EACCES 返回 tasks.md gap，ELOOP 则抛出。见 .xirang/changes/guidance-source-files/elements/artifact-workflow-commands.md:31–43、src/core/artifact-graph/outputs.ts:19–28、src/commands/workflow/status.ts:42–62、src/cli/index.ts:326–332。test/commands/artifact-workflow.test.ts:148–171,370–395 覆盖非法正文、目录和缺失文件；`git grep -nE 'ELOOP|EACCES|unreadable|circular.*link|self.*link' HEAD -- test/commands/artifact-workflow.test.ts test/core/artifact-graph` 无匹配。Recurs: 7bf3719d28107d6b34f4c667bcf590c1c5a33522。此前的目录分支已修正；同一保证仍遗漏循环链接。",
+        "CRITICAL [instruction-loader / 制品写作指导加载: 源文件由显式 guidance 路径决定，不按制品 ID 推导] — 当前实现正确：只在内存中把 proposal 的包内源移到非默认文件名并更新 guidance，加载器读取了新路径，交付文件名和内容不变（src/core/templates/fragments/artifact-references.ts:7–24,31–32）。但 test/core/templates/guidance-source.test.ts:38–49 的正例只使用当前包中恰好可按 ID 推导的文件名，59–85 行只直接调用单件加载器。若只在 artifactReferences() 这一生产入口重写 guidance 为按 ID 推导的路径，现有断言及 scripts/test-packed-install.mjs:79–87 的同步断言仍可通过。`git grep -nE 'guidance: .*renamed|proposal-renamed|artifact\\.guidance' HEAD -- test scripts` 无匹配。Recurs: 0bebfa8b5cdbfba2dddd55edf1c76fb0660f9349。上一轮的源文件互换已可检出；显式路径优先于命名约定的保证仍未被保护。",
+        "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: Seal 帮助必须展示完整的实际输入形状] — 当前帮助从 affirmativeSealSchema 导出完整结构，并正确要求两个断言为 true（src/core/quality/protocol.ts:57–64、src/core/quality/command-schema.ts:35–46）。但 test/core/quality/protocol.test.ts:23–36 对 Seal 的 schema 只断言这两个属性的 const 值；若渲染器删掉必填的 assessment 或 testScope，保留两项断言和原有示例，测试仍可通过。test/commands/quality.test.ts:139–161 对照的是两项断言的真实拒绝和退出码，不检查帮助中的其余必填字段。`git grep -n -e affirmativeSealSchema -e 'canRun.*const.*true' HEAD -- test` 只定位到上述部分断言。Recurs: 7bf3719d28107d6b34f4c667bcf590c1c5a33522。此前 Seal 的布尔值和退出码问题已修正；此处是同一帮助准确性保证下此前遗漏的结构验证，不涉及自动判断散文。",
+        "WARNING [design D4: Windows 上的已安装包验证] — 生产读取使用 Node.js path，仓库规定 LF；所查 Linux 打包日志支持安装和同步。现有跨平台 CI 执行 root build/test，但不执行打包探针（.github/workflows/xirang-v2-cross-platform.yml:16–19,41–48）；scripts/test-packed-install.mjs:9–30,44–53 在 Windows 上把 .cmd 直接交给无 shell 的 spawnSync，不能作为可运行的 Windows 打包证据。该启动方式与基线相同，未观察到生产 CLI 或资源读取故障。",
+        "QUESTION [quality-cli-gate / 协议说明的单一来源与投影: “工作指导……只由 skill 与 reference 交付”] 据设计 D5 及确认记录第 37–40 行，此处明确约束命令帮助，并保留针对此次执行失败的具体诊断。按这一读法，当前 help 合格：它只说明已有 Opt 时澄清被拒绝。但实际拒绝还附带既有的 “Do not reset Opt history; return to the applicable Review path.”，这是如何恢复的流程建议，不是校验事实（src/core/quality/diagnostics.ts:7–10,64–69、src/core/quality/engine.ts:263–273、src/commands/quality.ts:149–155）。若用户也要求运行时诊断仅报告事实，这条正文仍需拆分；不能用帮助测试或实际 Agent 行为替代该范围决定。"
+      ],
+      "recordedRevision": 5
     }
   ],
   "opt": null,

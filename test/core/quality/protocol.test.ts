@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { commandSchemas } from '../../../src/core/quality/command-schema.js';
+import { affirmativeSealSchema, commandSchemas } from '../../../src/core/quality/command-schema.js';
 import { clarificationDiagnostics, optSequenceDiagnostic, qualityInputDiagnostics, qualityDiagnosticExitCode } from '../../../src/core/quality/diagnostics.js';
 import { getApplyChangeSkillTemplate } from '../../../src/core/templates/skill-templates.js';
 import { readGuidanceSource } from '../../../src/core/templates/guidance-source.js';
@@ -25,13 +25,8 @@ describe('quality protocol projection', () => {
     const schema = z.toJSONSchema(commandSchemas[name], { io: 'input' });
     expect(jsonBlocks(reference())).toContainEqual(schema);
     const blocks = jsonBlocks(help.stdout);
-    if (name === 'seal') {
-      expect(blocks).toContainEqual(expect.objectContaining({ properties: expect.objectContaining({
-        canRun: expect.objectContaining({ const: true }), testsExpectedToPass: expect.objectContaining({ const: true }),
-      }) }));
-    } else {
-      expect(blocks).toContainEqual(schema);
-    }
+    const helpSchema = name === 'seal' ? z.toJSONSchema(affirmativeSealSchema, { io: 'input' }) : schema;
+    expect(blocks.filter(value => '$schema' in value)).toEqual([helpSchema]);
     expect(blocks.filter(value => !('$schema' in value)).map(example => commandSchemas[name].parse(example)))
       .toMatchObject(variants);
     expect(help.stdout).toContain('--version');

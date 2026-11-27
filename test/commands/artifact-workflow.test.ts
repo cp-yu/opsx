@@ -377,6 +377,28 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       ]) });
     });
 
+    // Creating file symlinks on Windows may require privileges not available to the runner.
+    it.skipIf(process.platform === 'win32')('reports an unresolvable tasks symlink without breaking status', async () => {
+      const name = 'linked-tasks';
+      const changeDir = await createTestChange(name, ['proposal', 'design', 'semantic-delta', 'tasks']);
+      const tracking = path.join(changeDir, 'tasks.md');
+      await fs.rename(tracking, path.join(changeDir, 'goals.md'));
+      await fs.symlink('goals.md', tracking, 'file');
+      const status = async () => {
+        const response = await runCLI(['status', '--change', name, '--json'], { cwd: tempDir });
+        expect(response.exitCode, response.stderr).toBe(0);
+        return JSON.parse(response.stdout);
+      };
+      expect(await status()).toMatchObject({ state: 'ready', goals: { total: 1, remaining: 1 } });
+      await fs.unlink(tracking);
+      await fs.symlink('tasks.md', tracking, 'file');
+      expect(await status()).toMatchObject({
+        state: 'blocked', goals: { total: 0, completed: 0, remaining: 0 },
+        artifacts: expect.arrayContaining([expect.objectContaining({ id: 'tasks', status: 'ready', outputs: [] })]),
+        gaps: expect.arrayContaining([{ path: 'tasks.md', message: expect.stringContaining('ELOOP') }]),
+      });
+    });
+
     it.each(['project', 'user data'])('ignores artifact definitions in the %s directory', async location => {
       const dataHome = path.join(tempDir, 'data-home');
       const shadow = location === 'project'

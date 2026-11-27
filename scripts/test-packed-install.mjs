@@ -128,6 +128,21 @@ try {
   // Creation only scaffolds a directory; callers loading the definition reject both malformed data and the wrong graph.
   const definitionPath = path.join(installedPackage, 'definitions', 'change-artifacts.yaml');
   const definition = await fs.readFile(definitionPath, 'utf8');
+  // The production sync must follow the declared path, not derive it from the artifact ID.
+  const proposalSource = path.join(installedPackage, 'guidance', 'references', 'artifact-proposal.md');
+  const movedProposalSource = path.join(path.dirname(proposalSource), 'proposal-relocated.md');
+  const proposalReference = path.join(workspace, '.xirang', 'references', 'xirang-artifact-proposal.md');
+  const originalProposal = await fs.readFile(proposalReference);
+  const relocatedDefinition = definition.replace('guidance: references/artifact-proposal.md', 'guidance: references/proposal-relocated.md');
+  assert.notEqual(relocatedDefinition, definition);
+  await fs.rename(proposalSource, movedProposalSource);
+  await fs.writeFile(definitionPath, relocatedDefinition);
+  await fs.unlink(proposalReference);
+  update();
+  assert.deepEqual(await fs.readFile(proposalReference), originalProposal);
+  await fs.rename(movedProposalSource, proposalSource);
+  await fs.writeFile(definitionPath, definition);
+
   const replacements = [
     ['id: tasks', 'id: renamed-tasks'],
     [/(id: tasks[\s\S]*?requires:\r?\n) +-[^\n]*\n/, '$1'],

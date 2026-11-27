@@ -61,7 +61,7 @@ tsc 不复制非 TS 资源，源文件不放在 `src/`。`package.json` 的 `fil
 ### D5 CLI 清理
 
 - **帮助**：删除 `src/commands/help.ts` 与根帮助末尾的 authoring 提示；顶层及各命令组关闭 Commander 自动注册的 `help` 子命令，只保留 `--help`；补全中的 `help` 位置参数类型一并移除。
-- **Quality 帮助**：命令帮助只输出调用说明（用法、选项、输入 JSON 形状与最小合法示例、CLI 校验的条件、退出码与诊断 code）；工作指导（何时发起、如何处理冲突或恢复、协调者如何提交等）只进 reference。判断标准是“CLI 校验或返回的事实”对“告诉 Agent 怎么做”。Apply 的 Quality reference 继续使用完整内容，保证逐字节不变。
+- **Quality 帮助**：命令帮助只输出调用说明（用法、选项、输入 JSON 形状与最小合法示例、CLI 校验的条件、退出码与诊断 code）；工作指导（何时发起、如何处理冲突或恢复、协调者如何提交等）只进 reference。判断标准是“CLI 校验或返回的事实”对“告诉 Agent 怎么做”。此边界只约束 `--help`；实际失败时已有的诊断正文保留，包括已有 Opt 时拒绝澄清诊断中的恢复提示。Apply 的 Quality reference 继续使用完整内容，保证逐字节不变。
 - **工作流选择**：删除 `--schema`、`schema` 命令组、`schemas`、`templates`；`createChange` 不再写 `.xirang.yaml`，也不加载制品定义。安装包内的定义损坏时，合法创建仍可成功；`status` 等实际加载定义的入口报告定义路径。status 不读取 Change 元数据，schemaName 取项目配置有效值或默认 `semantic-model`。已有 `.xirang.yaml` 留在原处，旧值 `bootstrap` 不再导致失败（设计记录已确认此边界）。
 - **配置提示词**：删除 `projectConfigForRuntime`、其规则表与语言/规则/Git 片段、`getRuntimeFingerprintInput`、`isChineseProseLanguage`；保留 `normalizeProjectConfig`。
 

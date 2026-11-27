@@ -37,7 +37,9 @@ entries:
   - identity: command-help-vs-agent-guidance
     nature: normative
     decision: accepted
-    content: CLI 的命令帮助保留“如何调用、接受什么输入”（如 quality review 的 --input、--version 及其输入约束）。Agent 何时执行 Review、如何处理裁定或恢复等工作流程指导只由 reference 交付，不由 CLI help 重复打印。不删除动态状态、实际执行校验或针对此次失败的具体诊断。
+    content: |
+      CLI 的命令帮助保留“如何调用、接受什么输入”（如 quality review 的 --input、--version 及其输入约束）。Agent 何时执行 Review、如何处理裁定或恢复等工作流程指导只由 reference 交付，不由 CLI help 重复打印。不删除动态状态、实际执行校验或针对此次失败的具体诊断。
+      此区分约束 --help，不要求删改实际失败时已有的诊断正文。例如已有 Opt 处置而拒绝澄清时，运行时诊断保留现有正文（含不要重置 Opt 历史、回到适用 Review 路径的提示），--help 只说明拒绝条件，不复述该提示。
   - identity: one-cli-help-method
     nature: normative
     decision: accepted

@@ -26,7 +26,7 @@
   - Contract: `cli` / Section "提供 model-driven authoring help"
   - Contract: `quality-cli-gate` / Section "协议说明的单一来源与投影"
   - Contract: `authoring-help` / Section "文件级 authoring help"
-  - Verify: 覆盖顶层与每个命令组；Apply 的 Quality reference 内容不变；`help authoring` 及其 Relationship Kinds 投影不再出现。
+  - Verify: 覆盖顶层与每个命令组；Apply 的 Quality reference 内容不变，已有 Opt 时拒绝澄清的运行时诊断保留原提示、`--help` 不复述；`help authoring` 及其 Relationship Kinds 投影不再出现。
 
 - [x] G4: 退役工作流选择与检查入口
   - Contract: `artifact-workflow-commands` / Section "单一内置 Change 制品定义"

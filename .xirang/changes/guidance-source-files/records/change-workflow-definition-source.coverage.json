@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "change-workflow-definition-source.md",
-  "sourceVersion": "f6f52c2575e3180003d3c93027b1b7ec15c02013561486b387eadbf8d0cd41cd",
-  "targetFingerprint": "b9c5c7740fad9204dcbd9cdca02336acfc2f607fc9a87fa3bceda8850b40cb22",
-  "recordedAt": "2026-11-27T11:21:09.878Z",
+  "sourceVersion": "af87ad7237e99c34549f79a5c13481496749e1e65503a738190bb49265507a7a",
+  "targetFingerprint": "6212a9bc34df48eac26daa7740a4b946fcdab2a22570027801d04cce71170d91",
+  "recordedAt": "2026-11-27T12:51:30.952Z",
   "entries": [
     {
       "identity": "preserve-dynamic-cli-status",
@@ -173,6 +173,14 @@
             "section": "命令帮助"
           },
           "quote": "用户运行 `xirang quality review --help`：显示用法、选项与输入 JSON 要求，不含何时发起 Review 或如何处理 QUESTION 的指导。"
+        },
+        {
+          "detail": "已存在 Opt 时拒绝澄清，保留运行时诊断原提示，帮助只说明条件",
+          "location": {
+            "element": "quality-cli-gate",
+            "section": "协议说明的单一来源与投影"
+          },
+          "quote": "此帮助的内容限制 SHALL NOT 改写实际失败时已有的诊断。例如已有 Opt 处置而拒绝澄清时，运行时诊断保留不要重置 Opt 历史、回到适用 Review 路径的提示；`--help` 只说明拒绝条件，不复述该提示。"
         }
       ]
     },
@@ -1008,5 +1016,5 @@
       }
     }
   ],
-  "checksum": "119357afb51d6811554b3e6816d4bb5cc845f319a1502a0bfe1543d3c089f695"
+  "checksum": "42d89c6ee823985c51e429964eed889a61c241ca422a973b47c074da3c2b2095"
 }
