@@ -94,7 +94,7 @@ describe('workflow installation planning', () => {
     expect((await sync()).error).toBeUndefined();
     expect(await fs.readFile(commonPath, 'utf8')).toBe(common);
     expect(await fs.readFile(userPath, 'utf8')).toBe('user-owned');
-    for (const fileName of ['xirang-model-context.md', 'xirang-semantic-authoring.md', 'xirang-decomposition-authoring.md', 'xirang-test-quality.md']) {
+    for (const fileName of ['model/context.md', 'model/authoring.md', 'model/decomposition-authoring.md', 'testing/test-quality.md']) {
       expect(await exists(path.join(testDir, '.xirang', 'references', fileName))).toBe(true);
     }
   });
@@ -135,19 +135,19 @@ describe('workflow installation planning', () => {
       path.join(testDir, '.claude', 'skills', 'xirang-apply-change', 'SKILL.md')
     );
     expect(artifacts.skillFiles).toContain(
-      path.join(testDir, '.xirang', 'references', 'xirang-archive-commit-message.md')
+      path.join(testDir, '.xirang', 'references', 'archive/commit-archive.md')
     );
     expect(artifacts.skillFiles).toContain(
-      path.join(testDir, '.xirang', 'references', 'xirang-apply-step-1-preparation.md')
+      path.join(testDir, '.xirang', 'references', 'quality/review-findings.md')
     );
     expect(artifacts.skillFiles).toContain(
-      path.join(testDir, '.xirang', 'references', 'xirang-apply-design-revision.md')
+      path.join(testDir, '.xirang', 'references', 'apply/design-revision.md')
     );
     expect(artifacts.skillFiles).toContain(
-      path.join(testDir, '.xirang', 'references', 'xirang-apply-step-4-optimization.md')
+      path.join(testDir, '.xirang', 'references', 'quality/optimization.md')
     );
     expect(artifacts.skillFiles).toContain(
-      path.join(testDir, '.xirang', 'references', 'xirang-quality-cli.md')
+      path.join(testDir, '.xirang', 'references', 'quality/cli.md')
     );
     expect(artifacts.agentFiles).toContain(
       path.join(testDir, '.claude', 'agents', 'xirang-reviewer.md')
@@ -161,7 +161,7 @@ describe('workflow installation planning', () => {
 
   it.each(['claude', 'pi', 'opencode', 'codex'])('materializes the Apply design revision reference for %s', async toolId => {
     const plan = createWorkflowArtifactPlan(['apply'], testDir);
-    const artifactPath = path.join(testDir, '.xirang', 'references', 'xirang-apply-design-revision.md');
+    const artifactPath = path.join(testDir, '.xirang', 'references', 'apply/design-revision.md');
     const artifacts = getPlannedToolArtifacts(testDir, toolId, plan);
     expect(artifacts.skillFiles).toContain(artifactPath);
 
@@ -180,7 +180,7 @@ describe('workflow installation planning', () => {
     const setup = await runCLI(['setup', '--tools', 'pi', '--project-definition', 'Apply reference update fixture.', '--json'], options);
     expect(setup.exitCode, setup.stderr).toBe(0);
 
-    const reference = path.join(workspace, '.xirang', 'references', 'xirang-apply-design-revision.md');
+    const reference = path.join(workspace, '.xirang', 'references', 'apply/design-revision.md');
     await fs.unlink(reference);
     if (installedVersionChanged) {
       const skills = path.join(workspace, '.pi', 'skills');
@@ -272,15 +272,15 @@ describe('workflow installation planning', () => {
 
     expect(result.error).toBeUndefined();
     const archiveReference = await fs.readFile(
-      path.join(testDir, '.xirang', 'references', 'xirang-archive-commit-message.md'),
+      path.join(testDir, '.xirang', 'references', 'archive/commit-archive.md'),
       'utf-8'
     );
     const mergeReference = await fs.readFile(
-      path.join(testDir, '.xirang', 'references', 'xirang-merge-summary-message.md'),
+      path.join(testDir, '.xirang', 'references', 'archive/commit-merge-summary.md'),
       'utf-8'
     );
     const boundaryReference = await fs.readFile(
-      path.join(testDir, '.xirang', 'references', 'xirang-boundary-commit-message.md'),
+      path.join(testDir, '.xirang', 'references', 'archive/commit-boundary.md'),
       'utf-8'
     );
     expect(archiveReference).toContain('git.commitMessage.archive');
@@ -291,7 +291,7 @@ describe('workflow installation planning', () => {
       testDir, 'claude', createWorkflowArtifactPlan(['archive'], testDir)
     );
     for (const reference of applyReferences) {
-      const referencePath = path.join(testDir, '.xirang', 'references', `xirang-${path.basename(reference.path)}`);
+      const referencePath = path.join(testDir, '.xirang', 'references', reference.path.slice('references/'.length));
       expect.soft(planned.skillFiles).not.toContain(referencePath);
       await expect.soft(fs.stat(referencePath)).rejects.toMatchObject({ code: 'ENOENT' });
     }
@@ -302,7 +302,8 @@ describe('workflow installation planning', () => {
     const referencesDir = path.join(testDir, '.xirang', 'references');
     await fs.mkdir(referencesDir, { recursive: true });
     await fs.writeFile(path.join(referencesDir, 'custom-archive-commit-message.md'), 'user template');
-    await fs.writeFile(path.join(referencesDir, 'xirang-archive-commit-message.md'), '<!-- Generated by Xirang -->\nmodified');
+    await fs.mkdir(path.join(referencesDir, 'archive'));
+    await fs.writeFile(path.join(referencesDir, 'archive/commit-archive.md'), '<!-- Generated by Xirang -->\nmodified');
 
     const result = await ArtifactSyncEngine.syncOne({
       toolId: 'claude',
@@ -316,7 +317,7 @@ describe('workflow installation planning', () => {
       fs.readFile(path.join(referencesDir, 'custom-archive-commit-message.md'), 'utf-8')
     ).resolves.toBe('user template');
     await expect(
-      fs.readFile(path.join(referencesDir, 'xirang-archive-commit-message.md'), 'utf-8')
+      fs.readFile(path.join(referencesDir, 'archive/commit-archive.md'), 'utf-8')
     ).resolves.toContain('git.commitMessage.archive');
   });
 
@@ -326,17 +327,17 @@ describe('workflow installation planning', () => {
         {
           workflowId: 'one',
           template: {
-            referenceFiles: [{ path: 'references/details.md', content: 'one' }],
+            referenceFiles: [{ path: 'references/archive/details.md', content: 'one' }],
           },
         },
         {
           workflowId: 'two',
           template: {
-            referenceFiles: [{ path: 'references/details.md', content: 'two' }],
+            referenceFiles: [{ path: 'references/archive/details.md', content: 'two' }],
           },
         },
       ])
-    ).toThrow(/Duplicate skill reference file name: xirang-details\.md/);
+    ).toThrow(/Duplicate skill reference file name: archive\/details\.md/);
   });
 
   it('rejects tool-specific syntax in shared reference files', () => {
@@ -345,11 +346,36 @@ describe('workflow installation planning', () => {
         {
           workflowId: 'archive',
           template: {
-            referenceFiles: [{ path: 'references/details.md', content: 'Run /xirang:archive.' }],
+            referenceFiles: [{ path: 'references/archive/details.md', content: 'Run /xirang:archive.' }],
           },
         },
       ])
-    ).toThrow(/Tool-specific syntax in skill reference file: references\/details\.md/);
+    ).toThrow(/Tool-specific syntax in skill reference file: references\/archive\/details\.md/);
+  });
+
+  it('delivers every reference named by generated guidance and no unreferenced files', async () => {
+    const tools = ['pi', 'codex'];
+    const workflows = ['apply', 'archive', 'build', 'explore', 'propose', 'snack'];
+    const summary = await ArtifactSyncEngine.syncAll(tools.map(toolId => ({
+      toolId, projectPath: testDir, workflows, version: 'test',
+    })));
+    expect(summary.failed).toEqual([]);
+
+    const root = path.join(testDir, '.xirang', 'references');
+    const references = await fs.readdir(root, { withFileTypes: true, recursive: true });
+    const names = references.filter(entry => entry.isFile()).map(entry =>
+      path.relative(testDir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'),
+    );
+    expect(names).toHaveLength(41);
+    for (const name of names) expect(name).toMatch(/^\.xirang\/references\/[a-z-]+\/[a-z0-9-]+\.md$/);
+
+    const artifacts = tools.flatMap(tool => {
+      const plan = getPlannedToolArtifacts(testDir, tool, createWorkflowArtifactPlan(workflows));
+      return [...plan.skillFiles, ...plan.agentFiles];
+    });
+    const bodies = await Promise.all([...new Set(artifacts)].map(file => fs.readFile(file, 'utf8')));
+    const links = new Set(bodies.flatMap(body => body.match(/\.xirang\/references\/[a-z0-9/-]+\.md/gi) ?? []));
+    expect([...links].sort()).toEqual(names.sort());
   });
 
   it('writes one shared reference copy for multiple tools', async () => {
@@ -371,7 +397,7 @@ describe('workflow installation planning', () => {
     expect(summary.failed).toEqual([]);
     await expect(
       fs.readFile(
-        path.join(testDir, '.xirang', 'references', 'xirang-archive-commit-message.md'),
+        path.join(testDir, '.xirang', 'references', 'archive/commit-archive.md'),
         'utf-8'
       )
     ).resolves.toContain('git.commitMessage.archive');

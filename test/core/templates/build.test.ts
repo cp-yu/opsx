@@ -1,11 +1,11 @@
-import { withCommonGuidance } from '../../helpers/common-guidance.js';
+import { withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 import { getBuildSkillTemplate } from '../../../src/core/templates/workflows/build.js';
 
 describe('xirang-build workflow', () => {
   it('records atomic coverage and copies the Build source before final validation, independent review, and exact-digest promotion', () => {
-    const instructions = withCommonGuidance(getBuildSkillTemplate()).instructions;
-    const coverage = instructions.indexOf('xirang record coverage <filename> --candidate --from <file> --json');
+    const instructions = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion')).instructions;
+    const coverage = instructions.indexOf('apply its **Coverage gate** to the complete latest record');
     const copy = instructions.indexOf('copy the exact active record bytes');
     expect(instructions).not.toContain('xirang record consume');
     expect(coverage).toBeGreaterThan(-1);
@@ -21,13 +21,13 @@ describe('xirang-build workflow', () => {
     expect(instructions).toContain('Do not reuse a pre-copy digest');
     expect(instructions).toContain('record-source.md');
     expect(instructions).toContain('record-coverage.json');
-    expect(instructions).toContain('shared **Coverage gate** to current record → complete Candidate');
-    expect(instructions).toContain('xirang-design-record-compilation.md');
+    expect(instructions).toContain('its **Coverage gate** to current record → complete Candidate');
+    expect(instructions).toContain('records/compile.md');
     expect(instructions).not.toMatch(/framing/i);
   });
 
   it('compares the active Build source before confirmation and again just before promotion', () => {
-    const instructions = getBuildSkillTemplate().instructions;
+    const instructions = workflowReference(getBuildSkillTemplate(), 'build/promotion');
     const step = instructions.slice(instructions.indexOf('14. Before promotion'), instructions.indexOf('15. After promotion'));
     const comparison = step.indexOf('compare its exact bytes with');
     const confirmation = step.indexOf('after the user confirms');
@@ -40,7 +40,7 @@ describe('xirang-build workflow', () => {
   });
 
   it('keeps scope and starting-point decisions with the user', () => {
-    const skill = withCommonGuidance(getBuildSkillTemplate());
+    const skill = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion'));
 
     expect(skill.name).toBe('xirang-build');
     expect(skill.instructions).toContain('exploration scope');
@@ -53,7 +53,7 @@ describe('xirang-build workflow', () => {
   });
 
   it('authors and reviews one four-partition Candidate', () => {
-    const skill = withCommonGuidance(getBuildSkillTemplate());
+    const skill = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion'));
 
     expect(skill.instructions).toContain('.xirang/candidate/{metamodel,elements,relationships,views}/');
     expect(skill.instructions).toContain('one Element has at most one Contract');
@@ -75,7 +75,7 @@ describe('xirang-build workflow', () => {
   });
 
   it('initializes the selected baseline before writing build provenance', () => {
-    const instructions = withCommonGuidance(getBuildSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion')).instructions;
     const initIndex = instructions.indexOf('xirang candidate init');
     const buildIndex = instructions.indexOf('write `.xirang/candidate/build.md`');
 
@@ -85,7 +85,7 @@ describe('xirang-build workflow', () => {
   });
 
   it('requires an explicit decision for an active Candidate', () => {
-    const instructions = withCommonGuidance(getBuildSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion')).instructions;
 
     expect(instructions).toContain('current baseline and status');
     expect(instructions).toContain('continue the active Candidate');
@@ -96,7 +96,7 @@ describe('xirang-build workflow', () => {
   });
 
   it('runs the conditional Modeling Decision Gate before Candidate authoring', () => {
-    const instructions = withCommonGuidance(getBuildSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion')).instructions;
     const exploreIndex = instructions.indexOf('Explore the authorized scope');
     const gateIndex = instructions.indexOf('Modeling Decision Gate');
     const authorIndex = instructions.indexOf('Author the Candidate breadth-first');
@@ -112,7 +112,7 @@ describe('xirang-build workflow', () => {
   });
 
   it('authors and independently reviews complete Definitions before Contracts', () => {
-    const instructions = withCommonGuidance(getBuildSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion')).instructions;
     const definitionIndex = instructions.indexOf('Element Definitions');
     const contractIndex = instructions.indexOf('Element Contracts', definitionIndex);
 
@@ -124,7 +124,7 @@ describe('xirang-build workflow', () => {
   });
 
   it('authors the Candidate in breadth-first semantic layers', () => {
-    const instructions = withCommonGuidance(getBuildSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion')).instructions;
 
     expect(instructions).toContain('Metamodel → Element Declarations, hierarchy, and Element Definitions → Element Contracts → Relationships → Authored Views');
     expect(instructions).toContain('Do not require full `candidate validate` for an intentionally incomplete intermediate layer');
@@ -132,7 +132,7 @@ describe('xirang-build workflow', () => {
   });
 
   it('requires a fresh clean-context semantic review after deterministic validation', () => {
-    const instructions = withCommonGuidance(getBuildSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion')).instructions;
     const validateIndex = instructions.indexOf('xirang candidate validate --json');
     const reviewIndex = instructions.indexOf('generic read-only subagent with a clean context');
     const presentIndex = instructions.indexOf('Present the Project Root');
@@ -167,7 +167,7 @@ describe('xirang-build workflow', () => {
   });
 
   it('applies configured decomposition at authoring and semantic review gates', () => {
-    const instructions = withCommonGuidance(getBuildSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion')).instructions;
 
     expect(instructions).toContain('xirang config project --select decomposition --json');
     expect(instructions).toContain('read the normalized `decomposition` path from its output');
@@ -178,7 +178,7 @@ describe('xirang-build workflow', () => {
   });
 
   it('checks all post-promotion conditions without retrying promotion', () => {
-    const instructions = withCommonGuidance(getBuildSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion')).instructions;
     const promoteIndex = instructions.indexOf('xirang candidate promote --digest');
     const inactiveIndex = instructions.indexOf('`active === false`', promoteIndex);
     const partitionsIndex = instructions.indexOf('real directories', inactiveIndex);
@@ -195,7 +195,7 @@ describe('xirang-build workflow', () => {
 
 describe('xirang-build 2026-08-03 rebuild lessons', () => {
   it('selects the most specific project-defined Kind without encoding hierarchy policy', () => {
-    const skill = withCommonGuidance(getBuildSkillTemplate());
+    const skill = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion'));
 
     expect(skill.instructions).toContain('prefer the most specific existing Kind that accurately expresses the Element');
     expect(skill.instructions).toContain('add or refine a Kind through the Metamodel');
@@ -205,7 +205,7 @@ describe('xirang-build 2026-08-03 rebuild lessons', () => {
   });
 
   it('does not put project-specific perspective decomposition into the shared fragment', () => {
-    const skill = withCommonGuidance(getBuildSkillTemplate());
+    const skill = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion'));
 
     expect(skill.instructions).not.toContain('semantic-objects');
     expect(skill.instructions).not.toContain('realization-process');
@@ -214,7 +214,7 @@ describe('xirang-build 2026-08-03 rebuild lessons', () => {
   });
 
   it('detects subagent availability and asks which model to use in the initial question round', () => {
-    const skill = withCommonGuidance(getBuildSkillTemplate());
+    const skill = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion'));
 
     expect(skill.instructions).toContain('Detect whether subagents are available');
     expect(skill.instructions).toContain('which model the subagent should use');
@@ -222,7 +222,7 @@ describe('xirang-build 2026-08-03 rebuild lessons', () => {
   });
 
   it('requires agent-selected placement and subagent editing for non-verbatim recovery', () => {
-    const skill = withCommonGuidance(getBuildSkillTemplate());
+    const skill = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion'));
 
     expect(skill.instructions).toContain('which Element, which hierarchy level, which Contract Section');
     expect(skill.instructions).toContain('semantic choice that requires model understanding');
@@ -232,14 +232,14 @@ describe('xirang-build 2026-08-03 rebuild lessons', () => {
   });
 
   it('requires review to check recovered content against recorded exclusions', () => {
-    const skill = withCommonGuidance(getBuildSkillTemplate());
+    const skill = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion'));
 
     expect(skill.instructions).toContain('recovered legacy/formal content matches current behavior');
     expect(skill.instructions).toContain('does not resurrect retired vocabulary or recorded exclusions');
   });
 
   it('requires independent review and exact digest confirmation for user and Agent revisions', () => {
-    const skill = withCommonGuidance(getBuildSkillTemplate());
+    const skill = withCommonGuidance(withPhaseGuidance(getBuildSkillTemplate(), 'build/authoring', 'build/review', 'build/promotion'));
     const promoteIndex = skill.instructions.indexOf('xirang candidate promote --digest');
 
     expect(promoteIndex).toBeGreaterThanOrEqual(0);

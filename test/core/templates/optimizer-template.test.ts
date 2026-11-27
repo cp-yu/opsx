@@ -6,7 +6,7 @@ describe('optimizer subagent template', () => {
     const template = getOptimizerSubagentTemplate();
     expect(template.name).toBe('xirang-optimizer');
     expect(template.prompt).toContain('xirang-common');
-    expect(template.prompt).toContain('xirang-model-context.md');
+    expect(template.prompt).toContain('model/context.md');
     expect(template).not.toHaveProperty('model');
     expect(template).not.toHaveProperty('instructions');
   });

@@ -1,0 +1,32 @@
+## Goals
+
+- [x] G1: 按渐进开放重组静态指导源文件并更新全部引用
+  - Contract: `references-home` / Section "Business Logic"
+  - Contract: `skill-generation` / Section "阶段指导渐进开放"
+  - Contract: `skill-generation` / Section "Business Logic"
+  - Contract: `skill-generation` / Section "Key Acceptance Cases"
+  - Contract: `explore-brainstorming` / Section "Explore 设计循环与总结关口的指导分配"
+  - Contract: `explore-brainstorming` / Section "Explore 通过 referenceFiles 暴露行为引导"
+  - Contract: `task-decomposition` / Section "Apply Phase 0 SHALL 依据 task-level TDD 处理 pending task"
+  - Contract: `instruction-loader` / Section "向工作面交付静态制品指导"
+  - Contract: `agent` / Section "按用户意图修改项目配置"
+  - Contract: `business-specification-standard` / Section "结构门禁与语义审查"
+  - Contract: `change-archive` / Section "Boundary commit SHALL 覆盖完整 diff 清单与承载 commits"
+  - Contract: `project-tooling-configuration` / Section "Business Logic"
+  - Verify: 只搬移与拆分；一次性对所有支持工具在迁移前后完整同步并比较全部 skill、内部 Agent 与 reference 正文的段落集合，除路径引用更新、阶段转换处的读取指引与目标顺序规则外，每段原文恰好出现一次，不作为持久测试。Explore 不再交付 `explore-supperpowers-style` reference，也不再以 referenceFiles 引用它。Build 续做与 Apply 从 Opt、Seal 续做时，读取的指导包含该步骤所需规则。目标顺序规则不加精确措辞断言。
+
+- [x] G2: 同步器按组子目录交付 references 并清理旧平铺文件
+  - Contract: `references-home` / Section "Key Acceptance Cases"
+  - Contract: `agent-workbench-projection` / Section "Business Logic"
+  - Contract: `agent-workbench-projection` / Section "指导源文件与组装"
+  - Verify: 旧的 31 个文件名按显式清单判断，只删除带托管标记或内容匹配已知版本的文件；未知文件与 `.xirang/references/` 顶层用户文件保留。一致性验证覆盖引用路径存在与每份 reference 至少被引用一次。Windows 路径分隔符下得到相同的组目录与文件名。直接断言旧文件名或旧路径的现有测试改为新路径。
+
+- [x] G3: decomposition 默认值迁入子目录并升级配置版本
+  - Contract: `project-config-loading` / Section "Business Logic"
+  - Contract: `project-config-loading` / Section "Key Acceptance Cases"
+  - Contract: `workspace-init` / Section "Business Logic"
+  - Contract: `workspace-init` / Section "Key Acceptance Cases"
+  - Contract: `workspace-update` / Section "Business Logic"
+  - Contract: `workspace-update` / Section "Edge Cases and Exception Handling"
+  - Contract: `workspace-update` / Section "Key Acceptance Cases"
+  - Verify: 默认 decomposition 值解析到交付集合中存在的 `model/decomposition.md`。迁移只改写恰为 `xirang-semantic-refinement.md` 的值，`.yml` 原文件迁移、注释保留且重复 update 幂等；断言 configVersion 1 默认值的现有测试改为 2。

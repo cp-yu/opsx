@@ -746,7 +746,7 @@ describe('top-level validate command', () => {
     const result = await runCLI(['validate', '--change', 'c1', '--json'], { cwd: testDir });
     expect(result.exitCode).toBe(1);
     expect(JSON.parse(result.stderr).issues).toContainEqual(expect.objectContaining({ path: file, source: 'delta',
-      message: expect.stringMatching(/xirang-semantic-authoring\.md[\s\S]*## ADDED Sections\s+### Section: [^\n]+\s+[^\n]*SHALL/),
+      message: expect.stringMatching(/model\/authoring\.md[\s\S]*## ADDED Sections\s+### Section: [^\n]+\s+[^\n]*SHALL/),
     }));
   });
 
@@ -1177,7 +1177,7 @@ describe('top-level validate command', () => {
     expect(result.exitCode).toBe(1);
     for (const issue of JSON.parse(result.stderr).issues) {
       expect(issue).toMatchObject({ identity: 'alpha.id', path: 'elements/alpha.id.md' });
-      expect(issue.message).toContain('.xirang/references/xirang-semantic-authoring.md');
+      expect(issue.message).toContain('.xirang/references/model/authoring.md');
       expect(issue.message).toContain('## Specification\n\n### Section: ');
       expect(issue.message).toContain('SHALL');
     }

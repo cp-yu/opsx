@@ -1,0 +1,12 @@
+---
+{}
+---
+# Build: Promotion
+
+14. Before promotion, if the Candidate has Record provenance, read the filename from its `record-coverage.json`, resolve that active `.xirang/records/<filename>` by exact name, and compare its exact bytes with Candidate `record-source.md`. Do not infer that the active Record is unchanged from Candidate validation. A missing, unreadable, or different source blocks promotion: reconcile the active source or its absence, then restart coverage, exact copy, validation, independent review, and digest confirmation as applicable. Repeat the applicable coverage steps after a source or target revision. Re-run `xirang candidate validate --json`. Any Candidate edit, by the user or the Agent, invalidates the prior independent review and digest confirmation. The digest includes `candidate.yaml` as well as the Candidate content and any provenance. When the digest differs from the reviewed version or a Candidate edit is known, refresh the comparison with `xirang candidate validate --details --json`, then repeat Step 12 with a fresh reviewer before asking for confirmation. Apply this gate even without a Record; editing the Candidate is not approval of its new digest. Present the fresh independently reviewed digest for confirmation. Only after the user confirms that exact version, repeat the active-source byte comparison immediately before calling `xirang candidate promote --digest <reviewDigest>`. If that comparison fails, take the same restart path; the prior confirmation is no longer usable. Promotion replaces `.xirang/model/` with the Candidate as a whole; a unit absent from the Candidate is not retained. Treat multiple review rounds and re-validation as the expected flow.
+15. After promotion succeeds, verify these postconditions in order:
+    - Run `xirang candidate status --json` and require `active === false`.
+    - Verify `.xirang/model/metamodel`, `.xirang/model/elements`, `.xirang/model/relationships`, and `.xirang/model/views` are real directories, even when a partition is empty.
+    - Run `xirang arch validate --json` and require success. Report warnings without failing the postcondition.
+    - If a Build record was copied, confirm that the active record was removed only when byte-identical to the promoted snapshot and is otherwise retained; report which.
+    - Report Build complete only after all checks pass. On failure, report whether promotion succeeded, the failed condition, and current Formal/Candidate state; MUST NOT retry promotion automatically.

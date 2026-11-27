@@ -104,26 +104,28 @@ describe('snack workflow integration', () => {
       path.join(skillsDir, 'xirang-snack', 'SKILL.md'),
       'utf-8'
     );
+    const reconcile = await fs.readFile(path.join(testDir, '.xirang', 'references', 'snack', 'reconcile.md'), 'utf8');
+    expect(snackSkill).toContain('.xirang/references/snack/reconcile.md');
     expect(snackSkill).toContain('git diff');
     expect(snackSkill).toContain('CodeGraph');
     expect(snackSkill).toContain('ACE, `rg`, and `read`');
     expect(snackSkill).not.toContain('project.xirang.code-map.yaml');
-    expect(snackSkill).toContain('.xirang/references/xirang-artifact-proposal.md');
-    expect(snackSkill).toContain('.xirang/references/xirang-artifact-semantic-delta.md');
-    expect(snackSkill).toContain('.xirang/references/xirang-artifact-design.md');
-    expect(snackSkill).toContain('xirang validate --change "<name>" --preview --json');
+    expect(reconcile).toContain('.xirang/references/artifacts/proposal.md');
+    expect(reconcile).toContain('.xirang/references/artifacts/semantic-delta.md');
+    expect(reconcile).toContain('.xirang/references/artifacts/design.md');
+    expect(reconcile).toContain('xirang validate --change "<name>" --preview --json');
     expect(snackSkill).not.toContain('xirang diff --change "<name>" --write');
     expect(snackSkill).not.toContain('.xirang/changes/<name>/effective-change.md');
     expect(snackSkill).not.toContain('xirang acceptanceCase-labels');
-    expect(snackSkill).toContain('`xirang archive "<change-name>" --quick`');
+    expect(reconcile).toContain('`xirang archive "<change-name>" --quick`');
     expect(snackSkill).not.toContain('`xirang sync');
     expect(snackSkill).not.toContain('--no-verify');
-    expect(snackSkill).toContain('2. **Continue development**');
+    expect(reconcile).toContain('2. **Continue development**');
     expect(snackSkill).toContain('Default to creating a new change');
     expect(snackSkill).toContain('explicitly asks to update the current or an existing change');
     expect(snackSkill).toContain('Supplying an existing change ID does not by itself select update mode');
     expect(snackSkill).not.toContain('If omitted, run `xirang list --json` and reuse');
-    expect(snackSkill).toMatch(/no architecture-level changes detected|Do NOT generate `tasks.md`/);
+    expect(reconcile).toContain('Do NOT generate `tasks.md`');
     // instructions portion (after YAML frontmatter) must stay <= 200 lines
     expect(instructionLineCount(snackSkill)).toBeLessThanOrEqual(200);
 
@@ -139,7 +141,7 @@ describe('snack workflow integration', () => {
     expect(snackSkill).toContain('git diff HEAD');
     expect(snackSkill).toMatch(/commit[/-]?range|commit range/i);
     expect(snackSkill).toMatch(/natural language|natural-language/i);
-    expect(snackSkill).toMatch(/do NOT generate `tasks.md`|not.*generate.*tasks\.md/i);
+
   });
 
   it('update refreshes the snack skill file in place', async () => {
@@ -154,9 +156,11 @@ describe('snack workflow integration', () => {
     const refreshed = await fs.readFile(staleSkill, 'utf-8');
     expect(refreshed).not.toBe('STALE CONTENT');
     expect(readSkillFrontmatter(refreshed)).toMatchObject({ name: 'xirang-snack' });
+    const reconcile = await fs.readFile(path.join(testDir, '.xirang', 'references', 'snack', 'reconcile.md'), 'utf8');
+    expect(refreshed).toContain('.xirang/references/snack/reconcile.md');
     expect(refreshed).toContain('git diff');
-    expect(refreshed).toContain('.xirang/references/xirang-artifact-proposal.md');
-    expect(refreshed).toContain('xirang validate --change "<name>" --preview --json');
+    expect(reconcile).toContain('.xirang/references/artifacts/proposal.md');
+    expect(reconcile).toContain('xirang validate --change "<name>" --preview --json');
     expect(refreshed).not.toContain('xirang diff --change "<name>" --write');
     expect(refreshed).not.toContain('xirang acceptanceCase-labels');
     // C4: refreshed skill still exposes broader evidence sources

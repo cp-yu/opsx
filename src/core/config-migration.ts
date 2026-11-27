@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { isMap, isScalar, parseDocument } from 'yaml';
-import { CURRENT_CONFIG_VERSION } from './project-config.js';
+import { isAlias, isMap, isScalar, parseDocument, Scalar } from 'yaml';
+import { CURRENT_CONFIG_VERSION, PROJECT_CONFIG_FUNCTIONAL_DEFAULTS } from './project-config.js';
 import { inspectConfigValues, projectConfigPath } from './config-check.js';
 
 export interface ConfigMigration {
@@ -13,7 +13,30 @@ export interface ConfigMigration {
 }
 
 // Add only real configuration changes; baseline 1 has no unversioned migration.
-export const CONFIG_MIGRATIONS: readonly ConfigMigration[] = [];
+export const CONFIG_MIGRATIONS: readonly ConfigMigration[] = [{
+  fromVersion: 1,
+  toVersion: 2,
+  migrate(content) {
+    const document = versionDocument(content);
+    const node = document.get('decomposition', true);
+    const value = isAlias(node) ? node.resolve(document) : node;
+    const oldPath = 'xirang-semantic-refinement.md';
+    if ((!isScalar(node) && !isAlias(node)) || !node.range || !isScalar(value) || value.value !== oldPath) {
+      return content;
+    }
+    const [start, end] = node.range;
+    const newPath = PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.decomposition;
+    // Update the scalar, not the YAML document, to preserve surrounding bytes.
+    const token = content.slice(start, end);
+    const replacement = isScalar(node) && (node.type === Scalar.BLOCK_FOLDED || node.type === Scalar.BLOCK_LITERAL)
+      ? token.replace(/(\r?\n[ \t]*)xirang-semantic-refinement\.md/, `$1${newPath}`)
+      : isScalar(node) && node.type === Scalar.QUOTE_SINGLE ? `'${newPath}'`
+      : isScalar(node) && node.type === Scalar.QUOTE_DOUBLE ? JSON.stringify(newPath)
+      : newPath;
+    return content.slice(0, start) + replacement + content.slice(end);
+  },
+  changes: ['configVersion 1 → 2'],
+}];
 
 export function atomicWriteConfig(file: string, content: string): void {
   const temporary = path.join(path.dirname(file), `.config-${process.pid}-${randomBytes(6).toString('hex')}.tmp`);

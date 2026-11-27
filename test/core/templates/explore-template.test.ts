@@ -6,7 +6,7 @@ import { getExploreSkillTemplate } from '../../../src/core/templates/skill-templ
 describe('explore template integration', () => {
   const skill = withCommonGuidance(getExploreSkillTemplate());
   const template = skill.instructions;
-  const reference = skill.referenceFiles!.find(file => file.path === 'references/explore-supperpowers-style.md')!.content;
+  const reference = skill.referenceFiles!.find(file => file.path === 'references/explore/summary.md')!.content;
 
   it('does not override common’s current-guidance reuse policy in Explore', () => {
     const template = getExploreSkillTemplate().instructions;
@@ -31,8 +31,8 @@ describe('explore template integration', () => {
   });
 
   it('connects the workflow to its generated references and logical roles', () => {
-    for (const name of ['explore-supperpowers-style', 'design-record']) {
-      expect(template).toContain(`.xirang/references/xirang-${name}.md`);
+    for (const name of ['explore/summary', 'records/use', 'records/write']) {
+      expect(template).toContain(`.xirang/references/${name}.md`);
       expect(skill.referenceFiles).toContainEqual(expect.objectContaining({ path: `references/${name}.md`, content: expect.any(String) }));
     }
     expect(template).toContain('`xirang-experimenter`');
@@ -45,13 +45,13 @@ describe('explore template integration', () => {
     expect(template).toContain('Do not implement the formal Change, write the formal model or generated work surfaces, or author complete Change artifacts.');
     expect(reference).not.toContain('After the user accepts the Summary');
     expect(reference).toContain('User agreement is required to exclude or defer in-scope behavior.');
-    expect(reference).toMatch(/experimental success is evidence, not user adoption/i);
+    expect(template).toMatch(/experimental success is evidence, not user adoption/i);
     expect(template).toContain('only the user permits accepted/excluded decisions and substantive revisions of confirmed content or structure');
   });
 
   it('preserves language and canonical-token boundaries', () => {
-    expect(reference).toContain("Output language: use the user's main language for prose and non-canonical section labels");
-    expect(reference).toContain('keep commands, paths, artifact names, schema keys, and Xirang tokens unchanged');
+    expect(template).toContain("Output language: use the user's main language for prose and non-canonical section labels");
+    expect(template).toContain('keep commands, paths, artifact names, schema keys, and Xirang tokens unchanged');
   });
 
   it('does not reintroduce retired delegation, direct-writing offers or model paths', () => {

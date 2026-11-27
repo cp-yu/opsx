@@ -1,7 +1,8 @@
-import { commonReference } from '../../../helpers/common-guidance.js';
+import { workflowReference } from '../../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 import { loadChangeArtifactsDefinition } from '../../../../src/core/artifact-graph/definition.js';
 import { artifactReferences } from '../../../../src/core/templates/fragments/artifact-references.js';
+import { getBuildSkillTemplate } from '../../../../src/core/templates/workflows/build.js';
 import { PARTITIONS } from '../../../../src/core/model/types.js';
 import {
   ARCHITECTURE_GENERATE_DELTA,
@@ -35,9 +36,9 @@ function fieldRows(surface: string): string[] {
 
 describe('Semantic Model notation consistency', () => {
   it('keeps shared entity fields, identity syntax, and retired notation aligned', () => {
-    const reference = artifactReferences().find(item => item.path === 'references/artifact-semantic-delta.md')!;
+    const reference = artifactReferences().find(item => item.path === 'references/artifacts/semantic-delta.md')!;
     const surfaces = [
-      commonReference('model-notation'),
+      workflowReference(getBuildSkillTemplate(), 'build/authoring').split(/^7\. /m)[0],
       ARCHITECTURE_GENERATE_DELTA,
       reference.content,
     ];

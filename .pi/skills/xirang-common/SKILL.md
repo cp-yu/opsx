@@ -56,7 +56,7 @@ Query effective configuration through `xirang config project`, selecting the fie
 - Apply `proseLanguage` to newly authored or rewritten natural-language prose, including titles, descriptions, rationale, goals, risks and summaries. Examples do not override it. Preserve canonical tokens: SHALL/MUST, template and structural headings, IDs, schema keys, relation types, paths, commands and code identifiers. Keep the four business-specification Section headings in English; a MODIFIED Section must use its exact existing title. With no language override, retain default writing behavior.
 - Read only surface-relevant operational fields: Apply uses `apply.defaultIsolation`; Archive uses `git.merge.strategy`, `git.branch.deleteAfterArchive` and `git.commitMessage.*`. Non-structural work does not load decomposition guidance. Data selection does not change any configuration scope or obligation.
 
-When the user requests a configuration edit, read project-root file `.xirang/references/xirang-configuration-edit.md` on demand. Reading common does not grant a read-only role write authority.
+When the user requests a configuration edit, read project-root file `.xirang/references/configuration/edit.md` on demand. Reading common does not grant a read-only role write authority.
 
 Keep configuration and guidance out of authored artifacts unless they independently describe the target's intended semantics. Query `--artifact <id>` to limit rules before selecting fields; reuse known global context rather than rereading it for each artifact.
 
@@ -67,17 +67,19 @@ All paths below are project-root files. Read only what the current action requir
 
 | Trigger | Reference |
 |---|---|
-| Navigate or interpret the Semantic Model | .xirang/references/xirang-model-context.md |
-| Explore or write Element Definitions and Contracts | .xirang/references/xirang-semantic-authoring.md |
-| Explore or author a business-specification Contract | .xirang/references/xirang-business-specification-standard.md |
-| Form or reorganize a hierarchy | Follow the stage's resolved decomposition guidance |
-| Create or revise project decomposition guidance | .xirang/references/xirang-decomposition-authoring.md |
-| Write Candidate model units | .xirang/references/xirang-model-notation.md |
-| Author a Change artifact or Delta | .xirang/references/xirang-artifact-<artifact-id>.md, Definition before Guidance and Template |
-| Design verification, change tests, or judge test evidence | .xirang/references/xirang-test-quality.md |
-| User requests a project configuration edit | .xirang/references/xirang-configuration-edit.md |
-| Use or maintain a design record, or close its record decision | .xirang/references/xirang-design-record.md |
-| Compile a design record into a Change or Candidate | .xirang/references/xirang-design-record-compilation.md |
-| Execute Quality operations, recover interrupted Quality work | .xirang/references/xirang-quality-cli.md; recovery only when applicable: .xirang/references/xirang-quality-recovery.md |
+| Navigate or interpret the Semantic Model | .xirang/references/model/context.md |
+| Explore or write Element Definitions and Contracts | .xirang/references/model/authoring.md |
+| Explore or author a business-specification Contract | .xirang/references/model/business-specification.md |
+| Form or reorganize a hierarchy | Follow the stage's resolved decomposition guidance (default: `.xirang/references/model/decomposition.md`) |
+| Create or revise project decomposition guidance | .xirang/references/model/decomposition-authoring.md |
+| Write Candidate model units | Follow the Build authoring reference |
+| Author a Change artifact or Delta | .xirang/references/artifacts/<artifact-id>.md, Definition before Guidance and Template |
+| Design verification, change tests, or judge test evidence | .xirang/references/testing/test-quality.md |
+| User requests a project configuration edit | .xirang/references/configuration/edit.md |
+| Use or maintain a design record, or close its record decision | .xirang/references/records/use.md |
+| Write or revise a design record | .xirang/references/records/write.md |
+| Compile a design record into a Change or Candidate | .xirang/references/records/compile.md |
+| Check design record coverage | .xirang/references/records/coverage.md |
+| Execute Quality operations, recover interrupted Quality work | .xirang/references/quality/cli.md; recovery only when applicable: .xirang/references/quality/recovery.md |
 
 Stage-specific flow and gates remain in the selected skill and its references. Read them at their applicable steps. tasks.md carries goals, Contract references and verification directions; Apply chooses concrete implementation and test actions from current project evidence.

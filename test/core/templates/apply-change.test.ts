@@ -36,14 +36,14 @@ describe('apply change workflow template', () => {
 
   it('keeps the generated apply reference set complete', () => {
     const references = getApplyChangeSkillTemplate().referenceFiles ?? [];
-    expect(references).toHaveLength(12);
+    expect(references).toHaveLength(14);
     for (const reference of references) {
       expect(reference.content.length).toBeGreaterThan(0);
     }
   });
 
   it('fails closed before implementation on missing authorization, incomplete Change or stale coverage', () => {
-    const preparation = applyReference('references/apply-step-1-preparation.md');
+    const preparation = getApplyChangeSkillTemplate().instructions;
     expect(preparation).toContain('require an explicit request to start or resume implementation');
     expect(preparation).toContain('Stop when the status is `blocked`');
     expect(preparation).toContain('If a decision affecting the target remains unresolved, stop before implementation');
@@ -51,12 +51,12 @@ describe('apply change workflow template', () => {
     expect(preparation).toContain('On every entry, including resumption');
     expect(preparation).toContain('Missing or stale coverage: stop before implementation and return to Propose');
     expect(preparation).toContain('Relevant model drift: stop and resolve the design with the user first');
-    expect(preparation).toContain('`.xirang/references/xirang-apply-design-revision.md`');
+    expect(preparation).toContain('`.xirang/references/apply/design-revision.md`');
     expect(preparation).not.toContain('--no-records');
   });
 
   it('includes active bound Records in Worktree transfer even when Git does not list them', () => {
-    const handoff = applyReference('references/apply-step-2-worktree-isolation.md');
+    const handoff = applyReference('references/apply/isolation-worktree.md');
     expect(handoff).toContain('include `.xirang/records/<filename>` for every bound Record');
     expect(handoff).toContain('even when tracked and unchanged or ignored');
     expect(handoff).toContain('compare the exact bound filenames and each coverage/drift result');
@@ -81,7 +81,7 @@ describe('apply change workflow template', () => {
   });
 
   it('checks tracked Record bytes even if Git reports no staged diff', () => {
-    const handoff = applyReference('references/apply-step-2-worktree-isolation.md');
+    const handoff = applyReference('references/apply/isolation-worktree.md');
     expect(handoff).toContain('including a tracked Record with no staged diff');
     expect(handoff).toContain('use the actual checkpoint commit, or existing HEAD if no commit is needed');
     expect(handoff).toContain('use the intended staged tree (`git write-tree`)');
@@ -100,7 +100,7 @@ describe('apply change workflow template', () => {
   });
 
   it('routes recovery through impact discovery before batch semantic reads', () => {
-    const preparation = applyReference('references/apply-step-1-preparation.md') + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model-context.md')!.content;
+    const preparation = getApplyChangeSkillTemplate().instructions + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model/context.md')!.content;
     const impactIndex = preparation.indexOf('xirang arch impact <identity> --depth <n> --json');
     const queryIndex = preparation.indexOf('xirang arch query <identity> --json');
 
@@ -114,7 +114,7 @@ describe('apply change workflow template', () => {
 
   it('uses definition-first authoring without code-map navigation', () => {
     const instructions = getApplyChangeSkillTemplate().instructions;
-    const preparation = applyReference('references/apply-step-1-preparation.md') + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model-context.md')!.content;
+    const preparation = getApplyChangeSkillTemplate().instructions + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model/context.md')!.content;
     expect(instructions).toContain('reading Definition before Guidance and Template');
     expect(instructions).toContain('Do not copy guidance, configuration or reasoning');
     expect(preparation).toContain('xirang arch query');
@@ -129,29 +129,31 @@ describe('apply change workflow template', () => {
     const template = getApplyChangeSkillTemplate();
 
     expect(template.referenceFiles?.map((file) => file.path)).toEqual([
-      'references/apply-step-1-preparation.md',
-      'references/apply-step-2-branch-isolation.md',
-      'references/apply-step-2-worktree-isolation.md',
-      'references/apply-step-2-current-branch.md',
-      'references/apply-design-revision.md',
-      'references/quality-recovery.md',
-      'references/quality-cli.md',
-      'references/optimization-failure-diagnosis.md',
-      'references/apply-step-3-review.md',
-      'references/apply-step-4-optimization.md',
-      'references/apply-step-5-seal.md',
-      'references/apply-step-6-output.md',
+      'references/apply/isolation-branch.md',
+      'references/apply/isolation-worktree.md',
+      'references/apply/isolation-current-branch.md',
+      'references/apply/design-revision.md',
+      'references/apply/partial-review.md',
+      'references/apply/output.md',
+      'references/quality/review.md',
+      'references/quality/review-findings.md',
+      'references/quality/optimization.md',
+      'references/quality/optimization-failure.md',
+      'references/quality/wording-clarification.md',
+      'references/quality/seal.md',
+      'references/quality/cli.md',
+      'references/quality/recovery.md',
     ]);
 
     for (const reference of template.referenceFiles?.filter((file) => !file.path.includes('apply-step-2-')) ?? []) {
-      const sharedPath = `.xirang/references/xirang-${reference.path.replace('references/', '')}`;
+      const sharedPath = `.xirang/${reference.path}`;
 
       expect([template.instructions, ...template.referenceFiles!.map(file => file.content)].join('\n')).toContain(sharedPath);
     }
   });
 
   it('delegates Review dimensions and records one consolidated v5 opinion', () => {
-    const review = applyReference('references/apply-step-3-review.md');
+    const review = applyReference('references/quality/review.md');
 
     expect(review).toContain('run the required tests, then commit the implementation');
     expect(review).toContain('non-conflicting quality dimensions');
@@ -164,20 +166,19 @@ describe('apply change workflow template', () => {
     expect(review).toContain('incremental');
     expect(review).toContain('supplemental');
     expect(review).not.toContain('--begin');
-    const recovery = applyReference('references/quality-recovery.md');
+    const recovery = applyReference('references/quality/recovery.md');
     expect(recovery).toContain('a new full-change Review');
-    expect(recovery).toContain('xirang-apply-step-3-review.md');
+    expect(recovery).toContain('quality/review.md');
   });
 
   it('routes wording recovery using one authoritative next-action table', () => {
-    const reference = applyReference('references/apply-step-4-optimization.md');
+    const reference = applyReference('references/quality/wording-clarification.md');
     const { children } = unified().use(remarkParse).use(remarkGfm).parse(reference);
     const start = children.findIndex(node => node.type === 'heading' &&
       node.children.some(inline => inline.type === 'inlineCode' && inline.value === 'wording-clarification'));
     const end = children.findIndex((node, index) => index > start && node.type === 'heading');
     expect(start).toBeGreaterThanOrEqual(0);
-    expect(end).toBeGreaterThan(start);
-    const tables = children.slice(start + 1, end).filter(node => node.type === 'table');
+    const tables = children.slice(start + 1, end < 0 ? undefined : end).filter(node => node.type === 'table');
     expect(tables).toHaveLength(1);
     const [table] = tables;
     const [header, ...rows] = table.children.map(row => row.children.map(cell => cell.children.map(inline =>
@@ -208,28 +209,25 @@ describe('apply change workflow template', () => {
   });
 
   it('requires independent discovery and cumulative post-Opt Review before Seal', () => {
-    const opt = applyReference('references/apply-step-4-optimization.md');
+    const opt = applyReference('references/quality/optimization.md');
     expect(opt).toContain('mode=inspection');
     expect(opt).toContain('Before Seal, obtain independent Review for all retained changes not yet reviewed');
     expect(opt).not.toContain('decides whether to run Opt');
     expect(opt).not.toContain('whether incremental independent Review is needed');
-    const seal = applyReference('references/apply-step-5-seal.md');
+    const seal = applyReference('references/quality/seal.md');
     expect(seal).toContain('recordedRevision');
     expect(seal).toContain('Git descendant');
   });
 
   it('routes isolation without loading mutually exclusive method references', () => {
     const instructions = getApplyChangeSkillTemplate().instructions;
-    const preparation = applyReference('references/apply-step-1-preparation.md') + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model-context.md')!.content;
+    const preparation = getApplyChangeSkillTemplate().instructions + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model/context.md')!.content;
 
     expect(instructions).toContain('Step 2: Isolation router');
-    expect(instructions).not.toContain('xirang-apply-step-2-branch-isolation.md');
-    expect(instructions).not.toContain('xirang-apply-step-2-worktree-isolation.md');
-    expect(instructions).not.toContain('xirang-apply-step-2-current-branch.md');
     expect(preparation).toContain('At Step 2, read exactly one');
-    expect(preparation).toContain('xirang-apply-step-2-branch-isolation.md');
-    expect(preparation).toContain('xirang-apply-step-2-worktree-isolation.md');
-    expect(preparation).toContain('xirang-apply-step-2-current-branch.md');
+    expect(preparation).toContain('apply/isolation-branch.md');
+    expect(preparation).toContain('apply/isolation-worktree.md');
+    expect(preparation).toContain('apply/isolation-current-branch.md');
     expect(preparation).toContain('MUST NOT read the other two');
     expect(preparation).toContain('Do not read the selected reference during Preparation');
   });
@@ -251,14 +249,14 @@ describe('apply change workflow template', () => {
   });
 
   it('keeps partial opinions advisory', () => {
-    const review = applyReference('references/apply-step-3-review.md');
+    const review = applyReference('references/apply/partial-review.md');
 
     expect(review).toContain('reviewKind=partial');
     expect(review).toContain('Never record a partial opinion in Quality.');
   });
 
   it('does not allow matching omissions of required partial review inputs', () => {
-    const review = applyReference('references/apply-step-3-review.md');
+    const review = applyReference('references/apply/partial-review.md');
     const { cwd, git, capture, decide, changeDir, initialize, cleanup } = partialReviewFixture(review);
     try {
       initialize();
@@ -278,7 +276,7 @@ describe('apply change workflow template', () => {
   });
 
   it('defers when a required input is a committed symlink checked out as an ordinary file', () => {
-    const review = applyReference('references/apply-step-3-review.md');
+    const review = applyReference('references/apply/partial-review.md');
     const { cwd, git, capture, decide, changeDir, initialize, cleanup } = partialReviewFixture(review, { materializeSymlinks: false });
     try {
       initialize();
@@ -307,7 +305,7 @@ describe('apply change workflow template', () => {
   });
 
   it('allows partial review only when the selected commit reproduces the group inputs', () => {
-    const review = applyReference('references/apply-step-3-review.md');
+    const review = applyReference('references/apply/partial-review.md');
     const { cwd, git, capture, checkout, dispatch, decide, files, changeDir, evidencePaths, initialize, cleanup } = partialReviewFixture(review);
     try {
       initialize();
@@ -372,7 +370,7 @@ describe('apply change workflow template', () => {
   }, 30_000);
 
   it('compares checked-out bytes, symlink targets and gitlink commits used by the group', async () => {
-    const review = applyReference('references/apply-step-3-review.md');
+    const review = applyReference('references/apply/partial-review.md');
     const { cwd, git, capture, checkout, dispatch, decide, changeDir, evidencePaths, initialize, cleanup } = partialReviewFixture(review);
     try {
       initialize();
@@ -482,7 +480,7 @@ describe('apply change workflow template', () => {
   }, 30_000);
 
   it('dispatches only while the checkout stays detached at the selected commit', () => {
-    const { git, capture, checkout, dispatch, initialize, cleanup } = partialReviewFixture(applyReference('references/apply-step-3-review.md'));
+    const { git, capture, checkout, dispatch, initialize, cleanup } = partialReviewFixture(applyReference('references/apply/partial-review.md'));
     try {
       initialize();
       git('add', '.');
@@ -513,7 +511,7 @@ describe('apply change workflow template', () => {
 
   // The fixture requires a filesystem that accepts arbitrary POSIX filename bytes.
   it.skipIf(process.platform !== 'linux')('defers when a selected input name cannot be represented losslessly', () => {
-    const { cwd, git, capture, decide, changeDir, initialize, cleanup } = partialReviewFixture(applyReference('references/apply-step-3-review.md'));
+    const { cwd, git, capture, decide, changeDir, initialize, cleanup } = partialReviewFixture(applyReference('references/apply/partial-review.md'));
     try {
       initialize();
       const file = Buffer.concat([Buffer.from(join(cwd, changeDir, 'elements', 'raw-')), Buffer.from([0xff])]);
@@ -531,7 +529,7 @@ describe('apply change workflow template', () => {
   });
 
   it('materializes committed attributes independently of repository-local overrides', () => {
-    const { cwd, git, capture, decide, evidencePaths, initialize, cleanup } = partialReviewFixture(applyReference('references/apply-step-3-review.md'));
+    const { cwd, git, capture, decide, evidencePaths, initialize, cleanup } = partialReviewFixture(applyReference('references/apply/partial-review.md'));
     try {
       initialize();
       const file = evidencePaths[0];
@@ -560,7 +558,7 @@ describe('apply change workflow template', () => {
   });
 
   it('gates partial dispatch on matching formal opinions from both checkouts', () => {
-    const review = applyReference('references/apply-step-3-review.md');
+    const review = applyReference('references/apply/partial-review.md');
 
     const decideDispatch = markdownDecision(review, 'partial-review-dispatch').runInNewContext();
     const implementationRoot = resolve('implementation');
@@ -614,7 +612,7 @@ describe('apply change workflow template', () => {
   it('routes Apply to the shared test quality reference', () => {
     const instructions = getApplyChangeSkillTemplate().instructions;
 
-    expect(instructions).toContain('xirang-test-quality.md');
+    expect(instructions).toContain('testing/test-quality.md');
     expect(instructions).not.toContain('公共方法数量少于 5');
     expect(instructions).not.toContain('每个方法参数少于 4');
   });
@@ -626,21 +624,21 @@ describe('apply change workflow template', () => {
     expect(instructions).toContain('Step 1: Preparation');
     expect(instructions).toContain('Step 2: Isolation router');
     expect(instructions).toContain('Step 3: Review');
-    expect(instructions).toContain('read `.xirang/references/xirang-apply-step-3-review.md`');
+    expect(instructions).toContain('read `.xirang/references/quality/review.md`');
     expect(instructions).toContain('Step 4: Optimization');
     expect(instructions).toContain('Step 5: Seal');
     expect(instructions).toContain('Step 6: Output');
   });
 
   it('keeps Pi Reviewer scheduling in the Apply Review reference', () => {
-    const review = applyReference('references/apply-step-3-review.md');
+    const review = applyReference('references/quality/review.md');
 
     expect(review).toContain('Pi Reviewers run in the background so environment extensions are available');
   });
 
   it('keeps flow details in step references instead of the skill outline', () => {
     const instructions = getApplyChangeSkillTemplate().instructions;
-    const preparation = applyReference('references/apply-step-1-preparation.md') + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model-context.md')!.content;
+    const preparation = getApplyChangeSkillTemplate().instructions + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model/context.md')!.content;
 
     expect(instructions).toContain('## Flow Outline');
     expect(instructions).toContain('Step 1: Preparation');
@@ -684,10 +682,10 @@ describe('apply change workflow template', () => {
   });
 
   it('defines native git isolation and keeps dirty-state routing out of method references', () => {
-    const preparation = applyReference('references/apply-step-1-preparation.md') + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model-context.md')!.content;
-    const branch = applyReference('references/apply-step-2-branch-isolation.md');
-    const worktree = applyReference('references/apply-step-2-worktree-isolation.md');
-    const current = applyReference('references/apply-step-2-current-branch.md');
+    const preparation = getApplyChangeSkillTemplate().instructions + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model/context.md')!.content;
+    const branch = applyReference('references/apply/isolation-branch.md');
+    const worktree = applyReference('references/apply/isolation-worktree.md');
+    const current = applyReference('references/apply/isolation-current-branch.md');
 
     expect(preparation).toContain('worktree isolation');
     expect(preparation).toContain('include in baseline');
@@ -727,7 +725,7 @@ describe('apply change workflow template', () => {
   });
 
   it('validates and reuses isolation metadata before selecting a first-run method', () => {
-    const preparation = applyReference('references/apply-step-1-preparation.md') + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model-context.md')!.content;
+    const preparation = getApplyChangeSkillTemplate().instructions + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model/context.md')!.content;
     const resumeIndex = preparation.indexOf('If `changeDir/.apply-isolation.json` exists');
     const initializeIndex = preparation.indexOf('Only when isolation metadata is absent');
 
@@ -742,16 +740,16 @@ describe('apply change workflow template', () => {
     expect(preparation).toContain('Stop on invalid metadata or workspace mismatch');
     expect(preparation).toContain('do not replace it from current HEAD, branch, config, or a newly requested isolation method');
     expect(getApplyChangeSkillTemplate().instructions).toContain('skip this step when Preparation validated existing isolation');
-    for (const method of ['branch-isolation', 'worktree-isolation', 'current-branch']) {
-      expect(applyReference(`references/apply-step-2-${method}.md`)).toContain('isolation metadata is absent');
+    for (const method of ['branch', 'worktree', 'current-branch']) {
+      expect(applyReference(`references/apply/isolation-${method}.md`)).toContain('isolation metadata is absent');
     }
   });
 
   it('persists separate navigation and immutable evidence baselines', () => {
     const isolationReferences = [
-      applyReference('references/apply-step-2-branch-isolation.md'),
-      applyReference('references/apply-step-2-worktree-isolation.md'),
-      applyReference('references/apply-step-2-current-branch.md'),
+      applyReference('references/apply/isolation-branch.md'),
+      applyReference('references/apply/isolation-worktree.md'),
+      applyReference('references/apply/isolation-current-branch.md'),
     ].join('\n');
 
     expect(isolationReferences).toContain('originalBranch');

@@ -1,4 +1,4 @@
-import { withCommonGuidance } from '../../helpers/common-guidance.js';
+import { withCommonGuidance, withPhaseGuidance } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -7,7 +7,7 @@ import {
 import { getSnackSkillTemplate } from '../../../src/core/templates/skill-templates.js';
 
 describe('snack template code-change evidence collection', () => {
-  const template = withCommonGuidance(getSnackSkillTemplate());
+  const template = withCommonGuidance(withPhaseGuidance(getSnackSkillTemplate(), 'snack/reconcile'));
   const instructions = template.instructions;
 
   it('includes the Xirang philosophy and shared Contract semantics', () => {
@@ -35,7 +35,7 @@ describe('snack template code-change evidence collection', () => {
 });
 
 describe('snack template artifact reconciliation', () => {
-  const template = withCommonGuidance(getSnackSkillTemplate());
+  const template = withCommonGuidance(withPhaseGuidance(getSnackSkillTemplate(), 'snack/reconcile'));
   const instructions = template.instructions;
 
   it('creates a new change by default and updates only on explicit request', () => {
@@ -191,7 +191,7 @@ describe('snack Semantic Delta input boundary', () => {
 });
 
 describe('snack template evidence/artifact terminology', () => {
-  const template = withCommonGuidance(getSnackSkillTemplate());
+  const template = withCommonGuidance(withPhaseGuidance(getSnackSkillTemplate(), 'snack/reconcile'));
   const instructions = template.instructions;
 
   it('distinguishes Section Entries in the body from the Declaration Entry in frontmatter', () => {
@@ -202,7 +202,7 @@ describe('snack template evidence/artifact terminology', () => {
 });
 
 describe('snack template semantic diff gate', () => {
-  const template = withCommonGuidance(getSnackSkillTemplate());
+  const template = withCommonGuidance(withPhaseGuidance(getSnackSkillTemplate(), 'snack/reconcile'));
   const instructions = template.instructions;
 
   it('finishes reconciliation after validation without writing a presentation artifact', () => {
@@ -219,7 +219,7 @@ describe('snack template semantic diff gate', () => {
 });
 
 describe('snack template output hints', () => {
-  const template = withCommonGuidance(getSnackSkillTemplate());
+  const template = withCommonGuidance(withPhaseGuidance(getSnackSkillTemplate(), 'snack/reconcile'));
   const instructions = template.instructions;
 
   it('offers one quick-archive path after Snack', () => {

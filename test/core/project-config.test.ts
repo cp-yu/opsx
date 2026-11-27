@@ -58,9 +58,9 @@ describe('project-config', () => {
       const defaults = materializeProjectConfigDefaults({ schema: 'semantic-model' });
 
       expect(defaults).toEqual({
-        configVersion: 1,
+        configVersion: 2,
         schema: 'semantic-model',
-        decomposition: 'xirang-semantic-refinement.md',
+        decomposition: '.xirang/references/model/decomposition.md',
         architecture: {
           outline: {
             definitionDepth: 2,
@@ -194,7 +194,7 @@ describe('project-config', () => {
         fs.mkdirSync(configDir, { recursive: true });
         fs.writeFileSync(path.join(configDir, 'config.yaml'), 'schema: semantic-model\n');
 
-        expect(readProjectConfig(tempDir)?.decomposition).toBe('xirang-semantic-refinement.md');
+        expect(readProjectConfig(tempDir)?.decomposition).toBe('.xirang/references/model/decomposition.md');
       });
 
       it.each([
@@ -291,7 +291,7 @@ rules:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           proseLanguage: 'zh-CN',
           context: 'Tech stack: TypeScript, React\nAPI style: RESTful\n',
           git: gitConfig(),
@@ -347,7 +347,7 @@ docLanguage: zh-CN
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
         });
         expect(consoleWarnSpy).not.toHaveBeenCalled();
@@ -368,7 +368,7 @@ optimization:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
         });
       });
@@ -411,7 +411,7 @@ apply:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           apply: {
             defaultIsolation: 'worktree',
           },
@@ -443,7 +443,7 @@ git:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig({
             strategy: 'squash',
             deleteAfterArchive: true,
@@ -466,7 +466,7 @@ git:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
         });
         expect(consoleWarnSpy).not.toHaveBeenCalled();
@@ -577,7 +577,7 @@ rules:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
           rules: {
             proposal: ['Valid rule'],
@@ -603,7 +603,7 @@ context: Valid context
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           context: 'Valid context',
           git: gitConfig(),
         });
@@ -627,7 +627,7 @@ rules: ["not", "an", "object"]
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           context: 'Valid context',
           git: gitConfig(),
         });
@@ -651,7 +651,7 @@ context: Valid context
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           context: 'Valid context',
           git: gitConfig(),
         });
@@ -677,7 +677,7 @@ rules:
         // Should still parse schema and context despite null rules
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           context: 'Valid context',
           git: gitConfig(),
         });
@@ -705,7 +705,7 @@ rules:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
           rules: {
             proposal: ['Valid rule'],
@@ -736,7 +736,7 @@ rules:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
           rules: {
             proposal: ['Valid rule', 'Another valid rule'],
@@ -766,7 +766,7 @@ rules:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
           rules: {
             'semantic-delta': ['Valid rule'],
@@ -842,7 +842,7 @@ rules:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
         });
         expect(config?.context).toBeUndefined();

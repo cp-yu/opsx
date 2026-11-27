@@ -28,7 +28,7 @@ describe('packaged guidance', () => {
   it('has no unresolved or unused placeholder manifest entries', () => {
     const used = new Set<string>();
     for (const directory of ['skills', 'agents', 'references']) {
-      for (const name of readdirSync(path.join(GUIDANCE_DIR, directory))) {
+      for (const name of readdirSync(path.join(GUIDANCE_DIR, directory), { recursive: true }).filter(name => name.endsWith('.md'))) {
         assembleGuidance(readGuidanceSource(path.join(directory, name)), guidancePlaceholders, used);
       }
     }
@@ -39,8 +39,8 @@ describe('packaged guidance', () => {
     const references = artifactReferences();
     expect(references).toHaveLength(4);
     for (const id of ['proposal', 'design', 'semantic-delta', 'tasks']) {
-      const source = readGuidanceSource(path.join('references', `artifact-${id}.md`));
-      const reference = references.find(item => item.path === `references/artifact-${id}.md`);
+      const source = readGuidanceSource(path.join('references', 'artifacts', `${id}.md`));
+      const reference = references.find(item => item.path === `references/artifacts/${id}.md`);
       const delivered = reference?.content.match(/^## Definition\n\n```yaml\n([\s\S]+?)^```\n\n## Guidance\n\n([\s\S]+)$/m);
       expect(delivered, id).toBeTruthy();
       expect(parseYaml(delivered![1]), id).toEqual(source.frontmatter);

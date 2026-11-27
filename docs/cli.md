@@ -355,7 +355,7 @@ xirang quality opt add-dark-mode --version 1 --from opt.json --json
 xirang quality seal add-dark-mode --version 2 --from seal.json --json
 ```
 
-Writes return only `{ "revision": N }`; failures are nonzero with structured stderr diagnostics. Full payload schemas and recovery guidance are in `.xirang/references/xirang-quality-cli.md`.
+Writes return only `{ "revision": N }`; failures are nonzero with structured stderr diagnostics. Full payload schemas and recovery guidance are in `.xirang/references/quality/cli.md`.
 
 ---
 
@@ -475,7 +475,7 @@ tasks.md: Tracking file is missing
 
 ### Artifact guidance and current state
 
-Read `.xirang/references/xirang-artifact-<id>.md` only for the artifact being authored, in Definition, Guidance, Template order. Setup and update generate these references from the packaged guidance sources. Reuse a reference already read in the current conversation. For current Element Kinds and Relationship Kinds, use `xirang arch outline --metamodel`.
+Read `.xirang/references/artifacts/<id>.md` only for the artifact being authored, in Definition, Guidance, Template order. Setup and update generate these references from the packaged guidance sources. Reuse a reference already read in the current conversation. For current Element Kinds and Relationship Kinds, use `xirang arch outline --metamodel`.
 
 Use `config project --artifact <id> --select proseLanguage --select context --select rules --json` for current authoring configuration. Repeat `--select` for effective point paths; nesting is preserved, legal unconfigured optional fields are omitted, and invalid paths or unknown artifacts fail. `--artifact` limits only rules before selection.
 

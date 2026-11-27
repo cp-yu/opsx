@@ -45,24 +45,26 @@ async function measure(tree, legacy) {
   if (legacy) {
     for (const artifact of ['proposal', 'specs', 'design', 'tasks', 'proposal', 'design', 'tasks']) await cli('propose', ['instructions', artifact, '--change', 'sample', '--json']);
   } else {
-    await load('propose', '.xirang/references/xirang-configuration-use.md');
-    for (const artifact of ['proposal', 'specs', 'design', 'tasks']) {
-      await load('propose', `.xirang/references/xirang-artifact-${artifact}.md`);
+    await load('propose', '.pi/skills/xirang-common/SKILL.md');
+    await load('propose', '.xirang/references/propose/drafting.md');
+    for (const artifact of ['proposal', 'semantic-delta', 'design', 'tasks']) {
+      await load('propose', `.xirang/references/artifacts/${artifact}.md`);
       await cli('propose', ['config', 'project', '--artifact', artifact, '--select', 'proseLanguage', '--select', 'context', '--select', 'rules', '--json']);
     }
+    await load('propose', '.xirang/references/propose/closing.md');
   }
   await cli('propose', ['validate', '--change', 'sample', ...(legacy ? [] : ['--preview']), '--json']);
   await load('apply', '.pi/skills/xirang-apply-change/SKILL.md');
-  await load('apply', '.xirang/references/xirang-apply-step-1-preparation.md');
+  if (legacy) await load('apply', '.xirang/references/xirang-apply-step-1-preparation.md');
   await cli('apply', ['status', '--change', 'sample', '--json']);
   if (legacy) {
     await cli('apply', ['instructions', 'apply', '--change', 'sample', '--json']);
     await cli('apply', ['quality', 'status', 'sample', '--json']);
   } else {
-    await load('apply', '.xirang/references/xirang-configuration-use.md');
     await cli('apply', ['config', 'project', '--select', 'proseLanguage', '--select', 'apply', '--json']);
   }
-  await load('record', '.xirang/references/xirang-design-record.md');
+  await load('record', legacy ? '.xirang/references/xirang-design-record.md' : '.xirang/references/records/use.md');
+  if (!legacy) await load('record', '.xirang/references/records/write.md');
   const created = await cli('record', legacy ? ['record', 'create', '--slug', 'sample', '--from', path.join(root, 'payload.json'), '--json'] : ['record', 'create', 'sample.md', '--from', path.join(root, 'payload.json'), '--json']);
   const id = legacy ? created.result.explorationId : 'sample.md';
   let shown = await cli('record', ['record', 'show', id, '--json']);

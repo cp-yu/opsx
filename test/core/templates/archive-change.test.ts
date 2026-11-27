@@ -1,7 +1,15 @@
+import { workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
 import { getApplyChangeSkillTemplate } from '../../../src/core/templates/workflows/apply-change.js';
 import { getArchiveChangeSkillTemplate } from '../../../src/core/templates/workflows/archive-change.js';
+
+function archiveGuidance() {
+  const template = getArchiveChangeSkillTemplate();
+  return template.instructions
+    .replace(/^2\. \*\*Abandon without delivery\*\*\n[^\n]*$/m, workflowReference(template, 'archive/abandon'))
+    .replace(/^5–6\. \*\*Git handoff and agent git flow\*\*\n[^\n]*$/m, workflowReference(template, 'archive/git-handoff'));
+}
 
 describe('archive change workflow template', () => {
   it('includes the Xirang philosophy in the skill surface', () => {
@@ -17,13 +25,13 @@ describe('archive change workflow template', () => {
   });
 
   it('keeps definition-first discipline for workflow-managed writes', () => {
-    const instructions = getArchiveChangeSkillTemplate().instructions;
+    const instructions = archiveGuidance();
     expect(instructions).toContain('resolved file definition');
     expect(instructions).toContain('MUST NOT copy definitions');
   });
 
   it('shows only the current mutually exclusive archive commands', () => {
-    const instructions = getArchiveChangeSkillTemplate().instructions;
+    const instructions = archiveGuidance();
     for (const command of ['`xirang archive "<change-name>" --json`', '`xirang archive "<change-name>" --quick --json`', '`xirang archive "<change-name>" --abandon --json`']) {
       expect(instructions).toContain(command);
     }
@@ -31,7 +39,7 @@ describe('archive change workflow template', () => {
   });
 
   function archiveStages() {
-    const instructions = getArchiveChangeSkillTemplate().instructions;
+    const instructions = archiveGuidance();
     return [...instructions.matchAll(/^(\d+)\. \*\*([^\n]+)\*\*\n([\s\S]*?)(?=^\d+\. \*\*|^\*\*Output|(?![\s\S]))/gm)]
       .map(([, step, label, body]) => ({ step, label, body }));
   }
@@ -54,7 +62,7 @@ describe('archive change workflow template', () => {
   });
 
   it('uses Quality-independent CLI selection for unnamed abandonment', () => {
-    const instructions = getArchiveChangeSkillTemplate().instructions;
+    const instructions = archiveGuidance();
     const input = instructions.slice(instructions.indexOf('**Input**:'), instructions.indexOf('**Steps**'));
     expect(input).toContain('Change name (optional)');
     expect(input).not.toMatch(/ask|require/i);
@@ -64,10 +72,10 @@ describe('archive change workflow template', () => {
   });
 
   it('uses the CLI as the single Seal gate without rechecking Review or Opt', () => {
-    const instructions = getArchiveChangeSkillTemplate().instructions;
+    const instructions = archiveGuidance();
     expect(instructions).toMatch(/delivery name cannot be inferred.*do not run `xirang list --json`/i);
     expect(instructions.match(/`xirang status[^`]*`/g)).toEqual(['`xirang status --change "<name>" --no-quality --no-records --json`']);
-    expect(instructions).toMatch(/not a Git repository.*report the result and stop before Git handoff/i);
+    expect(getArchiveChangeSkillTemplate().instructions).toMatch(/not a Git repository.*report the result and stop before Git handoff/i);
     expect(instructions).toMatch(/CLI is the only Quality gate.*Seal commit must exist in Git/);
     expect(instructions).toMatch(/If the CLI rejects the Seal.*return to Apply/);
     expect(instructions).not.toMatch(/`xirang quality (?:status|review|opt|seal)\b/);
@@ -75,7 +83,7 @@ describe('archive change workflow template', () => {
   });
 
   it('does not project Apply-only Quality references into Archive', () => {
-    const applyOnly = getApplyChangeSkillTemplate().referenceFiles!.filter(({ path }) => /apply-step-[345]|quality-(cli|recovery)|optimization-failure/.test(path));
+    const applyOnly = getApplyChangeSkillTemplate().referenceFiles!.filter(({ path }) => /^references\/quality\//.test(path));
     expect(applyOnly.length).toBeGreaterThan(0);
     const archive = getArchiveChangeSkillTemplate();
     for (const { path, content } of archive.referenceFiles ?? []) {
@@ -111,7 +119,7 @@ describe('archive change workflow template', () => {
   });
 
   it('retains apply isolation metadata before CLI move and owns safe cleanup', () => {
-    const instructions = getArchiveChangeSkillTemplate().instructions;
+    const instructions = archiveGuidance();
     const readIndex = instructions.indexOf('read `.apply-isolation.json` before running the archive CLI');
     const cliIndex = instructions.indexOf('Run `xirang archive "<change-name>" --json`');
 

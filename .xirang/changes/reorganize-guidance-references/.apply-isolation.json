@@ -1,0 +1,6 @@
+{
+  "method": "branch",
+  "branchName": "reorganize-guidance-references",
+  "originalBranch": "main",
+  "baseCommit": "314861feea375cba714b06fb0b7c7514764fd185"
+}

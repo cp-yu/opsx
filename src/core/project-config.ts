@@ -9,13 +9,13 @@ import { WorkflowManifestRegistry } from './templates/manifest/registry.js';
 
 const BuiltInSchemaIdSchema = z.enum(['semantic-model']);
 
-export const CURRENT_CONFIG_VERSION = 1;
+export const CURRENT_CONFIG_VERSION = 2;
 
 export const PROJECT_CONFIG_STAGES = WorkflowManifestRegistry.getAllWorkflowIds();
 
 export const PROJECT_CONFIG_FUNCTIONAL_DEFAULTS = {
   configVersion: CURRENT_CONFIG_VERSION,
-  decomposition: 'xirang-semantic-refinement.md' as const,
+  decomposition: '.xirang/references/model/decomposition.md' as const,
   architecture: {
     outline: {
       definitionDepth: 2,

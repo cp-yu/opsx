@@ -120,9 +120,9 @@ describe('SetupCommand', () => {
       const content = await fs.readFile(configPath, 'utf-8');
       const parsed = parseYaml(content);
       expect(content).toContain('schema: semantic-model');
-      expect(content).toContain('decomposition: xirang-semantic-refinement.md');
+      expect(content).toContain('decomposition: .xirang/references/model/decomposition.md');
       expect(content).not.toContain('optimization:');
-      expect(parsed.configVersion).toBe(1);
+      expect(parsed.configVersion).toBe(2);
       expect(content).not.toContain('directionLimit:');
       expect(content).not.toContain('directionRetries:');
       expect(parsed).not.toHaveProperty('optimization');
@@ -142,7 +142,7 @@ describe('SetupCommand', () => {
       expect(parsed.git.merge).not.toHaveProperty('commitMessage');
       expect(parsed.git.merge.strategy).toBe('no-ff');
       expect(parsed.git.branch.deleteAfterArchive).toBe(false);
-      expect(parsed.decomposition).toBe('xirang-semantic-refinement.md');
+      expect(parsed.decomposition).toBe('.xirang/references/model/decomposition.md');
       expect(parsed).not.toHaveProperty('propose');
       expect(parsed.apply).toEqual({
         defaultIsolation: 'ask',
@@ -332,7 +332,7 @@ describe('SetupCommand', () => {
       expect(await directoryExists(path.join(xirangPath, 'references'))).toBe(true);
       expect(await fileExists(path.join(xirangPath, 'config.yaml'))).toBe(true);
       const config = parseYaml(await fs.readFile(path.join(xirangPath, 'config.yaml'), 'utf8'));
-      const reference = path.join(xirangPath, 'references', config.decomposition);
+      const reference = path.join(testDir, config.decomposition);
       expect((await fs.readFile(reference, 'utf8')).length).toBeGreaterThan(0);
       const checked = await runCLI(['config', 'check', '--json'], { cwd: testDir });
       expect(checked.exitCode).toBe(0);

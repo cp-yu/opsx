@@ -1,5 +1,5 @@
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
-import { withCommonGuidance } from '../../helpers/common-guidance.js';
+import { withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -8,20 +8,20 @@ import {
 
 function getProposeBodies(): string[] {
   return [
-    withCommonGuidance(getXirangProposeSkillTemplate()).instructions,
+    withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions,
   ];
 }
 
 describe('propose template post-validation flow', () => {
   it('保持重大决策的确认门禁与规范写入权限边界', () => {
-    const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(body).toContain('ask one focused question and wait before writing the choice as settled');
     expect(body).toContain('Forbidden');
     expect(body).not.toContain('Propose MUST NOT create, update, rename, or discard records');
   });
 
   it('checks mechanism counterexamples without requiring the retired final disclosure recap', () => {
-    const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
 
     expect(body).toContain('try relevant boundary or competing-event sequences');
     expect(body).not.toContain('State explicitly when no supplements or new decisions were needed');
@@ -29,21 +29,21 @@ describe('propose template post-validation flow', () => {
   });
 
   it('requires coverage reasons and distinguishes evidence while reviewing the draft, before the final report', () => {
-    const body = getXirangProposeSkillTemplate().instructions;
+    const body = workflowReference(getXirangProposeSkillTemplate(), 'propose/drafting');
     const review = body.slice(body.indexOf('## Drafting and user review'), body.indexOf('## Flow'));
     expect(review).toMatch(/explain why each coverage exception/i);
     expect(review).toMatch(/distinguish observed CLI results, Agent semantic judgments and still-missing evidence/i);
   });
 
   it('leaves deterministic task structure checks to combined validation', () => {
-    const instructions = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
 
     expect(instructions).not.toContain('equivalent to `validateTaskStructure`');
     expect(instructions).toContain('Validate that tasks use only the goal-level format');
   });
 
   it('authors and validates four-partition Semantic Delta units', () => {
-    const instructions = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(instructions).toContain('.xirang/changes/<name>/elements/<identity>.md');
     expect(instructions).toContain('relationships/<relationship kind identity>.yaml');
     expect(instructions).toContain('metamodel/<kind identity>.md');
@@ -64,13 +64,13 @@ describe('propose template post-validation flow', () => {
   });
 
   it('includes the Xirang philosophy and shared Contract semantics in the skill surface', () => {
-    const instructions = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(instructions).toContain('**Xirang Philosophy**');
     expect(instructions).toContain('**Element Contract Semantics**');
   });
 
   it('writes complete target Definitions while gating only material boundary choices', () => {
-    const instructions = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(instructions).toContain('**Element Definition Semantics**');
     expect(instructions).toContain('complete target Definition');
     expect(instructions).toContain('not a summary of what changed');
@@ -81,7 +81,7 @@ describe('propose template post-validation flow', () => {
   });
 
   it('resolves new and existing change identity without rename semantics', () => {
-    const instructions = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(instructions).toContain('explicitly requests a new change');
     expect(instructions).toContain('ask for a different ID');
     expect(instructions).toContain('explicitly requests an existing change');
@@ -93,7 +93,7 @@ describe('propose template post-validation flow', () => {
   });
 
   it('navigates the formal Semantic Model before authoring', () => {
-    const instructions = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(instructions).toContain('.xirang/model/{metamodel,elements,relationships,views}/');
     expect(instructions).toContain('xirang arch search <query> --limit <n>');
     expect(instructions).toContain('xirang arch impact <identity> --depth <n> --json');
@@ -105,7 +105,7 @@ describe('propose template post-validation flow', () => {
   });
 
   it('uses progressive model navigation before selected semantic expansion', () => {
-    const instructions = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     for (const token of [
       'xirang arch outline --format markdown',
       'xirang arch impact <identity> --depth <n> --json',
@@ -123,7 +123,7 @@ describe('propose template post-validation flow', () => {
   });
 
   it('defers definition-first ordering to the artifact instruction projection', () => {
-    const instructions = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(instructions).toContain('Guidance');
     expect(instructions).toContain('Definition');
     expect(instructions).not.toContain('Use `content.includes` and `content.excludes` to decide');
@@ -145,16 +145,16 @@ describe('propose template post-validation flow', () => {
   });
 
   it('authors Contract deltas from formal section titles without check-delta', () => {
-    const template = withCommonGuidance(getXirangProposeSkillTemplate());
+    const template = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing'));
     expect(template.instructions).toMatch(/read the exact Section titles from the formal Element Contract/i);
     expect(template.instructions).toContain('combined change validation');
     expect(template.instructions).not.toContain('xirang check-delta');
-    expect(template.referenceFiles?.map(file => file.path)).toContain('references/artifact-semantic-delta.md');
+    expect(template.referenceFiles?.map(file => file.path)).toContain('references/artifacts/semantic-delta.md');
   });
 
   it('uses current schema templates for lightweight proposal/design/tasks checks', () => {
     for (const body of getProposeBodies()) {
-      expect(body).toContain('.xirang/references/xirang-artifact-tasks.md');
+      expect(body).toContain('.xirang/references/artifacts/tasks.md');
       expect(body).toContain('## Goals');
       expect(body).toContain('G<n>');
       expect(body).not.toContain('Actions and coarse');
@@ -163,7 +163,7 @@ describe('propose template post-validation flow', () => {
   });
 
   it('retires the old file and check task layouts', () => {
-    const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
 
     expect(body).not.toContain('Files, Sections, and Checks as independently implementable');
     expect(body).not.toContain('Test action: reuse');
@@ -193,14 +193,14 @@ describe('propose template post-validation flow', () => {
   });
 
   it('checks readiness before creating a new change', () => {
-    const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(body.indexOf('Assess semantic readiness')).toBeGreaterThanOrEqual(0);
     expect(body.indexOf('xirang new change "<name>"')).toBeGreaterThan(body.indexOf('Assess semantic readiness'));
     expect(body).toContain('existing artifacts, current input, the confirmed Design Summary, formal source, and implementation evidence');
   });
 
   it('keeps readiness and override state out of artifacts', () => {
-    const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(body).toContain('Keep readiness, missing-item, and override state in the conversation only');
     expect(body).not.toContain('proposal HTML comment');
     expect(body).not.toContain('<!--');
@@ -220,7 +220,7 @@ describe('propose template post-validation flow', () => {
   });
 
   it('determines Contract and structural scopes as one Semantic Delta', () => {
-    const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     for (const token of [
       'Contract and structural scopes of one Semantic Delta',
       'Behavior Source',
@@ -235,14 +235,14 @@ describe('propose template post-validation flow', () => {
   });
 
   it('uses proposal Behavior Source as the Element Contract delta input', () => {
-    const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(body).toContain('for exactly the identities declared under proposal `Behavior Source`');
     expect(body).toMatch(/read the exact Section titles from the formal Element Contract/i);
     expect(body).not.toContain('xirang check-delta');
   });
 
   it('reconciles Architecture Source after Specs and Design', () => {
-    const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     const designIndex = body.indexOf('After Specs and Design are complete');
     const deltaIndex = body.indexOf('relationships/<relationship kind identity>.yaml', designIndex);
     expect(designIndex).toBeGreaterThanOrEqual(0);
@@ -253,13 +253,13 @@ describe('propose template post-validation flow', () => {
   });
 
   it('does not duplicate the resolved Specs content boundary', () => {
-    const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(body).toContain('Follow the static Semantic Delta authoring contract');
     expect(body).not.toContain('route non-behavior content to design/tasks/proposal/opsx-delta');
   });
 
   it('uses decomposition only when Propose must form an unconfirmed hierarchy', () => {
-    const instructions = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const instructions = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
 
     expect(instructions).toContain('xirang config project --select decomposition --json');
     expect(instructions).toContain('unconfirmed structure');
@@ -272,9 +272,9 @@ describe('propose template post-validation flow', () => {
   });
 
   it('binds at Change identity selection and routes coverage after validation without an acceptance gate', () => {
-    const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(body).toContain('xirang record list --json');
-    expect(body).toContain('.xirang/references/xirang-design-record-compilation.md');
+    expect(body).toContain('.xirang/references/records/compile.md');
     const binding = body.indexOf('Bind the selected records');
     const validate = body.indexOf('xirang validate --change "<name>" --preview --json');
     const coverage = body.indexOf('After combined validation succeeds, keep each bound record');
@@ -288,14 +288,14 @@ describe('propose template post-validation flow', () => {
     const body = getXirangProposeSkillTemplate().instructions;
     expect(body).toContain('including the first Record created during drafting or review');
     expect(body).toContain('bind the newly applicable Record to the selected Change before continuing');
-    const closing = body.slice(body.indexOf('10. Run the closing'), body.indexOf('12. Finish'));
+    const closing = workflowReference(getXirangProposeSkillTemplate(), 'propose/closing');
     expect(closing).toContain('rerun `xirang record list --json`');
     expect(closing).toContain('Do not reuse an entry-time no-Record decision if a Record now applies');
     expect(closing.indexOf('rerun `xirang record list --json`')).toBeLessThan(closing.indexOf('After combined validation succeeds'));
   });
 
   it('pauses for feedback between interactive groups without waiving the complete Change gate', () => {
-    const body = getXirangProposeSkillTemplate().instructions;
+    const body = workflowReference(getXirangProposeSkillTemplate(), 'propose/drafting');
     expect(body).toContain('wait for feedback before drafting the next group');
     expect(body).toContain('An interim group is not a completed Change');
     expect(body).toContain('In both modes, complete Steps 8–11 for the whole Change before reporting readiness');
@@ -318,13 +318,13 @@ describe('propose template post-validation flow', () => {
   });
 
   it('limits workflow status output to readiness, blockers, and final summary', () => {
-    const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(body).toContain('Report status only at readiness, blocker, and final-summary points');
     expect(body).not.toContain('announce each artifact');
   });
 
   it('delivers one shared configuration-use protocol to artifact authors', () => {
-    const template = withCommonGuidance(getXirangProposeSkillTemplate());
+    const template = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing'));
     const guidance = getCommonSkillTemplate().instructions;
     expect(guidance).toContain('xirang config project --select context --json');
     expect(template.referenceFiles?.some(file => file.path === 'references/configuration-use.md')).toBe(false);
@@ -350,10 +350,10 @@ describe('propose template post-validation flow', () => {
     ['cache invalidation', /read the new values[^.]*cached/i],
   ])('preserves the configuration edit gate: %s', (_gate, pattern) => {
     const common = getCommonSkillTemplate();
-    const edit = common.referenceFiles?.find(file => file.path === 'references/configuration-edit.md');
+    const edit = common.referenceFiles?.find(file => file.path === 'references/configuration/edit.md');
     expect(edit).toBeDefined();
     expect(edit!.content).toMatch(pattern);
-    expect(common.instructions).toMatch(/User requests a project configuration edit[^\n]*xirang-configuration-edit\.md/);
+    expect(common.instructions).toMatch(/User requests a project configuration edit[^\n]*configuration\/edit\.md/);
     expect(common.instructions).not.toContain(edit!.content);
   });
 
@@ -366,7 +366,7 @@ describe('propose template post-validation flow', () => {
   });
 
   it('routes Test Maintenance across design and tasks', () => {
-    const body = withCommonGuidance(getXirangProposeSkillTemplate()).instructions;
+    const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(body).toContain('obsolete-test rationale from **Test Maintenance** to `design.md`');
     expect(body).toContain('goal-level behavior/verification directions to `tasks.md`');
   });

@@ -66,8 +66,8 @@ describe('config command integration', () => {
 
   it('selects isolated stage rules and diagnoses invalid stages without losing valid content', async () => {
     const dir = path.join(tempDir, '.xirang');
-    fs.mkdirSync(path.join(dir, 'references'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'references', 'xirang-semantic-refinement.md'), 'Guidance');
+    fs.mkdirSync(path.join(dir, 'references', 'model'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'references', 'model', 'decomposition.md'), 'Guidance');
     const source = stringify({ configVersion: 1, schema: 'semantic-model', stageRules: {
       explore: ['One question\nKeep <content>'], apply: ['Scope', 123, ''], snack: [], optimizer: ['Unsupported'],
     }, rules: { design: ['Artifact rule'] } });
@@ -138,8 +138,8 @@ describe('config command integration', () => {
 
   it('reports ignored inputs as warnings and keeps effective rule contents and sources', async () => {
     const dir = path.join(tempDir, '.xirang');
-    fs.mkdirSync(path.join(dir, 'references'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'references', 'xirang-semantic-refinement.md'), 'Guidance');
+    fs.mkdirSync(path.join(dir, 'references', 'model'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'references', 'model', 'decomposition.md'), 'Guidance');
     const source = stringify({ configVersion: 1, schema: 'semantic-model', context: 'URL <x> & "quoted"\nline', optimization: { enabled: false }, rules: { 'semantic-delta': ['A < B\nsecond line'], proposal: ['Other'] } });
     const file = path.join(dir, 'config.yaml');
     fs.writeFileSync(file, source);
@@ -163,7 +163,7 @@ describe('config command integration', () => {
     ['malformed', 'configVersion: [', 'CONFIG_UNREADABLE'],
     ['non-object', '[]', 'INVALID_CONFIG'],
     ['missing version', 'schema: semantic-model\n', 'INVALID_CONFIG'],
-    ['newer version', 'configVersion: 2\n', 'INVALID_CONFIG'],
+    ['newer version', 'configVersion: 3\n', 'INVALID_CONFIG'],
     ['bad values and reference', 'configVersion: 1\narchitecture: { outline: { definitionDepth: -1 } }\ndecomposition: missing.md\n', 'INVALID_CONFIG'],
   ])('reports %s configuration without creating or repairing files', async (_name, source, code) => {
     const dir = path.join(tempDir, '.xirang');
@@ -207,8 +207,8 @@ describe('config command integration', () => {
     { apply: { defaultIsolation: 'worktree' }, expected: 'worktree', sourceKind: 'explicit' },
   ])('shares effective isolation defaults with check for $apply', async ({ apply, expected, sourceKind }) => {
     const dir = path.join(tempDir, '.xirang');
-    fs.mkdirSync(path.join(dir, 'references'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'references', 'xirang-semantic-refinement.md'), 'Guidance');
+    fs.mkdirSync(path.join(dir, 'references', 'model'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'references', 'model', 'decomposition.md'), 'Guidance');
     const file = path.join(dir, 'config.yaml');
     const source = stringify({ configVersion: 1, schema: 'semantic-model', apply });
     fs.writeFileSync(file, source);
@@ -520,7 +520,7 @@ rules:
       apply: { defaultIsolation: 'ask' },
       ...configured,
       ...(configured ? {
-        decomposition: '.xirang/references/xirang-semantic-refinement.md',
+        decomposition: '.xirang/references/model/decomposition.md',
       } : {}),
       git: { merge: { strategy: 'no-ff' }, branch: { deleteAfterArchive: false } },
       architecture: { outline: { definitionDepth: 2 } },

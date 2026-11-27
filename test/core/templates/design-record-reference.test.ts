@@ -1,4 +1,5 @@
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
+import { workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 import { getBuildSkillTemplate, getExploreSkillTemplate, getXirangProposeSkillTemplate } from '../../../src/core/templates/skill-templates.js';
 import { collectSharedReferenceFiles } from '../../../src/core/templates/sync-engine.js';
@@ -6,8 +7,10 @@ import { collectSharedReferenceFiles } from '../../../src/core/templates/sync-en
 describe('Design Record reference projection', () => {
   const template = getExploreSkillTemplate();
   const references = getCommonSkillTemplate().referenceFiles;
-  const reference = references?.find(file => file.path === 'references/design-record.md')?.content ?? '';
-  const compilation = references?.find(file => file.path === 'references/design-record-compilation.md')?.content ?? '';
+  const reference = references?.find(file => file.path === 'references/records/use.md')?.content ?? '';
+  const compilation = workflowReference(getCommonSkillTemplate(), 'records/compile');
+  const write = workflowReference(getCommonSkillTemplate(), 'records/write');
+  const coverage = workflowReference(getCommonSkillTemplate(), 'records/coverage');
 
   it('records on confirmation and reports only the change', () => {
     for (const phrase of [
@@ -18,9 +21,9 @@ describe('Design Record reference projection', () => {
       'Do not re-present unchanged content or announce mechanical counts',
       'separately flag every modification of already-confirmed content',
       'an empty record list is a starting state, not an exemption',
-    ]) expect(reference).toContain(phrase);
-    expect(reference).not.toContain('explicit persistence confirmation');
-    expect(reference).not.toContain('complete proposed payload');
+    ]) expect(reference + write).toContain(phrase);
+    expect(reference + write).not.toContain('explicit persistence confirmation');
+    expect(reference + write).not.toContain('complete proposed payload');
   });
 
   it('defines user-facing load, update, and error presentation without leaking mechanics', () => {
@@ -56,17 +59,17 @@ describe('Design Record reference projection', () => {
       'removed: true',
       '--diff',
       'withdraw',
-    ]) expect(reference).toContain(phrase);
+    ]) expect(reference + write).toContain(phrase);
   });
 
   it('uses filenames, selective reads and CLI updates without version copying or routine triples', () => {
-    expect(reference).toContain('xirang record show <filename> --entry A --entry C --json');
-    expect(reference).toContain('first takeover, after context loss, and before Summary');
-    expect(reference).toContain('Do not routinely run show/status/validate together');
-    expect(reference).toContain('Agent writes MUST use `xirang record` structured operations');
-    expect(reference).toContain('Successful updates are silent');
-    expect(reference).not.toContain('--source-version');
-    expect(reference).not.toContain('--slug');
+    expect(reference + write).toContain('xirang record show <filename> --entry A --entry C --json');
+    expect(reference + write).toContain('first takeover, after context loss, and before Summary');
+    expect(reference + write).toContain('Do not routinely run show/status/validate together');
+    expect(reference + write).toContain('Agent writes MUST use `xirang record` structured operations');
+    expect(reference + write).toContain('Successful updates are silent');
+    expect(reference + write).not.toContain('--source-version');
+    expect(reference + write).not.toContain('--slug');
   });
 
   it('keeps dependent consistency and the three-state record decision', () => {
@@ -76,25 +79,25 @@ describe('Design Record reference projection', () => {
       'do not offer exemption as the default',
       'a valid partial record does not prove capture is complete',
       'MUST NOT treat the latest statement as overriding earlier confirmation',
-    ]) expect(reference).toContain(phrase);
+    ]) expect(reference + write).toContain(phrase);
   });
 
   it('projects a separate compilation protocol for Propose and Build but not Explore', () => {
-    for (const section of ['Writing rules', 'Coverage gate', 'Output and handoff']) {
+    for (const section of ['Writing rules', 'Output and handoff']) {
       expect(compilation).toContain(`## ${section}`);
       expect(reference).not.toContain(`## ${section}`);
     }
     expect(compilation).toContain('xirang record bind <filename> --change "<name>"');
-    expect(compilation).toContain('xirang record coverage <filename>');
+    expect(coverage).toContain('xirang record coverage <filename>');
+    expect(compilation).not.toContain('## Coverage gate');
     expect(compilation).not.toContain('xirang record consume');
-    for (const skill of [getBuildSkillTemplate(), getXirangProposeSkillTemplate()]) {
-      expect(skill.instructions).toContain('.xirang/references/xirang-design-record-compilation.md');
-    }
-    expect(template.instructions).not.toContain('xirang-design-record-compilation.md');
+    expect(workflowReference(getBuildSkillTemplate(), 'build/authoring')).toContain('.xirang/references/records/compile.md');
+    expect(getXirangProposeSkillTemplate().instructions).toContain('.xirang/references/records/compile.md');
+    expect(template.instructions).not.toContain('records/compile.md');
   });
 
   it('guards the Candidate snapshot before copying and never follows destination links', () => {
-    const handoff = compilation.slice(compilation.indexOf('## Output and handoff'));
+    const handoff = workflowReference(getBuildSkillTemplate(), 'build/review');
     expect(handoff).toContain('Before copying, use `lstat` on the Candidate ancestors and on `record-source.md`');
     expect(handoff).toContain('Reject symlinks (including dangling links) and non-regular files');
     expect(handoff).toContain('an exclusively created temporary file in the verified Candidate directory and rename it into place');
@@ -107,10 +110,10 @@ describe('Design Record reference projection', () => {
 
   it('publishes the reference at the stable project-owned path', () => {
     const shared = collectSharedReferenceFiles([{ workflowId: 'common', template: getCommonSkillTemplate() }]);
-    expect(shared).toContainEqual(expect.objectContaining({ fileName: 'xirang-design-record.md', sourcePath: 'references/design-record.md' }));
-    expect(shared).toContainEqual(expect.objectContaining({ fileName: 'xirang-design-record-compilation.md', sourcePath: 'references/design-record-compilation.md' }));
+    expect(shared).toContainEqual(expect.objectContaining({ fileName: 'records/use.md', sourcePath: 'references/records/use.md' }));
+    expect(shared).toContainEqual(expect.objectContaining({ fileName: 'records/compile.md', sourcePath: 'references/records/compile.md' }));
     for (const entry of [template, getBuildSkillTemplate(), getXirangProposeSkillTemplate()]) {
-      expect(entry.instructions).toContain('.xirang/references/xirang-design-record.md');
+      expect(entry.instructions).toContain('.xirang/references/records/use.md');
       expect(entry.instructions).not.toMatch(/framing/i);
     }
   });

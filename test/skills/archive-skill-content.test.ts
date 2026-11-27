@@ -7,7 +7,7 @@ import { ArtifactSyncEngine } from '../../src/core/templates/sync-engine.js';
 import { getArchiveChangeSkillTemplate } from '../../src/core/templates/workflows/archive-change.js';
 
 function normalizeSteps(content: string): string {
-  const start = content.indexOf('**Git handoff**');
+  const start = content.indexOf('**Git handoff and agent git flow**');
   const end = content.indexOf('**Output On Success**');
   expect(start).toBeGreaterThanOrEqual(0);
   expect(end).toBeGreaterThan(start);
@@ -50,12 +50,12 @@ describe('xirang archive skill content', () => {
   });
 
   it('states archive consumes git policy from project config command output', () => {
-    const instructions = getArchiveChangeSkillTemplate().instructions;
+    const instructions = readReference('references/archive/git-handoff.md');
 
     expect(instructions).toContain('xirang config project --select git --json');
     expect(instructions).toContain('git.commitMessage.archive');
     expect(instructions).toContain('git.commitMessage.merge');
-    expect(instructions).toContain('git.merge.strategy');
+    expect(getArchiveChangeSkillTemplate().instructions).toContain('git.merge.strategy');
     expect(instructions).toContain('git.branch.deleteAfterArchive');
     expect(instructions).toContain('agent continues the post-archive git flow');
     expect(instructions).not.toContain('git.autoCommit');
@@ -67,23 +67,23 @@ describe('xirang archive skill content', () => {
 
   it('routes archive, boundary, and merge message templates through configured paths or shared references', () => {
     const template = getArchiveChangeSkillTemplate();
-    const instructions = template.instructions;
-    const archiveReference = readReference('references/archive-commit-message.md');
-    const boundaryReference = readReference('references/boundary-commit-message.md');
-    const mergeReference = readReference('references/merge-summary-message.md');
-    const archivePath = '.xirang/references/xirang-archive-commit-message.md';
-    const boundaryPath = '.xirang/references/xirang-boundary-commit-message.md';
-    const mergePath = '.xirang/references/xirang-merge-summary-message.md';
+    const instructions = readReference('references/archive/git-handoff.md');
+    const archiveReference = readReference('references/archive/commit-archive.md');
+    const boundaryReference = readReference('references/archive/commit-boundary.md');
+    const mergeReference = readReference('references/archive/commit-merge-summary.md');
+    const archivePath = '.xirang/references/archive/commit-archive.md';
+    const boundaryPath = '.xirang/references/archive/commit-boundary.md';
+    const mergePath = '.xirang/references/archive/commit-merge-summary.md';
 
-    expect(template.referenceFiles?.map((file) => file.path)).toContain('references/archive-commit-message.md');
-    expect(template.referenceFiles?.map((file) => file.path)).toContain('references/boundary-commit-message.md');
-    expect(template.referenceFiles?.map((file) => file.path)).toContain('references/merge-summary-message.md');
+    expect(template.referenceFiles?.map((file) => file.path)).toContain('references/archive/commit-archive.md');
+    expect(template.referenceFiles?.map((file) => file.path)).toContain('references/archive/commit-boundary.md');
+    expect(template.referenceFiles?.map((file) => file.path)).toContain('references/archive/commit-merge-summary.md');
     expect(instructions).toContain(`If \`git.commitMessage.archive\` is set, read that project-relative path; otherwise read the project-root file \`${archivePath}\``);
     expect(instructions).toContain(`If \`git.commitMessage.boundary\` is set, read that project-relative path; otherwise read the project-root file \`${boundaryPath}\``);
     expect(instructions).toContain(`If \`git.commitMessage.merge\` is set, read that project-relative path; otherwise read the project-root file \`${mergePath}\``);
-    expect(instructions).not.toContain('read `references/archive-commit-message.md` before creating the Xirang/docs archive commit');
-    expect(instructions).not.toContain('read `references/boundary-commit-message.md`');
-    expect(instructions).not.toContain('read `references/merge-summary-message.md` before creating a merge or squash commit message');
+    expect(instructions).not.toContain('read `references/archive/commit-archive.md` before creating the Xirang/docs archive commit');
+    expect(instructions).not.toContain('read `references/archive/commit-boundary.md`');
+    expect(instructions).not.toContain('read `references/archive/commit-merge-summary.md` before creating a merge or squash commit message');
     expect(instructions).not.toContain('docs(<change-name>): Archive change artifacts');
     expect(instructions).not.toContain('<type>(<scope>): <English subject>');
     expect(instructions).not.toContain('## Why');
@@ -122,9 +122,9 @@ describe('xirang archive skill content', () => {
 
     try {
       for (const [filePath, generatedPath] of [
-        ['references/archive-commit-message.md', '.xirang/references/xirang-archive-commit-message.md'],
-        ['references/boundary-commit-message.md', '.xirang/references/xirang-boundary-commit-message.md'],
-        ['references/merge-summary-message.md', '.xirang/references/xirang-merge-summary-message.md'],
+        ['references/archive/commit-archive.md', '.xirang/references/archive/commit-archive.md'],
+        ['references/archive/commit-boundary.md', '.xirang/references/archive/commit-boundary.md'],
+        ['references/archive/commit-merge-summary.md', '.xirang/references/archive/commit-merge-summary.md'],
       ] as const) {
         const expected = '<!-- Generated by Xirang -->\n' + readReference(filePath);
 
