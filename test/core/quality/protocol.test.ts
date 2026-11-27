@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { affirmativeSealSchema, commandSchemas } from '../../../src/core/quality/command-schema.js';
-import { clarificationDiagnostics, optSequenceDiagnostic, qualityInputDiagnostics, qualityDiagnosticExitCode } from '../../../src/core/quality/diagnostics.js';
+import { clarificationDiagnostics, optSequenceDiagnostic, qualityInputDiagnostics, qualityReadDiagnostics, qualityDiagnosticExitCode } from '../../../src/core/quality/diagnostics.js';
 import { getApplyChangeSkillTemplate } from '../../../src/core/templates/skill-templates.js';
 import { readGuidanceSource } from '../../../src/core/templates/guidance-source.js';
 import { markdownCodeBlocks } from '../../helpers/markdown-script.js';
@@ -41,6 +41,16 @@ describe('quality protocol projection', () => {
       'Exit 0: the opinion was recorded successfully.',
       ...[...qualityInputDiagnostics.common, ...qualityInputDiagnostics[name]].map(({ code, message }) =>
         `${code} (exit ${qualityDiagnosticExitCode(code)}): ${message}`),
+    ]);
+  });
+
+  it('projects only the read diagnostics after status options', async () => {
+    const help = await runCLI(['quality', 'status', '--help']);
+    expect(help.exitCode, help.stderr).toBe(0);
+    const exit = 'Exit 0: the current Quality status was returned, including a missing record or unmet gates.';
+    expect(help.stdout.slice(help.stdout.indexOf(exit)).trim().split(/\n{2,}/)).toEqual([
+      exit,
+      ...qualityReadDiagnostics.map(({ code, message }) => `${code} (exit ${qualityDiagnosticExitCode(code)}): ${message}`),
     ]);
   });
 

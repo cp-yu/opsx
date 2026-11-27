@@ -70,10 +70,12 @@ export async function getAvailableChanges(projectRoot: string): Promise<string[]
 /**
  * Validates that a change exists and returns available changes if not.
  * Checks directory existence directly to support scaffolded changes (without proposal.md).
+ * Active-only queries exclude the archive container; Quality retains explicit directory lookup.
  */
 export async function validateChangeExists(
   changeName: string | undefined,
-  projectRoot: string
+  projectRoot: string,
+  { activeOnly = false }: { activeOnly?: boolean } = {},
 ): Promise<string> {
   if (!changeName) {
     const available = await getAvailableChanges(projectRoot);
@@ -93,7 +95,7 @@ export async function validateChangeExists(
 
   // Check directory existence directly
   const changePath = path.join(projectRoot, XIRANG_DIR_NAME, 'changes', changeName);
-  const exists = fs.existsSync(changePath) && fs.statSync(changePath).isDirectory();
+  const exists = !(activeOnly && changeName === 'archive') && fs.existsSync(changePath) && fs.statSync(changePath).isDirectory();
 
   if (!exists) {
     const available = await getAvailableChanges(projectRoot);

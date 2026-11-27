@@ -6,7 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { reviewSchema, reviewerOpinionSchema, clarificationSchema, optSchema, affirmativeSealSchema, type ReviewPayload, type Clarification, type OptPayload } from './command-schema.js';
-import { clarificationDiagnostics, optSequenceDiagnostic, optReviewRequired, optAlreadyDelivered, sealAssertionRequired, staleQualityRevision, reviewCommitNotAdvanced, duplicateOptId, sealReviewRequired, sealOptRequired, sealReviewDiagnostics } from './diagnostics.js';
+import { clarificationDiagnostics, optSequenceDiagnostic, optReviewRequired, optAlreadyDelivered, sealAssertionRequired, staleQualityRevision, reviewCommitNotAdvanced, duplicateOptId, sealReviewRequired, sealOptRequired, sealReviewDiagnostics, qualityStorageDiagnostics, qualityGitDiagnostics } from './diagnostics.js';
 import { parseDesignRecord } from '../record/document.js';
 import { validateRecordFilename, projectRelativePosix } from '../record/paths.js';
 
@@ -104,12 +104,12 @@ async function assertNoSymlinkPath(base: string, target: string): Promise<void> 
   const resolvedBase = path.resolve(base);
   const resolvedTarget = path.resolve(target);
   const relative = path.relative(resolvedBase, resolvedTarget);
-  if (relative.startsWith('..') || path.isAbsolute(relative)) fail('UNSAFE_CHANGE_DIR', 'Quality path must remain inside the project change directory.', target);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) fail(qualityStorageDiagnostics.unsafeDirectory.code, 'Quality path must remain inside the project change directory.', target);
   let current = resolvedBase;
   for (const part of relative.split(path.sep).filter(Boolean)) {
     current = path.join(current, part);
     try {
-      if ((await fs.lstat(current)).isSymbolicLink()) fail('UNSAFE_SYMLINK', 'Quality storage paths must not traverse symlinks.', current);
+      if ((await fs.lstat(current)).isSymbolicLink()) fail(qualityStorageDiagnostics.symlink.code, qualityStorageDiagnostics.symlink.message, current);
     } catch (cause) {
       if ((cause as NodeJS.ErrnoException).code === 'ENOENT') return;
       throw cause;
@@ -120,14 +120,14 @@ async function assertNoSymlinkPath(base: string, target: string): Promise<void> 
 async function validateChangeDir(changeDir: string): Promise<void> {
   const resolved = path.resolve(changeDir);
   if (path.basename(path.dirname(resolved)) !== 'changes' || path.basename(path.dirname(path.dirname(resolved))) !== '.xirang') {
-    fail('UNSAFE_CHANGE_DIR', 'Quality storage requires a .xirang/changes/<change> directory.', resolved);
+    fail(qualityStorageDiagnostics.unsafeDirectory.code, qualityStorageDiagnostics.unsafeDirectory.message, resolved);
   }
   const projectRoot = path.dirname(path.dirname(path.dirname(resolved)));
   await assertNoSymlinkPath(projectRoot, resolved);
   const file = path.join(resolved, QUALITY_FILE);
   await assertNoSymlinkPath(resolved, file);
   try {
-    if (!(await fs.lstat(file)).isFile()) fail('UNSAFE_PATH', 'Quality record must be a regular file.', file);
+    if (!(await fs.lstat(file)).isFile()) fail(qualityStorageDiagnostics.unsafeRecord.code, qualityStorageDiagnostics.unsafeRecord.message, file);
   } catch (cause) {
     if ((cause as NodeJS.ErrnoException).code !== 'ENOENT') throw cause;
   }
@@ -144,14 +144,14 @@ export async function readQualityRecord(changeDir: string): Promise<QualityRecor
   }
   let parsedJson: unknown;
   try { parsedJson = JSON.parse(bytes.toString('utf8')); }
-  catch { return fail('MALFORMED_QUALITY_RECORD', `Malformed JSON in ${QUALITY_FILE}.`, file); }
+  catch { return fail(qualityStorageDiagnostics.malformed.code, `Malformed JSON in ${QUALITY_FILE}.`, file); }
   if (parsedJson && typeof parsedJson === 'object' && 'schemaVersion' in parsedJson && parsedJson.schemaVersion !== 5) {
-    fail('UNSUPPORTED_QUALITY_VERSION', `Unsupported Quality record schemaVersion ${String(parsedJson.schemaVersion)}; expected version 5. The file was left unchanged.`, file);
+    fail(qualityStorageDiagnostics.version.code, `Unsupported Quality record schemaVersion ${String(parsedJson.schemaVersion)}; expected version 5. The file was left unchanged.`, file);
   }
   const parsed = qualityRecordSchema.safeParse(parsedJson);
-  if (!parsed.success) fail('INVALID_QUALITY_RECORD', parsed.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '), file);
+  if (!parsed.success) fail(qualityStorageDiagnostics.invalid.code, parsed.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '), file);
   if (parsed.data.changeId !== path.basename(path.resolve(changeDir))) {
-    fail('QUALITY_CHANGE_MISMATCH', 'Quality record Change identity does not match its directory.', file);
+    fail(qualityStorageDiagnostics.mismatch.code, qualityStorageDiagnostics.mismatch.message, file);
   }
   return parsed.data;
 }
@@ -170,7 +170,7 @@ export async function transactQualityRecord(
   let lock;
   try { lock = await fs.open(lockPath, 'wx'); }
   catch (cause) {
-    if ((cause as NodeJS.ErrnoException).code === 'EEXIST') fail('QUALITY_RECORD_LOCKED', 'A Quality record write is already in progress.', lockPath);
+    if ((cause as NodeJS.ErrnoException).code === 'EEXIST') fail(qualityStorageDiagnostics.locked.code, qualityStorageDiagnostics.locked.message, lockPath);
     throw cause;
   }
   let temporaryFile: string | undefined;
@@ -180,7 +180,7 @@ export async function transactQualityRecord(
     const proposed = update(structuredClone(current));
     const candidate = { ...proposed, schemaVersion: 5 as const, changeId: current.changeId, revision: current.revision + 1 };
     const parsed = qualityRecordSchema.safeParse(candidate);
-    if (!parsed.success) fail('INVALID_QUALITY_RECORD', parsed.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
+    if (!parsed.success) fail(qualityStorageDiagnostics.invalid.code, parsed.error.issues.map(item => `${item.path.join('.')}: ${item.message}`).join('; '));
     const target = path.join(changeDir, QUALITY_FILE);
     temporaryFile = path.join(changeDir, `.${QUALITY_FILE}.${randomUUID()}.tmp`);
     const handle = await fs.open(temporaryFile, 'wx');
@@ -198,12 +198,12 @@ export async function transactQualityRecord(
 }
 
 async function requireExistingCommit(projectRoot: string, commit: string): Promise<string> {
-  if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(commit)) fail('INVALID_GIT_COMMIT', 'Commit must be a full Git object ID.');
+  if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(commit)) fail(qualityGitDiagnostics.invalid.code, qualityGitDiagnostics.invalid.message);
   try {
     const result = await execFileAsync('git', ['rev-parse', '--verify', `${commit}^{commit}`], { cwd: projectRoot });
     return result.stdout.trim();
   } catch {
-    fail('GIT_COMMIT_NOT_FOUND', `Git commit does not exist: ${commit}.`);
+    fail(qualityGitDiagnostics.missing.code, `Git commit does not exist: ${commit}.`);
   }
 }
 
@@ -358,7 +358,7 @@ async function isAncestor(projectRoot: string, ancestor: string, descendant: str
     return true;
   } catch (cause) {
     if ((cause as { code?: number }).code === 1) return false;
-    fail('GIT_ANCESTRY_CHECK_FAILED', 'Unable to determine Git commit ancestry.');
+    fail(qualityGitDiagnostics.ancestry.code, qualityGitDiagnostics.ancestry.message);
   }
 }
 

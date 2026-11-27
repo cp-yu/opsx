@@ -12,9 +12,9 @@ import {
   recordQualityReview,
   recordQualitySeal,
 } from '../core/quality/engine.js';
-import { conflictingInputSources, invalidQualityChange, invalidRevision, missingQualityPayload, qualityDiagnosticExitCode } from '../core/quality/diagnostics.js';
+import { conflictingInputSources, invalidQualityChange, invalidRevision, missingQualityPayload, qualityDiagnosticExitCode, qualityOperationFailed } from '../core/quality/diagnostics.js';
 import { commandSchemas, qualityOptionMetadata } from '../core/quality/command-schema.js';
-import { renderQualityCommandHelp } from '../core/quality/protocol.js';
+import { renderQualityCommandHelp, renderQualityStatusHelp } from '../core/quality/protocol.js';
 import { validateChangeExists } from './workflow/shared.js';
 
 type QualityOptions = { input?: string; from?: string; json?: boolean; version?: string };
@@ -46,6 +46,7 @@ export function registerQualityCommand(program: Command): void {
 
   quality.command('status').argument('<change-name>', invalidQualityChange.message).option(qualityOptionMetadata.json.flags, qualityOptionMetadata.json.label)
     .option('--history', 'Include full opinion history')
+    .addHelpText('after', () => `\n${renderQualityStatusHelp()}`)
     .action(async (name: string, options: QualityOptions & { history?: boolean }) => run(() => status(name, options)));
   for (const command of quality.commands) command.option('--no-color', 'Disable color output');
 }
@@ -149,7 +150,7 @@ function success(revision: number): number {
 async function run(handler: () => Promise<number>): Promise<void> {
   try { const code = await handler(); if (code !== 0) process.exitCode = code; }
   catch (cause) {
-    const error = cause instanceof QualityEngineError ? cause : new QualityEngineError('QUALITY_OPERATION_FAILED', cause instanceof Error ? cause.message : String(cause));
+    const error = cause instanceof QualityEngineError ? cause : new QualityEngineError(qualityOperationFailed.code, cause instanceof Error ? cause.message : String(cause));
     const code = qualityDiagnosticExitCode(error.code);
     process.exitCode = code;
     console.error(JSON.stringify({ code: error.code, message: error.message, diagnostics: error.diagnostics }));

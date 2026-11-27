@@ -57,7 +57,7 @@ export const conflictingInputSources = {
 } as const;
 export const invalidQualityChange = {
   code: 'INVALID_CHANGE',
-  message: '<change-name> must identify an existing active Change in the current project.',
+  message: '<change-name> must be a valid kebab-case directory name under .xirang/changes in the current project.',
 } as const;
 export const invalidRevision = {
   code: 'INVALID_QUALITY_REVISION',
@@ -70,15 +70,36 @@ export const missingQualityPayload = {
   condition: 'Provide valid JSON matching the input schema; string values subject to a minimum length must not be blank after trimming. The source is a non-empty --from, otherwise --input if supplied (an empty value is not JSON), otherwise non-interactive stdin. With terminal stdin, supply an explicit payload.',
 } as const;
 
+export const qualityStorageDiagnostics = {
+  unsafeDirectory: { code: 'UNSAFE_CHANGE_DIR', message: 'Quality storage requires a .xirang/changes/<change> directory.' },
+  symlink: { code: 'UNSAFE_SYMLINK', message: 'Quality storage paths must not traverse symlinks.' },
+  unsafeRecord: { code: 'UNSAFE_PATH', message: 'Quality record must be a regular file.' },
+  malformed: { code: 'MALFORMED_QUALITY_RECORD', message: 'An existing .quality.json must contain valid JSON.' },
+  version: { code: 'UNSUPPORTED_QUALITY_VERSION', message: 'An existing Quality record must use schemaVersion 5.' },
+  invalid: { code: 'INVALID_QUALITY_RECORD', message: 'A Quality record must conform to the v5 record schema.' },
+  mismatch: { code: 'QUALITY_CHANGE_MISMATCH', message: 'Quality record Change identity does not match its directory.' },
+  locked: { code: 'QUALITY_RECORD_LOCKED', message: 'A Quality record write is already in progress.' },
+} as const;
+
+export const qualityGitDiagnostics = {
+  invalid: { code: 'INVALID_GIT_COMMIT', message: 'Commit must be a full Git object ID.' },
+  missing: { code: 'GIT_COMMIT_NOT_FOUND', message: 'Referenced Git commits must exist.' },
+  ancestry: { code: 'GIT_ANCESTRY_CHECK_FAILED', message: 'Unable to determine Git commit ancestry.' },
+} as const;
+
+export const qualityOperationFailed = { code: 'QUALITY_OPERATION_FAILED', message: 'An unexpected operation error occurred, such as a filesystem I/O failure.' } as const;
+
+const { locked, ...readStorageDiagnostics } = qualityStorageDiagnostics;
+export const qualityReadDiagnostics = [invalidQualityChange, ...Object.values(readStorageDiagnostics), ...Object.values(qualityGitDiagnostics), qualityOperationFailed];
+
 export const qualityInputDiagnostics = {
   common: [
-    invalidQualityChange,
+    ...qualityReadDiagnostics,
+    locked,
     { code: conflictingInputSources.code, message: conflictingInputSources.condition },
     { code: invalidRevision.code, message: invalidRevision.condition },
     { code: staleQualityRevision, message: '--version must match the current record revision.' },
     { code: missingQualityPayload.code, message: missingQualityPayload.condition },
-    { code: 'INVALID_GIT_COMMIT', message: 'Commit must be a full Git object ID.' },
-    { code: 'GIT_COMMIT_NOT_FOUND', message: 'Referenced Git commits must exist.' },
   ],
   review: [
     { code: reviewCommitNotAdvanced.code, message: reviewCommitNotAdvanced.condition },

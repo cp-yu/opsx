@@ -216,6 +216,23 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       }
     });
 
+    it('reports an unsupported Quality version at its record path without changing it', async () => {
+      const name = 'old-quality';
+      const dir = await createTestChange(name, ['proposal', 'design', 'semantic-delta', 'tasks']);
+      const tasks = path.join(dir, 'tasks.md');
+      await fs.writeFile(tasks, (await fs.readFile(tasks, 'utf8')).replace('[ ]', '[x]'));
+      const file = path.join(dir, '.quality.json');
+      const oldRecord = JSON.stringify({ schemaVersion: 4 });
+      await fs.writeFile(file, oldRecord);
+      const result = await runCLI(['status', '--change', name, '--json'], { cwd: tempDir });
+      expect(result.exitCode, result.stderr).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        state: 'needs_review', goals: { total: 1, completed: 1, remaining: 0 },
+        gaps: expect.arrayContaining([{ path: '.quality.json', message: expect.stringContaining('UNSUPPORTED_QUALITY_VERSION') }]),
+      });
+      expect(await fs.readFile(file, 'utf8')).toBe(oldRecord);
+    });
+
     it('reports hidden Delta units in artifact-only status but excludes writeback staging and placeholders', async () => {
       const name = 'hidden-delta';
       const directory = await createTestChange(name, ['proposal', 'design', 'tasks']);
@@ -360,6 +377,17 @@ it('outputs all_done state in JSON when the quality record is clean and archive-
       const output = getOutput(result);
       expect(output).toContain("Change 'nonexistent' not found");
       expect(output).toContain('existing-change');
+    });
+
+    it('rejects the archive container and lists available active Changes', async () => {
+      await fs.mkdir(path.join(changesDir, 'archive', 'archived-change'), { recursive: true });
+      await createTestChange('active-change');
+      const result = await runCLI(['status', '--change', 'archive', '--json'], { cwd: tempDir });
+      expect(result.exitCode).toBe(1);
+      expect(result.stdout).toBe('');
+      expect(getOutput(result)).toContain("Change 'archive' not found");
+      expect(getOutput(result)).toContain('active-change');
+      expect(getOutput(result)).not.toContain('archived-change');
     });
 
     it.each(['schema: bootstrap', 'not: [valid YAML'])('ignores legacy per-Change metadata (%s)', async metadata => {

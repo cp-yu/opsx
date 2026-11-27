@@ -228,6 +228,24 @@ describe('quality v5 public CLI', () => {
     expect(JSON.parse(piped.stdout)).toEqual({ revision: 3 });
   });
 
+  it('does not fall back to piped stdin when inline input is explicitly empty', () => {
+    const executable = fileURLToPath(new URL('../../bin/xirang.js', import.meta.url));
+    const input = JSON.stringify({ reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] });
+    const args = [executable, 'quality', 'review', 'c1', '--version', '1', '--json'];
+    const call = (flags: string[]) => spawnSync(process.execPath, [...args, ...flags], {
+      cwd: root, encoding: 'utf8', input, timeout: 10_000,
+    });
+    // A stale revision ensures neither the control nor the regression case writes.
+    const piped = call([]);
+    expect(piped.error).toBeUndefined();
+    expect(piped.status).toBe(1);
+    expect(JSON.parse(piped.stderr)).toMatchObject({ code: 'STALE_QUALITY_REVISION' });
+    const emptyInline = call(['--input=']);
+    expect(emptyInline.error).toBeUndefined();
+    expect(emptyInline.status).toBe(2);
+    expect(JSON.parse(emptyInline.stderr)).toMatchObject({ code: 'INVALID_INPUT', message: 'A JSON payload is required.' });
+  });
+
   it('reports invalid Changes and payloads with the documented diagnostic codes', async () => {
     const inputs = [
       [['review', 'missing', '--version', '0'], 'INVALID_CHANGE'],
@@ -286,6 +304,39 @@ describe('quality v5 public CLI', () => {
     await reject('opt', delivery('first', updated), 4, 'DUPLICATE_OPT_ID');
     await reject('opt', delivery('next', result), 4, 'OPT_COMMIT_SEQUENCE_INVALID');
     await record('opt', delivery('next', updated), 4);
+  });
+
+  it('preserves explicit lookup of the archive directory through Quality', async () => {
+    await fs.mkdir(path.join(root, '.xirang', 'changes', 'archive'));
+    const result = await cli(['status', 'archive', '--json']);
+    expect(result.exitCode, result.stderr).toBe(0);
+    expect(await payload(result)).toMatchObject({ qualityStatus: 'missing', revision: 0 });
+  });
+
+  it('documents stable record diagnostics for readers and writers without changing stored bytes', async () => {
+    const file = path.join(changeDir, '.quality.json');
+    const requests = {
+      status: null,
+      review: { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] },
+      opt: { disposition: 'not_performed', reason: 'No Opt.' },
+      seal: { commit, canRun: true, testsExpectedToPass: true, testScope: 'Tests', assessment: 'Reviewed.' },
+    };
+    for (const [command, input] of Object.entries(requests)) {
+      const help = await cli([command, '--help']);
+      for (const [bytes, code, exit] of [
+        ['{', 'MALFORMED_QUALITY_RECORD', 2],
+        ['{"schemaVersion":4}', 'UNSUPPORTED_QUALITY_VERSION', 1],
+        ['{"schemaVersion":5}', 'INVALID_QUALITY_RECORD', 2],
+      ] as const) {
+        await fs.writeFile(file, bytes);
+        const flags = input ? ['--version', '0', '--input', JSON.stringify(input)] : [];
+        const result = await cli([command, 'c1', '--json', ...flags]);
+        expect(result.exitCode, result.stderr).toBe(exit);
+        expect(await payload(result)).toMatchObject({ code });
+        expect(help.stdout).toContain(`${code} (exit ${exit})`);
+        expect(await fs.readFile(file, 'utf8')).toBe(bytes);
+      }
+    }
   });
 
   it('requires full-change before Opt, rejects legacy opinion fields and preserves v3 records', async () => {

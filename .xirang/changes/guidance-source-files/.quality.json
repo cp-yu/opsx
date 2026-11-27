@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "guidance-source-files",
-  "revision": 7,
+  "revision": 8,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -106,6 +106,21 @@
         "WARNING [design D4: 跨平台安装包读取] — Linux 安装包日志支持安装和同步；`package.json:33–40`、`.gitattributes:1–3`、`src/core/artifact-graph/definition.ts:24,73–80` 与 `src/core/templates/guidance-source.ts:6–22` 提供资源路径和换行的静态依据。未看到本提交在 Windows 或 macOS 的安装包运行结果。跨平台 CI 执行常规构建和测试，未运行打包探针（`.github/workflows/xirang-v2-cross-platform.yml:16–19,41–48`）；现有探针在 Windows 下直接用 `spawnSync` 调用 `.cmd`（`scripts/test-packed-install.mjs:9–31`），不能用来证明 Windows 已安装场景。未观察到生产读取故障。"
       ],
       "recordedRevision": 7
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "379635a84fabc7288b5823032e590e676b2ff2cb",
+      "result": "FAIL",
+      "summary": "独立审查累计 G1–G5 的 Completeness、Correctness、Coherence 和 Cleanliness。直接从迁移基线与 HEAD 的 Git 对象运行 Quality 只读探针，所查接受路径、拒绝正文和退出码一致；此前的空值兼容、诊断正文和 Goals 缺口修正已核实。独立复比给定的 24 种工具、900 个生成文件，未发现字节差异。阻塞项是 Quality 帮助与实际门禁仍有偏差、status 将归档容器误作活动 Change，以及两处持久验证缺口。Linux 打包证据、静态指导证据和实际 Agent 行为证据分别对待；未运行实际 Agent。审查前后 HEAD 一致，未修改项目、索引或 Quality。",
+      "findings": [
+        "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: 帮助必须准确说明实际接受的 Change 名称] — `quality status --help` 及三个写命令的帮助均宣称 `<change-name>` 必须指向现有活动 Change（`src/commands/quality.ts:47–50,89–95`、`src/core/quality/diagnostics.ts:58–61,73–81`）。但 `validateChangeExists` 仅在列举时排除 `archive`，显式指定时只验证名称格式和目录存在（`src/commands/workflow/shared.ts:57–66,88–110`）；Quality 存储层也没有再排除这个目录名（`src/core/quality/engine.ts:120–142`）。直接从两个提交的 Git 对象执行注册后的 `quality status archive --json`，均退出 0 并返回 `qualityStatus: missing`、`revision: 0`。这是新帮助对既有运行时行为的误述，不是要求收紧 Quality 的运行时门禁。`test/commands/quality.test.ts:231–245` 证明不存在的名称被拒绝，不证明该限制。Recurs: d5d35cf905afe319ca43e2e23d2b9bed24902870。上轮已补充名称说明，但同一保证仍遗漏归档容器边界。",
+        "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: 帮助须覆盖实际记录和 Git 关联校验的稳定诊断] — 当前 `quality status --help` 只显示参数和选项，三个写命令也不列 `UNSUPPORTED_QUALITY_VERSION`（exit 1）、`MALFORMED_QUALITY_RECORD` 或 `INVALID_QUALITY_RECORD`（exit 2）；执行 ancestry 检查的写入口未列 `GIT_ANCESTRY_CHECK_FAILED`（exit 1）。这些是已存在的格式或关联校验结果，不是恢复指导。直接从 HEAD 渲染确认上述缺项；对照 `src/commands/quality.ts:47–49,74–86,149–155`、`src/core/quality/protocol.ts:57–65`、`src/core/quality/diagnostics.ts:73–99` 和 `src/core/quality/engine.ts:136–155,353–362`。`test/core/quality/protocol.test.ts:33–58` 以同一帮助表作期望，而 `test/core/quality/engine.test.ts:606–624` 只确认实际读取错误；两者均可在帮助遗漏这些条件时通过。这里是帮助完整性问题，由 Review 判断，不要求测试解释散文。Recurs: d5d35cf905afe319ca43e2e23d2b9bed24902870。上轮所列从文件读取、非法 JSON 和空白字段的说明已补齐；这是同一保证下先前遗漏的记录与关联校验。",
+        "CRITICAL [design D5: 显式空内联输入不得回退到管道，且必须保留原诊断和退出码] — 只读探针从基线和 HEAD 分别执行已注册的 `quality review`，提供有效管道 JSON 和故意过期的 revision。带 `--input=` 时，两端均在读取管道前返回 exit 2、`INVALID_INPUT`、`A JSON payload is required.`；省略该选项时，两端均解析管道并返回 exit 1、`STALE_QUALITY_REVISION`，无写入。`src/commands/quality.ts:97–110` 当前正确，但若将 `raw === undefined` 改成 `!raw`，`test/commands/quality.test.ts:164–173,205–229` 仍会通过：其中空内联负例没有有效管道，带有效管道的空值用例只传 `--from=`。`git grep -nE -- '--input=' test/commands/quality.test.ts` 只命中双空及与有效 `--from` 搭配的用例。Recurs: d5d35cf905afe319ca43e2e23d2b9bed24902870。先前运行时回归已修正；这是同一兼容保证剩余的持久证据缺口。",
+        "CRITICAL [artifact-workflow-commands / Status Command: 只查询活动 Change] — 目标契约要求报告活动 Change，指定一个不存在的活动 Change 时应非零并给出可用项（`.xirang/changes/guidance-source-files/elements/artifact-workflow-commands.md:31–41`）。用 HEAD 已提交实现只读调用 `status --change archive --json` 的处理器，成功输出 `changeName: archive`、`state: blocked` 和缺少 tasks 的 gaps，把归档容器当成 scaffolded Change。`src/commands/workflow/status.ts:76–85` 复用 `src/commands/workflow/shared.ts:57–66,88–110`，后者只在枚举时排除归档目录。`test/commands/artifact-workflow.test.ts:329–363` 覆盖空查询和普通未知名称；`git grep -nE 'status.{0,40}archive|archive.{0,40}status' HEAD -- test/commands/artifact-workflow.test.ts test/core/artifact-graph` 无结果。此为活动 Change 查询边界上的既有遗漏，不应通过修改 Quality 运行时来修正。",
+        "CRITICAL [quality-aware-instructions / 联合目标与 Quality 判定推进状态: Change status 必须明确诊断旧版 Quality] — 当前实现把不支持的记录映射为 `needs_review`，并通过 `gaps` 保留具体诊断（`src/core/quality/engine.ts:145–152`、`src/core/quality/state.ts:12–21`、`src/commands/workflow/status.ts:62–68`）。但 `test/commands/artifact-workflow.test.ts:188–217` 只覆盖坏 JSON；其余 `UNSUPPORTED_QUALITY_VERSION` 搜索命中在独立 `quality status` 和引擎边界（`git grep -nE 'UNSUPPORTED_QUALITY_VERSION|schemaVersion: [1-4]' HEAD -- test/commands/artifact-workflow.test.ts test/commands/quality.test.ts test/core/quality/engine.test.ts`；见 `test/commands/quality.test.ts:308–314`、`test/core/quality/engine.test.ts:606–614`）。若 Change status 的投影只吞掉 v4 及更早记录的具体诊断、仍报 `needs_review`，这些测试均会通过。旧 `apply.tracks` 模型条款已修正；这里是不同的、明确承诺的诊断分支缺少持久证据。",
+        "WARNING [design D4: 跨平台安装包读取] — Linux 安装包日志支持打包、安装及同步；`package.json:33–40`、`.gitattributes:1–3`、`src/core/artifact-graph/definition.ts:24,73–80` 与 `src/core/templates/guidance-source.ts:6–23` 提供资源和平台路径的静态依据。未取得 Windows 或 macOS 安装包运行结果。跨平台 CI 执行常规构建和测试，但不执行打包探针（`.github/workflows/xirang-v2-cross-platform.yml:16–19,41–48`）；`scripts/test-packed-install.mjs:9–31` 在 Windows 直接以无 shell 的 `spawnSync` 调用 `.cmd`，不能作为 Windows 打包运行证据。该探针启动方式与基线相同，未观察到生产读取故障。Recurs: d5d35cf905afe319ca43e2e23d2b9bed24902870。证据限制仍然存在。"
+      ],
+      "recordedRevision": 8
     }
   ],
   "opt": null,

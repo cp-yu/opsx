@@ -79,7 +79,7 @@ export async function statusCommand(options: StatusOptions): Promise<void> {
     console.log(options.json ? JSON.stringify({ changes: [] }) : 'No active changes.');
     return;
   }
-  const name = await validateChangeExists(options.change, projectRoot);
+  const name = await validateChangeExists(options.change, projectRoot, { activeOnly: true });
   const status = await loadWorkflowStatus(projectRoot, name, options.quality, options.records);
   if (options.json) console.log(JSON.stringify(status));
   else printStatusText(status);

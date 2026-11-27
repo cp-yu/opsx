@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { commandSchemas, qualityOptionMetadata, reviewerOpinionSchema, affirmativeSealSchema, type ReviewPayload, type OptPayload, type SealPayload } from './command-schema.js';
-import { clarificationDiagnostics, optSequenceDiagnostic, qualityInputDiagnostics, qualityDiagnosticExitCode } from './diagnostics.js';
+import { clarificationDiagnostics, optSequenceDiagnostic, qualityInputDiagnostics, qualityReadDiagnostics, qualityDiagnosticExitCode } from './diagnostics.js';
 
 const A = 'a'.repeat(40);
 const B = 'b'.repeat(40);
@@ -54,13 +54,20 @@ export function renderQualityReferenceInputs(name: SchemaName): string {
   return [examples[name](), ...diagnostics[name].map(({ code, message }) => `${code}: ${message}`), renderQualityPayloadSchema(name)].join('\n\n');
 }
 
+function renderDiagnostics(diagnostics: readonly { code: string; message: string }[]): string[] {
+  return diagnostics.map(({ code, message }) => `${code} (exit ${qualityDiagnosticExitCode(code)}): ${message}`);
+}
+
+export function renderQualityStatusHelp(): string {
+  return ['Exit 0: the current Quality status was returned, including a missing record or unmet gates.', ...renderDiagnostics(qualityReadDiagnostics)].join('\n\n');
+}
+
 export function renderQualityCommandHelp(name: SchemaName): string {
   return [
     `xirang quality ${name} <change-name> ${option('version')} [${option('input')} | ${option('from')}]`,
     examples[name](),
     renderQualityPayloadSchema(name, name === 'seal' ? affirmativeSealSchema : commandSchemas[name]),
     'Exit 0: the opinion was recorded successfully.',
-    ...[...qualityInputDiagnostics.common, ...qualityInputDiagnostics[name]]
-      .map(({ code, message }) => `${code} (exit ${qualityDiagnosticExitCode(code)}): ${message}`),
+    ...renderDiagnostics([...qualityInputDiagnostics.common, ...qualityInputDiagnostics[name]]),
   ].join('\n\n');
 }
