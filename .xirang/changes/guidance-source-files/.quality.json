@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "guidance-source-files",
-  "revision": 10,
+  "revision": 11,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -143,6 +143,16 @@
         "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: status 帮助须说明它报告的门禁结果和诊断] — `quality status --help` 只说未满足门禁也退出 0，并列出读取失败的诊断；没有说明 `needs_review`、`needs_optimize`、`all_done` 的判定，或 `POST_OPT_REVIEW_REQUIRED`、`SEAL_REVIEW_COMMIT_MISMATCH`、`OPT_DISPOSITION_REQUIRED`、`SEAL_REQUIRED` 是成功查询可返回的缺口，而非读取失败。实际 `quality status guidance-source-files --json` 退出 0 并返回 `needs_review` 和 `FULL_CHANGE_REVIEW_REQUIRED`、`OPT_DISPOSITION_REQUIRED`、`SEAL_REQUIRED`。见 src/core/quality/protocol.ts:57–62、src/core/quality/diagnostics.ts:92–104、src/commands/quality.ts:75–87、src/core/quality/engine.ts:398–415。`git grep -nE 'INVALID_ARGUMENT|SEAL_REQUIRED|POST_OPT_REVIEW_REQUIRED|SEAL_REVIEW_COMMIT_MISMATCH' HEAD -- src/core/quality/{diagnostics,protocol}.ts` 只命中 Seal 写入相关的两条代码；test/core/quality/protocol.test.ts:47–54 只检查读取失败表的投影。当前帮助遗漏的是 CLI 实际返回的门禁事实，不是应交由 reference 的恢复建议。Recurs: 379635a84fabc7288b5823032e590e676b2ff2cb。status 已补上记录格式和 Git 读取诊断；成功查询返回的门禁结果仍未说明。"
       ],
       "recordedRevision": 10
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "9b60018c0c6455a2d96e0e9f2bcdd45c4f925686",
+      "result": "FAIL",
+      "summary": "独立审查了累计 G1–G5。上一轮两项帮助文案阻塞均已修复：Seal/status 准确说明后审 Git 检查按候选进行、匹配后提前结束；Quality status 明确区分退出 0 的三个状态及其 gaps 与非零退出的读取诊断。从 HEAD 的 Git 对象运行 CLI 确认了帮助输出；以真实 Git 提交和内存记录对照基线与 HEAD，所查状态、缺口及候选对象缺失结果一致（src/core/quality/diagnostics.ts:95–120,147–155；src/core/quality/protocol.ts:57–79；src/core/quality/engine.ts:354–421）。剩余阻塞是按 Review 类别返回具体 gap code 的持久测试缺口，不是运行时错误，也不要求改写帮助措辞。独立复比 24 个工具的两份快照：各 900 个文件，逐字节无差异；Linux 安装包证据支持实际同步及定义加载边界（package.json:33–42；scripts/test-packed-install.mjs:79–168）。固定 Apply 门槛、退役入口、旧元数据兼容和 Archive 有效 Git 配置均有对应证据（test/commands/artifact-workflow.test.ts:382–459,486–519；test/commands/retired-guidance-cli.test.ts:14–39；test/commands/config.test.ts:416–432）。未执行实际 Agent；静态交付不证明 Agent 执行。审查前后 HEAD 一致，工作区和索引无变化，未写 Quality。",
+      "findings": [
+        "CRITICAL [quality-cli-gate / 协议说明的单一来源与投影: Quality status 的成功响应保留各 Review 类别的具体 gap code] — 有未解决的 Review FAIL 时，预期查询仍成功，但必须在 gaps 中标明失败类别；缺少记录时，预期只返回 FULL_CHANGE_REVIEW_REQUIRED。当前实现正确：一次只读探针用 full-change PASS、incremental FAIL 和 supplemental FAIL 得到 needs_review 及两个对应的类别 code；缺少记录时只得到 FULL_CHANGE_REVIEW_REQUIRED，结果与基线一致（src/core/quality/engine.ts:399–421；src/commands/quality.ts:75–87）。持久测试只断言缺失记录的状态与 revision、incremental FAIL 导致 needs_review，以及另一组 post-Opt/Opt/Seal 缺口；帮助测试也只显式要求五个 gap 标签（test/commands/quality.test.ts:47–55,151–186；test/core/quality/engine.test.ts:576–588；test/core/quality/protocol.test.ts:47–61）。`git grep -nE 'INCREMENTAL_REVIEW_REQUIRED|SUPPLEMENTAL_REVIEW_REQUIRED|FULL_CHANGE_REVIEW_REQUIRED.*gaps|gaps.*FULL_CHANGE_REVIEW_REQUIRED' HEAD -- test scripts` 无匹配。删除逐类别 gap 的追加逻辑、互换 incremental/supplemental 的 code，或清空 revision 0 的 gaps，都不会改变已断言的状态，仍可通过现有验证。应以 CLI 或等效行为测试保护结构化结果，不需要锁定英文文案或改变运行时。"
+      ],
+      "recordedRevision": 11
     }
   ],
   "opt": null,

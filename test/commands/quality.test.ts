@@ -50,9 +50,30 @@ describe('quality v5 public CLI', () => {
     const before = await fs.readdir(changeDir);
     const result = await cli(['status', 'c1', '--json']);
     expect(result.exitCode, result.stdout).toBe(0);
-    expect(await payload(result)).toMatchObject({ status: 'needs_review', qualityStatus: 'missing', revision: 0 });
+    expect(await payload(result)).toMatchObject({
+      status: 'needs_review', qualityStatus: 'missing', revision: 0, gaps: ['FULL_CHANGE_REVIEW_REQUIRED'],
+    });
     expect(await fs.readFile(path.join(changeDir, '.quality-state.json'))).toEqual(legacy);
     expect(await fs.readdir(changeDir)).toEqual(before);
+  });
+
+  it('reports a distinct status gap for each category of failed Review', async () => {
+    await record('review', { reviewKind: 'full-change', commit, result: 'PASS', summary: 'Reviewed.', findings: [] }, 0);
+    const gaps = ['OPT_DISPOSITION_REQUIRED', 'SEAL_REQUIRED'];
+    let revision = 1;
+    for (const [reviewKind, code] of [
+      ['incremental', 'INCREMENTAL_REVIEW_REQUIRED'],
+      ['supplemental', 'SUPPLEMENTAL_REVIEW_REQUIRED'],
+      ['full-change', 'FULL_CHANGE_REVIEW_REQUIRED'],
+    ] as const) {
+      await record('review', { reviewKind, commit, result: 'FAIL', summary: 'Corrections required.', findings: [] }, revision++);
+      gaps.push(code);
+      const result = await cli(['status', 'c1', '--json']);
+      expect(result.exitCode, result.stderr).toBe(0);
+      const status = await payload(result);
+      expect(status).toMatchObject({ status: 'needs_review', qualityStatus: 'valid', revision });
+      expect([...status.gaps].sort()).toEqual([...gaps].sort());
+    }
   });
 
   it('projects the effective clarification without replacing the independent review or losing history', async () => {
