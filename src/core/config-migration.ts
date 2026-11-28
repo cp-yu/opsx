@@ -4,7 +4,8 @@ import { randomBytes } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { isAlias, isMap, isScalar, parseDocument, Scalar, visit, type Document } from 'yaml';
 import { CURRENT_CONFIG_VERSION, PROJECT_CONFIG_FUNCTIONAL_DEFAULTS } from './project-config.js';
-import { inspectConfigValues, projectConfigPath } from './config-check.js';
+import { inspectConfigValues } from './config-check.js';
+import { projectConfigPath } from './project-config-path.js';
 import { explicitYamlScalarKey } from './config-yaml-key.js';
 
 export interface ConfigMigration {

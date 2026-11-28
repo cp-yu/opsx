@@ -8,14 +8,9 @@ import { CURRENT_CONFIG_VERSION, ProjectConfigSchema, readProjectConfig, resolve
 import { normalizeProjectConfig } from './config-projection.js';
 import { configValue, fieldDefault, allowedConfigValues, PROJECT_CONFIG_FIELDS, IGNORED_PROJECT_CONFIG_PATHS } from './config-fields.js';
 import { explicitYamlScalarKey } from './config-yaml-key.js';
+import { projectConfigPath } from './project-config-path.js';
 
 export interface ConfigIssue { severity: 'error' | 'warning'; code: string; field: string; message: string; suggestion: string }
-
-export function projectConfigPath(projectRoot: string) {
-  const yaml = path.join(projectRoot, '.xirang', 'config.yaml');
-  const yml = path.join(projectRoot, '.xirang', 'config.yml');
-  return { path: fs.existsSync(yaml) || !fs.existsSync(yml) ? yaml : yml, ignoredPaths: fs.existsSync(yaml) && fs.existsSync(yml) ? [yml] : [] };
-}
 
 const legacyContainers: Record<string, z.ZodType> = {
   'git.archive': z.object({ commitMessage: z.object({ convention: z.unknown() }) }),
@@ -157,14 +152,14 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
 }
 
 export function checkProjectConfig(projectRoot: string) {
-  const selection = projectConfigPath(projectRoot);
+  const { path: configPath, ignoredPaths } = projectConfigPath(projectRoot);
   const issues: ConfigIssue[] = [];
   let raw: unknown;
   let parsed = false;
   let document: Document | undefined;
   let declaredLegacyDecomposition: string | undefined;
   try {
-    document = parseDocument(fs.readFileSync(selection.path, 'utf8'));
+    document = parseDocument(fs.readFileSync(configPath, 'utf8'));
     if (document.errors.length) throw new Error(document.errors.map(error => error.message).join('; '));
     raw = document.toJS();
     parsed = !!raw && typeof raw === 'object' && !Array.isArray(raw);
@@ -174,7 +169,7 @@ export function checkProjectConfig(projectRoot: string) {
     if (document && readDeterminateConfigValue(document, 'decomposition') === LEGACY_DECOMPOSITION) {
       declaredLegacyDecomposition = resolveDecompositionPath(LEGACY_DECOMPOSITION);
     }
-    issues.push({ severity: 'error', code: 'CONFIG_UNREADABLE', field: '', message: `${selection.path}: ${error instanceof Error ? error.message : String(error)}`, suggestion: 'Use setup for a new workspace; otherwise restore or repair the config yourself or ask an Agent. check does not write files.' });
+    issues.push({ severity: 'error', code: 'CONFIG_UNREADABLE', field: '', message: `${configPath}: ${error instanceof Error ? error.message : String(error)}`, suggestion: 'Use setup for a new workspace; otherwise restore or repair the config yourself or ask an Agent. check does not write files.' });
   }
   const runtimeWarnings: string[] = [];
   const effective = parsed ? normalizeProjectConfig(readProjectConfig(projectRoot, message => runtimeWarnings.push(message))) : undefined;
@@ -196,5 +191,5 @@ export function checkProjectConfig(projectRoot: string) {
       issues.push({ severity: 'error', code: 'CONFIG_REFERENCE_UNREADABLE', field: field.path, message: `${target}: ${error instanceof Error ? error.message : String(error)}`, suggestion: 'Correct the reference or provide the readable guidance/template file.' });
     }
   }
-  return { ...selection, version: { current: configValue(raw, 'configVersion'), target: CURRENT_CONFIG_VERSION, retainedOperations: 10, minimumSupportedStart: minimumSupportedConfigVersion() }, effective, fields, runtimeWarnings, checkable: parsed, valid: !issues.some(issue => issue.severity === 'error'), issues };
+  return { path: configPath, ignoredPaths, version: { current: configValue(raw, 'configVersion'), target: CURRENT_CONFIG_VERSION, retainedOperations: 10, minimumSupportedStart: minimumSupportedConfigVersion() }, effective, fields, runtimeWarnings, checkable: parsed, valid: !issues.some(issue => issue.severity === 'error'), issues };
 }

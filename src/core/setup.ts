@@ -19,6 +19,7 @@ import {
 import { PALETTE } from './styles/palette.js';
 import { isInteractive } from '../utils/interactive.js';
 import { serializeConfig } from './config-prompts.js';
+import { projectConfigPath } from './project-config-path.js';
 import { readProjectConfig } from './project-config.js';
 import {
   getToolsWithSkillsDir,
@@ -140,7 +141,7 @@ export class SetupCommand {
     const results = await this.generateSkillsAndCommands(projectPath, validatedTools);
 
     // Create config.yaml if needed
-    await this.createConfig(xirangPath, proseLanguage);
+    await this.createConfig(projectPath, proseLanguage);
 
     this.displaySuccessMessage(results, projectPath);
   }
@@ -559,18 +560,10 @@ export class SetupCommand {
     await FileSystemUtils.writeFile(configPath, String(document));
   }
 
-  private async createConfig(
-    xirangPath: string,
-    proseLanguage?: string
-  ): Promise<void> {
-    const configPath = path.join(xirangPath, 'config.yaml');
-    const configYmlPath = path.join(xirangPath, 'config.yml');
-    const configYamlExists = fs.existsSync(configPath);
-    const configYmlExists = fs.existsSync(configYmlPath);
-    const existingConfigPath = configYamlExists ? configPath : configYmlExists ? configYmlPath : null;
-
-    if (existingConfigPath) {
-      if (proseLanguage) await this.writeProseLanguage(existingConfigPath, proseLanguage);
+  private async createConfig(projectPath: string, proseLanguage?: string): Promise<void> {
+    const { path: configPath, present } = projectConfigPath(projectPath);
+    if (present) {
+      if (proseLanguage) await this.writeProseLanguage(configPath, proseLanguage);
       return;
     }
 
@@ -593,7 +586,7 @@ export class SetupCommand {
     if (results.failedTools.length) {
       throw new Error(`Failed: ${results.failedTools.map(f => `${f.name} (${f.error.message})`).join(', ')}`);
     }
-    diagnostic(`Project configuration: ${fs.existsSync(path.join(projectPath, '.xirang', 'config.yaml')) ? path.join(projectPath, '.xirang', 'config.yaml') : path.join(projectPath, '.xirang', 'config.yml')}. Configure prose language, project context and artifact rules, decomposition guidance, Apply isolation, Git merge strategy and branch retention. Run xirang config for documentation, xirang config project for effective values, and xirang config check for read-only validation.`, 'CONFIG_GUIDANCE');
+    diagnostic(`Project configuration: ${projectConfigPath(projectPath).path}. Configure prose language, project context and artifact rules, decomposition guidance, Apply isolation, Git merge strategy and branch retention. Run xirang config for documentation, xirang config project for effective values, and xirang config check for read-only validation.`, 'CONFIG_GUIDANCE');
     if (results.createdTools.length || results.refreshedTools.length) {
       diagnostic('Restart your IDE or current session for refreshed skills to take effect.', 'RESTART_REQUIRED');
     }

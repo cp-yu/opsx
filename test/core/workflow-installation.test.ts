@@ -303,6 +303,50 @@ describe('workflow installation planning', () => {
     expect(repaired.exitCode, repaired.stderr).toBe(0);
   });
 
+  it.skipIf(process.platform === 'win32')('keeps a dangling preferred config active instead of migrating the fallback', async () => {
+    const options = { cwd: testDir, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
+    const setupArgs = ['setup', '--tools', 'pi', '--project-definition', 'Dangling config fixture.', '--json'];
+    const setup = await runCLI(setupArgs, options);
+    expect(setup.exitCode, setup.stderr).toBe(0);
+    const preferred = path.join(testDir, '.xirang', 'config.yaml');
+    const fallback = path.join(testDir, '.xirang', 'config.yml');
+    const link = path.join('..', 'missing-team-config.yaml');
+    const original = 'configVersion: 1\ncontext: fallback-only\ndecomposition: xirang-semantic-refinement.md\n';
+    await fs.writeFile(fallback, original);
+    await fs.unlink(preferred);
+    await fs.symlink(link, preferred);
+
+    const update = await runCLI(['update', '--json'], options);
+    expect(update.exitCode, update.stderr).toBe(0);
+    expect(update.stderr).toContain('Project config migration skipped for .xirang/config.yaml');
+    expect(update.stderr).not.toContain('CONFIG_MIGRATED');
+    await expect(fs.readFile(fallback, 'utf8')).resolves.toBe(original);
+
+    const check = await runCLI(['config', 'check', '--json'], options);
+    expect(check.exitCode).toBe(1);
+    expect(JSON.parse(check.stdout)).toMatchObject({ path: preferred, ignoredPaths: [fallback], checkable: false });
+    expect(check.stderr).toContain('CONFIG_UNREADABLE');
+    expect(check.stderr).toContain('config.yaml');
+    const project = await runCLI(['config', 'project', '--select', 'context', '--json'], options);
+    expect(project.exitCode, project.stderr).toBe(0);
+    expect(project.stderr).toContain('CONFIG_WARNING');
+    expect(project.stdout).not.toContain('fallback-only');
+
+    const repeated = await runCLI(setupArgs, options);
+    expect(repeated.exitCode, repeated.stderr).toBe(0);
+    expect(repeated.stderr).toContain(`Project configuration: ${preferred}.`);
+    await expect(fs.readlink(preferred)).resolves.toBe(link);
+    await expect(fs.readFile(fallback, 'utf8')).resolves.toBe(original);
+
+    await fs.unlink(preferred);
+    const retry = await runCLI(['update', '--json'], options);
+    expect(retry.exitCode, retry.stderr).toBe(0);
+    expect(retry.stderr).toContain('CONFIG_MIGRATED');
+    await expect(fs.readFile(fallback, 'utf8')).resolves.toBe(original.replace('configVersion: 1', 'configVersion: 2')
+      .replace('xirang-semantic-refinement.md', '.xirang/references/model/decomposition.md'));
+    await expect(fs.lstat(preferred)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   it('reports retained unowned registered flat references but not unregistered user files', async () => {
     const options = { cwd: testDir, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
     const setup = await runCLI(['setup', '--tools', 'pi', '--project-definition', 'Retirement ownership notification fixture.', '--json'], options);

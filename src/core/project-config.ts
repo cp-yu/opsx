@@ -1,11 +1,11 @@
 import { diagnostic } from '../utils/output.js';
-import { XIRANG_DIR_NAME } from './config.js';
-import { existsSync, readFileSync } from 'fs';
+import { readFileSync } from 'fs';
 import path from 'path';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 import { loadChangeArtifactsDefinition } from './artifact-graph/definition.js';
 import { WorkflowManifestRegistry } from './templates/manifest/registry.js';
+import { projectConfigPath } from './project-config-path.js';
 
 const BuiltInSchemaIdSchema = z.enum(['semantic-model']);
 
@@ -245,14 +245,8 @@ export { migrateProjectConfigDefaults } from './config-migration.js';
  * @returns Parsed config or null if file doesn't exist
  */
 export function readProjectConfig(projectRoot: string, warn: (message: string) => void = (message) => diagnostic(message, 'CONFIG_WARNING')): ProjectConfig | null {
-  // Try both .yaml and .yml, prefer .yaml
-  let configPath = path.join(projectRoot, XIRANG_DIR_NAME, 'config.yaml');
-  if (!existsSync(configPath)) {
-    configPath = path.join(projectRoot, XIRANG_DIR_NAME, 'config.yml');
-    if (!existsSync(configPath)) {
-      return null; // No config is OK
-    }
-  }
+  const { path: configPath, present } = projectConfigPath(projectRoot);
+  if (!present) return null;
 
   try {
     const content = readFileSync(configPath, 'utf-8');

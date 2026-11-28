@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 19,
+  "revision": 20,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -273,6 +273,17 @@
         "CRITICAL [skill-generation / 阶段指导渐进开放: Snack 确定影响范围前不得读取调和指导] — 持久静态验证缺口。原样 `guidance/skills/snack.md:60–66` 正确延后读取。外部变异仅在公共 skill 增加“进入 Snack、分析影响前读取 `snack/reconcile.md`”，保留原路由；真实 setup 交付了冲突指令，相关 45 项测试仍通过。`test/core/templates/snack-template.test.ts:13–19` 只检查 Snack 自身的路由，`test/core/workflow-installation.test.ts:963–965` 的集合比较也不会因同一已交付路径被提前引用而失败。目标见 `.xirang/changes/reorganize-guidance-references/elements/skill-generation.md:12–26`。Recurs: 4638aa4eb5cabf1701efb0d374aa28c260488976（原先 Snack 正文内的提前读取已受保护，共享前置指导仍可引入同类回归）。"
       ],
       "recordedRevision": 19
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "0255af36ad17e9eb94b2883190d527e019780f03",
+      "result": "FAIL",
+      "summary": "独立审查了完整累计 Change、用户确认记录、Expected Semantic Model 和已提交实现。发现 1 项 CLI 缺陷及 1 项静态验证缺口。Linux 上排除指定 Neovim 用例后，162 个测试文件通过（3030 项通过、2 项跳过）。真实 CLI 验证了 24 种工具的新装与旧版升级：两者交付的 41 份参考、168 个 skills 和 12 个内部角色文件逐字节一致；无工具 setup/update 保持 15 份参考、不安装 skills。未在 Windows 或 macOS 上实跑，也未运行或推断 Agent 实际行为。审查期间 HEAD 未变，未修改项目、Change、Quality 或 Git。",
+      "findings": [
+        "CRITICAL [workspace-update / Business Logic: 优先选择已有 .yaml，仅在缺失时回退到 .yml] — CLI 缺陷。临时项目中，`.xirang/config.yaml` 是指向已丢失目标的符号链接，同时存在版本 1 的 `.xirang/config.yml`。预期是报告优先配置不可读并保留备用文件；真实 `xirang update` 却把 `.yml` 升为版本 2、改写其分解路径并报告迁移成功，`config check` 也不报告 `.yaml`。`src/core/config-check.ts:14–18` 和 `src/core/project-config.ts:247–259` 用 `existsSync` 判断是否缺失，把悬空链接与不存在混为一谈；`src/core/config-migration.ts:39–45,174–184` 的链接保护在选定 `.yml` 后无法保护 `.yaml` 的优先级。`test/core/workflow-installation.test.ts:270–304` 只验证目标仍可读的链接，无法检出备用配置被改写。Recurs: c067259e61b6e1020bb26974f790a8b9499dbf92；可读链接被替换的原问题已修复，但链接目标丢失时的配置选择仍未受保护。",
+        "CRITICAL [task-decomposition / Apply Phase 0 SHALL 依据 task-level TDD 处理 pending task: 只读取选中的隔离方式参考] — 静态验证缺口，不是当前指导缺陷。`guidance/skills/apply-change.md:55–61` 正确要求三种方式互斥，`guidance/references/apply/isolation-branch.md:4–13` 也没有交叉读取。在外部临时加载中，仅向 branch 参考追加“使用 branch 隔离前也读取 current-branch 参考”，生成正文确认含有该指令，但模板与工作面安装的 439 项测试仍全部通过。`test/core/templates/apply-change.test.ts:251–268` 验证主 skill 的三条路径和配对，不检查进入选中参考后是否又被指向另一种方式；`test/core/workflow-installation.test.ts:972–978` 检查引用目标可达，两份文件本来都已交付，无法识别互斥条件被破坏。"
+      ],
+      "recordedRevision": 20
     }
   ],
   "opt": null,

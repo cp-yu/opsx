@@ -1,4 +1,4 @@
-import { projectReferenceRoutes, workflowReference } from '../../helpers/common-guidance.js';
+import { phaseReferenceMentions, projectReferenceRoutes, workflowReference } from '../../helpers/common-guidance.js';
 import { chmodSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -249,8 +249,9 @@ describe('apply change workflow template', () => {
   });
 
   it('routes isolation without loading mutually exclusive method references', () => {
-    const instructions = getApplyChangeSkillTemplate().instructions;
-    const preparation = getApplyChangeSkillTemplate().instructions + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model/context.md')!.content;
+    const apply = getApplyChangeSkillTemplate();
+    const instructions = apply.instructions;
+    const preparation = instructions + '\n' + getCommonSkillTemplate().referenceFiles!.find(file => file.path === 'references/model/context.md')!.content;
 
     expect(instructions).toContain('Step 2: Isolation router');
     expect(preparation).toContain('At Step 2, read exactly one');
@@ -263,6 +264,11 @@ describe('apply change workflow template', () => {
       ['worktree', '.xirang/references/apply/isolation-worktree.md'],
       ['none/current branch', '.xirang/references/apply/isolation-current-branch.md'],
     ]);
+    for (const method of ['branch', 'worktree', 'current-branch']) {
+      expect(phaseReferenceMentions(apply, `apply/isolation-${method}`)).toEqual([{
+        source: 'stage skill', clause: expect.any(String),
+      }]);
+    }
     expect(preparation).toContain('MUST NOT read the other two');
     expect(preparation).toContain('Do not read the selected reference during Preparation');
   });
