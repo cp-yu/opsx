@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 23,
+  "revision": 24,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -320,6 +320,17 @@
         "CRITICAL [references-home / 用户提交模板路由: 只在需要相应提交消息时读取模板，并在提交前使用它] — 持久静态验证缺口。`guidance/references/archive/git-handoff.md:7–12` 提供三种配置路径与内置回退，要求用所选模板构造边界提交消息，并把合并消息准备放在有需要的情形；`guidance/references/archive/commit-merge-summary.md:25–28` 明确 ff-only 不生成消息。两次独立外部变异的指令均由真实 Pi setup 交付：要求即使无需 merge/squash 消息也读取模板，相关 136 项测试通过；把边界模板的使用指令替换为先提交、后读取，相关 18 项测试通过。`test/skills/archive-skill-content.test.ts:69–103` 保护模板配对、回退与归档提交顺序，但只检查紧邻合并路由的条件句，未拒绝额外的无条件读取，也未把边界模板绑定到边界提交之前；`test/core/templates/archive-change.test.ts:125–131` 仅核对提交命令与暂存边界。Recurs: ad9b0734fde4d1e563312d88de7fad701b47cb2e（归档制品提交已有顺序检查，合并模板的按需检查仍可绕过，边界提交顺序仍未覆盖）。"
       ],
       "recordedRevision": 23
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "ec26f94020f026ebaf27a7fb5e93c2e7793a0690",
+      "result": "FAIL",
+      "summary": "对照用户确认记录和 Expected Semantic Model 审查了完整累计 Change。真实 CLI 验证了 24 种工具的 41 份参考交付、旧版工作区迁移及重复 update、无工具模式的 15 份参考交付。排除指定 nvim 测试后，3047 项测试通过、2 项跳过。确认一项 CLI 诊断缺陷和一项静态回归验证缺口；未运行或推断 Agent 实际行为。审查期间 HEAD 未变。",
+      "findings": [
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 损坏配置中仍可确定的退役分解引用必须报告] — CLI 缺陷。在 YAML 1.1 工作区中，版本为 1，`<<` 的同一映射内依次写入 `? *missing` → `c4`、`? *missing` → `xirang-semantic-refinement.md`，最后写入 `decomposition: xirang-semantic-refinement.md`。两个别名指向同一缺失锚点，第二次写入覆盖第一次；即使该键与普通字符串键在合并源中身份不同，可能写入最终属性的两个值也都已是旧路径。以字符串、序列、二进制键和无关键补齐锚点的对照均确认这一结果。真实 `update` 保留配置并移除受管旧文件；随后 `config check --json` 退出 1，只报 `CONFIG_UNREADABLE`，漏报 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–87` 要求的 `CONFIG_REFERENCE_UNREADABLE`。`src/core/config-check.ts:131–145` 为每次未解析键写入创建不同的 `Symbol()`，使 `:177–186` 把已被覆盖的 `c4` 仍视为可能结果。`test/core/update.test.ts:367–415` 保护单个未知键及嵌套覆盖，但不能检出同一未知键的重复写入被错误拆开。Recurs: 75b94802e8f55607ded05bd3cdfceb70d0d77010（单个未知键写入同值的旧反例已覆盖；同一诊断保证仍未完整修复）。",
+        "CRITICAL [references-home / Key Acceptance Cases: Design Record 指导须按用途载入] — 持久静态验证缺口，不是当前指导或 Agent 执行缺陷。HEAD 在准备编译 Candidate 时才要求 Build 读取 `records/compile.md`，在选择或绑定适用记录时才要求 Propose 读取它，并在写入或修订时才要求 Explore 读取 `records/write.md`（`guidance/references/build/authoring.md:22–30`、`guidance/skills/propose.md:43–45`、`guidance/skills/explore.md:40–44`；目标见 `.xirang/changes/reorganize-guidance-references/elements/references-home.md:78–80`）。通过外部只读加载分别反转 Build 的编译条件、让 Propose 无适用记录时入场预读编译指导、让 Explore 不写记录时入场预读写入指导；同步投影读取后，每个独立变异仍通过 29 个相关测试文件的全部 473 项。`test/core/templates/design-record-reference.test.ts:85–104` 验证呈现规则归属及编译路径存在，`test/core/templates/build.test.ts:61–98` 保护覆盖门禁但不验证编译触发，`test/core/workflow-installation.test.ts:996–1025` 验证交付路径集合；这些检查都不能区分上述相反的读取条件。Recurs: dffbc03a39540d6d98a941e950cc09338f6eb2ea（此前阶段参考入口的反转已有针对性断言；同一静态读取时机保证在 Design Record 子指导的入口仍有遗漏）。"
+      ],
+      "recordedRevision": 24
     }
   ],
   "opt": null,

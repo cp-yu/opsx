@@ -1,5 +1,5 @@
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
-import { workflowReference } from '../../helpers/common-guidance.js';
+import { phaseReferenceMentions, stageCoverageMentions, workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 import { getBuildSkillTemplate, getExploreSkillTemplate, getXirangProposeSkillTemplate } from '../../../src/core/templates/skill-templates.js';
 import { collectSharedReferenceFiles } from '../../../src/core/templates/sync-engine.js';
@@ -99,9 +99,35 @@ describe('Design Record reference projection', () => {
     expect(coverage).toContain('xirang record coverage <filename>');
     expect(compilation).not.toContain('## Coverage gate');
     expect(compilation).not.toContain('xirang record consume');
-    expect(workflowReference(getBuildSkillTemplate(), 'build/authoring')).toContain('.xirang/references/records/compile.md');
-    expect(getXirangProposeSkillTemplate().instructions).toContain('.xirang/references/records/compile.md');
-    expect(template.instructions).not.toContain('records/compile.md');
+  });
+
+  it('loads compilation and record-writing instructions only for the relevant stage action', () => {
+    const build = getBuildSkillTemplate();
+    const propose = getXirangProposeSkillTemplate();
+    const explore = getExploreSkillTemplate();
+    function recordRoutes(skill: typeof build, phase: 'compile' | 'write', indexRow: RegExp) {
+      return phaseReferenceMentions(skill, `records/${phase}`).filter(({ source, clause }) =>
+        source !== 'common skill' || !indexRow.test(clause));
+    }
+    const compileIndex = /^\| Compile a design record into a Change or Candidate \| \.xirang\/references\/records\/compile\.md \|$/;
+    expect(recordRoutes(build, 'compile', compileIndex)).toEqual([{
+      source: 'references/build/authoring.md',
+      clause: expect.stringMatching(/^(?:Before compiling a record into the Candidate|When preparing to compile a record into the Candidate), (?:read|load) `\.xirang\/references\/records\/compile\.md`\.$/i),
+    }]);
+    expect(recordRoutes(propose, 'compile', compileIndex)).toEqual([{
+      source: 'stage skill',
+      clause: expect.stringMatching(/^(?:When|Before) (?:selecting or binding|binding or selecting) an applicable Change-context record, (?:read|load) `\.xirang\/references\/records\/compile\.md`\.$/i),
+    }]);
+    expect(recordRoutes(explore, 'compile', compileIndex)).toEqual([]);
+    expect(stageCoverageMentions(explore)).toEqual([]);
+
+    const writeIndex = /^\| Write or revise a design record \| \.xirang\/references\/records\/write\.md \|$/;
+    for (const skill of [explore, build, propose]) {
+      expect(recordRoutes(skill, 'write', writeIndex), skill.name).toEqual([{
+        source: 'stage skill',
+        clause: expect.stringMatching(/^(?:Before writing or revising a record|When preparing to write or revise a record), (?:read|load) `\.xirang\/references\/records\/write\.md`\.$/i),
+      }]);
+    }
   });
 
   it('guards the Candidate snapshot before copying and never follows destination links', () => {

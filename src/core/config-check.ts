@@ -99,6 +99,12 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
     projected.set(mapping, undefined); // Break alias cycles without treating them as absent.
     const result: ProjectedMap = new Map();
     const rejected = rejectedGroup(mapping);
+    const unresolvedKeys = new Map<string, { slot: symbol; value: unknown }>();
+    for (const { key, value } of mapping.items) {
+      if (!isAlias(key) || resolve(key)) continue;
+      const slot = unresolvedKeys.get(key.source)?.slot ?? Symbol();
+      unresolvedKeys.set(key.source, { slot, value: scalarValue(value) });
+    }
     const possibleWrite = (key: unknown, entry: MergeEntry, value: unknown) => {
       const aliases = entry.aliases && new Map([...entry.aliases].map(([known, before]) => [known, agree(before, value)]));
       result.set(key, { value: agree(entry.value, value), aliases });
@@ -138,10 +144,16 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
           if (String(resolved.toJS(document, { mapAsMap: true })) === field) writeKnown(resolved, assigned);
         } catch { return undefined; }
       } else {
-        // An unknown key could overwrite any matching Map key, create a
-        // distinct matching key, or do neither. Retain that new slot as optional.
-        for (const [prior, entry] of result) possibleWrite(prior, entry, assigned);
-        result.set(Symbol(), { value: assigned, aliases: new Map() });
+        // Repeated writes via the same unresolved alias keep the first slot
+        // and the last value. Earlier values of that slot cannot be observed
+        // outside this source, even if it collides with a known key.
+        const pending = isAlias(key) ? unresolvedKeys.get(key.source) : undefined;
+        const slot = pending?.slot ?? Symbol();
+        const candidate = pending ? pending.value : assigned;
+        for (const [prior, entry] of result) {
+          if (prior !== slot) possibleWrite(prior, entry, candidate);
+        }
+        result.set(slot, { value: candidate, aliases: new Map() });
       }
     }
     projected.set(mapping, result);
@@ -153,14 +165,14 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
   const rejected = rejectedGroup(root);
   let explicit: unknown = absent;
   let rejectedExplicit = false;
-  const possibleOverrides = new Set<unknown>();
+  const possibleOverrides = new Map<string | symbol, unknown>();
   const merges = [];
   for (const { key, value } of root.items) {
     if (isMerge(key)) { merges.push({ key, value }); continue; }
     const resolved = resolve(key);
     // Collection keys at the root keep YAML flow delimiters, unlike merged Map keys.
     if (key === null || isMap(resolved) || isSeq(resolved)) continue;
-    if (!isScalar(resolved)) possibleOverrides.add(scalarValue(value));
+    if (!isScalar(resolved)) possibleOverrides.set(isAlias(key) ? key.source : Symbol(), scalarValue(value));
     else if (explicitYamlScalarKey(key, resolved) === field) {
       rejectedExplicit ||= rejected(key);
       explicit = scalarValue(value);
@@ -170,7 +182,7 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
   // An unknown root key may or may not be this field. It cannot disprove
   // an independently established value if its possible write is identical.
   const whenUnchanged = (value: unknown) =>
-    possibleOverrides.size === 0 || (possibleOverrides.size === 1 && possibleOverrides.has(value)) ? value : undefined;
+    [...possibleOverrides.values()].every(candidate => Object.is(candidate, value)) ? value : undefined;
   if (rejectedExplicit) return undefined;
   if (explicit !== absent) return whenUnchanged(explicit);
   if (merges.some(({ key }) => rejected(key))) return undefined;
