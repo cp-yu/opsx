@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { isAlias, isMap, isPair, isScalar, isSeq, parseDocument, Scalar, type Document, type YAMLMap } from 'yaml';
+import { isAlias, isMap, isPair, isScalar, isSeq, parseDocument, Scalar, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
 import { LEGACY_DECOMPOSITION, minimumSupportedConfigVersion } from './config-migration.js';
 import { loadChangeArtifactsDefinition } from './artifact-graph/definition.js';
 import { CURRENT_CONFIG_VERSION, ProjectConfigSchema, readProjectConfig, resolveDecompositionPath } from './project-config.js';
@@ -105,6 +105,69 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
   type ProjectedMap = Map<unknown, MergeEntry>;
   const agree = (left: unknown, right: unknown) => Object.is(left, right) ? left : undefined;
   const projected = new Map<YAMLMap, ProjectedMap | undefined>();
+  function projectSet(mapping: YAMLMap, result: ProjectedMap): ProjectedMap | undefined {
+    // Merge destructures each converted Set member as [key, value]. Keep the
+    // actual conversion where possible, and the first entry for each exact key.
+    function convert(source: YAMLMap) {
+      const context: Parameters<YAMLMap['toJSON']>[1] = {
+        doc: document, anchors: new Map(), keep: true, mapAsMap: true, mapKeyWarned: false, maxAliasCount: 100,
+      };
+      const converted: unknown = source.toJSON(null, context);
+      if (!(converted instanceof Set)) return undefined;
+      const collectionKeys = new Map([...context.anchors].flatMap(([node, { res }]) => isSeq(node) ? [[res, node] as const] : []));
+      return Array.from(converted as Iterable<readonly [unknown, unknown]>, ([key, value]) =>
+        ({ key, value, identity: collectionKeys.get(key) ?? key }));
+    }
+    const append = (identity: unknown, value: unknown, possibleMatch?: true) => {
+      if (!result.has(identity)) result.set(identity, { value, possibleMatch });
+    };
+    const addConverted = (entries: NonNullable<ReturnType<typeof convert>>) => {
+      for (const { key, value, identity } of entries) if (String(key) === field) append(identity, value);
+    };
+    try {
+      const entries = convert(mapping);
+      if (!entries) return undefined;
+      addConverted(entries);
+      return result;
+    } catch {
+      result.clear();
+    }
+
+    // A bad value or tuple tail must not obscure a known key. Retry each
+    // member independently, then inspect only the extracted pair if necessary.
+    const single = mapping.clone();
+    if (!isMap(single)) return undefined;
+    for (const item of mapping.items) {
+      single.items = [item];
+      try {
+        const entries = convert(single);
+        if (!entries) return undefined;
+        addConverted(entries);
+      } catch {
+        const member = resolve(item.key);
+        if (isMerge(item.key) || !isSeq(member) || member.tag === 'tag:yaml.org,2002:omap') {
+          result.set(Symbol(), { value: undefined, aliases: new Map() });
+          continue;
+        }
+        const [key, value] = member.items;
+        const resolved = resolve(key);
+        const assigned = scalarValue(value);
+        if (isScalar(resolved)) {
+          if (String(resolved.value) === field) append(resolved.value, assigned);
+        } else if (isSeq(resolved)) {
+          const matches = mergedSequenceMatches(resolved);
+          if (matches !== false) append(resolved, assigned, matches === undefined ? true : undefined);
+        } else if (isAlias(key) && !resolved) {
+          result.set(Symbol(), { value: assigned, aliases: new Map() });
+        }
+      }
+    }
+    return result;
+  }
+  function mergedSequenceMatches(node: YAMLSeq) {
+    try { return String(node.toJS(document, { mapAsMap: true })) === field; }
+    catch { return sequenceKeyMatches(node); }
+  }
   function projectMergeSource(node: unknown): ProjectedMap | undefined {
     const mapping = resolve(node);
     if (!isMap(mapping)) return undefined;
@@ -112,23 +175,9 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
     projected.set(mapping, undefined); // Break alias cycles without treating them as absent.
     const result: ProjectedMap = new Map();
     if (mapping.tag === 'tag:yaml.org,2002:set') {
-      // yaml's merge loop destructures each converted Set member as [key, value].
-      // Let the library interpret tags and aliases before projecting those entries.
-      try {
-        const context: Parameters<YAMLMap['toJSON']>[1] = {
-          doc: document, anchors: new Map(), keep: true, mapAsMap: true, mapKeyWarned: false, maxAliasCount: 100,
-        };
-        const converted: unknown = mapping.toJSON(null, context);
-        if (!(converted instanceof Set)) return undefined;
-        // The ordinary projection identifies aliased collection keys by node.
-        const collectionKeys = new Map([...context.anchors].flatMap(([node, { res }]) => isSeq(node) ? [[res, node] as const] : []));
-        for (const [key, value] of converted as Iterable<readonly [unknown, unknown]>) {
-          const identity = collectionKeys.get(key) ?? key;
-          if (String(key) === field && !result.has(identity)) result.set(identity, { value });
-        }
-      } catch { return undefined; }
-      projected.set(mapping, result);
-      return result;
+      const entries = projectSet(mapping, result);
+      projected.set(mapping, entries);
+      return entries;
     }
     const rejected = rejectedGroup(mapping);
     const unresolvedKeys = new Map<string, { slot: symbol; value: unknown }>();
@@ -172,15 +221,9 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
       if (isScalar(resolved)) {
         if (String(resolved.value) === field) writeKnown(resolved.value, rejected(key) ? undefined : assigned);
       } else if (isSeq(resolved)) {
-        try {
-          if (String(resolved.toJS(document, { mapAsMap: true })) === field) writeKnown(resolved, assigned);
-        } catch {
-          const matches = sequenceKeyMatches(resolved);
-          if (matches !== false) {
-            // Its string form may be unknown, but its Map identity is not.
-            writeKnown(resolved, assigned, matches === undefined ? true : undefined);
-          }
-        }
+        const matches = mergedSequenceMatches(resolved);
+        // Its string form may be unknown, but its Map identity is not.
+        if (matches !== false) writeKnown(resolved, assigned, matches === undefined ? true : undefined);
       } else {
         // Repeated writes via the same unresolved alias keep the first slot
         // and the last value. Earlier values of that slot cannot be observed
