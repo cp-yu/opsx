@@ -97,16 +97,35 @@ describe('xirang archive skill content', () => {
         { source: `references/${name}.md`, clause: expect.stringMatching(/^(?:Use|Follow) this built-in (?:format|template) (?:when|if) `git\.commitMessage\.(?:archive|boundary|merge)` is (?:not configured|unset|not set)\.$/i) },
       ]);
     }
-    // Classify reads by their action and purpose too: a project path can be
-    // described without spelling either the config selector or fallback file.
-    const templateReads = clauses.filter(({ clause }) =>
-      /\b(?:read|load|open|fetch|consult|inspect|preload|cat|source|retrieve|access)\b/i.test(clause) && (
-        /\bgit\.commitMessage\.(?:archive|boundary|merge)\b|\b(?:commit[ -]message|(?:archive|boundary|merge|squash) (?:commit |summary )?message|(?:archive|boundary|merge|squash) (?:commit )?template)\b/i.test(clause) ||
-        /\b(?:configured|user[- ](?:provided|defined|selected|supplied)|custom)\b[^.\n]{0,80}\b(?:template|(?:project[- ]relative )?(?:path|file))\b/i.test(clause)
-      ));
-    expect(templateReads).toEqual([...routeByKey.values()]
-      .sort((a, b) => instructions.indexOf(a) - instructions.indexOf(b))
-      .map(clause => ({ source: 'references/archive/git-handoff.md', clause })));
+    // Inspect every explicit read in Archive-owned guidance, regardless of
+    // how the target is described. Shared guidance also serves other stages.
+    const reads = /\b(?:read|load|open|fetch|consult|inspect|preload|cat|retrieve|access)\b/i;
+    const ownedReads = clauses.filter(({ source, clause }) =>
+      (source === 'stage skill' || source.startsWith('references/archive/')) && reads.test(clause));
+    const stageReads = [
+      /^Before doing stage work, (?:load|read) the xirang-common skill\b/i,
+      /^Keep the selected stage while (?:loading|reading) it; do not route back or (?:load|read) this stage again\.$/i,
+      /^(?:Read|Load) this stage's additional guidance with `xirang config project --select stageRules\.archive --json`\.$/i,
+      /^For workflow-managed writes, (?:read|load) the resolved file definition before its instruction and template, and MUST NOT copy definitions, config projections, or reasoning into artifacts\.$/i,
+      /^Only (?:when|if) the user explicitly (?:requests abandonment|asks to abandon(?: the Change)?), (?:read|load) `\.xirang\/references\/archive\/abandon\.md`\.$/i,
+      /^In a Git repository, (?:read|load) `\.apply-isolation\.json` before running the archive CLI and retain its validated `method`, `branchName`, `originalBranch`, `worktreePath`, and `sourceRoot` values\.$/i,
+      /^Do not read coverage or guess from filenames; stop for clarification if ownership of a potentially related removal cannot be established\.$/i,
+      /^(?:After|Once) the CLI (?:successfully )?completes a new delivery in a Git repository, (?:read|load) `\.xirang\/references\/archive\/git-handoff\.md`\.$/i,
+      /^If an interrupted execution left local changes, inspect Git diff and the actual model and Change paths before any corrective action; protect unrelated edits\.$/i,
+    ];
+    const handoffSource = 'references/archive/git-handoff.md';
+    expect(ownedReads).toEqual([
+      ...stageReads.map(pattern => ({ source: 'stage skill', clause: expect.stringMatching(pattern) })),
+      { source: handoffSource, clause: expect.stringMatching(/^(?:Read|Inspect) the archive CLI output\.$/i) },
+      { source: handoffSource, clause: expect.stringMatching(/^If a baseline cannot be read, stop Git handoff\.$/i) },
+      ...['boundary', 'archive', 'merge'].map(key => ({ source: handoffSource, clause: routeByKey.get(key) })),
+    ]);
+    // Common can legitimately direct reads for other purposes, but not read
+    // commit-message templates on Archive's behalf.
+    const sharedTemplateReads = clauses.filter(({ source, clause }) =>
+      source !== 'stage skill' && !source.startsWith('references/archive/') && reads.test(clause) &&
+      /\bgit\.commitMessage\.(?:archive|boundary|merge)\b|\b(?:commit[ -]message|(?:archive|boundary|merge|squash) (?:commit |summary )?message|(?:archive|boundary|merge|squash) (?:commit )?template)\b/i.test(clause));
+    expect(sharedTemplateReads).toEqual([]);
 
     const archiveRoute = routeByKey.get('archive')!;
     const archiveReadAt = instructions.indexOf(archiveRoute);

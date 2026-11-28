@@ -111,6 +111,25 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
     if (projected.has(mapping)) return projected.get(mapping);
     projected.set(mapping, undefined); // Break alias cycles without treating them as absent.
     const result: ProjectedMap = new Map();
+    if (mapping.tag === 'tag:yaml.org,2002:set') {
+      // yaml's merge loop destructures each converted Set member as [key, value].
+      // Let the library interpret tags and aliases before projecting those entries.
+      try {
+        const context: Parameters<YAMLMap['toJSON']>[1] = {
+          doc: document, anchors: new Map(), keep: true, mapAsMap: true, mapKeyWarned: false, maxAliasCount: 100,
+        };
+        const converted: unknown = mapping.toJSON(null, context);
+        if (!(converted instanceof Set)) return undefined;
+        // The ordinary projection identifies aliased collection keys by node.
+        const collectionKeys = new Map([...context.anchors].flatMap(([node, { res }]) => isSeq(node) ? [[res, node] as const] : []));
+        for (const [key, value] of converted as Iterable<readonly [unknown, unknown]>) {
+          const identity = collectionKeys.get(key) ?? key;
+          if (String(key) === field && !result.has(identity)) result.set(identity, { value });
+        }
+      } catch { return undefined; }
+      projected.set(mapping, result);
+      return result;
+    }
     const rejected = rejectedGroup(mapping);
     const unresolvedKeys = new Map<string, { slot: symbol; value: unknown }>();
     for (const { key, value } of mapping.items) {

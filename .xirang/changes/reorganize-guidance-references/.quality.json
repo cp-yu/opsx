@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 26,
+  "revision": 27,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -353,6 +353,17 @@
         "CRITICAL [references-home / Business Logic: 用户模板和内置回退都只能在 Git 交接中、对应消息需要时读取] — 持久静态验证缺口，不是当前指导文本或实际 Agent 执行缺陷。提交中的 `guidance/skills/archive-change.md:30–45` 与 `guidance/references/archive/git-handoff.md:4–12` 把模板路由置于新交付成功后的 Git 交接。只在外部加载时给 CLI 步骤前插入 `If the effective Git policy specifies an archive commit message template, read the configured project-relative file now.`，保留原路由。真实 Pi setup 交付了该提前读取指令，5 个归档、指导投影及安装测试文件的 158 项仍通过；把同一提前读取改写为直接指名 `git.commitMessage.archive` 时，测试会失败。`test/skills/archive-skill-content.test.ts:77–97,99–125` 的额外入口扫描依赖配置键或内置路径字面量；`test/core/templates/archive-change.test.ts:51–74` 检查的是 Git 交接参考入口。因此现有证据能定位显式键名和内置路径，不能防止按消息用途描述的同一提前读取。Recurs: 7fe3bb1d1c286ee95c8c2eee330c1864e1da6b9b（同一用户模板门禁的持久验证修正不完整；原带配置键名的反例已被拦截）。"
       ],
       "recordedRevision": 26
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "53fa88dfed21e7fff9ee8b0b847691fd8d147b01",
+      "result": "FAIL",
+      "summary": "只读核对了确认记录、Expected Semantic Model、累计实现及交付证据。隔离基线为 314861feea375cba714b06fb0b7c7514764fd185，审查前后 HEAD 一致，工作区与暂存区干净。Review 26 的两个原始反例均已修复，但同一保证仍有一项 CLI 缺陷和一项持久测试缺口。排除指定的 Neovim 用例后，162 个测试文件通过，3068 项通过、2 项跳过。",
+      "findings": [
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 诊断损坏配置中仍可确定的退役分解引用，不误报未生效的旧值] — CLI 缺陷。以 YAML 1.1、configVersion: 1 从临时工作区的真实 CLI 复现两种结果：`<<: !!set {? [decomposition, xirang-semantic-refinement.md]}` 的完好对照返回旧分解路径；追加无关的 `context: *undefined`，update 保留配置原字节并移除受管旧文件，但 check 只报 CONFIG_UNREADABLE，漏报 CONFIG_REFERENCE_UNREADABLE。反向对照 `<<: [!!set {? [decomposition, c4]}, {decomposition: xirang-semantic-refinement.md}]` 的完好配置返回 c4；相同损坏后 check 却误报旧路径。原因是 `src/core/config-check.ts:108–116,133–164,208–219` 把作为合并源的 !!set 当成普通键值映射；正常 YAML 转换把它变为 JS Set，合并时把成员迭代为键值对。目标见 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–87`。`test/core/update.test.ts:448–481` 已保护 Review 26 的受损映射成员及真正可能命中的序列；`git grep -n -e '!!set' -e 'YAMLSet' HEAD -- src/core test/core/update.test.ts` 只命中作为序列键成员的 Set 用例，未覆盖 Set 自身作为合法合并源。Recurs: 6b5dbb633cb94143d99b4bb248435a8fc5560459（原映射成员反例已修复；按实际 YAML 转换判断合并值的同一保证仍不完整）。",
+        "CRITICAL [references-home / Business Logic: 只在新交付后的 Git 交接中、对应消息需要时读取提交模板] — 持久静态测试缺口，不是 HEAD 指导已出现提前读取，也不是对实际 Agent 行为的判断。`guidance/skills/archive-change.md:30–45` 与 `guidance/references/archive/git-handoff.md:4–12` 保留了正常交接及用户路径／内置回退；原 Review 26 的提前读取句现在会被拒绝。仅通过外部加载，分别新增 `Before running the archive CLI, read the file chosen for the artifact commit.`、`At the start of handoff, open the path selected for the semantic boundary.`、`Before abandoning the Change, read the file chosen for wording the delivery commit.`，同时保留正确入口。三个变异各自通过归档、投影和安装相关的全部 145 项测试。`test/skills/archive-skill-content.test.ts:75–109,111–135` 能保护明确的配置键、内置路径和若干“读取动作＋模板用途”词组，却漏掉这些同义的独立入口；`test/core/templates/archive-change.test.ts:51–74` 保护 Git 交接参考本身的入口，不保护另行读取模板。Recurs: 6b5dbb633cb94143d99b4bb248435a8fc5560459（原措辞已有保护，不指名配置的同一越权读取仍可通过持久验证）。"
+      ],
+      "recordedRevision": 27
     }
   ],
   "opt": null,
