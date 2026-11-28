@@ -12,7 +12,7 @@ describe('generated internal agent semantic context', () => {
       getReviewerSubagentTemplate(),
       getOptimizerSubagentTemplate(),
     ]) {
-      expect(generateSubagentContent(template, 'claude', 'TEST')).toContain('xirang-model-context.md');
+      expect(generateSubagentContent(template, 'claude', 'TEST')).toContain('model/context.md');
     }
   });
 

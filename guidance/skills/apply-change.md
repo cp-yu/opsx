@@ -8,18 +8,20 @@ metadata:
   author: xirang
   version: "1.0"
 references:
-  - references/apply-step-1-preparation.md
-  - references/apply-step-2-branch-isolation.md
-  - references/apply-step-2-worktree-isolation.md
-  - references/apply-step-2-current-branch.md
-  - references/apply-design-revision.md
-  - references/quality-recovery.md
-  - references/quality-cli.md
-  - references/optimization-failure-diagnosis.md
-  - references/apply-step-3-review.md
-  - references/apply-step-4-optimization.md
-  - references/apply-step-5-seal.md
-  - references/apply-step-6-output.md
+  - references/apply/isolation-branch.md
+  - references/apply/isolation-worktree.md
+  - references/apply/isolation-current-branch.md
+  - references/apply/design-revision.md
+  - references/apply/partial-review.md
+  - references/apply/output.md
+  - references/quality/review.md
+  - references/quality/review-findings.md
+  - references/quality/optimization.md
+  - references/quality/optimization-failure.md
+  - references/quality/wording-clarification.md
+  - references/quality/seal.md
+  - references/quality/cli.md
+  - references/quality/recovery.md
 ---
 Implement tasks from an Xirang change.
 
@@ -29,17 +31,34 @@ Read this stage's additional guidance with `xirang config project --select stage
 
 {{test-quality-entry}}
 
-For workflow-managed artifact writes, load the matching `.xirang/references/xirang-artifact-<id>.md` only when needed, reading Definition before Guidance and Template. Do not copy guidance, configuration or reasoning into artifacts.
+For workflow-managed artifact writes, load the matching `.xirang/references/artifacts/<id>.md` only when needed, reading Definition before Guidance and Template. Do not copy guidance, configuration or reasoning into artifacts.
 
 ## Flow Outline
 
-1. Step 1: Preparation — read `.xirang/references/xirang-apply-step-1-preparation.md`. Follow `.xirang/references/xirang-quality-recovery.md` for interrupted optimization, an explicit request to start verification again, or a reported recovery gap.
+1. Step 1: Preparation — follow Preparation below. Follow `.xirang/references/quality/recovery.md` for interrupted optimization, an explicit request to start verification again, or a reported recovery gap.
 2. Step 2: Isolation router — skip this step when Preparation validated existing isolation; otherwise read the one method reference selected by Step 1. Do not load mutually exclusive methods.
-3. Implementation loop — process all pending goals and Required Corrections until they are complete. When a group is committed and substantial work remains, consult the partial Review conditions in `.xirang/references/xirang-apply-step-3-review.md`. Stay in this loop while the advisory review runs.
-4. [Mode: Delegate Review] Step 3: Review — after all ordinary goals and Required Corrections, read `.xirang/references/xirang-apply-step-3-review.md` and follow its independent Review, correction and post-Opt routing gates.
-5. Step 4: Optimization — read `.xirang/references/xirang-apply-step-4-optimization.md`. For optimization failures, use the optional guidance in .xirang/references/xirang-optimization-failure-diagnosis.md.
-6. Step 5: Seal — read `.xirang/references/xirang-apply-step-5-seal.md`.
-7. Step 6: Output — read `.xirang/references/xirang-apply-step-6-output.md`.
+3. Implementation loop — process all pending goals and Required Corrections until they are complete. When a group is committed and substantial work remains, consult the partial Review conditions in `.xirang/references/apply/partial-review.md`. Stay in this loop while the advisory review runs.
+4. [Mode: Delegate Review] Step 3: Review — after all ordinary goals and Required Corrections, read `.xirang/references/quality/review.md` and follow its independent Review and post-Opt routing gates. For QUESTION and FAIL handling, read `.xirang/references/quality/review-findings.md`.
+5. Step 4: Optimization — read `.xirang/references/quality/optimization.md`. For optimization failures, use the optional guidance in .xirang/references/quality/optimization-failure.md.
+6. Step 5: Seal — read `.xirang/references/quality/seal.md`.
+7. Step 6: Output — read `.xirang/references/apply/output.md`.
+
+## Apply Step 1: Preparation
+
+1. Select the change. If no clear name is provided, infer only from explicit context; otherwise run `xirang list --json` and ask. Always announce "Using change: <name>".
+2. Run `xirang status --change "<name>" --json`, `xirang config project --select proseLanguage --select apply --json`. Query `xirang quality status "<name>" --json` only when current conclusions or missing Quality gates are needed. Read the effective `proseLanguage` and `apply.defaultIsolation` values. Use read-only Quality status to identify whether a passing full-change Review is missing or whether Seal is present. When a formal Review exists or may exist and its findings or rulings are not established, follow the QUESTION gate in `.xirang/references/quality/review-findings.md` before resuming corrections, Opt or Seal. Obtain a required full-change Review through Step 3 when needed. After any code change, reassess the actual state and any required incremental or supplemental Review. If Opt disposition or cumulative verification remains pending, read `.xirang/references/quality/optimization.md` for Step 4. If Opt is resolved, the required Reviews are complete, and only Seal remains, skip Step 4 and read `.xirang/references/quality/seal.md` for Step 5. For interrupted work, follow Quality Recovery. Do not infer freshness or execution evidence from the CLI.
+3. On every entry, including resumption, read each bound record's coverage state from that status output. Missing or stale coverage: stop before implementation and return to Propose. Relevant model drift: stop and resolve the design with the user first. When the user requests or rules on a design change during Apply, read `.xirang/references/records/use.md` and `.xirang/references/records/write.md`, and record it before revising artifacts. If it stays within the Section or Sections the user names in one Element, follow `.xirang/references/apply/design-revision.md` to check eligibility and make the targeted revision; otherwise return to Propose before implementation continues.
+4. Load the shared Xirang Semantic Model context before reading change artifacts.
+{{model-context-entry}}
+5. Before editing, require an explicit request to start or resume implementation. Selecting Apply or confirming the design is not implementation authorization. Stop when the status is `blocked` or required artifacts are missing. Read the Change artifact paths returned by status; do not read unrelated files or full Quality history without a concrete need. Inspect Quality status as a read-only projection of commit-bound reviews, Opt disposition and Seal; it does not contain test evidence or completion history. `## Required Corrections`; unresolved CRITICAL/code_fix/artifact_fix items take priority under their ordinary implementation or optimization scope. Read related history when needed, without treating historical PASS as current proof.
+6. Use the shared query protocol to read affected elements, refinement, Element Contracts, and relationships. Check semantic readiness of the whole Change against the confirmed design, not just the CLI readiness label. If a decision affecting the target remains unresolved, stop before implementation. Do not start or resume only the ready part of the Change.
+7. In a Git repository, run `git branch --show-current`, `git rev-parse HEAD`, and `git status --short`. If `changeDir/.apply-isolation.json` exists, validate its method and required fields, that Git resolves `baseCommit` to a commit, and that the current branch matches `branchName`. For worktree isolation, also verify the absolute `worktreePath` and `sourceRoot` against Git's registered worktrees and that the current repository root matches `worktreePath`. Reuse the entire record unchanged, including `originalBranch`, `baseCommit`, any `optimizationBaselineCommit`, and transfer history; skip Step 2. Stop on invalid metadata or workspace mismatch; do not replace it from current HEAD, branch, config, or a newly requested isolation method.
+   Only when isolation metadata is absent, select branch, worktree, or current-branch isolation from explicit user input or `apply.defaultIsolation`; only `ask` prompts when no method was selected. If the provisional method is branch or current branch and the initial workspace is dirty, treat `.xirang/changes/<name>/` files as the Change itself: always baseline, never gate. Ask only about remaining dirty files: worktree isolation, include in baseline, or stop. Never alter that state automatically.
+8. For first-run isolation, record the selected method for Step 2. Do not read the selected reference during Preparation. At Step 2, read exactly one matching reference:
+   - branch: `.xirang/references/apply/isolation-branch.md`
+   - worktree: `.xirang/references/apply/isolation-worktree.md`
+   - none/current branch: `.xirang/references/apply/isolation-current-branch.md`
+   The selected reference is the complete method contract. You MUST NOT read the other two isolation references.
 
 ## Quality Coordinator
 
@@ -57,7 +76,7 @@ Use Step 3 for delegation, consolidation and required independent Review gates; 
 
 - Before implementation, run `xirang arch impact <identity> --depth 2 --json` to discover affected identities and relationships, then run `xirang arch query <selected-identities...> --contract --json` for the explicit Elements whose Contracts and Declarations are needed; read the returned Element Contracts and current code.
 - On entry, use the target Contracts and their Acceptance Cases to list this Change’s guarantees in the conversation, including those not named in a goal or correction. For each guarantee, state the condition, the entry point, and the expected observable outcome. List outcomes separately if the implementation could satisfy one while violating another. Topic names may group the list but do not count as guarantees. Keep the list only in the conversation. On resume, reconcile the same list with the current target; add omissions and update changed items. Link available evidence; where it is missing, identify the entry and observable result to check rather than assuming a defect.
-- Process unfinished `## Required Corrections` `[code_fix]` and `[artifact_fix]` items before pending goals. Each goal is one implementation and verification loop based on its referenced Contract Sections and repository evidence. A goal is complete only after implementation and credible evidence for its verification direction. An early partial Review under Step 3 is not a change-level Review. Completing one ordinary goal MUST NOT trigger a change-level Review, an optimization round, or a workflow handoff. Only after all ordinary goals and Required Corrections are complete may Apply enter change-level Review. Ordinary implementation and baseline-Review corrections require change-level Review after that loop. Optimization edits/recovery follow Step 4's mandatory cumulative independent Review, impact-based scope and baseline-defect repair Review.
+- Process unfinished `## Required Corrections` `[code_fix]` and `[artifact_fix]` items before pending goals. When choosing the next goal, follow any order the user explicitly required; otherwise choose the order from current code and test evidence. Goal order in `tasks.md` alone is not a required order. Each goal is one implementation and verification loop based on its referenced Contract Sections and repository evidence. A goal is complete only after implementation and credible evidence for its verification direction. An early partial Review under Step 3 is not a change-level Review. Completing one ordinary goal MUST NOT trigger a change-level Review, an optimization round, or a workflow handoff. Only after all ordinary goals and Required Corrections are complete may Apply enter change-level Review. Ordinary implementation and baseline-Review corrections require change-level Review after that loop. Optimization edits/recovery follow Step 4's mandatory cumulative independent Review, impact-based scope and baseline-defect repair Review.
 - Assess interface testability before changing behavior: inject external dependencies, prefer returned results over hidden side effects, and keep the public interface minimal. If behavior is hard to test, identify what makes it hard. Change the interface when its design is the cause.
 - Before editing a goal or Required Correction, compare current behavior and existing test assertions with the applicable Contract. Trace the affected guarantee from the user's entry to the decision that determines the outcome. For a Review finding, state the user-observable outcome it affects, then find each condition on that path that alone, with the others holding, would still produce a wrong outcome within the guarantee's coverage; check those cases against your list and existing evidence before setting the correction's scope. Add cases to that guarantee in the same list: distinguish the reported issue, independently confirmed omissions, and open questions. Identify other callers of that decision and a nearby case whose current behavior must be preserved. State what observation would distinguish the intended outcomes; establish evidence of unmet behavior where applicable.
 - Choose an efficient implementation that fulfills the goal. For a defect, identify and fix its cause.

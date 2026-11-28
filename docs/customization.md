@@ -50,7 +50,7 @@ Run `xirang config project --json` to inspect effective configuration. To read o
 xirang config project --artifact proposal --select proseLanguage --select context --select rules --json
 ```
 
-The relevant skill and `.xirang/references/xirang-artifact-<id>.md` provide static guidance. The CLI returns current values and diagnostics, not a combined writing prompt.
+The relevant skill and `.xirang/references/artifacts/<id>.md` provide static guidance. The CLI returns current values and diagnostics, not a combined writing prompt.
 
 For Archive's Git follow-up, `xirang config project --select git --json` returns the effective merge and branch-retention policies even without project configuration. The defaults are `no-ff` and `deleteAfterArchive: false`; explicit valid settings override them. Commit-message paths stay optional.
 

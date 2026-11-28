@@ -1,7 +1,7 @@
 import path from 'path';
 import * as fs from 'fs';
 import { AI_TOOLS } from './config.js';
-import { createWorkflowArtifactPlan } from './workflow-installation.js';
+import { ArtifactSyncEngine } from './templates/sync-engine.js';
 import { getConfiguredTools } from './shared/index.js';
 import {
   ALL_WORKFLOWS,
@@ -24,38 +24,14 @@ export function getConfiguredToolsForProfileSync(projectPath: string): string[] 
   return getConfiguredTools(projectPath);
 }
 
-/**
- * Detects if a single tool has profile drift against the desired state.
- * Skills-only surface: only skill files drive drift detection.
- */
+/** Check complete generated content and ignore user-owned objects. */
 export function hasToolProfileOrDeliveryDrift(
   projectPath: string,
   toolId: string,
-  desiredWorkflows: readonly string[]
+  desiredWorkflows: readonly string[],
+  version: string,
 ): boolean {
-  const tool = AI_TOOLS.find((t) => t.value === toolId);
-  if (!tool?.skillsDir) return false;
-
-  const plan = createWorkflowArtifactPlan(toKnownWorkflows(desiredWorkflows), projectPath);
-  const skillsDir = path.join(projectPath, tool.skillsDir, 'skills');
-
-  for (const dirName of plan.expectedSkillDirNames) {
-    const skillFile = path.join(skillsDir, dirName, 'SKILL.md');
-    if (!fs.existsSync(skillFile)) {
-      return true;
-    }
-  }
-
-  const expectedSkillDirs = new Set(plan.expectedSkillDirNames);
-  for (const dirName of plan.managedSkillDirNames) {
-    if (expectedSkillDirs.has(dirName)) continue;
-    const skillDir = path.join(skillsDir, dirName);
-    if (fs.existsSync(skillDir)) {
-      return true;
-    }
-  }
-
-  return false;
+  return ArtifactSyncEngine.hasToolDrift({ projectPath, toolId, workflows: toKnownWorkflows(desiredWorkflows), version });
 }
 
 /**
@@ -64,11 +40,12 @@ export function hasToolProfileOrDeliveryDrift(
 export function getToolsNeedingProfileSync(
   projectPath: string,
   desiredWorkflows: readonly string[],
+  version: string,
   configuredTools?: readonly string[]
 ): string[] {
   const tools = configuredTools ? [...new Set(configuredTools)] : getConfiguredToolsForProfileSync(projectPath);
   return tools.filter((toolId) =>
-    hasToolProfileOrDeliveryDrift(projectPath, toolId, desiredWorkflows)
+    hasToolProfileOrDeliveryDrift(projectPath, toolId, desiredWorkflows, version)
   );
 }
 
@@ -99,10 +76,11 @@ function getInstalledWorkflowsForTool(
  */
 export function hasProjectConfigDrift(
   projectPath: string,
-  desiredWorkflows: readonly string[]
+  desiredWorkflows: readonly string[],
+  version: string,
 ): boolean {
   const configuredTools = getConfiguredToolsForProfileSync(projectPath);
-  if (getToolsNeedingProfileSync(projectPath, desiredWorkflows, configuredTools).length > 0) {
+  if (getToolsNeedingProfileSync(projectPath, desiredWorkflows, version, configuredTools).length > 0) {
     return true;
   }
 

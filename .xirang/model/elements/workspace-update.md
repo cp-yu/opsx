@@ -31,7 +31,7 @@ update SHALL 要求 .xirang workspace，根据全局工具设置、显式元数�
 
 update SHALL 选择原有 .yaml 优先、.yml 回退的活动文件，只对可解析、具有合法 configVersion 的配置迁移，不新建第二份文件。配置版本独立软件发布，CLI 只保留最近 10 次迁移操作；先完整验证版本、所需链和窗口，再执行所有步骤及最终结果校验。已是目标版本不重复迁移。
 
-迁移 SHALL 按明确字段与受管说明清单补必要结构/说明、删除陈旧内容，不按模式猜用户内容；保留仍适用值、context、rules、decomposition、自定义文件、注释和排版。全部成功后内容与版本一次原子写回；报告实际修改，重复执行不重复插入或报告。Windows、macOS、Linux 的定位与迁移语义一致。
+迁移 SHALL 按明确字段与受管说明清单补必要结构/说明、删除陈旧内容，不按模式猜用户内容；保留仍适用值、context、rules、decomposition、自定义文件、注释和排版。默认分解指导迁入子目录后，configVersion 1 → 2 步骤 SHALL 仅当 decomposition 的值恰好等于 `xirang-semantic-refinement.md` 时将其改写为 `.xirang/references/model/decomposition.md`，其他值（如 c4、自定义裸名称或项目根相对路径）及缺失字段保持不变；旧值不作为兼容别名继续生效，而由迁移改写。全部成功后内容与版本一次原子写回；报告实际修改，重复执行不重复插入或报告。Windows、macOS、Linux 的定位与迁移语义一致。
 
 所需早期操作不在窗口时，诊断 SHALL 给出当前版本、目标版本、最低支持起始版本，提示用户先安装合适旧 CLI 中转再用最新版；跨多个窗口可分段继续，不自动安装旧 CLI，不跳过缺失步骤。
 
@@ -55,6 +55,8 @@ update SHALL 按以下情况保护原状态并给出具体诊断。
 | AI 工具的用户配置文件不存在 | 不创建该用户配置文件，跳过对应更新 |
 | 用户拒绝非活动 workspace 迁移 | setup/update 失败，不删除或部分移动原目录 |
 | 同名但非受管的用户文件 | 不覆盖或清理 |
+| 配置可读但未能迁移，decomposition 仍为 `xirang-semantic-refinement.md`，旧平铺文件已按受管依据清理 | 不保留旧文件或别名；结构工作因指导不可读而停止，config check 报告该引用不可用 |
+| 配置 YAML 解析或转换失败 | 不推断字段，不改写项目配置；旧平铺文件仍按受管所有权规则处理，config check 只报告配置不可读 |
 
 工作区使用已定义的默认目录布局，不由 update 推测自定义目录名。必要诊断不以工具列表、版本或无变化成功摘要替代。
 
@@ -89,3 +91,11 @@ update SHALL 按以下情况保护原状态并给出具体诊断。
 #### Acceptance Case: 非活动 workspace 确认
 
 确认后原目录完整迁入 history 并可由 manifest 找到原路径；拒绝时命令失败，原目录未部分移动。
+
+#### Acceptance Case: 损坏配置不迁移
+
+已有工作区中，项目配置 YAML 解析或转换失败且旧平铺参考具有受管所有权时，update 报告配置不可读、不迁移并保留原始字节；可按原有所有权规则清理旧参考，不保留旧名别名。随后 config check 报告配置不可读，不推断旧引用。
+
+#### Acceptance Case: 默认分解路径迁移
+
+configVersion 1、decomposition: xirang-semantic-refinement.md 且带注释：update 后为 configVersion 2、decomposition: .xirang/references/model/decomposition.md，注释与其他字段保留，Windows 上写入同一 POSIX 记法值。configVersion 1、decomposition: c4 时升为 2 且 c4 不变。再次 update 不重复修改或报告。

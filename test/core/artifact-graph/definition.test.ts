@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
 import { parseChangeArtifactsDefinition } from '../../../src/core/artifact-graph/definition.js';
 
-const artifact = { id: 'proposal', generates: 'proposal.md', requires: [], guidance: 'references/artifact-proposal.md' };
+const artifact = { id: 'proposal', generates: 'proposal.md', requires: [], guidance: 'references/artifacts/proposal.md' };
 const parse = (...artifacts: unknown[]) => parseChangeArtifactsDefinition(stringify({ artifacts }));
 
 describe('Change artifacts definition', () => {

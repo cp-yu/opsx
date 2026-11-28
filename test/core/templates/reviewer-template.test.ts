@@ -9,8 +9,8 @@ describe('reviewer subagent template', () => {
     const prompt = getReviewerSubagentTemplate().prompt;
 
     expect(prompt).toContain('xirang-common');
-    expect(prompt).toContain('xirang-model-context.md');
-    expect(prompt).toContain('xirang-test-quality.md');
+    expect(prompt).toContain('model/context.md');
+    expect(prompt).toContain('testing/test-quality.md');
     expect(prompt).not.toMatch(/arch query[^\n]*(--relations|--depth)/);
     expect(prompt).toContain('semantic relationships');
   });

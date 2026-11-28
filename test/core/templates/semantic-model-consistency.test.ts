@@ -31,8 +31,8 @@ describe('generated Xirang Semantic Model guidance', () => {
   it('reuses one shared context across relevant workflow surfaces', () => {
     for (const guidance of activeGuidance()) {
       expect(guidance).toContain('xirang-common');
-      expect(guidance).toContain('xirang-model-context.md');
-      expect(guidance).not.toContain(commonReference('model-context'));
+      expect(guidance).toContain('model/context.md');
+      expect(guidance).not.toContain(commonReference('model/context'));
     }
   });
 
@@ -44,9 +44,9 @@ describe('generated Xirang Semantic Model guidance', () => {
       getSnackSkillTemplate(),
     ];
     const common = getCommonSkillTemplate();
-    const authoring = common.referenceFiles?.find(file => file.path === 'references/semantic-authoring.md')?.content ?? '';
-    const methods = common.referenceFiles?.find(file => file.path === 'references/semantic-refinement.md')?.content ?? '';
-    const createGuide = common.referenceFiles?.find(file => file.path === 'references/decomposition-authoring.md')?.content ?? '';
+    const authoring = common.referenceFiles?.find(file => file.path === 'references/model/authoring.md')?.content ?? '';
+    const methods = common.referenceFiles?.find(file => file.path === 'references/model/decomposition.md')?.content ?? '';
+    const createGuide = common.referenceFiles?.find(file => file.path === 'references/model/decomposition-authoring.md')?.content ?? '';
 
     for (const template of structural) {
       expect(template.instructions).toContain('xirang config project --select decomposition --json');
@@ -57,11 +57,11 @@ describe('generated Xirang Semantic Model guidance', () => {
     expect(authoring).toContain('does not require user approval at each layer');
     expect(methods).not.toContain('breadth-first');
     expect(createGuide).toContain('Before creating or revising project decomposition guidance');
-    expect(createGuide).toContain('.xirang/references/xirang-semantic-authoring.md');
+    expect(createGuide).toContain('.xirang/references/model/authoring.md');
   });
 
   it('loads business-specification authoring rules only in formation workflows', () => {
-    const reference = '.xirang/references/xirang-business-specification-standard.md';
+    const reference = '.xirang/references/model/business-specification.md';
     for (const template of [getBuildSkillTemplate(), getExploreSkillTemplate(), getXirangProposeSkillTemplate(), getSnackSkillTemplate()]) {
       expect(template.instructions).toContain(reference);
       expect(template.instructions).toContain('contractFormat: business-specification');
@@ -74,7 +74,7 @@ describe('generated Xirang Semantic Model guidance', () => {
   });
 
   it('uses goal-level verification guidance without task or Check traceability fields', () => {
-    const guidance = commonReference('business-specification-standard');
+    const guidance = commonReference('model/business-specification');
     expect(guidance).toContain('Goal-level tasks reference the responsible Contract Section');
     expect(guidance).not.toContain('Tasks and Checks trace back');
     expect(guidance).not.toContain('change-local Element paths and Section anchors');

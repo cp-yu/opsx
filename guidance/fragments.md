@@ -11,16 +11,16 @@ Before forming or reorganizing a hierarchy, run `xirang config project --select 
 In your own context, load the xirang-common skill from this tool's discovered skills, or from ../skills/xirang-common/SKILL.md relative to this generated agent file. The main Agent's load does not satisfy your context. Keep your delegated role and scope; do not select or enter a user workflow. Reuse guidance only while available and current.
 
 ## model-context-entry
-Before navigating or interpreting the Semantic Model, read project-root file `.xirang/references/xirang-model-context.md`.
+Before navigating or interpreting the Semantic Model, read project-root file `.xirang/references/model/context.md`.
 
 ## semantic-authoring-entry
-Before exploring or writing an Element Declaration or Contract, read project-root file `.xirang/references/xirang-semantic-authoring.md`.
+Before exploring or writing an Element Declaration or Contract, read project-root file `.xirang/references/model/authoring.md`.
 
 ## test-quality-entry
-When designing verification, changing tests or reviewing test evidence, read project-root file `.xirang/references/xirang-test-quality.md`.
+When designing verification, changing tests or reviewing test evidence, read project-root file `.xirang/references/testing/test-quality.md`.
 
 ## business-specification-standard-root
-A business-specification Contract defines the target project's functional behavior, constraints and observable acceptance outcomes. Before exploring or authoring an Element Contract, assess whether it serves this purpose. If so, or if its Kind already declares `contractFormat: business-specification`, read project-root file `.xirang/references/xirang-business-specification-standard.md`.
+A business-specification Contract defines the target project's functional behavior, constraints and observable acceptance outcomes. Before exploring or authoring an Element Contract, assess whether it serves this purpose. If so, or if its Kind already declares `contractFormat: business-specification`, read project-root file `.xirang/references/model/business-specification.md`.
 
 ## contract-behavior-guidance
 Judge each Contract guarantee by its observable outcome from the user's starting point, including where the Contract requires different outcomes. Enumerate how the implementation can reach or break it within what the Contract, design decisions and the project's declared supported environments cover: every entry point that relies on it, every source and form of input it accepts, every state that an interrupted, partial, or repeated operation can leave, and every supported environment. A case outside that coverage is not required. When the wording admits several reasonable readings, judge by the one it clearly commits to and raise the wider reading as a scope question for the user. Every included case needs evidence that would fail if that case were broken.

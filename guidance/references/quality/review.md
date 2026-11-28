@@ -1,0 +1,18 @@
+---
+{}
+---
+# Apply Step 3: Independent Review
+
+Before any Opt work, complete ordinary goals and Required Corrections, run the required tests, then commit the implementation to be reviewed. For every reviewKind, give the fresh Reviewer changeName, the actual checkout's absolute projectRoot, reviewKind and any selected non-conflicting quality dimensions. Full-change covers the whole Change. For partial, name the selected goals; for incremental, identify the selected cumulative Opt work; for supplemental, identify the baseline defect whose repair is to be reviewed. Use an existing identifier or a brief behavior description that distinguishes the assignment from other work at the same HEAD. Let the Reviewer independently trace its effects. Never send the guarantee list to the Reviewer. Do not pass reviewId, scope, changeDir or a target commit. The Reviewer derives changeDir and commit from its checkout, reads baseCommit from .apply-isolation.json, and independently reviews committed HEAD. Each delegated full-change dimension covers the whole cumulative Change; dimensions may be reviewed in parallel when assignments do not conflict. Pi Reviewers run in the background so environment extensions are available.
+
+For every reviewKind, launch the Reviewer with its execution working directory set to the actual checkout, independently of the projectRoot in the assignment. Do not use projectRoot to redirect a Reviewer already launched in a different checkout. For each Review, the main Agent captures the intended commit from the actual checkout's HEAD before delegating. Before recording an opinion, recheck HEAD in that checkout and require every opinion to match the intended commit. A mismatched opinion is invalid even if all opinions agree with each other. If the intended HEAD moved, run the required tests and obtain all required opinions for the newly intended commit.
+
+If a required opinion is missing or invalid, do not count it as PASS or FAIL. Follow the reported error: for a wrong checkout, resend the assignment with the correct projectRoot; if HEAD changed during review, wait until the intended changes are committed and request fresh opinions for that commit. Do not combine opinions from different commits.
+
+Complete the guarantee check in Implementation Discipline before delegating. Identify the reviewed commit alongside its guarantee list in the conversation before dispatch.
+
+Read `.xirang/references/quality/review-findings.md` when handling QUESTION or FAIL findings.
+
+For formal Review, consolidate only opinions from the same delegated kind and reviewed commit. Once all required dimensions have returned valid opinions, record one opinion with that kind, a concise summary and merged findings. Use `reviewKind: full-change` for a full-change assignment; preserve `incremental` or `supplemental` for those assignments. Record PASS only if all dimensions passed; otherwise record FAIL. Use the schema in .xirang/references/quality/cli.md.
+
+After Opt, obtain independent full-change or incremental Review of all retained changes not yet reviewed before Seal. Choose scope from cumulative changes and affected behavior; risk does not waive Review. You may review early or after several batches, and further changes require renewed Review. A confirmed pre-existing Change defect missed by full-change Review must be repaired and receive a supplemental Review of the repair and impact. Record each consolidated opinion against the commit actually reviewed. A no-change delivery does not waive earlier Review obligations; do not represent your own judgment as Reviewer PASS. Reviewer tests are evidence to judge, not a requirement to rerun them.

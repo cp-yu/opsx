@@ -1,3 +1,4 @@
+import { projectReferenceRoutes } from '../../helpers/common-guidance.js';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import fs from 'fs/promises';
 import os from 'os';
@@ -72,37 +73,39 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
       'xirang-artifact-specs.md': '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',
     };
     for (const [name, compressed] of Object.entries(previous)) await fs.writeFile(path.join(references, name), gunzipSync(Buffer.from(compressed, 'base64')).toString('utf8').replace(/\n/g, newline));
-    const request = { toolId: 'pi', projectPath: testDir, workflows: ['propose', 'snack'], version: 'test' };
+    const request = { toolId: 'pi', projectPath: testDir, workflows: ['propose', 'snack'], version: '0.0.0-test' };
     expect((await ArtifactSyncEngine.syncOne(request)).error).toBeUndefined();
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     for (const name of Object.keys(previous)) {
       expect(await exists(path.join(references, name))).toBe(false);
       await fs.writeFile(path.join(references, name), 'User-owned guidance');
     }
     expect((await ArtifactSyncEngine.syncOne(request)).error).toBeUndefined();
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     for (const name of Object.keys(previous)) expect(await fs.readFile(path.join(references, name), 'utf8')).toBe('User-owned guidance');
     const common = await fs.readFile(path.join(testDir, '.pi', 'skills', 'xirang-common', 'SKILL.md'), 'utf8');
     expect(common).toContain('xirang config project --select context --json');
-    expect(await exists(path.join(references, 'xirang-configuration-edit.md'))).toBe(true);
-    expect(await exists(path.join(references, 'xirang-artifact-semantic-delta.md'))).toBe(true);
+    expect(await exists(path.join(references, 'configuration/edit.md'))).toBe(true);
+    expect(await exists(path.join(references, 'artifacts/semantic-delta.md'))).toBe(true);
     for (const name of ['xirang-propose', 'xirang-snack']) {
       const skill = await fs.readFile(path.join(testDir, '.pi', 'skills', name, 'SKILL.md'), 'utf8');
-      expect(skill).toContain('semantic-delta');
-      if (name === 'xirang-snack') expect(skill).toContain('--artifact semantic-delta');
+      expect(skill).toContain(name === 'xirang-snack' ? 'snack/reconcile.md' : 'propose/drafting.md');
+      if (name === 'xirang-snack') expect(await fs.readFile(path.join(references, 'snack', 'reconcile.md'), 'utf8')).toContain('--artifact semantic-delta');
       expect(skill).not.toContain('xirang-artifact-specs.md');
     }
   });
 
   it('writes workflow skills and internal subagent artifacts for native tools', async () => {
     const summary = await ArtifactSyncEngine.syncAll([
-      { toolId: 'claude', projectPath: testDir, workflows: ['propose', 'explore'], version: 'test' },
-      { toolId: 'pi', projectPath: testDir, workflows: ['propose', 'explore'], version: 'test' },
-      { toolId: 'opencode', projectPath: testDir, workflows: ['propose', 'explore'], version: 'test' },
-      { toolId: 'codex', projectPath: testDir, workflows: ['propose', 'explore'], version: 'test' },
+      { toolId: 'claude', projectPath: testDir, workflows: ['propose', 'explore'], version: '0.0.0-test' },
+      { toolId: 'pi', projectPath: testDir, workflows: ['propose', 'explore'], version: '0.0.0-test' },
+      { toolId: 'opencode', projectPath: testDir, workflows: ['propose', 'explore'], version: '0.0.0-test' },
+      { toolId: 'codex', projectPath: testDir, workflows: ['propose', 'explore'], version: '0.0.0-test' },
     ]);
 
     expect(summary.failed).toEqual([]);
 
-    const guidancePath = path.join(testDir, '.xirang', 'references', 'xirang-semantic-refinement.md');
+    const guidancePath = path.join(testDir, '.xirang', 'references', 'model', 'decomposition.md');
     expect((await fs.readFile(guidancePath, 'utf8')).trim().length).toBeGreaterThan(0);
 
 
@@ -140,34 +143,30 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
     for (const [name, compressed] of Object.entries(RETIRED_OPTIMIZER_REFERENCE_FIXTURES)) {
       await fs.writeFile(path.join(referencesDir, name), gunzipSync(Buffer.from(compressed, 'base64')));
     }
-    const request = { toolId: 'pi', projectPath: testDir, workflows: [workflow], version: 'test' };
+    const request = { toolId: 'pi', projectPath: testDir, workflows: [workflow], version: '0.0.0-test' };
     expect((await ArtifactSyncEngine.syncOne(request)).error).toBeUndefined();
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     for (const name of Object.keys(RETIRED_OPTIMIZER_REFERENCE_FIXTURES)) {
       expect(await exists(path.join(referencesDir, name))).toBe(false);
       await fs.writeFile(path.join(referencesDir, name), `User-owned replacement for ${name}\n`);
     }
     expect((await ArtifactSyncEngine.syncOne(request)).error).toBeUndefined();
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     for (const name of Object.keys(RETIRED_OPTIMIZER_REFERENCE_FIXTURES)) {
       expect(await fs.readFile(path.join(referencesDir, name), 'utf8')).toBe(`User-owned replacement for ${name}\n`);
     }
     for (const role of ['optimizer', 'reviewer']) {
       const content = await fs.readFile(path.join(agentsDir, `xirang-${role}.md`), 'utf8');
-      for (const match of content.matchAll(/\.xirang\/references\/(xirang-[a-z0-9-]+\.md)/g)) {
-        expect(await exists(path.join(referencesDir, match[1])), match[1]).toBe(true);
-      }
-    }
-    if (workflow === 'snack') {
-      const skill = await fs.readFile(path.join(testDir, '.pi', 'skills', 'xirang-snack', 'SKILL.md'), 'utf8');
-      for (const match of skill.matchAll(/\.xirang\/references\/(xirang-(?:artifact-[a-z-]+|configuration-edit)\.md)/g)) {
-        expect(await exists(path.join(referencesDir, match[1])), match[1]).toBe(true);
-      }
+      const routes = projectReferenceRoutes(content);
+      expect(routes.length).toBeGreaterThan(0);
+      for (const route of routes) expect(await exists(path.join(testDir, route)), route).toBe(true);
     }
     const optimizer = await fs.readFile(path.join(agentsDir, 'xirang-optimizer.md'), 'utf8');
     const metadata = parseYaml(optimizer.match(/^---\n([\s\S]*?)\n---\n/)![1]);
     expect(metadata.model).toBe('custom-optimizer');
     expect(metadata.tools.split(', ')).toEqual(['read', 'grep', 'find', 'bash', 'write', 'edit']);
-    for (const name of ['quality-cli', 'quality-recovery', 'optimization-failure-diagnosis']) {
-      expect(await exists(path.join(referencesDir, `xirang-${name}.md`))).toBe(workflow === 'apply');
+    for (const name of ['cli', 'recovery', 'optimization-failure']) {
+      expect(await exists(path.join(referencesDir, 'quality', `${name}.md`))).toBe(workflow === 'apply');
     }
   });
 
@@ -182,29 +181,30 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
       toolId: 'pi',
       projectPath: testDir,
       workflows: ['explore'],
-      version: 'test',
+      version: '0.0.0-test',
     });
 
     expect(result.error).toBeUndefined();
     await expect(fs.readFile(retiredReference, 'utf8')).resolves.toBe(legacyContent);
     const common = await fs.readFile(path.join(testDir, '.pi', 'skills', 'xirang-common', 'SKILL.md'), 'utf8');
     const explore = await fs.readFile(path.join(testDir, '.pi', 'skills', 'xirang-explore', 'SKILL.md'), 'utf8');
-    expect(common).toContain('xirang-decomposition-authoring.md');
+    expect(common).toContain('model/decomposition-authoring.md');
     expect(explore).toContain('xirang config project --select decomposition --json');
     expect(explore).not.toContain('xirang-decomposition-use.md');
   });
 
   it.each(['\n', '\r\n'])('refreshes edited managed references and retires marked references with %j', async newline => {
-    const request = { toolId: 'pi', projectPath: testDir, workflows: ['explore'], version: 'test' };
+    const request = { toolId: 'pi', projectPath: testDir, workflows: ['explore'], version: '0.0.0-test' };
     await ArtifactSyncEngine.syncOne(request);
     const references = path.join(testDir, '.xirang', 'references');
-    const active = path.join(references, 'xirang-configuration-edit.md');
+    const active = path.join(references, 'configuration/edit.md');
     const expected = await fs.readFile(active, 'utf8');
     const retired = ['xirang-configuration-use.md', 'xirang-definition-framing.md'];
     const edited = `<!-- Generated by Xirang -->${newline}Stale edited guidance${newline}`;
     for (const file of [active, ...retired.map(name => path.join(references, name))]) await fs.writeFile(file, edited);
     const result = await ArtifactSyncEngine.syncOne(request);
     expect(result.error).toBeUndefined();
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     expect(await fs.readFile(active, 'utf8')).toBe(expected);
     for (const name of retired) expect(await exists(path.join(references, name))).toBe(false);
   });
@@ -227,10 +227,11 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
       toolId: 'pi',
       projectPath: testDir,
       workflows: ['apply'],
-      version: 'test',
+      version: '0.0.0-test',
     });
 
     expect(result.error).toBeUndefined();
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     expect(await exists(path.join(referencesDir, 'xirang-apply-phase2-optimization.md'))).toBe(false);
     for (const retired of [
       'xirang-apply-step-3-phase1-verification.md',
@@ -248,15 +249,15 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
     const claudeAgents = path.join(testDir, '.claude', 'agents');
     await fs.mkdir(piAgents, { recursive: true });
     await fs.mkdir(claudeAgents, { recursive: true });
-    const generated = (name: string) => `---\nname: ${name}\ndescription: generated\nmetadata:\n  generatedBy: test\n---\n\n## Role\n\nYou are an impact sweeper for Xirang Explore.\n`;
+    const generated = (name: string) => `---\nname: ${name}\ndescription: generated\nmetadata:\n  author: xirang\n  generatedBy: "0.0.0-test"\n---\n\n## Role\n\nYou are an impact sweeper for Xirang Explore.\n`;
     await fs.writeFile(path.join(piAgents, 'xirang-impact-sweeper.md'), generated('xirang-impact-sweeper'));
     await fs.writeFile(path.join(piAgents, 'opsx-impact-sweeper.md'), generated('opsx-impact-sweeper'));
-    const userAgent = 'User notes: You are an impact sweeper for Xirang Explore. This is not generated.\n';
+    const userAgent = '---\nname: xirang-impact-sweeper\nmetadata: { author: my-docs, generatedBy: "0.2.11" }\n---\nUser notes: You are an impact sweeper for Xirang Explore. This is not generated.\n';
     await fs.writeFile(path.join(claudeAgents, 'xirang-impact-sweeper.md'), userAgent);
 
     await ArtifactSyncEngine.syncAll([
-      { toolId: 'pi', projectPath: testDir, workflows: ['explore'], version: 'test' },
-      { toolId: 'claude', projectPath: testDir, workflows: ['explore'], version: 'test' },
+      { toolId: 'pi', projectPath: testDir, workflows: ['explore'], version: '0.0.0-test' },
+      { toolId: 'claude', projectPath: testDir, workflows: ['explore'], version: '0.0.0-test' },
     ]);
 
     expect(await exists(path.join(piAgents, 'xirang-impact-sweeper.md'))).toBe(false);
@@ -284,7 +285,7 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
           toolId,
           projectPath: testDir,
           workflows: ['explore'],
-          version: 'test',
+          version: '0.0.0-test',
         });
 
         expect(result.error).toBeUndefined();
@@ -313,8 +314,9 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
       toolId: 'pi',
       projectPath: testDir,
       workflows: ['explore'],
-      version: 'test',
+      version: '0.0.0-test',
     });
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
 
     expect(await exists(path.join(referencesDir, 'xirang-evidence-protocol.md'))).toBe(false);
     expect(await exists(path.join(referencesDir, 'xirang-terminology-awareness.md'))).toBe(false);
@@ -330,8 +332,9 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
       toolId: 'pi',
       projectPath: testDir,
       workflows: ['explore'],
-      version: 'test',
+      version: '0.0.0-test',
     });
+    await ArtifactSyncEngine.retireProjectReferences(testDir);
     expect(await exists(path.join(referencesDir, 'xirang-report-schema.md'))).toBe(false);
   });
 
@@ -340,14 +343,14 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
     ['github-copilot', '.github/prompts/xirang-apply.prompt.md', '.github/prompts/custom.prompt.md'],
   ])('removes the retired %s apply command without touching user commands', async (toolId, retiredPath, userPath) => {
     await fs.mkdir(path.dirname(path.join(testDir, retiredPath)), { recursive: true });
-    await fs.writeFile(path.join(testDir, retiredPath), '---\nmetadata: { generatedBy: test }\n---\nlegacy Search/Replace workflow');
+    await fs.writeFile(path.join(testDir, retiredPath), '---\nmetadata: { author: xirang, generatedBy: "0.0.0-test" }\n---\nlegacy Search/Replace workflow');
     await fs.writeFile(path.join(testDir, userPath), 'user command');
 
     const result = await ArtifactSyncEngine.syncOne({
       toolId,
       projectPath: testDir,
       workflows: ['apply'],
-      version: 'test',
+      version: '0.0.0-test',
     });
 
     expect(result.error).toBeUndefined();
@@ -361,7 +364,7 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
       toolId: 'codex',
       projectPath: testDir,
       workflows: ['apply'],
-      version: 'test',
+      version: '0.0.0-test',
     });
 
     expect(result.error).toBeUndefined();
@@ -387,7 +390,7 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
       await fs.mkdir(path.join(skillsDir, name), { recursive: true });
       await fs.writeFile(
         path.join(skillsDir, name, 'SKILL.md'),
-        name === 'user-skill' ? name : `---\nmetadata:\n  generatedBy: test\n---\n\n${name}\n`,
+        name === 'user-skill' ? name : `---\nmetadata:\n  author: xirang\n  generatedBy: "0.0.0-test"\n---\n\n${name}\n`,
       );
     }
 
@@ -395,7 +398,7 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
       toolId: 'claude',
       projectPath: testDir,
       workflows: ['explore'],
-      version: 'test',
+      version: '0.0.0-test',
     });
 
     expect(result.error).toBeUndefined();
@@ -421,7 +424,7 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
       toolId: 'pi',
       projectPath: testDir,
       workflows: ['explore'],
-      version: 'test',
+      version: '0.0.0-test',
     });
 
     await expect(fs.readFile(skillFile, 'utf8')).resolves.toBe('user-owned skill');
@@ -431,17 +434,17 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
     const skill = path.join(testDir, '.pi', 'skills', 'xirang-explore', 'SKILL.md');
     const agent = path.join(testDir, '.pi', 'agents', 'xirang-reviewer.md');
     const nested = path.join(path.dirname(skill), 'references', 'my-notes.md');
-    const shared = path.join(testDir, '.xirang', 'references', 'xirang-configuration-edit.md');
+    const shared = path.join(testDir, '.xirang', 'references', 'configuration/edit.md');
     for (const file of [skill, agent, nested, shared]) {
       await fs.mkdir(path.dirname(file), { recursive: true });
       await fs.writeFile(file, `User instructions: ${path.basename(file)}`);
     }
-    await ArtifactSyncEngine.syncOne({ toolId: 'pi', projectPath: testDir, workflows: ['explore'], version: 'test' });
+    await ArtifactSyncEngine.syncOne({ toolId: 'pi', projectPath: testDir, workflows: ['explore'], version: '0.0.0-test' });
     for (const file of [skill, agent, nested, shared]) expect(await fs.readFile(file, 'utf8')).toBe(`User instructions: ${path.basename(file)}`);
   });
 
   it('preserves user references inside a managed skill during refresh and removal', async () => {
-    const request = { toolId: 'pi', projectPath: testDir, workflows: ['explore'], version: 'test' };
+    const request = { toolId: 'pi', projectPath: testDir, workflows: ['explore'], version: '0.0.0-test' };
     await ArtifactSyncEngine.syncOne(request);
     const skillDir = path.join(testDir, '.pi', 'skills', 'xirang-explore');
     const notes = path.join(skillDir, 'references', 'my-notes.md');
@@ -467,7 +470,7 @@ describe('ArtifactSyncEngine subagent artifacts', () => {
       toolId: 'pi',
       projectPath: testDir,
       workflows: ['explore'],
-      version: 'test',
+      version: '0.0.0-test',
     });
 
     expect(result.error).toBeUndefined();
@@ -497,7 +500,7 @@ User-changed prompt.`.replace(/\n/g, newline)
       toolId,
       projectPath: testDir,
       workflows: ['explore'],
-      version: 'test',
+      version: '0.0.0-test',
     });
 
     const content = await fs.readFile(path.join(agentsDir, 'xirang-reviewer.md'), 'utf-8');
@@ -529,7 +532,7 @@ stale
       toolId: 'codex',
       projectPath: testDir,
       workflows: ['explore'],
-      version: 'test',
+      version: '0.0.0-test',
     });
 
     const content = await fs.readFile(path.join(agentsDir, 'xirang-reviewer.toml'), 'utf-8');
@@ -558,7 +561,7 @@ Stale prompt.`
       toolId: 'pi',
       projectPath: testDir,
       workflows: ['explore'],
-      version: 'test',
+      version: '0.0.0-test',
     });
 
     const content = await fs.readFile(path.join(agentsDir, 'xirang-reviewer.md'), 'utf-8');
@@ -571,7 +574,7 @@ Stale prompt.`
       toolId: 'pi',
       projectPath: testDir,
       workflows: ['explore'],
-      version: 'test',
+      version: '0.0.0-test',
     });
 
     const content = await fs.readFile(

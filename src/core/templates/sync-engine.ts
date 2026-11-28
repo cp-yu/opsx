@@ -10,19 +10,22 @@ import path from 'path';
 import * as fs from 'fs';
 import { createHash } from 'crypto';
 import { parse as parseYaml } from 'yaml';
+import { parse as parseToml, TomlError } from 'smol-toml';
 import { FileSystemUtils } from '../../utils/file-system.js';
-import { XIRANG_DIR_NAME } from '../config.js';
+import { getAITool, XIRANG_DIR_NAME } from '../config.js';
 import {
   generateSkillContent,
   getInstallableSkillTemplates,
   getManagedSkillDirNames,
 } from '../shared/skill-generation.js';
 import {
+  CODEX_AGENT_PROMPT_OPEN,
   getInternalSubagentTemplates,
   generateSubagentContent,
   type SubagentArtifactFormat,
   type SubagentTemplate,
 } from '../shared/subagent-generation.js';
+import { blockedArtifactParent, hasGeneratedSkillOwnership, hasRealArtifactParents, hasRetiredArtifactOwnership } from '../shared/artifact-ownership.js';
 import type { SkillTemplateEntry } from '../shared/skill-generation.js';
 import { runTransforms } from './transforms/index.js';
 import {
@@ -41,6 +44,7 @@ export interface ArtifactSyncRequest {
   projectPath: string;
   workflows: readonly string[];
   version: string;
+  requireCompleteDelivery?: boolean;
 }
 
 export interface ArtifactSyncResult {
@@ -142,24 +146,23 @@ function buildPlan(request: ArtifactSyncRequest): ToolSyncPlan | null {
   };
 }
 
+const REFERENCE_GROUPS = new Set([
+  'apply', 'archive', 'artifacts', 'build', 'configuration', 'explore',
+  'model', 'propose', 'quality', 'records', 'snack', 'testing',
+]);
+
 function toSharedReferenceFileName(referencePath: string): string {
-  const normalized = path.posix.normalize(referencePath);
-  if (
-    path.posix.isAbsolute(referencePath) ||
-    path.win32.isAbsolute(referencePath) ||
-    referencePath.includes('\\') ||
-    normalized === '..' ||
-    normalized.startsWith('../') ||
-    !normalized.startsWith('references/')
-  ) {
+  // Source declarations use POSIX paths; only the filesystem join is platform-specific.
+  const [root, group = '', name, ...rest] = referencePath.split('/');
+  if (root !== 'references' || !REFERENCE_GROUPS.has(group) ||
+      !/^[a-z][a-z0-9-]*\.md$/.test(name ?? '') || rest.length) {
     throw new Error(`Invalid skill reference path: ${referencePath}`);
   }
-
-  return `xirang-${path.posix.basename(normalized)}`;
+  return path.posix.join(group, name);
 }
 
 function assertToolNeutralReference(referencePath: string, content: string): void {
-  if (/\/xirang:|\$xirang-/.test(content)) {
+  if (/\/xirang:|\$xirang-|(?:^|[^\w./-])\/(?:skill:)?xirang-/m.test(content)) {
     throw new Error(`Tool-specific syntax in skill reference file: ${referencePath}`);
   }
 }
@@ -203,6 +206,41 @@ const STALE_SHARED_REFERENCE_FILES = [
   'xirang-relation-authoring.md',
 ] as const;
 
+// Unmarked bodies from the last flat layout (314861fe), after stripping its delivery marker.
+// This inventory also restores the baseline's exact-body check for registered tool-local copies.
+const BASELINE_FLAT_REFERENCE_HASHES: Readonly<Record<string, string>> = {
+  'xirang-apply-design-revision.md': '69365a429ef63928e2007931b02d18e121e84ae379d825c316676e44e693e6fa',
+  'xirang-apply-step-1-preparation.md': 'ccf2245ac93c8fd880e36270388d233c5719bb50ae2b5c9303e42ae137eece77',
+  'xirang-apply-step-2-branch-isolation.md': '8b02783213294b3af709c3e0e961678495759d9e2dc67ed85871c0106e325201',
+  'xirang-apply-step-2-current-branch.md': 'f4c9b16bf2bc53584762c6bd59ba65054b289da0d16e3098372f5a650ec1aebc',
+  'xirang-apply-step-2-worktree-isolation.md': '538c67e9f1c7ea31205fbf4de040119a76ec11607901191fce5533bf40bd9e63',
+  'xirang-apply-step-3-review.md': '8ed85ec6d24c10241b6f90a335d846297786985a178500ffe3f7b6294b2d1b58',
+  'xirang-apply-step-4-optimization.md': '6fa36f05d67d9fb2c62102308a73fe6013c5458ee8491a8189997e84ffb88986',
+  'xirang-apply-step-5-seal.md': '91917013e50918bcb8441ef720af7a76f5e1bad6482aeb5beef0156d9d4f1755',
+  'xirang-apply-step-6-output.md': 'd77ed0f2da0c33b01681774dd1c193ebc9fbe15e759686135d9fb1acfa07f829',
+  'xirang-archive-commit-message.md': 'f018d51eeabef54364df304e91f0817131522d2f2f3d90fd6d072a702ab2da1f',
+  'xirang-artifact-design.md': '25b7d8f5c7669bffba96312934b16a48b758148e1cf713ebe54e6202f49776a1',
+  'xirang-artifact-proposal.md': 'd49d71525dc429f954df66e82280dc3dacb9a38e0305d48b9d3d34dc247ae2a1',
+  'xirang-artifact-semantic-delta.md': 'd1b4c2a09c4242b2393e60baa1f7af6506661dfcbdd8486881971206e8253494',
+  'xirang-artifact-tasks.md': 'd77d967f1c0147fa55fa2117bf612b3f338c78a4895ba6c8f7d96ae701d6d429',
+  'xirang-boundary-commit-message.md': 'f8d867e9f02d6430567342b806b476cca27ae1495c2302430ae47bf65fe8a1a2',
+  'xirang-business-specification-standard.md': '0ffeea568f4f56fb3bb29316b046d9610534b4c4475ff56c54360e17f0433724',
+  'xirang-configuration-edit.md': '047572300c162b72b517f44e2be72c535e108e861bfa47d2244bd729d2c1d1af',
+  'xirang-decomposition-authoring.md': '15f8e10484e3732abebb3ae3432bce97f2d7ff70b46740131ebb795afecee43b',
+  'xirang-design-record-compilation.md': '6716e6af237d077189e857198be52fa11ee69b3eafdba88165d885ca114dd590',
+  'xirang-design-record.md': 'ea648ce52bc5b31dd2328e37fdbad4e350f1febb589589c1bc50c2a1aa63dcec',
+  'xirang-explore-supperpowers-style.md': '81dfe5863053cc7f28f0733a13dcebf61e327d2554b5d82a9b194a9a42c38e57',
+  'xirang-merge-summary-message.md': '68e5562766d8178ae472900b8c84cf24f37a058cac0a9f08fb99f08d19152492',
+  'xirang-model-context.md': '8153b497ee74b3626d0a17c97547868cfaa9fb8b901f38bb8487fe9899b17237',
+  'xirang-model-notation.md': '654010dd49742151c942b094fcb1eaf83dfd6215dd8e26937823a8820f4ce85d',
+  'xirang-optimization-failure-diagnosis.md': '7e411cea5b6a9ca57f721ab44de1477b6ff30496eb086e0891afdf3e3bc1d1b8',
+  'xirang-quality-cli.md': 'fc4d8079e419ccbb51f20388ae981eb11708bc8b1ea80f882bb4946c5e0810ff',
+  'xirang-quality-recovery.md': '76373d3fb52955c513ce9a48711828c2c280c0dcb4326b055604751668162aab',
+  'xirang-semantic-authoring.md': 'b0a0cae56baf195a363f803b1e1e7d19b447d3573448a6d2f0529e631d8d41c0',
+  'xirang-semantic-refinement.md': 'a479fd2bcdb827b15cd3e419bfdb49f342b5d618fed1d60f0b57ec9530e2d2b4',
+  'xirang-test-quality.md': '52f5b92e60805a00bee1a7c4fc4ce86925a96b7252e4826bb6e7770cd0547368',
+};
+
 const RETIRED_MANAGED_REFERENCE_HASHES: Readonly<Record<string, string>> = {
   'xirang-configuration-use.md': '290c84f4fa3296985ec0d462ea9d8c15356dfc3028b75dea3630fb0d2720f802',
   'xirang-artifact-specs.md': '67ce28b1dec2286b9961e7912e59762f5bc73f18c3dec7db2ea441d2a8e854fd',
@@ -214,27 +252,20 @@ const RETIRED_MANAGED_REFERENCE_HASHES: Readonly<Record<string, string>> = {
   'xirang-report-schema.md': 'ec1c8fb035345bd57bf08beb8cc0823eb4f75921568b9ce6ba5c9274fbf7c623',
 };
 
-async function removeRetiredManagedReferences(referencesDir: string): Promise<void> {
-  for (const [fileName, expectedHash] of Object.entries(RETIRED_MANAGED_REFERENCE_HASHES)) {
-    const filePath = path.join(referencesDir, fileName);
-    try {
-      const content = await fs.promises.readFile(filePath);
-      const actualHash = createHash('sha256').update(content.toString('utf8').replace(/\r\n/g, '\n')).digest('hex');
-      if (actualHash === expectedHash || hasManagedReferenceMarker(content.toString('utf8'))) await fs.promises.rm(filePath, { force: true });
-    } catch {
-      // Missing or unreadable files are not owned cleanup candidates.
-    }
-  }
-}
+const LEGACY_FLAT_REFERENCE_HASHES: Readonly<Record<string, string>> = {
+  'xirang-decomposition-use.md': '27d9be6a3f6f4185cefda00b805d9909f530d0d3b85441c24a58940ec9501b79',
+  'xirang-artifact-design.md': '1a7ea39e0aa075246b02c26a7bb6d95863ec8e58526244fa44be759ff84e5071',
+  'xirang-model-context.md': '8fc434f184f1c3177ad682b8771575e2d141b1ad89123a9c1e41aa5c74c2cb38',
+};
+const RETIRED_SHARED_REFERENCE_NAMES = new Set([
+  ...STALE_SHARED_REFERENCE_FILES, ...Object.keys(BASELINE_FLAT_REFERENCE_HASHES),
+  ...Object.keys(LEGACY_FLAT_REFERENCE_HASHES), ...Object.keys(RETIRED_MANAGED_REFERENCE_HASHES),
+]);
 
 const MANAGED_REFERENCE_MARKER = '<!-- Generated by Xirang -->\n';
 function hasManagedReferenceMarker(content: string): boolean {
   return content.replace(/\r\n/g, '\n').startsWith(MANAGED_REFERENCE_MARKER);
 }
-const LEGACY_REFERENCE_HASHES: Readonly<Record<string, string>> = {
-  "xirang-artifact-design.md": "1a7ea39e0aa075246b02c26a7bb6d95863ec8e58526244fa44be759ff84e5071",
-  "xirang-model-context.md": "8fc434f184f1c3177ad682b8771575e2d141b1ad89123a9c1e41aa5c74c2cb38"
-};
 const LEGACY_AGENT_HASHES: Readonly<Record<string, string>> = {
   "pi:xirang-reviewer": "421e3ca13ef70de651bd0d3516e01d1563657a73ac78f9d76021a26a83180ade",
   "pi:xirang-optimizer": "143f479f1f0524f8b00e9867933bedf06e7e81ec167317bbb1bd585f7816d6c5",
@@ -250,11 +281,15 @@ const LEGACY_AGENT_HASHES: Readonly<Record<string, string>> = {
   "codex:xirang-experimenter": "249530ca8e4311de37801df39df10913722b959eec399ecb58687b7b705361a1"
 };
 
+function reportPreservedUserOwned(file: string): void {
+  diagnostic(`Preserved user-owned file: ${file}; move it or explicitly adopt managed content before refreshing this surface.`, 'UNMANAGED_FILE');
+}
+
 async function canReplaceManagedFile(file: string, owned: (content: string) => boolean): Promise<boolean> {
   try {
     const stat = await fs.promises.lstat(file);
     if (!stat.isSymbolicLink() && stat.isFile() && owned(await fs.promises.readFile(file, 'utf8'))) return true;
-    diagnostic(`Preserved user-owned file: ${file}; move it or explicitly adopt managed content before refreshing this surface.`, 'UNMANAGED_FILE');
+    reportPreservedUserOwned(file);
     return false;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return true;
@@ -262,79 +297,201 @@ async function canReplaceManagedFile(file: string, owned: (content: string) => b
   }
 }
 
-function ownsReference(content: string, target: string, name: string): boolean {
-  const normalized = content.replace(/\r\n/g, '\n');
-  return hasManagedReferenceMarker(content) || normalized === target.replace(/\r\n/g, '\n') ||
-    createHash('sha256').update(normalized).digest('hex') === LEGACY_REFERENCE_HASHES[name];
+function ownsRetiredReference(content: string, fileName: string): boolean {
+  if (hasManagedReferenceMarker(content)) return true;
+  const digest = createHash('sha256').update(content.replace(/\r\n/g, '\n')).digest('hex');
+  return digest === BASELINE_FLAT_REFERENCE_HASHES[fileName] || digest === LEGACY_FLAT_REFERENCE_HASHES[fileName] ||
+    digest === RETIRED_MANAGED_REFERENCE_HASHES[fileName];
+}
+
+/** Validate the whole parent chain before creating or retiring any shared reference. */
+function checkProjectReferenceDirectories(projectPath: string, references: readonly SharedReferenceFile[]): void {
+  const workspace = path.join(projectPath, XIRANG_DIR_NAME);
+  const referencesDir = path.join(workspace, 'references');
+  const groups = new Set(references.map(({ fileName }) => path.dirname(path.join(referencesDir, fileName))));
+  for (const dir of [workspace, referencesDir, ...groups]) {
+    if (!hasRealArtifactParents(projectPath, path.join(dir, '_'))) {
+      throw new Error(`Managed reference directory is not a real directory: ${dir}`);
+    }
+  }
+}
+
+async function ensureReferenceDirectory(dir: string): Promise<void> {
+  try {
+    await fs.promises.mkdir(dir, { recursive: true });
+    // Refuse a user-owned link or file at a reference directory path.
+    if ((await fs.promises.lstat(dir)).isDirectory()) return;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+  }
+  throw new Error(`Managed reference directory is not a directory: ${dir}`);
 }
 
 async function writeSharedReferences(
   projectPath: string,
   references: readonly SharedReferenceFile[]
-): Promise<void> {
+): Promise<number> {
+  checkProjectReferenceDirectories(projectPath, references);
   const referencesDir = path.join(projectPath, XIRANG_DIR_NAME, 'references');
+  await ensureReferenceDirectory(referencesDir);
 
-  for (const fileName of STALE_SHARED_REFERENCE_FILES) {
-    const file = path.join(referencesDir, fileName);
-    if (await canReplaceManagedFile(file, hasManagedReferenceMarker)) await fs.promises.rm(file, { force: true });
+  const writes: { file: string; content: string }[] = [];
+  for (const reference of references) {
+    const file = path.join(referencesDir, reference.fileName);
+    await ensureReferenceDirectory(path.dirname(file));
+    const normalized = reference.content.replace(/\r\n/g, '\n');
+    if (!await canReplaceManagedFile(file, content => hasManagedReferenceMarker(content) ||
+      content.replace(/\r\n/g, '\n') === normalized
+    )) {
+      throw new Error(`Cannot deliver the built-in reference at ${file}: move the user-owned object before refreshing this workspace.`);
+    }
+    const current = await fs.promises.readFile(file, 'utf8').catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error;
+      return undefined;
+    });
+    if (current?.replace(/\r\n/g, '\n') !== MANAGED_REFERENCE_MARKER + normalized) {
+      writes.push({ file, content: MANAGED_REFERENCE_MARKER + reference.content });
+    }
   }
-  await removeRetiredManagedReferences(referencesDir);
+  for (const { file, content } of writes) await FileSystemUtils.writeFileAtomically(file, content);
+  return writes.length;
+}
 
-  for (const referenceFile of references) {
-    if (!referenceFile.fileName.startsWith('xirang-')) {
-      throw new Error(`Invalid managed reference file name: ${referenceFile.fileName}`);
-    }
+// The former registrations for tool-local cleanup, by skill directory.
+const LEGACY_SKILL_REFERENCES: Readonly<Record<string, readonly string[]>> = {
+  'xirang-common': [
+    'artifact-proposal.md',
+    'artifact-semantic-delta.md',
+    'artifact-design.md',
+    'artifact-tasks.md',
+    'configuration-edit.md',
+    'business-specification-standard.md',
+    'design-record.md',
+    'design-record-compilation.md',
+    'semantic-refinement.md',
+    'model-context.md',
+    'semantic-authoring.md',
+    'test-quality.md',
+    'decomposition-authoring.md',
+    'model-notation.md',
+  ],
+  'xirang-apply-change': [
+    'apply-step-1-preparation.md',
+    'apply-step-2-branch-isolation.md',
+    'apply-step-2-worktree-isolation.md',
+    'apply-step-2-current-branch.md',
+    'apply-design-revision.md',
+    'quality-recovery.md',
+    'quality-cli.md',
+    'optimization-failure-diagnosis.md',
+    'apply-step-3-review.md',
+    'apply-step-4-optimization.md',
+    'apply-step-5-seal.md',
+    'apply-step-6-output.md',
+  ],
+  'xirang-archive-change': [
+    'archive-commit-message.md',
+    'boundary-commit-message.md',
+    'merge-summary-message.md',
+  ],
+  'xirang-explore': [
+    'explore-supperpowers-style.md',
+  ],
+};
 
-    const file = path.join(referencesDir, referenceFile.fileName);
-    if (await canReplaceManagedFile(file, content => ownsReference(content, referenceFile.content, referenceFile.fileName))) {
-      await FileSystemUtils.writeFile(file, MANAGED_REFERENCE_MARKER + referenceFile.content);
-    }
+async function readRegularFile(file: string): Promise<string | undefined> {
+  try {
+    if (!(await fs.promises.lstat(file)).isFile()) return undefined;
+    return await fs.promises.readFile(file, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    return undefined;
   }
 }
 
-async function writeSkills(
-  projectPath: string,
-  skillsDir: string,
-  toolId: string,
-  entries: SkillWriteEntry[],
-  version: string
-): Promise<number> {
-  let written = 0;
-  const baseDir = path.join(projectPath, skillsDir, 'skills');
-  const sharedReferenceFiles = collectSharedReferenceFiles(entries);
-  await writeSharedReferences(projectPath, sharedReferenceFiles);
+async function removeOwnedFile(
+  projectPath: string, file: string, owns: (content: string) => boolean, reportPreserved = false,
+): Promise<boolean> {
+  if (!hasRealArtifactParents(projectPath, file)) return false;
+  try {
+    if (!(await fs.promises.lstat(file)).isFile() || !owns(await fs.promises.readFile(file, 'utf8'))) {
+      if (reportPreserved) reportPreservedUserOwned(file);
+      return false;
+    }
+    await fs.promises.unlink(file);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw error;
+  }
+}
 
-  for (const entry of entries) {
-    const skillDir = path.join(baseDir, entry.dirName);
-    const skillFile = path.join(skillDir, 'SKILL.md');
-    const referencesDir = path.join(skillDir, 'references');
-
-    const skillContent = generateSkillContent(entry.template, version, (instructions) =>
-      runTransforms(instructions, {
-        toolId,
-        workflowId: entry.workflowId,
-        artifactType: 'skill',
-      })
-    );
-
-    if (!await canReplaceManagedFile(skillFile, hasGeneratedSkillOwnership)) continue;
-    await FileSystemUtils.writeFile(skillFile, skillContent);
-    // Retire only registered, owned reference files; unrelated files keep their directory.
-    if (!(await fs.promises.lstat(referencesDir).catch(error => { if (error.code !== 'ENOENT') throw error; return undefined; }))?.isSymbolicLink()) {
-      for (const reference of entry.template.referenceFiles ?? []) {
-        const file = path.join(skillDir, reference.path);
-        if (await canReplaceManagedFile(file, content => ownsReference(content, reference.content, path.basename(file)))) {
-          await fs.promises.rm(file, { force: true });
-        }
-      }
-      try { await fs.promises.rmdir(referencesDir); } catch (error) {
-        if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
+async function retireToolReferences(projectPath: string, plan: ToolSyncPlan): Promise<void> {
+  const skillsDir = path.join(projectPath, plan.skillsDir, 'skills');
+  let removed = 0;
+  try {
+    for (const [dirName, names] of Object.entries(LEGACY_SKILL_REFERENCES)) {
+      const skillDir = path.join(skillsDir, dirName);
+      const file = path.join(skillDir, 'SKILL.md');
+      if (!hasRealArtifactParents(projectPath, file)) continue;
+      const skill = await readRegularFile(file);
+      if (skill === undefined || !hasGeneratedSkillOwnership(skill)) continue;
+      for (const name of names) {
+        if (await removeOwnedFile(projectPath, path.join(skillDir, 'references', name),
+          content => ownsRetiredReference(content, `xirang-${name}`))) removed++;
       }
     }
+  } finally {
+    if (removed) diagnostic(`Removed ${removed} retired tool-local reference file(s) for ${plan.toolName}.`, 'REFERENCES_RETIRED');
+  }
+}
+
+function renderSkill(entry: SkillWriteEntry, toolId: string, version: string): string {
+  return generateSkillContent(entry.template, version, instructions => runTransforms(instructions, {
+    toolId, workflowId: entry.workflowId, artifactType: 'skill',
+  }));
+}
+
+async function canWriteToolArtifact(request: ArtifactSyncRequest, file: string, owns: (content: string) => boolean): Promise<boolean> {
+  const blocked = blockedArtifactParent(request.projectPath, file);
+  if (blocked !== undefined) {
+    if (request.requireCompleteDelivery) throw new Error(`Cannot deliver ${file}: ${blocked} is not a real directory; existing object preserved.`);
+    return false;
+  }
+  const replaceable = await canReplaceManagedFile(file, owns);
+  if (!replaceable && request.requireCompleteDelivery) throw new Error(`Cannot deliver ${file}: user-owned object preserved.`);
+  return replaceable;
+}
+
+async function writeSkills(request: ArtifactSyncRequest, plan: ToolSyncPlan): Promise<number> {
+  const { projectPath, toolId, version } = request;
+  let written = 0;
+  const baseDir = path.join(projectPath, plan.skillsDir, 'skills');
+
+  for (const entry of plan.skillEntries) {
+    const skillFile = path.join(baseDir, entry.dirName, 'SKILL.md');
+    if (!await canWriteToolArtifact(request, skillFile, hasGeneratedSkillOwnership)) continue;
+    await FileSystemUtils.writeFileAtomically(skillFile, renderSkill(entry, toolId, version));
     written++;
   }
 
   return written;
+}
+
+function codexAgentModel(content: string): unknown {
+  try {
+    return parseToml(content).model;
+  } catch (error) {
+    if (!(error instanceof TomlError)) throw error;
+    const lines = content.split('\n');
+    const line = lines[error.line - 1]?.replace(/\r$/, '');
+    const interruptedOpen = line && error.line === lines.length && CODEX_AGENT_PROMPT_OPEN.startsWith(line);
+    const unfinishedBody = line === CODEX_AGENT_PROMPT_OPEN && error.column === CODEX_AGENT_PROMPT_OPEN.length - 2;
+    if (!interruptedOpen && !unfinishedBody) throw error;
+    // Older Xirang wrote the generated prompt (the last field) in place.
+    // Repair its truncated tail only when the preceding user settings parse.
+    return parseToml(lines.slice(0, error.line - 1).join('\n') + '\n').model;
+  }
 }
 
 function extractUserModel(
@@ -342,32 +499,14 @@ function extractUserModel(
   extension: string
 ): string | undefined {
   if (extension === 'toml') {
-    const match = content.match(/^model\s*=\s*"([^"]+)"/m);
-    return match?.[1];
+    const model = codexAgentModel(content);
+    return typeof model === 'string' ? model : undefined;
   }
 
-  // Markdown: parse YAML frontmatter
   const fmMatch = content.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n/);
   if (!fmMatch) return undefined;
-
-  const fm = parseYaml(fmMatch[1]) as Record<string, unknown>;
-  return typeof fm.model === 'string' ? fm.model : undefined;
-}
-
-function injectModelMarkdown(content: string, model: string): string {
-  // Insert model line before the closing frontmatter `---`
-  return content.replace(
-    /\n---\n/,
-    `\nmodel: ${JSON.stringify(model)}\n---\n`
-  );
-}
-
-function injectModelToml(content: string, model: string): string {
-  // Insert model line after description
-  return content.replace(
-    /(description\s*=\s*"[^"]*"\n)/,
-    `$1model = ${JSON.stringify(model)}\n`
-  );
+  const fm = parseYaml(fmMatch[1]) as Record<string, unknown> | null;
+  return typeof fm?.model === 'string' ? fm.model : undefined;
 }
 
 const RETIRED_SWEEPER_AGENT_NAMES = [
@@ -395,88 +534,57 @@ const RETIRED_SWEEPER_AGENT_HASHES = new Set([
   '83a014e1084eb1034eb616cbf38e56aa04eb1c2313f084f1776829062c75213a',
 ]);
 
-function hasGeneratedAgentOwnership(content: Buffer, name: string, extension: string): boolean {
+function hasGeneratedAgentOwnership(content: string, name: string, extension: string): boolean {
   const hash = createHash('sha256').update(content).digest('hex');
   if (RETIRED_SWEEPER_AGENT_HASHES.has(hash)) return true;
-  if (extension === 'toml') return content.toString('utf8').startsWith(`# Generated by Xirang: ${name} `);
+  if (extension === 'toml') return content.startsWith(`# Generated by Xirang: ${name} `);
   if (extension !== 'md') return false;
 
-  const frontmatter = content.toString('utf8').match(/^---\n([\s\S]*?)\n---\n/);
+  const frontmatter = content.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n/);
   if (!frontmatter) return false;
-  const parsed = parseYaml(frontmatter[1]) as Record<string, unknown>;
-  const metadata = parsed.metadata;
-  return (
-    (parsed.name === name || (typeof metadata === 'object' && metadata !== null && (metadata as Record<string, unknown>).xirangAgent === name)) &&
-    typeof metadata === 'object' &&
-    metadata !== null &&
-    typeof (metadata as Record<string, unknown>).generatedBy === 'string'
-  );
+  try {
+    const parsed = parseYaml(frontmatter[1]) as { name?: string; metadata?: { xirangAgent?: string; generatedBy?: unknown } } | null;
+    return (parsed?.metadata?.xirangAgent === name && typeof parsed?.metadata?.generatedBy === 'string') ||
+      (parsed?.name === name && hasRetiredArtifactOwnership(content));
+  } catch { return false; }
 }
 
-async function removeRetiredSweeperAgents(baseDir: string, extension: string): Promise<void> {
-  for (const name of RETIRED_SWEEPER_AGENT_NAMES) {
-    const agentFile = path.join(baseDir, `${name}.${extension}`);
-    try {
-      const content = await fs.promises.readFile(agentFile);
-      if (hasGeneratedAgentOwnership(content, name, extension)) {
-        await fs.promises.rm(agentFile, { force: true });
-      }
-    } catch {
-      // Missing or unreadable files are not owned cleanup candidates.
-    }
-  }
+// Use the same ownership test for replacement and recovery from an interrupted refresh.
+function ownsCurrentSubagent(content: string, toolId: string, name: string, extension: string): boolean {
+  const normalized = content.replace(/\r\n/g, '\n').replace(/^model\s*[:=].*\n/gm, '');
+  if (createHash('sha256').update(normalized).digest('hex') === LEGACY_AGENT_HASHES[`${toolId}:${name}`]) return true;
+  if (extension === 'toml') return content.startsWith(`# Generated by Xirang: ${name} `);
+  const frontmatter = content.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n/);
+  if (!frontmatter) return false;
+  try {
+    const parsed = parseYaml(frontmatter[1]) as { metadata?: { generatedBy?: unknown; xirangAgent?: string } };
+    return typeof parsed.metadata?.generatedBy === 'string' && parsed.metadata.xirangAgent === name;
+  } catch { return false; }
 }
 
-async function writeSubagents(
-  projectPath: string,
-  toolId: string,
-  agentsDir: string | undefined,
-  agentFormat: SubagentArtifactFormat | undefined,
-  entries: SubagentWriteEntry[],
-  version: string
-): Promise<number> {
+function renderSubagent(template: SubagentTemplate, toolId: string, extension: string, version: string, existing = ''): string {
+  const userModel = extractUserModel(existing, extension);
+  return generateSubagentContent(userModel && userModel !== 'inherit' ? { ...template, model: userModel } : template, toolId, version);
+}
+
+async function writeSubagents(request: ArtifactSyncRequest, plan: ToolSyncPlan): Promise<number> {
+  const { projectPath, toolId, version } = request;
+  const { agentsDir, agentFormat, subagentEntries } = plan;
   if (!agentsDir || !agentFormat) return 0;
 
   const extension = agentFormat === 'toml' ? 'toml' : 'md';
   const baseDir = path.join(projectPath, agentsDir, 'agents');
-  await removeRetiredSweeperAgents(baseDir, extension);
-  const sharedReferenceFiles = collectSharedReferenceFiles(
-    entries.map((entry) => ({ template: entry.template, workflowId: entry.template.name }))
-  );
-  await writeSharedReferences(projectPath, sharedReferenceFiles);
 
   let written = 0;
-  for (const entry of entries) {
+  for (const entry of subagentEntries) {
     const agentFile = path.join(baseDir, `${entry.template.name}.${extension}`);
 
-    let content = generateSubagentContent(entry.template, toolId, version);
-
-    if (!await canReplaceManagedFile(agentFile, existing => {
-      const normalized = existing.replace(/\r\n/g, '\n').replace(/^model\s*[:=].*\n/gm, '');
-      if (createHash('sha256').update(normalized).digest('hex') === LEGACY_AGENT_HASHES[`${toolId}:${entry.template.name}`]) return true;
-      if (extension === 'toml') return existing.startsWith(`# Generated by Xirang: ${entry.template.name} `);
-      const frontmatter = existing.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n/);
-      if (!frontmatter) return false;
-      try {
-        const parsed = parseYaml(frontmatter[1]) as { metadata?: { generatedBy?: unknown; xirangAgent?: string } };
-        return typeof parsed.metadata?.generatedBy === 'string' && parsed.metadata.xirangAgent === entry.template.name;
-      } catch { return false; }
-    })) continue;
-
-    // Preserve user-set model from existing agent file
-    try {
-      const existing = await fs.promises.readFile(agentFile, 'utf-8');
-      const userModel = extractUserModel(existing, extension);
-      if (userModel && userModel !== 'inherit') {
-        content = extension === 'toml'
-          ? injectModelToml(content, userModel)
-          : injectModelMarkdown(content, userModel);
-      }
-    } catch {
-      // File doesn't exist yet — keep generated content as-is
-    }
-
-    await FileSystemUtils.writeFile(agentFile, content);
+    if (!await canWriteToolArtifact(request, agentFile, content => ownsCurrentSubagent(content, toolId, entry.template.name, extension))) continue;
+    const existing = await fs.promises.readFile(agentFile, 'utf8').catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error;
+      return undefined;
+    });
+    await FileSystemUtils.writeFileAtomically(agentFile, renderSubagent(entry.template, toolId, extension, version, existing));
     written++;
   }
 
@@ -488,64 +596,39 @@ const RETIRED_MANAGED_COMMANDS: Readonly<Record<string, readonly string[]>> = {
   'github-copilot': ['prompts/opsx-apply.prompt.md', 'prompts/xirang-apply.prompt.md'],
 };
 
-async function removeRetiredManagedCommands(
-  projectPath: string,
-  skillsDir: string,
-  toolId: string
-): Promise<number> {
-  const toolDir = skillsDir;
-  let removed = 0;
-  for (const relativePath of RETIRED_MANAGED_COMMANDS[toolId] ?? []) {
-    const commandPath = path.join(projectPath, toolDir, relativePath);
-    if (fs.existsSync(commandPath) && hasGeneratedSkillOwnership(await fs.promises.readFile(commandPath, 'utf8'))) {
-      await fs.promises.rm(commandPath, { force: true });
-      removed += 1;
-    }
-  }
-  return removed;
-}
-
-export function hasGeneratedSkillOwnership(content: string): boolean {
-  const frontmatter = content.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n/);
-  if (!frontmatter) return false;
+async function retireToolArtifacts(request: ArtifactSyncRequest, plan: ToolSyncPlan) {
+  const { projectPath, toolId } = request;
+  await retireToolReferences(projectPath, plan);
+  let commandsRemoved = 0;
+  let agentsRemoved = 0;
+  let skillsRemoved = 0;
   try {
-    const parsed = parseYaml(frontmatter[1]) as { metadata?: { generatedBy?: unknown } };
-    return typeof parsed.metadata?.generatedBy === 'string';
-  } catch {
-    return false;
-  }
-}
-
-async function removeUnselectedSkillDirs(
-  projectPath: string,
-  skillsDir: string,
-  expected: readonly string[],
-  managed: readonly string[]
-): Promise<number> {
-  const expectedSet = new Set(expected);
-  const baseDir = path.join(projectPath, skillsDir, 'skills');
-  let removed = 0;
-
-  for (const dirName of managed) {
-    if (expectedSet.has(dirName)) continue;
-    const skillDir = path.join(baseDir, dirName);
-    try {
-      if (fs.existsSync(skillDir)) {
-        const skillFile = path.join(skillDir, 'SKILL.md');
-        const content = await fs.promises.readFile(skillFile, 'utf8').catch(() => '');
-        if (!hasGeneratedSkillOwnership(content)) continue;
-        await fs.promises.rm(skillFile, { force: true });
-        try { await fs.promises.rmdir(skillDir); } catch (error) {
-          if (!['ENOTEMPTY', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
-        }
-        removed++;
-      }
-    } catch {
-      // Ignore errors
+    for (const relativePath of RETIRED_MANAGED_COMMANDS[toolId] ?? []) {
+      const file = path.join(projectPath, plan.skillsDir, relativePath);
+      if (await removeOwnedFile(projectPath, file, hasRetiredArtifactOwnership)) commandsRemoved++;
     }
+    if (plan.agentsDir && plan.agentFormat) {
+      const extension = plan.agentFormat === 'toml' ? 'toml' : 'md';
+      for (const name of RETIRED_SWEEPER_AGENT_NAMES) {
+        const file = path.join(projectPath, plan.agentsDir, 'agents', `${name}.${extension}`);
+        if (await removeOwnedFile(projectPath, file, content => hasGeneratedAgentOwnership(content, name, extension))) agentsRemoved++;
+      }
+    }
+    const expected = new Set(plan.expectedSkillDirNames);
+    for (const name of plan.managedSkillDirNames) {
+      if (expected.has(name)) continue;
+      const dir = path.join(projectPath, plan.skillsDir, 'skills', name);
+      if (!await removeOwnedFile(projectPath, path.join(dir, 'SKILL.md'), hasRetiredArtifactOwnership)) continue;
+      skillsRemoved++;
+      try { await fs.promises.rmdir(dir); } catch (error) {
+        if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
+      }
+    }
+  } finally {
+    const removed = skillsRemoved + agentsRemoved + commandsRemoved;
+    if (removed) diagnostic(`Removed ${removed} retired tool artifact(s) for ${plan.toolName}.`, 'TOOL_ARTIFACTS_RETIRED');
   }
-
-  return removed;
+  return { skillsRemoved, commandsRemoved };
 }
 
 // ---------------------------------------------------------------------------
@@ -553,16 +636,66 @@ async function removeUnselectedSkillDirs(
 // ---------------------------------------------------------------------------
 
 export const ArtifactSyncEngine = {
-  async syncProjectReferences(projectPath: string): Promise<void> {
-    await writeSharedReferences(projectPath, collectSharedReferenceFiles([
-      { template: getCommonSkillTemplate(), workflowId: 'common' },
-    ]));
+  async retireProjectReferences(projectPath: string): Promise<void> {
+    checkProjectReferenceDirectories(projectPath, []);
+    const referencesDir = path.join(projectPath, XIRANG_DIR_NAME, 'references');
+    await ensureReferenceDirectory(referencesDir);
+    let removed = 0;
+    try {
+      for (const fileName of RETIRED_SHARED_REFERENCE_NAMES) {
+        const file = path.join(referencesDir, fileName);
+        if (await removeOwnedFile(projectPath, file, content => ownsRetiredReference(content, fileName), true)) removed++;
+      }
+    } finally {
+      if (removed) diagnostic(`Removed ${removed} retired project reference file(s).`, 'REFERENCES_RETIRED');
+    }
+  },
+
+  planProjectReferences(workflows: readonly string[], toolIds: readonly string[]): SharedReferenceFile[] {
+    const skills = toolIds.length ? getInstallableSkillTemplates(workflows) : [];
+    const agents = toolIds.some(id => getAITool(id)?.agentFormat) ? getInternalSubagentTemplates() : [];
+    return collectSharedReferenceFiles([
+      ...(skills.length ? skills : [{ template: getCommonSkillTemplate(), workflowId: 'common' }]),
+      ...agents.map(template => ({ template, workflowId: template.name })),
+    ]);
+  },
+
+  checkProjectReferenceDirectories,
+  syncProjectReferences: writeSharedReferences,
+
+  hasToolDrift(request: ArtifactSyncRequest): boolean {
+    const plan = buildPlan(request);
+    if (!plan) return false;
+    const differs = (file: string, owned: (text: string) => boolean, render: (text: string) => string) => {
+      try {
+        if (!hasRealArtifactParents(request.projectPath, file) || !fs.lstatSync(file).isFile()) return false;
+        const actual = fs.readFileSync(file, 'utf8');
+        return owned(actual) && actual.replace(/\r\n/g, '\n') !== render(actual).replace(/\r\n/g, '\n');
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return true;
+        throw new Error(`Cannot inspect generated guidance at ${file}`, { cause: error });
+      }
+    };
+    const skillsDir = path.join(request.projectPath, plan.skillsDir, 'skills');
+    for (const entry of plan.skillEntries) {
+      if (differs(path.join(skillsDir, entry.dirName, 'SKILL.md'), hasGeneratedSkillOwnership,
+        () => renderSkill(entry, request.toolId, request.version))) return true;
+    }
+    if (plan.agentsDir && plan.agentFormat) {
+      const extension = plan.agentFormat === 'toml' ? 'toml' : 'md';
+      for (const { template } of plan.subagentEntries) {
+        const file = path.join(request.projectPath, plan.agentsDir, 'agents', `${template.name}.${extension}`);
+        if (differs(file, content => ownsCurrentSubagent(content, request.toolId, template.name, extension),
+          existing => renderSubagent(template, request.toolId, extension, request.version, existing))) return true;
+      }
+    }
+    return false;
   },
 
   /**
    * Execute a single tool sync.
    */
-  async syncOne(request: ArtifactSyncRequest): Promise<ArtifactSyncResult> {
+  async syncOne(request: ArtifactSyncRequest, refresh = true): Promise<ArtifactSyncResult> {
     const plan = buildPlan(request);
     if (!plan) {
       return {
@@ -578,32 +711,18 @@ export const ArtifactSyncEngine = {
     }
 
     try {
-      const skillsWritten = await writeSkills(
-        request.projectPath,
-        plan.skillsDir,
-        request.toolId,
-        plan.skillEntries,
-        request.version
-      );
-      const agentsWritten = await writeSubagents(
-        request.projectPath,
-        request.toolId,
-        plan.agentsDir,
-        plan.agentFormat,
-        plan.subagentEntries,
-        request.version
-      );
-      const commandsRemoved = await removeRetiredManagedCommands(
-        request.projectPath,
-        plan.skillsDir,
-        request.toolId
-      );
-      const skillsRemoved = await removeUnselectedSkillDirs(
-        request.projectPath,
-        plan.skillsDir,
-        plan.expectedSkillDirNames,
-        plan.managedSkillDirNames
-      );
+      let skillsWritten = 0;
+      let agentsWritten = 0;
+      if (refresh) {
+        await writeSharedReferences(request.projectPath, collectSharedReferenceFiles([
+          ...plan.skillEntries,
+          ...plan.subagentEntries.map(({ template }) => ({ template, workflowId: template.name })),
+        ]));
+        skillsWritten = await writeSkills(request, plan);
+        agentsWritten = await writeSubagents(request, plan);
+      }
+      // Cleanup must converge even after the new artifacts were already published.
+      const { skillsRemoved, commandsRemoved } = await retireToolArtifacts(request, plan);
 
       return {
         toolId: request.toolId,
@@ -631,10 +750,10 @@ export const ArtifactSyncEngine = {
   /**
    * Execute sync for multiple tools.
    */
-  async syncAll(requests: ArtifactSyncRequest[]): Promise<ArtifactSyncSummary> {
+  async syncAll(requests: ArtifactSyncRequest[], shouldRefresh = (_request: ArtifactSyncRequest) => true): Promise<ArtifactSyncSummary> {
     const results: ArtifactSyncResult[] = [];
     for (const request of requests) {
-      results.push(await this.syncOne(request));
+      results.push(await this.syncOne(request, shouldRefresh(request)));
     }
 
     return {

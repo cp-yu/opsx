@@ -249,81 +249,9 @@ Explore 在已有 change 上发现 insight 时 SHALL 以 Semantic Model 分类 f
   - concrete updates/removals SHALL 路由到 tasks
   - rationale SHALL 路由到 design
 
-### Section: Explore 通过 referenceFiles 暴露行为引导
-
-`xirang-explore` SHALL 通过 `referenceFiles` 暴露行为引导手册，作为主 instructions 的权威行为展开版，并物化到 `.xirang/references/xirang-explore-supperpowers-style.md`。主 SKILL.md instructions SHALL 保留入口、记录维护、实验与正式实现边界、Required Context、Semantic Impact 与唯一 Brainstorming Checklist，并通过 Required References 指向该物化 reference；reference 内容 SHALL 将写 design doc、commit 等交接语义映射到 conversation-only Design Summary 与 propose workflow，不得暗示 Explore 可直接编写完整 Change 或落实正式项目，明确 CLI 记录维护与委托实验的例外。
-
-- **explore 声明行为 reference**
-
-  - explore skill 被生成
-  - 返回对象 SHALL 包含 referenceFiles 数组
-  - 该数组 SHALL 包含 `.xirang/references/xirang-explore-supperpowers-style.md` 对应的 entry
-  - 主 instructions SHALL 使用“必须阅读”级措辞引用该 reference
-
-- **reference 保留设计前置纪律**
-
-  - agent 读取该 reference
-  - reference SHALL 明确在设计确认完成前不得落实正式实现，必要实验可在 Explore 执行
-  - SHALL 明确简单变更仍需要设计确认，最低集合为 problem、impact scope、approach 与 verification method
-  - SHALL 明确用户审查通过 Design Summary 后才能路由到 propose workflow
-
-- **reference 不重复主 instructions 机制**
-
-  - 生成 reference 内容
-  - SHALL NOT 包含 arch 查询编排协议或 future capture target 路由表
-  - SHALL 聚焦 brainstorming 行为纪律及其 Xirang 适配
-
-- **explore 声明 supperpowers-style reference**
-
-  - `getExploreSkillTemplate()` 生成 explore skill
-  - 返回对象 SHALL 包含 `referenceFiles` 数组
-  - 该数组 SHALL 包含一项 `{ path: 'references/explore-supperpowers-style.md', ... }`
-  - 该 reference 内容 SHALL 覆盖 Superpowers hard gate、context exploration、just-in-time visual companion、one-question discipline、2-3 approaches、section-by-section design approval、Design Summary self-review、user review gate、xirang-propose handoff
-
-- **主 instructions 保持精简并指向 reference**
-
-  - 生成 explore 主 SKILL.md instructions
-  - 主 instructions SHALL 保留记录维护、实验与正式实现边界、Semantic Impact、Brainstorming Checklist
-  - SHALL 包含指向 `.xirang/references/xirang-explore-supperpowers-style.md` 的 Required References 引用，且 SHALL 使用“必须阅读”级措辞
-  - SHALL 将该 reference 声明为 Superpowers 行为引导的权威来源，不在主 instructions 中重新构建该行为内容
-  - 主 SKILL.md SHALL 满足 ≤200 行限制
-
-- **reference 内容路由到 propose 而非直接写入**
-
-  - reference 内容涉及 artifact 生成或更新
-  - SHALL 使用 `xirang-propose` 逻辑 workflow 名称路由
-  - SHALL NOT 暗示 Explore 直接编写完整 Change 或进入正式 implementation planning；记录维护和实验按角色协议执行
-
-- **reference 保留 Superpowers 设计前置纪律**
-
-  - agent 读取 `.xirang/references/xirang-explore-supperpowers-style.md`
-  - reference SHALL 明确在设计确认完成前不得落实正式实现，必要实验可在 Explore 执行
-  - SHALL 明确简单变更仍需要设计确认，但只确认适用章节，最低集合为 problem、impact scope、approach 与 verification method
-  - SHALL 明确用户审查通过 `Design Summary` 后才能路由到 `xirang-propose`
-
-提示词 SHALL 在组合后的上下文中保持精简；在适用位置表达关键判断与边界，复用已有规则，不将同一原则在各阶段重复展开，也不把每个例子或推论都变成独立指令。
-
 ### Section: Explore 使用 todo 跟踪流程
 
-`xirang-explore` SHALL 在 todo 工具可用时，把 Explore 阶段记录为 checklist 并在阶段完成时更新；该 checklist 只表示对话流程进度，不授权 main explore agent 创建、编辑或删除项目文件。
-
-- **主 instructions 要求 todo 跟踪**
-
-  - 系统生成 explore skill 内容
-  - 主 instructions SHALL 声明在 todo 可用时，必须在读取 context 前创建唯一的 brainstorming checklist
-  - 主 instructions SHALL 要求随着阶段完成 tick 对应 checklist 项
-
-- **Todo checklist 不改变只读边界**
-
-  - explore 使用 todo checklist 跟踪流程
-  - checklist SHALL 只表示 explore 对话流程进度
-  - checklist SHALL NOT 授权 main explore agent 创建、编辑或删除项目文件
-
-- **Superpowers reference 要求 context 前建立 checklist**
-
-  - agent 读取 `.xirang/references/xirang-explore-supperpowers-style.md`
-  - reference SHALL 要求在读取项目 context 前创建 todo checklist
-  - checklist SHALL 包含 context、visual decision、one question、options、section approvals、self-review 和 handoff 阶段
+`xirang-explore` 的 skill 正文 SHALL 在 todo 工具可用时要求：读取项目 context 前创建唯一的 brainstorming checklist，覆盖 context、适用的 visual decision、一次一问、方案比较、分段确认、自查、Summary 审查与交接，并在每个适用阶段完成时更新。该 checklist 只表示对话流程进度，不授权 main explore agent 创建、编辑或删除项目文件。
 
 ### Section: 仅在结构设计中应用项目拆分指导
 
@@ -358,3 +286,19 @@ Explore main agent SHALL 可检查证据、运行查询、提问、比较方案�
 可行性判断 SHALL 使用相关证据与推理，主动获取缺失证据并检查其可靠性与适用性，不限定证据来源，不要求每次新增测试。已有依据不足以解决影响决策的可行性问题时，SHALL 在确认依赖设计前委托 Experimenter 设计并执行最小判别实验。局部证据 SHALL 用于支持已验证部分，不扩大为整个方案已证实，也不因其覆盖有限而忽略其价值。执行受阻或结果不明确时，说明剩余疑点及其对决策的影响，不把运行过实验当作疑点已解决。
 
 - **局部实验成功**：仅某接口能力得到验证时，使用该事实判断相关部分，不宣称整套方案已通过验证。
+
+### Section: Explore 设计循环与总结关口的指导分配
+
+`xirang-explore` SHALL 在 skill 正文中承载设计循环（Design loop：理解问题、主动澄清缺口、分段确认适用机制或设计部分、评估可行性、按测试质量指导设计验证）以及已有 Change 的捕获规则，进入 Explore 即可使用，不另读设计指南。总结关口与交接由项目根 `.xirang/references/explore/summary.md` 承载，Agent 准备输出 Design Summary 时读取；讨论中途或中途切换阶段时不读取。
+
+Explore 指导 SHALL NOT 暗示 Explore 可直接编写完整 Change 或落实正式项目；需要完整 Change 时以 `xirang-propose` 逻辑名称路由，记录维护与委托实验按各自角色协议执行。
+
+- **讨论中途不读取总结关口**
+  - Explore 正在逐段确认设计，尚未准备输出 Design Summary
+  - Agent 仅依据 skill 正文推进，不读取 `explore/summary.md`
+
+- **准备总结时读取总结关口**
+  - 适用设计已逐段确认，Agent 准备输出 Design Summary
+  - Agent 读取 `explore/summary.md` 并按其总结关口检查后再呈现 Summary
+
+提示词 SHALL 在组合后的上下文中保持精简；在适用位置表达关键判断与边界，复用已有规则，不将同一原则在各阶段重复展开，也不把每个例子或推论都变成独立指令。

@@ -19,11 +19,11 @@ import {
 } from '../../../../src/core/templates/fragments/xirang-fragments.js';
 
 
-const authoringParts = commonReference('semantic-authoring').split(/^\*\*Element (?:Definition|Contract) Semantics\*\*$/m);
+const authoringParts = commonReference('model/authoring').split(/^\*\*Element (?:Definition|Contract) Semantics\*\*$/m);
 const definitionGuidance = authoringParts[1];
 const contractGuidance = authoringParts[2];
 const philosophy = getCommonSkillTemplate().instructions.split('**Xirang Philosophy**')[1]?.split('\n## ')[0] ?? '';
-const modelContext = commonReference('model-context');
+const modelContext = commonReference('model/context');
 
 const RETIRED_QUALITY_TOKENS = [
   'xirang verify',
@@ -84,7 +84,7 @@ describe('current CLI documentation', () => {
 describe('quality gate shared fragments', () => {
   it('exports non-empty strings', () => {
     for (const fragment of [
-      getApplyChangeSkillTemplate().referenceFiles!.find(file => file.path === 'references/quality-cli.md')!.content,
+      getApplyChangeSkillTemplate().referenceFiles!.find(file => file.path === 'references/quality/cli.md')!.content,
     ]) {
       expect(fragment).toBeTypeOf('string');
       expect(fragment.length).toBeGreaterThan(0);
@@ -321,9 +321,9 @@ describe('Xirang shared context fragment', () => {
 describe('默认语义精化路由', () => {
   it('结构形成入口加载配置选中的方法，共享 reference 唯一承载框架纪律', () => {
     const common = getCommonSkillTemplate();
-    const method = common.referenceFiles?.find(file => file.path === 'references/semantic-refinement.md')?.content ?? '';
-    const authoring = common.referenceFiles?.find(file => file.path === 'references/semantic-authoring.md')?.content ?? '';
-    const authoringGuide = common.referenceFiles?.find(file => file.path === 'references/decomposition-authoring.md')?.content ?? '';
+    const method = common.referenceFiles?.find(file => file.path === 'references/model/decomposition.md')?.content ?? '';
+    const authoring = common.referenceFiles?.find(file => file.path === 'references/model/authoring.md')?.content ?? '';
+    const authoringGuide = common.referenceFiles?.find(file => file.path === 'references/model/decomposition-authoring.md')?.content ?? '';
     for (const template of [getBuildSkillTemplate(), getExploreSkillTemplate(), getXirangProposeSkillTemplate(), getSnackSkillTemplate()]) {
       expect(template.instructions).toContain('xirang config project --select decomposition --json');
       expect(template.instructions).not.toContain('xirang-decomposition-use.md');

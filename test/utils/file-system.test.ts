@@ -109,6 +109,27 @@ describe('FileSystemUtils', () => {
     });
   });
 
+  it('keeps the previous bytes and removes the temporary file if an atomic replacement cannot publish', async () => {
+    const file = path.join(testDir, 'guidance.md');
+    await fs.writeFile(file, 'previous');
+    const rename = vi.spyOn(fs, 'rename').mockImplementationOnce(async (temporary, target) => {
+      expect(target).toBe(file);
+      await expect(fs.readFile(temporary, 'utf8')).resolves.toBe('replacement');
+      await expect(fs.readFile(file, 'utf8')).resolves.toBe('previous');
+      throw new Error('simulated rename failure');
+    });
+    try {
+      await expect(FileSystemUtils.writeFileAtomically(file, 'replacement')).rejects.toThrow('simulated rename failure');
+    } finally {
+      rename.mockRestore();
+    }
+    await expect(fs.readFile(file, 'utf8')).resolves.toBe('previous');
+    expect(await fs.readdir(testDir)).toEqual(['guidance.md']);
+    await FileSystemUtils.writeFileAtomically(file, 'replacement');
+    await expect(fs.readFile(file, 'utf8')).resolves.toBe('replacement');
+    expect(await fs.readdir(testDir)).toEqual(['guidance.md']);
+  });
+
   describe('writeFile', () => {
     it('should write content to file', async () => {
       const filePath = path.join(testDir, 'output.txt');

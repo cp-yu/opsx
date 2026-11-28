@@ -17,6 +17,8 @@ import {
   getAllToolVersionStatus,
 } from '../../../src/core/shared/tool-detection.js';
 
+const managedSkill = '---\nmetadata: { author: xirang, generatedBy: "0.23.0" }\n---\nManaged skill';
+
 describe('tool-detection', () => {
   let testDir: string;
 
@@ -79,10 +81,10 @@ describe('tool-detection', () => {
       expect(status.skillCount).toBe(0);
     });
 
-    it('should detect when one skill exists', async () => {
+    it('should detect when one managed skill exists', async () => {
       const skillDir = path.join(testDir, '.claude', 'skills', 'xirang-explore');
       await fs.mkdir(skillDir, { recursive: true });
-      await fs.writeFile(path.join(skillDir, 'SKILL.md'), 'test content');
+      await fs.writeFile(path.join(skillDir, 'SKILL.md'), managedSkill);
 
       const status = getToolSkillStatus(testDir, 'claude');
       expect(status.configured).toBe(true);
@@ -90,11 +92,11 @@ describe('tool-detection', () => {
       expect(status.skillCount).toBe(1);
     });
 
-    it('should detect when all skills exist', async () => {
+    it('should detect when all managed skills exist', async () => {
       for (const skillName of SKILL_NAMES) {
         const skillDir = path.join(testDir, '.claude', 'skills', skillName);
         await fs.mkdir(skillDir, { recursive: true });
-        await fs.writeFile(path.join(skillDir, 'SKILL.md'), 'test content');
+        await fs.writeFile(path.join(skillDir, 'SKILL.md'), managedSkill);
       }
 
       const status = getToolSkillStatus(testDir, 'claude');
@@ -117,7 +119,7 @@ describe('tool-detection', () => {
     it('should detect configured tools', async () => {
       const skillDir = path.join(testDir, '.claude', 'skills', 'xirang-explore');
       await fs.mkdir(skillDir, { recursive: true });
-      await fs.writeFile(path.join(skillDir, 'SKILL.md'), 'test content');
+      await fs.writeFile(path.join(skillDir, 'SKILL.md'), managedSkill);
 
       const states = getToolStates(testDir);
       expect(states.get('claude')?.configured).toBe(true);
@@ -126,6 +128,12 @@ describe('tool-detection', () => {
   });
 
   describe('extractGeneratedByVersion', () => {
+    it.each([['xirang', '0.6.0-rc.1+build'], ['opsx', null], ['openspec', null]])('only recognizes a Xirang version in a %s header', async (author, expected) => {
+      const filePath = path.join(testDir, 'skill.md');
+      await fs.writeFile(filePath, `---\nmetadata: { author: ${author}, generatedBy: "0.6.0-rc.1+build" }\n---\nGenerated content`);
+      expect(extractGeneratedByVersion(filePath)).toBe(expected);
+    });
+
     it('should return null for non-existent file', () => {
       const version = extractGeneratedByVersion(path.join(testDir, 'missing.md'));
       expect(version).toBeNull();
@@ -169,6 +177,7 @@ Content here
       await fs.writeFile(filePath, `---
 name: xirang-explore
 metadata:
+  author: xirang
   generatedBy: '0.24.0'
 ---
 
@@ -184,6 +193,7 @@ Content here
       await fs.writeFile(filePath, `---
 name: xirang-explore
 metadata:
+  author: xirang
   generatedBy: 0.25.0
 ---
 
@@ -210,7 +220,7 @@ Content here
       expect(status.needsUpdate).toBe(false);
     });
 
-    it('should detect needsUpdate when generatedBy is missing', async () => {
+    it('does not mark a same-name user skill without generatedBy as configured', async () => {
       const skillDir = path.join(testDir, '.claude', 'skills', 'xirang-explore');
       await fs.mkdir(skillDir, { recursive: true });
       await fs.writeFile(path.join(skillDir, 'SKILL.md'), `---
@@ -224,9 +234,9 @@ Content here
 `);
 
       const status = getToolVersionStatus(testDir, 'claude', '0.23.0');
-      expect(status.configured).toBe(true);
+      expect(status.configured).toBe(false);
       expect(status.generatedByVersion).toBeNull();
-      expect(status.needsUpdate).toBe(true);
+      expect(status.needsUpdate).toBe(false);
     });
 
     it('should detect needsUpdate when version differs', async () => {
@@ -290,12 +300,12 @@ Content here
       // Setup Claude
       const claudeSkillDir = path.join(testDir, '.claude', 'skills', 'xirang-explore');
       await fs.mkdir(claudeSkillDir, { recursive: true });
-      await fs.writeFile(path.join(claudeSkillDir, 'SKILL.md'), 'content');
+      await fs.writeFile(path.join(claudeSkillDir, 'SKILL.md'), managedSkill);
 
       // Setup Cursor
       const cursorSkillDir = path.join(testDir, '.cursor', 'skills', 'xirang-explore');
       await fs.mkdir(cursorSkillDir, { recursive: true });
-      await fs.writeFile(path.join(cursorSkillDir, 'SKILL.md'), 'content');
+      await fs.writeFile(path.join(cursorSkillDir, 'SKILL.md'), managedSkill);
 
       const tools = getConfiguredTools(testDir);
       expect(tools).toContain('claude');
@@ -316,6 +326,7 @@ Content here
       await fs.mkdir(claudeSkillDir, { recursive: true });
       await fs.writeFile(path.join(claudeSkillDir, 'SKILL.md'), `---
 metadata:
+  author: xirang
   generatedBy: "0.22.0"
 ---
 `);
@@ -325,6 +336,7 @@ metadata:
       await fs.mkdir(cursorSkillDir, { recursive: true });
       await fs.writeFile(path.join(cursorSkillDir, 'SKILL.md'), `---
 metadata:
+  author: xirang
   generatedBy: "0.23.0"
 ---
 `);

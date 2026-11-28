@@ -7,7 +7,7 @@ import { readGuidanceSource } from '../../../src/core/templates/guidance-source.
 import { markdownCodeBlocks } from '../../helpers/markdown-script.js';
 import { runCLI } from '../../helpers/run-cli.js';
 
-const reference = () => getApplyChangeSkillTemplate().referenceFiles!.find(file => file.path === 'references/quality-cli.md')!.content;
+const reference = () => getApplyChangeSkillTemplate().referenceFiles!.find(file => file.path === 'references/quality/cli.md')!.content;
 const helpUsagePrefix = 'xirang quality ';
 
 function jsonBlocks(markdown: string) {
@@ -72,7 +72,7 @@ describe('quality protocol projection', () => {
     expect(commandList[1].trim().split(/\r?\n/).map(line => line.trim())).toEqual(
       ['review', 'opt', 'seal', 'status'].map(command => `${command} [options] <change-name>`),
     );
-    expect(reference()).toContain(readGuidanceSource('references/quality-cli.md').body.split('{{quality-commands}}')[0].trim());
+    expect(reference()).toContain(readGuidanceSource('references/quality/cli.md').body.split('{{quality-commands}}')[0].trim());
     for (const { code, message } of [...Object.values(clarificationDiagnostics), optSequenceDiagnostic]) {
       expect(reference()).toContain(`${code}: ${message}`);
     }

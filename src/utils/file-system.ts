@@ -1,5 +1,6 @@
 import { diagnostic } from './output.js';
 import * as nodeFs from 'fs';
+import { randomUUID } from 'node:crypto';
 import path from 'path';
 
 const fs = nodeFs.promises;
@@ -206,6 +207,22 @@ export class FileSystemUtils {
     const dir = path.dirname(filePath);
     await this.createDirectory(dir);
     await fs.writeFile(filePath, content, 'utf-8');
+  }
+
+  static async writeFileAtomically(filePath: string, content: string): Promise<void> {
+    const dir = path.dirname(filePath);
+    await this.createDirectory(dir);
+    const temporary = path.join(dir, `.${path.basename(filePath)}.${randomUUID()}.tmp`);
+    const previous = await fs.lstat(filePath).catch(error => {
+      if (error.code !== 'ENOENT') throw error;
+      return undefined;
+    });
+    try {
+      await fs.writeFile(temporary, content, { encoding: 'utf-8', flag: 'wx', mode: previous?.mode });
+      await fs.rename(temporary, filePath);
+    } finally {
+      await fs.rm(temporary, { force: true });
+    }
   }
 
   static async readFile(filePath: string): Promise<string> {

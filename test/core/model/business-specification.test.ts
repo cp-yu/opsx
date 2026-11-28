@@ -182,7 +182,7 @@ describe('business specification 4+N', () => {
     expect(result.exitCode).toBe(1);
     const issue = JSON.parse(result.stderr).issues.find((item: { identity?: string }) => item.identity === 'inventory#Business Logic');
     expect(issue.path).toBe('elements/inventory.md');
-    expect(issue.message).toContain('xirang-business-specification-standard.md');
+    expect(issue.message).toContain('model/business-specification.md');
     expect(issue.message).toContain('## Specification');
     expect(issue.message).toContain('### Section: Business Logic');
     expect(issue.message).toContain('#### Acceptance Case:');

@@ -64,23 +64,25 @@ describe('skill templates split parity', () => {
     expect(rendered).toContain('Step 3: Review');
     expect(rendered).toContain('Step 4: Optimization');
     expect(rendered).toContain('Step 5: Seal');
-    expect(rendered).toContain('.xirang/references/xirang-apply-step-1-preparation.md');
-    expect(rendered).toContain('.xirang/references/xirang-apply-step-3-review.md');
-    expect(template.referenceFiles).toHaveLength(12);
-    expect(template.referenceFiles?.map((file) => file.path)).toEqual([
-      'references/apply-step-1-preparation.md',
-      'references/apply-step-2-branch-isolation.md',
-      'references/apply-step-2-worktree-isolation.md',
-      'references/apply-step-2-current-branch.md',
-      'references/apply-design-revision.md',
-      'references/quality-recovery.md',
-      'references/quality-cli.md',
-      'references/optimization-failure-diagnosis.md',
-      'references/apply-step-3-review.md',
-      'references/apply-step-4-optimization.md',
-      'references/apply-step-5-seal.md',
-      'references/apply-step-6-output.md',
-    ]);
+    expect(rendered).toContain('## Apply Step 1: Preparation');
+    expect(rendered).toContain('.xirang/references/quality/review.md');
+    expect(template.referenceFiles).toHaveLength(14);
+    expect(template.referenceFiles?.map((file) => file.path)).toEqual(expect.arrayContaining([
+      'references/apply/isolation-branch.md',
+      'references/apply/isolation-worktree.md',
+      'references/apply/isolation-current-branch.md',
+      'references/apply/design-revision.md',
+      'references/quality/recovery.md',
+      'references/quality/cli.md',
+      'references/quality/optimization-failure.md',
+      'references/quality/review.md',
+      'references/quality/optimization.md',
+      'references/quality/seal.md',
+      'references/apply/output.md',
+      'references/apply/partial-review.md',
+      'references/quality/review-findings.md',
+      'references/quality/wording-clarification.md',
+    ]));
   });
 
   it.each([

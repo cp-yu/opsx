@@ -15,9 +15,9 @@ Before doing stage work, load the xirang-common skill from this tool's discovere
 
 Read this stage's additional guidance with `xirang config project --select stageRules.snack --json`. Apply only this stage's rules under common's configuration scope.
 
-A business-specification Contract defines the target project's functional behavior, constraints and observable acceptance outcomes. Before exploring or authoring an Element Contract, assess whether it serves this purpose. If so, or if its Kind already declares `contractFormat: business-specification`, read project-root file `.xirang/references/xirang-business-specification-standard.md`.
+A business-specification Contract defines the target project's functional behavior, constraints and observable acceptance outcomes. Before exploring or authoring an Element Contract, assess whether it serves this purpose. If so, or if its Kind already declares `contractFormat: business-specification`, read project-root file `.xirang/references/model/business-specification.md`.
 
-Before exploring or writing an Element Declaration or Contract, read project-root file `.xirang/references/xirang-semantic-authoring.md`.
+Before exploring or writing an Element Declaration or Contract, read project-root file `.xirang/references/model/authoring.md`.
 
 Before forming or reorganizing a hierarchy, run `xirang config project --select decomposition --json`, read the normalized `decomposition` path from its output, and read that complete guidance file. Stop structural work if it is unavailable; do not substitute another method. Contract-only work does not trigger this step.
 
@@ -38,7 +38,7 @@ Use each artifact reference in Definition, Guidance, Template order. Keep static
    - In update mode, use the explicitly named change. If the user explicitly asks to update the current change without naming it, run `xirang list --json` and reuse the single active change; if multiple or none exist, ask which existing change to target.
    - Before updating, read the current proposal, design, and Delta units; classify each as **missing**, **stale**, **inconsistent**, or **current** and preserve unrelated human-authored content.
 2. Load the shared Xirang Semantic Model context.
-Before navigating or interpreting the Semantic Model, read project-root file `.xirang/references/xirang-model-context.md`.
+Before navigating or interpreting the Semantic Model, read project-root file `.xirang/references/model/context.md`.
 3. Collect code-change evidence from conversation context plus `git diff --cached`, `git diff HEAD`, other available working-tree/staged diffs, and user-selected commit/range diffs. `git diff` is one evidence source among several and MUST NOT be treated as the only valid source. Treat natural-language commit/range selectors as agent-parsed evidence selectors, not Xirang CLI flags. Mark conflicts or uncertainty `[REVIEW NEEDED]`.
 4. Map changed symbols/files to current Semantic Model context.
    - Use Element `identity` values, refinement, Element Contracts, and relationships.
@@ -58,31 +58,8 @@ Before navigating or interpreting the Semantic Model, read project-root file `.x
    - If required decomposition guidance is unavailable or insufficient, stop structural reconciliation and report its logical name instead of guessing or falling back.
    - If no structural fact changes, set the compatible Architecture Source scope to `None`. If impact remains unresolved, stop and ask one focused question; do not write structural Delta units or claim reconciliation complete.
 7. Reconcile the Contract and structural scopes as one Semantic Delta; both address the same Element identity space.
-8. Reconcile `proposal.md`.
-   - Read `.xirang/references/xirang-artifact-proposal.md` (Definition, Guidance, Template), then query current authoring configuration with `xirang config project --artifact proposal --select proseLanguage --select context --select rules --json`.
-   - Reconcile `## Source Impact` from the Contract and structural scopes of one Semantic Delta. Keep the compatible Behavior Source and Architecture Source headings and reference Elements by `identity`.
-   - Reuse the confirmed Contract scope as the Element Contract delta input; preserve `## Why`, `## What Changes`, `## Source Impact`, and `## Impact`.
-   - If the proposal already matches evidence and source impact, leave it unchanged.
-9. Reconcile Element Contract deltas in `elements/<identity>.md`.
-   - Read `.xirang/references/xirang-artifact-semantic-delta.md` (Definition, Guidance, Template), then query current authoring configuration with `xirang config project --artifact semantic-delta --select proseLanguage --select context --select rules --json`.
-   - Create or update only the identities declared by the Contract scope. The default unit name is `<identity>.md`; a file name expresses nothing, so deviating from the default changes no model semantics.
-   - Follow returned `## ADDED Sections`, `## MODIFIED Sections`, and `## REMOVED Sections` rules with exact title matching. Express a rename as REMOVED old Section plus ADDED new complete Section. Preserve unrelated current delta content.
-10. Reconcile simplified `design.md`.
-   - Read `.xirang/references/xirang-artifact-design.md` (Definition, Guidance, Template), then query current authoring configuration with `xirang config project --artifact design --select proseLanguage --select context --select rules --json`.
-   - Preserve Context, Goals / Non-Goals, Decisions, and Risks / Trade-offs. Mark inferred content `[INFERRED FROM CODE]` and unresolved decisions `[REVIEW NEEDED]`.
-11. Reconcile the structural Delta units only after structural impact is resolved. Leave those partitions empty when the structure is confirmed unchanged; author validated Entries otherwise.
-   Before writing Semantic Delta units, read project-root file `.xirang/references/xirang-artifact-semantic-delta.md` (Definition, Guidance, Template).
-   - Distinguish Section Entries in an Element unit body from the Declaration Entry in its frontmatter.
-12. Do NOT generate `tasks.md` (code is already implemented).
-13. Run `xirang validate --change "<name>" --preview --json` and review the effective-diff entries against implementation evidence before completion. On ERROR/WARNING, repair once from artifact guidance, rerun the command, review the final preview, and report the final result.
-14. Finish with the output hints. Do NOT generate a presentation artifact or run a separate Diff command.
 
-## Output Hints
-
-⚠️ Generated specs are based on code inference. Review items marked [REVIEW NEEDED]
-
-1. **Quick archive**: `xirang archive "<change-name>" --quick` applies the validated Delta and archives the Change while skipping the Quality Seal gate. Offer it as an option, not authorization to run it.
-2. **Continue development**: review change → modify code → run `/skill:xirang-snack` again → continue iterating
+After determining the impact scope, read `.xirang/references/snack/reconcile.md`.
 
 ## Artifact Contract
 

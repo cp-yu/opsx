@@ -19,6 +19,7 @@ import {
 import { PALETTE } from './styles/palette.js';
 import { isInteractive } from '../utils/interactive.js';
 import { serializeConfig } from './config-prompts.js';
+import { projectConfigPath } from './project-config-path.js';
 import { readProjectConfig } from './project-config.js';
 import {
   getToolsWithSkillsDir,
@@ -89,8 +90,7 @@ export class SetupCommand {
     const xirangDir = XIRANG_DIR_NAME;
     const xirangPath = path.join(projectPath, xirangDir);
 
-    // Validation happens silently in the background
-    const extendMode = await this.validate(projectPath, xirangPath);
+    const extendMode = await FileSystemUtils.directoryExists(xirangPath);
 
     // Detect available tools in the project (task 7.1)
     const detectedTools = getAvailableTools(projectPath);
@@ -116,6 +116,17 @@ export class SetupCommand {
     const validatedTools = this.validateTools(selectedToolIds, toolStates);
     const projectDefinition = await this.resolveProjectDefinition(extendMode);
 
+    const references = ArtifactSyncEngine.planProjectReferences(
+      WorkflowManifestRegistry.getAllWorkflowIds(), validatedTools.map(tool => tool.value),
+    );
+
+    ArtifactSyncEngine.checkProjectReferenceDirectories(projectPath, references);
+
+    // Permission probing can create parents, so it must follow read-only validation.
+    if (!(await FileSystemUtils.ensureWritePermissions(projectPath))) {
+      throw new Error(`Insufficient permissions to write to ${projectPath}`);
+    }
+
     // Create directory structure and config
     await this.createDirectoryStructure(xirangPath, extendMode);
 
@@ -124,13 +135,13 @@ export class SetupCommand {
       await this.writeModelSkeleton(projectPath, xirangPath, projectDefinition!);
     }
 
-    await ArtifactSyncEngine.syncProjectReferences(projectPath);
+    await ArtifactSyncEngine.syncProjectReferences(projectPath, references);
 
     // Generate skills and commands for each tool
     const results = await this.generateSkillsAndCommands(projectPath, validatedTools);
 
     // Create config.yaml if needed
-    await this.createConfig(xirangPath, proseLanguage);
+    await this.createConfig(projectPath, proseLanguage);
 
     this.displaySuccessMessage(results, projectPath);
   }
@@ -138,19 +149,6 @@ export class SetupCommand {
   // ═══════════════════════════════════════════════════════════
   // VALIDATION & SETUP
   // ═══════════════════════════════════════════════════════════
-
-  private async validate(
-    projectPath: string,
-    xirangPath: string
-  ): Promise<boolean> {
-    const extendMode = await FileSystemUtils.directoryExists(xirangPath);
-
-    // Check write permissions
-    if (!(await FileSystemUtils.ensureWritePermissions(projectPath))) {
-      throw new Error(`Insufficient permissions to write to ${projectPath}`);
-    }
-    return extendMode;
-  }
 
   private canPromptInteractively(): boolean {
     if (this.interactiveOption === false) return false;
@@ -484,6 +482,7 @@ export class SetupCommand {
       projectPath,
       workflows,
       version: XIRANG_VERSION,
+      requireCompleteDelivery: true,
     }));
 
     const summary = await ArtifactSyncEngine.syncAll(requests);
@@ -546,33 +545,27 @@ export class SetupCommand {
     configPath: string,
     proseLanguage: string
   ): Promise<void> {
-    const content = await fs.promises.readFile(configPath, 'utf-8');
-    const document = parseDocument(content);
-
-    if (document.errors.length > 0) {
-      throw new Error(`Failed to parse existing ${path.basename(configPath)}`);
-    }
-
-    if (!document.contents || !isMap(document.contents)) {
-      throw new Error(`${path.basename(configPath)} must contain a YAML object`);
+    let document;
+    try {
+      const content = await fs.promises.readFile(configPath, 'utf-8');
+      document = parseDocument(content, { logLevel: 'silent' });
+      if (document.errors.length > 0) throw document.errors[0];
+      if (!isMap(document.contents)) throw new Error('Expected a YAML mapping');
+      document.toJS();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      diagnostic(`Kept existing ${configPath} unchanged; document language was not saved: ${reason}`, 'CONFIG_UNREADABLE');
+      return;
     }
 
     document.set('proseLanguage', proseLanguage);
     await FileSystemUtils.writeFile(configPath, String(document));
   }
 
-  private async createConfig(
-    xirangPath: string,
-    proseLanguage?: string
-  ): Promise<void> {
-    const configPath = path.join(xirangPath, 'config.yaml');
-    const configYmlPath = path.join(xirangPath, 'config.yml');
-    const configYamlExists = fs.existsSync(configPath);
-    const configYmlExists = fs.existsSync(configYmlPath);
-    const existingConfigPath = configYamlExists ? configPath : configYmlExists ? configYmlPath : null;
-
-    if (existingConfigPath) {
-      if (proseLanguage) await this.writeProseLanguage(existingConfigPath, proseLanguage);
+  private async createConfig(projectPath: string, proseLanguage?: string): Promise<void> {
+    const { path: configPath, present } = projectConfigPath(projectPath);
+    if (present) {
+      if (proseLanguage) await this.writeProseLanguage(configPath, proseLanguage);
       return;
     }
 
@@ -595,7 +588,7 @@ export class SetupCommand {
     if (results.failedTools.length) {
       throw new Error(`Failed: ${results.failedTools.map(f => `${f.name} (${f.error.message})`).join(', ')}`);
     }
-    diagnostic(`Project configuration: ${fs.existsSync(path.join(projectPath, '.xirang', 'config.yaml')) ? path.join(projectPath, '.xirang', 'config.yaml') : path.join(projectPath, '.xirang', 'config.yml')}. Configure prose language, project context and artifact rules, decomposition guidance, Apply isolation, Git merge strategy and branch retention. Run xirang config for documentation, xirang config project for effective values, and xirang config check for read-only validation.`, 'CONFIG_GUIDANCE');
+    diagnostic(`Project configuration: ${projectConfigPath(projectPath).path}. Configure prose language, project context and artifact rules, decomposition guidance, Apply isolation, Git merge strategy and branch retention. Run xirang config for documentation, xirang config project for effective values, and xirang config check for read-only validation.`, 'CONFIG_GUIDANCE');
     if (results.createdTools.length || results.refreshedTools.length) {
       diagnostic('Restart your IDE or current session for refreshed skills to take effect.', 'RESTART_REQUIRED');
     }

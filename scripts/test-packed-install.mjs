@@ -82,7 +82,7 @@ try {
   await fs.access(path.join(installedPackage, 'guidance', 'skills', 'common.md'));
   run(installedBinary, ['setup', workspace, '--tools', 'pi', '--project-definition', 'Verify packaged Xirang guidance.'], temporaryRoot);
   for (const id of ['proposal', 'semantic-delta', 'design', 'tasks']) {
-    const reference = await fs.readFile(path.join(workspace, '.xirang', 'references', `xirang-artifact-${id}.md`), 'utf8');
+    const reference = await fs.readFile(path.join(workspace, '.xirang', 'references', 'artifacts', `${id}.md`), 'utf8');
     assert.match(reference, /^## Template$/m);
   }
   await fs.access(path.join(workspace, '.pi', 'agents', 'xirang-reviewer.md'));
@@ -94,7 +94,7 @@ try {
     error.message.includes('not-in-manifest') && error.message.includes(fragmentsPath));
   await fs.writeFile(fragmentsPath, fragments);
 
-  const artifactPath = path.join(installedPackage, 'guidance', 'references', 'artifact-semantic-delta.md');
+  const artifactPath = path.join(installedPackage, 'guidance', 'references', 'artifacts', 'semantic-delta.md');
   const artifactSource = await fs.readFile(artifactPath, 'utf8');
   const templateOffset = artifactSource.indexOf('\n## Template\n');
   assert(templateOffset > 0);
@@ -104,15 +104,15 @@ try {
   await fs.writeFile(artifactPath, artifactSource);
 
   const update = () => run(installedBinary, ['update', workspace, '--force'], temporaryRoot);
-  for (const parts of [['skills', 'apply-change.md'], ['agents', 'reviewer.md'], ['references', 'test-quality.md']]) {
+  for (const parts of [['skills', 'apply-change.md'], ['agents', 'reviewer.md'], ['references', 'testing', 'test-quality.md']]) {
     const sourcePath = path.join(installedPackage, 'guidance', ...parts);
     const backup = `${sourcePath}.bak`;
     await fs.rename(sourcePath, backup);
     assert.throws(update, error => error.message.includes(sourcePath));
     await fs.rename(backup, sourcePath);
   }
-  const referencePath = path.join(installedPackage, 'guidance', 'references', 'test-quality.md');
-  const deliveredReference = path.join(workspace, '.xirang', 'references', 'xirang-test-quality.md');
+  const referencePath = path.join(installedPackage, 'guidance', 'references', 'testing', 'test-quality.md');
+  const deliveredReference = path.join(workspace, '.xirang', 'references', 'testing', 'test-quality.md');
   const source = await fs.readFile(referencePath, 'utf8');
   const withoutFrontmatter = source.replace(/^---\r?\n[\s\S]+?^---\r?\n/m, '');
   const body = (value) => value.replaceAll('\r\n', '\n').trimEnd();
@@ -129,17 +129,17 @@ try {
   const definitionPath = path.join(installedPackage, 'definitions', 'change-artifacts.yaml');
   const definition = await fs.readFile(definitionPath, 'utf8');
   // The production sync must follow the declared path, not derive it from the artifact ID.
-  const proposalSource = path.join(installedPackage, 'guidance', 'references', 'artifact-proposal.md');
+  const proposalSource = path.join(installedPackage, 'guidance', 'references', 'artifacts', 'proposal.md');
   const movedProposalSource = path.join(path.dirname(proposalSource), 'proposal-relocated.md');
-  const proposalReference = path.join(workspace, '.xirang', 'references', 'xirang-artifact-proposal.md');
+  const proposalReference = path.join(workspace, '.xirang', 'references', 'artifacts', 'proposal.md');
   const originalProposal = await fs.readFile(proposalReference);
-  const relocatedDefinition = definition.replace('guidance: references/artifact-proposal.md', 'guidance: references/proposal-relocated.md');
+  const relocatedDefinition = definition.replace('guidance: references/artifacts/proposal.md', 'guidance: references/artifacts/proposal-relocated.md');
   assert.notEqual(relocatedDefinition, definition);
   await fs.rename(proposalSource, movedProposalSource);
   await fs.writeFile(definitionPath, relocatedDefinition);
   await fs.unlink(proposalReference);
   update();
-  assert.deepEqual(await fs.readFile(proposalReference), originalProposal);
+  assert.deepEqual(await fs.readFile(path.join(path.dirname(proposalReference), 'proposal-relocated.md')), originalProposal);
   await fs.rename(movedProposalSource, proposalSource);
   await fs.writeFile(definitionPath, definition);
 

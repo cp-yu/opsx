@@ -17,8 +17,8 @@ describe('archive merge message runtime boundary', () => {
 
   it('keeps message templates in archive skill references', () => {
     const template = getArchiveChangeSkillTemplate();
-    const archiveReference = template.referenceFiles?.find((file) => file.path === 'references/archive-commit-message.md');
-    const mergeReference = template.referenceFiles?.find((file) => file.path === 'references/merge-summary-message.md');
+    const archiveReference = template.referenceFiles?.find((file) => file.path === 'references/archive/commit-archive.md');
+    const mergeReference = template.referenceFiles?.find((file) => file.path === 'references/archive/commit-merge-summary.md');
 
     expect(archiveReference?.content).toContain('git.commitMessage.archive');
     expect(archiveReference?.content).toContain('docs(<change-name>): Archive change artifacts');

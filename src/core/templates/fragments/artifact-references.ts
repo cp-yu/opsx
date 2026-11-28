@@ -20,7 +20,7 @@ export function loadArtifactReference(artifact: ArtifactDefinition, root?: strin
     }
     if (!body.slice(0, headings[0].index).trim()) throw new Error(`Missing Guidance in '${source.sourcePath}'`);
     return {
-      path: `references/artifact-${artifact.id}.md`,
+      path: artifact.guidance,
       content: `# ${artifact.id}\n\n## Definition\n\n\`\`\`yaml\n${YAML.stringify(definition.data)}\`\`\`\n\n## Guidance\n\n${body}`,
     };
   } catch (error) {

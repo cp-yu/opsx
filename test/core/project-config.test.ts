@@ -58,9 +58,9 @@ describe('project-config', () => {
       const defaults = materializeProjectConfigDefaults({ schema: 'semantic-model' });
 
       expect(defaults).toEqual({
-        configVersion: 1,
+        configVersion: 2,
         schema: 'semantic-model',
-        decomposition: 'xirang-semantic-refinement.md',
+        decomposition: '.xirang/references/model/decomposition.md',
         architecture: {
           outline: {
             definitionDepth: 2,
@@ -96,8 +96,9 @@ describe('project-config', () => {
   describe('migrateProjectConfigDefaults', () => {
     const steps = Array.from({ length: 10 }, (_, index) => ({
       fromVersion: index + 5, toVersion: index + 6,
-      migrate: (content: string) => content.replace('# managed old', '# managed current'),
-      changes: ['Refresh managed description'],
+      migrate: (content: string) => content.includes('# managed old')
+        ? { content: content.replace('# managed old', '# managed current'), changes: ['Refresh managed description'] }
+        : { content },
     }));
     function write(source: string, name = 'config.yaml') {
       fs.mkdirSync(path.join(tempDir, '.xirang'), { recursive: true });
@@ -113,7 +114,9 @@ describe('project-config', () => {
     it('executes ten migrations atomically in the selected yml while preserving user bytes', () => {
       const source = '# my comment\r\nconfigVersion: 5 # version\r\nschema: semantic-model\r\ncontext: |\r\n  Keep this background\r\napply: { defaultIsolation: worktree }\r\n# managed old\r\n';
       const file = write(source, 'config.yml');
-      expect(migrateProjectConfigDefaults(tempDir, { targetVersion: 15, migrations: steps })).toMatchObject({ status: 'updated', path: file });
+      const result = migrateProjectConfigDefaults(tempDir, { targetVersion: 15, migrations: steps });
+      expect(result).toMatchObject({ status: 'updated', path: file });
+      expect(result.changes?.filter(change => change === 'Refresh managed description')).toHaveLength(1);
       const expected = source.replace('configVersion: 5', 'configVersion: 15').replace('# managed old', '# managed current');
       expect(fs.readFileSync(file, 'utf8')).toBe(expected);
       expect(fs.existsSync(path.join(tempDir, '.xirang', 'config.yaml'))).toBe(false);
@@ -137,7 +140,7 @@ describe('project-config', () => {
         migrate: (text: string) => {
           const next = step.fromVersion === 6 ? text + 'architecture: { outline: { definitionDepth: -1 } }\n' : text;
           outputs.push(next);
-          return next;
+          return { content: next };
         },
       }));
       const writeBoundary = vi.fn();
@@ -194,13 +197,15 @@ describe('project-config', () => {
         fs.mkdirSync(configDir, { recursive: true });
         fs.writeFileSync(path.join(configDir, 'config.yaml'), 'schema: semantic-model\n');
 
-        expect(readProjectConfig(tempDir)?.decomposition).toBe('xirang-semantic-refinement.md');
+        expect(readProjectConfig(tempDir)?.decomposition).toBe('.xirang/references/model/decomposition.md');
       });
 
       it.each([
         ['non-string map', '  method: c4'],
         ['empty string', '""'],
         ['absolute path', '/abs/c4.md'],
+        ['Windows drive-relative path', 'C:methods/c4.md'],
+        ['Windows drive-relative path after dot', './C:methods/c4.md'],
         ['parent traversal', '../escape.md'],
         ['invalid bare name', 'bad name!'],
       ])('warns and omits an invalid value: %s', (_label, value) => {
@@ -291,7 +296,7 @@ rules:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           proseLanguage: 'zh-CN',
           context: 'Tech stack: TypeScript, React\nAPI style: RESTful\n',
           git: gitConfig(),
@@ -347,7 +352,7 @@ docLanguage: zh-CN
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
         });
         expect(consoleWarnSpy).not.toHaveBeenCalled();
@@ -368,7 +373,7 @@ optimization:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
         });
       });
@@ -411,7 +416,7 @@ apply:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           apply: {
             defaultIsolation: 'worktree',
           },
@@ -443,7 +448,7 @@ git:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig({
             strategy: 'squash',
             deleteAfterArchive: true,
@@ -466,7 +471,7 @@ git:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
         });
         expect(consoleWarnSpy).not.toHaveBeenCalled();
@@ -488,6 +493,16 @@ git:
 
         expect(config?.git).toEqual(gitConfig({ strategy: 'ff-only' }));
         expect(consoleWarnSpy).not.toHaveBeenCalled();
+      });
+
+      it('rejects drive-relative template paths without discarding a valid sibling', () => {
+        const dir = path.join(tempDir, '.xirang');
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'config.yaml'), [
+          'git:', '  commitMessage:', '    boundary: C:templates/boundary.md',
+          '    archive: ./D:templates/archive.md', '    merge: configs/merge.md', '',
+        ].join('\n'));
+        expect(readProjectConfig(tempDir)?.git?.commitMessage).toEqual({ merge: 'configs/merge.md' });
       });
 
       it('should warn per invalid git field and keep valid siblings', () => {
@@ -577,7 +592,7 @@ rules:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
           rules: {
             proposal: ['Valid rule'],
@@ -603,7 +618,7 @@ context: Valid context
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           context: 'Valid context',
           git: gitConfig(),
         });
@@ -627,7 +642,7 @@ rules: ["not", "an", "object"]
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           context: 'Valid context',
           git: gitConfig(),
         });
@@ -651,7 +666,7 @@ context: Valid context
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           context: 'Valid context',
           git: gitConfig(),
         });
@@ -677,7 +692,7 @@ rules:
         // Should still parse schema and context despite null rules
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           context: 'Valid context',
           git: gitConfig(),
         });
@@ -705,7 +720,7 @@ rules:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
           rules: {
             proposal: ['Valid rule'],
@@ -736,7 +751,7 @@ rules:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
           rules: {
             proposal: ['Valid rule', 'Another valid rule'],
@@ -766,7 +781,7 @@ rules:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
           rules: {
             'semantic-delta': ['Valid rule'],
@@ -842,7 +857,7 @@ rules:
 
         expect(config).toEqual({
           schema: 'semantic-model',
-          decomposition: 'xirang-semantic-refinement.md',
+          decomposition: '.xirang/references/model/decomposition.md',
           git: gitConfig(),
         });
         expect(config?.context).toBeUndefined();
