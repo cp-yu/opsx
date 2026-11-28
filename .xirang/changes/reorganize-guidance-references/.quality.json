@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 29,
+  "revision": 30,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -386,6 +386,19 @@
         "WARNING [references-home / Business Logic: Archive 仅在成功新交付后的 Git 交接中、对应消息需要时读取模板] — `guidance/skills/archive-change.md:28–48` 与 `guidance/references/archive/git-handoff.md:4–12` 保留了新交付、Git、对应消息用途和配置覆盖门禁。`test/core/templates/archive-change.test.ts:51–94` 和 `test/skills/archive-skill-content.test.ts:69–155` 保护显式路由、提交顺序及已识别的提前读取动作。Quality 中 06a875a059c735467e74cc2d92444c79198b6619 的第 28 轮意见（`.xirang/changes/reorganize-guidance-references/.quality.json:370–375`）记录的是外部注入的 `obtain the user-supplied commit format file` 能绕过词表，而不是原样正文提前读取。按本轮用户裁决，将任意同义改写的识别能力保留为非阻塞覆盖边界；不要求 Archive 正文基线或机器语义复核门禁。本轮未观察到对应结构化测试回归。"
       ],
       "recordedRevision": 29
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "44577aaa20859b4f3a68cd88b521638d1fd97609",
+      "result": "FAIL",
+      "summary": "第 30 轮独立只读审查发现 3 类漏报和 1 类误报，均经真实 update + config check 复现。隔离基线为 314861feea375cba714b06fb0b7c7514764fd185；已对照绑定的确认记录、四分区 Delta 和 Expected Semantic Model，审查前后 HEAD 不变，工作区干净。用锁定的 yaml 2.8.2 测试根对象、Map、Set、嵌套与有序合并，区分键身份与字符串化、同名与异名别名、首项与后续覆盖，以及键、值、元组尾部和无关位置的损坏：4,711 行损坏输入（4,362 个不同文本）、564,168 次成功解析的正常绑定对照、22 个真实 CLI 场景。只将能解释且经 CLI 复现的差分判为缺陷。另独立核对了正常迁移及幂等、共享目录受阻时的保护、旧文件所有权，以及 24 工具的 168 份 skill、12 份角色制品和 41 份唯一共享参考；无工具模式保持 15 份。核读了阶段触发与 Archive 正文及现有断言，不推断 Agent 实际行为。脚本、输入及日志在 /tmp/c2/reviewer30.vDdK3L/，入口为 matrix.mjs、real.mjs、delivery.log 和 body-audit.log。有限对照不涵盖所有 YAML 修复、循环或资源边界；未独立重跑原生 Windows/macOS、全套测试或打包安装，后两项仅参考同候选已有证据，未运行 nvim-writeback。",
+      "findings": [
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 已确定的退役分解引用不得被不能覆盖它的键遮蔽] — YAML 1.1 的 `<<: {? [decomposition] : OLD, ? *X : c4}` 中，首个序列键未设锚点；补齐 *X 后，无论它解析为同名字符串、另一个序列或二进制键、已有的不同对象，还是无关键，都不能覆盖首个 Map 槽。真实 update 保留原字节并删除旧参考，check 却只报 CONFIG_UNREADABLE，缺少 CONFIG_REFERENCE_UNREADABLE（目标见 .xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–87；OLD 为 xirang-semantic-refinement.md）。src/core/config-check.ts:193–204,227–242 把未知写入传播给不可能相同的对象键。给首键加锚、让 *X 可以指向同一对象的反向对照才有歧义。证据：unaliasedKeyFirst 和 aliasableKeyFirst。test/core/update.test.ts:418–435,448–481 覆盖重复别名和部分集合键顺序，未约束这种不可达的精确覆盖。Recurs: 75b94802e8f55607ded05bd3cdfceb70d0d77010；同一保证在此前未覆盖的对象身份分支仍不完整。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 嵌套合并中同一缺失锚点的已覆盖值不得造成假歧义] — `<<: {<<: {? *X : c4}, ? *X : OLD, decomposition: OLD}` 中，内外 *X 补绑定后总是同一个键，父 Map 显式写入必定替换继承的 c4；若此键不形成 decomposition，普通键仍提供 OLD。改用不同别名后，正常对照确实可产生 c4 或 OLD。真实 update 在两例均保留原字节并退役旧参考，check 却均只报 CONFIG_UNREADABLE（目标见 .xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–87）。src/core/config-check.ts:187–192,205–218,231–242 按映射另配符号槽，未保留内外同一别名的身份。证据：sameKeyNested 和 distinctKeyNested。test/core/update.test.ts:418–435 保护同一映射内的覆盖，不保护跨合并层的覆盖。Recurs: ec26f94020f026ebaf27a7fb5e93c2e7793a0690；同一 Map 内的修正未覆盖嵌套继承。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: Set 中同时命中或同时不命中的键不应制造歧义] — `<<: !!set {? [[*X], OLD], ? [[*X], c4], ? [[decomposition], OLD]}` 中，前两个提取键是不同数组，但对同一绑定的字符串化相同；第二项不可能独自命中。若两项均不命中，第三项提供 OLD。真实 update 保留原字节并退役旧参考，check 只报 CONFIG_UNREADABLE；将第一项换成 *Y 后，正常对照才出现 c4 和 OLD 两种结果（目标见 .xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–87）。src/core/config-check.ts:136–169,171–173,275–284 独立累加两个可选命中，丢失了相同绑定带来的共同条件。证据：correlatedSet、distinctSet；repeatedSet 和 reversedSet 验证 Review 29 的原直接别名分支已修正。test/core/update.test.ts:518–535 保护裸别名的同一身份，不能检出不同数组身份但命中条件相同的回归。Recurs: 20cebdeae84c8fef8b985c49d08b1ea5af5dc54c；直接别名已修正，包装后的相关性仍遗漏。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 不得诊断实际未生效的退役引用] — `<<: {<<: [&M {? &K [decomposition] : c4}, *M], ? *K : OLD}` 仅在无关的 `context: *X` 处损坏。正常对照及只修该值的真实 config project 均返回 c4：yaml 2.8.2 每次合并 M 都重新转换其直接定义的序列键，外层 *K 只覆盖第二个实例，第一个仍先占根属性。单次合并或让 M 使用外部已绑定的 *K 时，正常对照才返回 OLD。真实 update 保留损坏配置原字节并退役旧参考，随后 check 却额外报 CONFIG_REFERENCE_UNREADABLE（目标见 .xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–87，design.md:87–91）。src/core/config-check.ts:175–179,205–230 以 AST 节点缓存来源和键身份，把两个运行时实例折成一个。证据：repeatSourceRecreatesKey、singleSourceCanOverrideRecreatedKey、repeatSourceUsesOutsideAlias 及其 intact 日志。test/core/update.test.ts:485–499 检查不同节点或共享外部别名，不检查同一节点重复转换。Recurs: 53fa88dfed21e7fff9ee8b0b847691fd8d147b01；此前的 Set 误报场景已覆盖，这次是普通 Map 实例身份的遗漏。"
+      ],
+      "recordedRevision": 30
     }
   ],
   "opt": null,
