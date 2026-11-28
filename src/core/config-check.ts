@@ -1,10 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { parseDocument } from 'yaml';
 import { minimumSupportedConfigVersion } from './config-migration.js';
 import { loadChangeArtifactsDefinition } from './artifact-graph/definition.js';
-import { CURRENT_CONFIG_VERSION, ProjectConfigSchema, readProjectConfig } from './project-config.js';
+import { CURRENT_CONFIG_VERSION, ProjectConfigSchema, interpretProjectConfig, parseProjectConfigYaml } from './project-config.js';
 import { normalizeProjectConfig } from './config-projection.js';
 import { configValue, fieldDefault, allowedConfigValues, PROJECT_CONFIG_FIELDS, IGNORED_PROJECT_CONFIG_PATHS } from './config-fields.js';
 import { projectConfigPath } from './project-config-path.js';
@@ -69,17 +68,20 @@ export function checkProjectConfig(projectRoot: string) {
   let raw: unknown;
   let readable = false;
   try {
-    const document = parseDocument(fs.readFileSync(configPath, 'utf8'));
-    if (document.errors.length) throw new Error(document.errors.map(error => error.message).join('; '));
-    raw = document.toJS();
+    const snapshot = parseProjectConfigYaml(fs.readFileSync(configPath, 'utf8'));
+    raw = snapshot.raw;
     readable = true;
+    for (const warning of snapshot.warnings) issues.push({
+      severity: 'warning', code: 'CONFIG_WARNING', field: '', message: warning.message,
+      suggestion: 'Check the YAML syntax and tags in the project configuration.',
+    });
   } catch (error) {
     issues.push({ severity: 'error', code: 'CONFIG_UNREADABLE', field: '', message: `${configPath}: ${error instanceof Error ? error.message : String(error)}`, suggestion: 'Use setup for a new workspace; otherwise restore or repair the config yourself or ask an Agent. check does not write files.' });
   }
   if (readable) issues.push(...inspectConfigValues(raw));
   const parsed = readable && !!raw && typeof raw === 'object' && !Array.isArray(raw);
   const runtimeWarnings: string[] = [];
-  const effective = parsed ? normalizeProjectConfig(readProjectConfig(projectRoot, message => runtimeWarnings.push(message))) : undefined;
+  const effective = parsed ? normalizeProjectConfig(interpretProjectConfig(raw, message => runtimeWarnings.push(message))) : undefined;
   const fields = PROJECT_CONFIG_FIELDS.filter(field => field.path !== 'docLanguage').map(field => {
     const value = configValue(effective, field.path);
     let source = configValue(raw, field.path) !== undefined ? 'explicit' : value !== undefined && fieldDefault(field.path) !== undefined ? 'default' : 'absent';

@@ -50,7 +50,7 @@ export function atomicWriteConfig(file: string, content: string): void {
 }
 
 function versionDocument(content: string) {
-  const document = parseDocument(content, { keepSourceTokens: true });
+  const document = parseDocument(content, { keepSourceTokens: true, logLevel: 'silent' });
   if (document.errors.length || !isMap(document.contents)) throw new Error('invalid-yaml: configuration must be a parseable YAML object');
   return document;
 }
@@ -166,7 +166,10 @@ function replaceEffectiveScalar(content: string, field: string, value: string | 
   const result = edits.sort((a, b) => b.start - a.start).reduce(
     (source, { start, end, text }) => source.slice(0, start) + text + source.slice(end), content,
   );
-  if (!isDeepStrictEqual(versionDocument(result).toJS(), { ...original, [field]: value })) {
+  // The private projection can contain aliases back to its root. Updating
+  // that object preserves their topology in the expected result.
+  original[field] = value;
+  if (!isDeepStrictEqual(versionDocument(result).toJS(), original)) {
     throw new Error(`Cannot migrate ${field} without changing other YAML values`);
   }
   return result;

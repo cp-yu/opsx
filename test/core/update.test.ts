@@ -220,6 +220,25 @@ describe('UpdateCommand', () => {
   });
 
   it.each([
+    ['explicit decomposition and version', '--- &root\nconfigVersion: 1 # version\ndecomposition: xirang-semantic-refinement.md # method\ncontext: retained\noptimization: *root\n',
+      '--- &root\nconfigVersion: 2 # version\ndecomposition: .xirang/references/model/decomposition.md # method\ncontext: retained\noptimization: *root\n'],
+    ['custom decomposition and explicit version', '--- &root\nconfigVersion: 1 # version\ndecomposition: c4\noptimization: *root\n',
+      '--- &root\nconfigVersion: 2 # version\ndecomposition: c4\noptimization: *root\n'],
+  ])('migrates a valid config with a root back-reference (%s)', async (_name, source, expected) => {
+    const config = path.join(testDir, '.xirang', 'config.yaml');
+    await fs.writeFile(config, source);
+    const before = parseYaml(source);
+    expect(before.optimization).toBe(before);
+    await updateCommand.execute(testDir);
+    const migrated = await fs.readFile(config, 'utf8');
+    expect(migrated).toBe(expected);
+    const after = parseYaml(migrated);
+    expect(after.optimization).toBe(after);
+    await updateCommand.execute(testDir);
+    await expect(fs.readFile(config, 'utf8')).resolves.toBe(migrated);
+  });
+
+  it.each([
     ['syntax error', 'configVersion: 1\ndecomposition: xirang-semantic-refinement.md\ngit: [\n'],
     ['conversion error', 'configVersion: 1\ndecomposition: xirang-semantic-refinement.md\ncontext: *missing\n'],
   ])('keeps damaged config unchanged while retiring owned references: %s', async (_name, source) => {

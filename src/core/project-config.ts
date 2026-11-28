@@ -1,7 +1,7 @@
 import { diagnostic } from '../utils/output.js';
 import { readFileSync } from 'fs';
 import path from 'path';
-import { parse as parseYaml } from 'yaml';
+import { parseDocument } from 'yaml';
 import { z } from 'zod';
 import { loadChangeArtifactsDefinition } from './artifact-graph/definition.js';
 import { WorkflowManifestRegistry } from './templates/manifest/registry.js';
@@ -60,7 +60,9 @@ export function resolveDecompositionPath(value: string): string {
 }
 const gitMergeStrategyField = z.enum(['no-ff', 'ff-only', 'squash']);
 const gitDeleteAfterArchiveField = z.boolean();
-const gitCommitMessagePathField = z.string().min(1).refine(isProjectRootRelativePath);
+const gitCommitMessagePathField = z.string().min(1).refine(value =>
+  isProjectRootRelativePath(value) && !value.split('/').includes('..'),
+);
 
 /**
  * Zod schema for project configuration.
@@ -249,282 +251,293 @@ export function readProjectConfig(projectRoot: string, warn: (message: string) =
   if (!present) return null;
 
   try {
-    const content = readFileSync(configPath, 'utf-8');
-    const raw = parseYaml(content);
-
-    if (!raw || typeof raw !== 'object') {
-      warn(`.xirang/config.yaml is not a valid YAML object`);
-      return null;
-    }
-
-    const config: Partial<ProjectConfig> = {};
-    const version = ProjectConfigSchema.shape.configVersion.safeParse(raw.configVersion);
-    if (version.success && version.data !== undefined) config.configVersion = version.data;
-    else if (raw.configVersion !== undefined) warn('Invalid configVersion: expected an integer >= 1');
-
-    const schemaResult = BuiltInSchemaIdSchema.safeParse(raw.schema);
-    if (schemaResult.success) {
-      config.schema = schemaResult.data;
-    } else if (raw.schema !== undefined) {
-      const label = typeof raw.schema === 'string' ? ` '${raw.schema}'` : ' value';
-      warn(`Unsupported schema${label} in .xirang/config.yaml. Available: semantic-model`);
-    }
-
-    // Parse proseLanguage field using Zod, with docLanguage as a legacy fallback.
-    if (raw.proseLanguage !== undefined) {
-      const proseLanguageField = z.string().min(1);
-      const proseLanguageResult = proseLanguageField.safeParse(raw.proseLanguage);
-
-      if (proseLanguageResult.success) {
-        config.proseLanguage = proseLanguageResult.data;
-      } else {
-        warn(`Invalid 'proseLanguage' field in config (must be non-empty string)`);
-      }
-    } else if (raw.docLanguage !== undefined) {
-      const proseLanguageField = z.string().min(1);
-      const proseLanguageResult = proseLanguageField.safeParse(raw.docLanguage);
-
-      if (proseLanguageResult.success) {
-        config.proseLanguage = proseLanguageResult.data;
-      } else {
-        warn(`Invalid 'docLanguage' field in config (must be non-empty string)`);
-      }
-    }
-
-    // Parse decomposition as a single string. Invalid explicit values fail closed.
-    if (raw.decomposition === undefined) {
-      config.decomposition = PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.decomposition;
-    } else {
-      const decompositionResult = decompositionField.safeParse(raw.decomposition);
-      if (decompositionResult.success) {
-        config.decomposition = decompositionResult.data;
-      } else {
-        warn(
-          `Invalid 'decomposition' field in config (must be a project-root relative path or a bare name matching [A-Za-z0-9._-]+)`
-        );
-      }
-    }
-
-    // Parse context field with size limit
-    if (raw.context !== undefined) {
-      const contextField = z.string();
-      const contextResult = contextField.safeParse(raw.context);
-
-      if (contextResult.success) {
-        const contextSize = Buffer.byteLength(contextResult.data, 'utf-8');
-        if (contextSize > MAX_CONTEXT_SIZE) {
-          warn(
-            `Context too large (${(contextSize / 1024).toFixed(1)}KB, limit: ${MAX_CONTEXT_SIZE / 1024}KB)`
-          );
-          warn(`Ignoring context field`);
-        } else {
-          config.context = contextResult.data;
-        }
-      } else {
-        warn(`Invalid 'context' field in config (must be string)`);
-      }
-    }
-
-    // Parse architecture outline projection settings using Zod
-    if (raw.architecture !== undefined) {
-      const architectureField = z.object({
-        outline: z
-          .object({
-            definitionDepth: z
-              .number()
-              .int()
-              .min(0)
-              .optional()
-              .default(PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.architecture.outline.definitionDepth),
-          })
-          .optional()
-          .default({ ...PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.architecture.outline }),
-      });
-      const architectureResult = architectureField.safeParse(raw.architecture);
-
-      if (architectureResult.success) {
-        config.architecture = architectureResult.data;
-      } else {
-        config.architecture = cloneFunctionalDefaults().architecture;
-        warn(
-          `Invalid 'architecture.outline.definitionDepth' field in config (must be a non-negative integer)`
-        );
-      }
-    }
-
-    for (const key of ['profile', 'workflows', 'delivery', 'optimization']) {
-      if (raw[key] !== undefined) warn(`${key} is retired and ignored; remove it from project configuration`);
-    }
-
-    // Parse apply field using Zod
-    if (raw.apply !== undefined) {
-      const applyField = z.object({
-        defaultIsolation: z.enum(['ask', 'branch', 'worktree', 'none']).optional().default(
-          PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.apply.defaultIsolation
-        ),
-      });
-      const applyResult = applyField.safeParse(raw.apply);
-
-      if (applyResult.success) {
-        config.apply = applyResult.data;
-      } else {
-        warn(`Invalid 'apply' field in config (must be an object with defaultIsolation: ask | branch | worktree | none)`);
-      }
-    }
-
-    config.git = cloneFunctionalDefaults().git;
-    const gitConfig = config.git!;
-    if (raw.git !== undefined) {
-      if (!isPlainRecord(raw.git)) {
-        warn(`Invalid 'git' field in config (must be an object)`);
-      } else {
-        const rawGit = raw.git;
-
-        if (rawGit.autoCommit !== undefined) {
-          warn(
-            'git.autoCommit is deprecated and ignored; archive handoff is always handled by the agent'
-          );
-        }
-
-        if (rawGit.commitMessage !== undefined) {
-          if (isPlainRecord(rawGit.commitMessage)) {
-            const commitMessage: NonNullable<ProjectConfig['git']>['commitMessage'] = {};
-            for (const key of ['boundary', 'archive', 'merge'] as const) {
-              const value = rawGit.commitMessage[key];
-              if (value === undefined) {
-                continue;
-              }
-
-              const result = gitCommitMessagePathField.safeParse(value);
-              if (result.success) {
-                commitMessage[key] = result.data;
-              } else {
-                warn(`git.commitMessage.${key} must be a POSIX relative path without ..`);
-              }
-            }
-
-            if (Object.keys(commitMessage).length > 0) {
-              gitConfig.commitMessage = commitMessage;
-            }
-          } else {
-            warn(`Invalid 'git.commitMessage' field in config (must be an object)`);
-          }
-        }
-
-        if (rawGit.archive !== undefined) {
-          if (isPlainRecord(rawGit.archive)) {
-            const rawArchive = rawGit.archive;
-            const rawCommitMessage = rawArchive.commitMessage;
-            if (isPlainRecord(rawCommitMessage) && rawCommitMessage.convention !== undefined) {
-              warn(
-                'git.archive.commitMessage.convention is deprecated and ignored; use git.commitMessage.archive for path overrides'
-              );
-            }
-          } else {
-            warn(`Invalid 'git.archive' field in config (must be an object)`);
-          }
-        }
-
-        if (rawGit.merge !== undefined) {
-          if (isPlainRecord(rawGit.merge)) {
-            const rawMerge = rawGit.merge;
-
-            if (rawMerge.strategy !== undefined) {
-              const strategyResult = gitMergeStrategyField.safeParse(rawMerge.strategy);
-              if (strategyResult.success) {
-                gitConfig.merge.strategy = strategyResult.data;
-              } else {
-                warn('git.merge.strategy must be one of: no-ff, ff-only, squash');
-              }
-            }
-
-            const rawCommitMessage = rawMerge.commitMessage;
-            if (isPlainRecord(rawCommitMessage) && rawCommitMessage.convention !== undefined) {
-              warn(
-                'git.merge.commitMessage.convention is deprecated and ignored; use git.commitMessage.merge for path overrides'
-              );
-            }
-          } else {
-            warn(`Invalid 'git.merge' field in config (must be an object)`);
-          }
-        }
-
-        if (rawGit.branch !== undefined) {
-          if (isPlainRecord(rawGit.branch)) {
-            const rawBranch = rawGit.branch;
-
-            if (rawBranch.deleteAfterArchive !== undefined) {
-              const deleteAfterArchiveResult = gitDeleteAfterArchiveField.safeParse(rawBranch.deleteAfterArchive);
-              if (deleteAfterArchiveResult.success) {
-                gitConfig.branch.deleteAfterArchive = deleteAfterArchiveResult.data;
-              } else {
-                warn('git.branch.deleteAfterArchive must be boolean');
-              }
-            }
-          } else {
-            warn(`Invalid 'git.branch' field in config (must be an object)`);
-          }
-        }
-      }
-    }
-
-    if (raw.stageRules !== undefined) {
-      if (isPlainRecord(raw.stageRules)) {
-        const stageRules: Record<string, string[]> = {};
-        for (const [stage, values] of Object.entries(raw.stageRules)) {
-          if (!PROJECT_CONFIG_STAGES.includes(stage)) {
-            warn(`Unknown stageRules stage '${stage}'. Available: ${PROJECT_CONFIG_STAGES.join(', ')}`);
-          } else if (!Array.isArray(values)) {
-            warn(`stageRules.${stage} must be an array of strings`);
-          } else {
-            stageRules[stage] = values.filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
-            if (stageRules[stage].length !== values.length) warn(`stageRules.${stage} contains invalid or empty strings, ignoring those entries`);
-          }
-        }
-        config.stageRules = stageRules;
-      } else {
-        warn(`Invalid 'stageRules' field in config (must be object)`);
-      }
-    }
-
-    // Parse rules field using Zod
-    if (raw.rules !== undefined) {
-      // First check if it's an object structure (guard against null since typeof null === 'object')
-      if (isPlainRecord(raw.rules)) {
-        const parsedRules: Record<string, string[]> = {};
-        let hasValidRules = false;
-
-        for (const [artifactId, rules] of Object.entries(raw.rules)) {
-          if (Array.isArray(rules)) {
-            const validRules = rules.filter((rule): rule is string => typeof rule === 'string' && rule.trim().length > 0);
-            if (validRules.length) { parsedRules[artifactId] = validRules; hasValidRules = true; }
-            if (validRules.length !== rules.length) warn(`Rules for '${artifactId}' contain invalid or empty strings, ignoring those entries`);
-          } else {
-            warn(`Rules for '${artifactId}' must be an array of strings, ignoring this artifact's rules`);
-          }
-        }
-
-        if (hasValidRules) {
-          config.rules = parsedRules;
-        }
-      } else {
-        warn(`Invalid 'rules' field in config (must be object)`);
-      }
-    }
-
-    if (config.rules) {
-      const ids = new Set(loadChangeArtifactsDefinition().artifacts.map(artifact => artifact.id));
-      for (const warning of validateConfigRules(config.rules, ids, config.schema ?? 'semantic-model')) {
-        if (!emittedRuleWarnings.has(warning)) { emittedRuleWarnings.add(warning); warn(warning); }
-      }
-    }
-
-    // Return partial config even if some fields failed
-    return Object.keys(config).length > 0 ? (config as ProjectConfig) : null;
+    const { raw, warnings } = parseProjectConfigYaml(readFileSync(configPath, 'utf-8'));
+    for (const warning of warnings) warn(warning.message);
+    return interpretProjectConfig(raw, warn);
   } catch (error) {
     warn(`Failed to parse .xirang/config.yaml: ${error instanceof Error ? error.message : String(error)}`);
     return null;
   }
+}
+
+/** Keep YAML library diagnostics in the caller's output channel. */
+export function parseProjectConfigYaml(content: string) {
+  const document = parseDocument(content, { logLevel: 'silent' });
+  if (document.errors.length) throw new Error(document.errors.map(error => error.message).join('; '));
+  return { raw: document.toJS() as unknown, warnings: document.warnings };
+}
+
+/** Validate independent fields from an already-read configuration snapshot. */
+export function interpretProjectConfig(raw: unknown, warn: (message: string) => void): ProjectConfig | null {
+  if (!isPlainRecord(raw)) {
+    warn(`.xirang/config.yaml is not a valid YAML object`);
+    return null;
+  }
+
+  const config: Partial<ProjectConfig> = {};
+  const version = ProjectConfigSchema.shape.configVersion.safeParse(raw.configVersion);
+  if (version.success && version.data !== undefined) config.configVersion = version.data;
+  else if (raw.configVersion !== undefined) warn('Invalid configVersion: expected an integer >= 1');
+
+  const schemaResult = BuiltInSchemaIdSchema.safeParse(raw.schema);
+  if (schemaResult.success) {
+    config.schema = schemaResult.data;
+  } else if (raw.schema !== undefined) {
+    const label = typeof raw.schema === 'string' ? ` '${raw.schema}'` : ' value';
+    warn(`Unsupported schema${label} in .xirang/config.yaml. Available: semantic-model`);
+  }
+
+  // Parse proseLanguage field using Zod, with docLanguage as a legacy fallback.
+  if (raw.proseLanguage !== undefined) {
+    const proseLanguageField = z.string().min(1);
+    const proseLanguageResult = proseLanguageField.safeParse(raw.proseLanguage);
+
+    if (proseLanguageResult.success) {
+      config.proseLanguage = proseLanguageResult.data;
+    } else {
+      warn(`Invalid 'proseLanguage' field in config (must be non-empty string)`);
+    }
+  } else if (raw.docLanguage !== undefined) {
+    const proseLanguageField = z.string().min(1);
+    const proseLanguageResult = proseLanguageField.safeParse(raw.docLanguage);
+
+    if (proseLanguageResult.success) {
+      config.proseLanguage = proseLanguageResult.data;
+    } else {
+      warn(`Invalid 'docLanguage' field in config (must be non-empty string)`);
+    }
+  }
+
+  // Parse decomposition as a single string. Invalid explicit values fail closed.
+  if (raw.decomposition === undefined) {
+    config.decomposition = PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.decomposition;
+  } else {
+    const decompositionResult = decompositionField.safeParse(raw.decomposition);
+    if (decompositionResult.success) {
+      config.decomposition = decompositionResult.data;
+    } else {
+      warn(
+        `Invalid 'decomposition' field in config (must be a project-root relative path or a bare name matching [A-Za-z0-9._-]+)`
+      );
+    }
+  }
+
+  // Parse context field with size limit
+  if (raw.context !== undefined) {
+    const contextField = z.string();
+    const contextResult = contextField.safeParse(raw.context);
+
+    if (contextResult.success) {
+      const contextSize = Buffer.byteLength(contextResult.data, 'utf-8');
+      if (contextSize > MAX_CONTEXT_SIZE) {
+        warn(
+          `Context too large (${(contextSize / 1024).toFixed(1)}KB, limit: ${MAX_CONTEXT_SIZE / 1024}KB)`
+        );
+        warn(`Ignoring context field`);
+      } else {
+        config.context = contextResult.data;
+      }
+    } else {
+      warn(`Invalid 'context' field in config (must be string)`);
+    }
+  }
+
+  // Parse architecture outline projection settings using Zod
+  if (raw.architecture !== undefined) {
+    const architectureField = z.object({
+      outline: z
+        .object({
+          definitionDepth: z
+            .number()
+            .int()
+            .min(0)
+            .optional()
+            .default(PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.architecture.outline.definitionDepth),
+        })
+        .optional()
+        .default({ ...PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.architecture.outline }),
+    });
+    const architectureResult = architectureField.safeParse(raw.architecture);
+
+    if (architectureResult.success) {
+      config.architecture = architectureResult.data;
+    } else {
+      config.architecture = cloneFunctionalDefaults().architecture;
+      warn(
+        `Invalid 'architecture.outline.definitionDepth' field in config (must be a non-negative integer)`
+      );
+    }
+  }
+
+  for (const key of ['profile', 'workflows', 'delivery', 'optimization']) {
+    if (raw[key] !== undefined) warn(`${key} is retired and ignored; remove it from project configuration`);
+  }
+
+  // Parse apply field using Zod
+  if (raw.apply !== undefined) {
+    const applyField = z.object({
+      defaultIsolation: z.enum(['ask', 'branch', 'worktree', 'none']).optional().default(
+        PROJECT_CONFIG_FUNCTIONAL_DEFAULTS.apply.defaultIsolation
+      ),
+    });
+    const applyResult = applyField.safeParse(raw.apply);
+
+    if (applyResult.success) {
+      config.apply = applyResult.data;
+    } else {
+      warn(`Invalid 'apply' field in config (must be an object with defaultIsolation: ask | branch | worktree | none)`);
+    }
+  }
+
+  config.git = cloneFunctionalDefaults().git;
+  const gitConfig = config.git!;
+  if (raw.git !== undefined) {
+    if (!isPlainRecord(raw.git)) {
+      warn(`Invalid 'git' field in config (must be an object)`);
+    } else {
+      const rawGit = raw.git;
+
+      if (rawGit.autoCommit !== undefined) {
+        warn(
+          'git.autoCommit is deprecated and ignored; archive handoff is always handled by the agent'
+        );
+      }
+
+      if (rawGit.commitMessage !== undefined) {
+        if (isPlainRecord(rawGit.commitMessage)) {
+          const commitMessage: NonNullable<ProjectConfig['git']>['commitMessage'] = {};
+          for (const key of ['boundary', 'archive', 'merge'] as const) {
+            const value = rawGit.commitMessage[key];
+            if (value === undefined) {
+              continue;
+            }
+
+            const result = gitCommitMessagePathField.safeParse(value);
+            if (result.success) {
+              commitMessage[key] = result.data;
+            } else {
+              warn(`git.commitMessage.${key} must be a POSIX relative path without ..`);
+            }
+          }
+
+          if (Object.keys(commitMessage).length > 0) {
+            gitConfig.commitMessage = commitMessage;
+          }
+        } else {
+          warn(`Invalid 'git.commitMessage' field in config (must be an object)`);
+        }
+      }
+
+      if (rawGit.archive !== undefined) {
+        if (isPlainRecord(rawGit.archive)) {
+          const rawArchive = rawGit.archive;
+          const rawCommitMessage = rawArchive.commitMessage;
+          if (isPlainRecord(rawCommitMessage) && rawCommitMessage.convention !== undefined) {
+            warn(
+              'git.archive.commitMessage.convention is deprecated and ignored; use git.commitMessage.archive for path overrides'
+            );
+          }
+        } else {
+          warn(`Invalid 'git.archive' field in config (must be an object)`);
+        }
+      }
+
+      if (rawGit.merge !== undefined) {
+        if (isPlainRecord(rawGit.merge)) {
+          const rawMerge = rawGit.merge;
+
+          if (rawMerge.strategy !== undefined) {
+            const strategyResult = gitMergeStrategyField.safeParse(rawMerge.strategy);
+            if (strategyResult.success) {
+              gitConfig.merge.strategy = strategyResult.data;
+            } else {
+              warn('git.merge.strategy must be one of: no-ff, ff-only, squash');
+            }
+          }
+
+          const rawCommitMessage = rawMerge.commitMessage;
+          if (isPlainRecord(rawCommitMessage) && rawCommitMessage.convention !== undefined) {
+            warn(
+              'git.merge.commitMessage.convention is deprecated and ignored; use git.commitMessage.merge for path overrides'
+            );
+          }
+        } else {
+          warn(`Invalid 'git.merge' field in config (must be an object)`);
+        }
+      }
+
+      if (rawGit.branch !== undefined) {
+        if (isPlainRecord(rawGit.branch)) {
+          const rawBranch = rawGit.branch;
+
+          if (rawBranch.deleteAfterArchive !== undefined) {
+            const deleteAfterArchiveResult = gitDeleteAfterArchiveField.safeParse(rawBranch.deleteAfterArchive);
+            if (deleteAfterArchiveResult.success) {
+              gitConfig.branch.deleteAfterArchive = deleteAfterArchiveResult.data;
+            } else {
+              warn('git.branch.deleteAfterArchive must be boolean');
+            }
+          }
+        } else {
+          warn(`Invalid 'git.branch' field in config (must be an object)`);
+        }
+      }
+    }
+  }
+
+  if (raw.stageRules !== undefined) {
+    if (isPlainRecord(raw.stageRules)) {
+      const stageRules: Record<string, string[]> = {};
+      for (const [stage, values] of Object.entries(raw.stageRules)) {
+        if (!PROJECT_CONFIG_STAGES.includes(stage)) {
+          warn(`Unknown stageRules stage '${stage}'. Available: ${PROJECT_CONFIG_STAGES.join(', ')}`);
+        } else if (!Array.isArray(values)) {
+          warn(`stageRules.${stage} must be an array of strings`);
+        } else {
+          stageRules[stage] = values.filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
+          if (stageRules[stage].length !== values.length) warn(`stageRules.${stage} contains invalid or empty strings, ignoring those entries`);
+        }
+      }
+      config.stageRules = stageRules;
+    } else {
+      warn(`Invalid 'stageRules' field in config (must be object)`);
+    }
+  }
+
+  // Parse rules field using Zod
+  if (raw.rules !== undefined) {
+    // First check if it's an object structure (guard against null since typeof null === 'object')
+    if (isPlainRecord(raw.rules)) {
+      const parsedRules: Record<string, string[]> = {};
+      let hasValidRules = false;
+
+      for (const [artifactId, rules] of Object.entries(raw.rules)) {
+        if (Array.isArray(rules)) {
+          const validRules = rules.filter((rule): rule is string => typeof rule === 'string' && rule.trim().length > 0);
+          if (validRules.length) { parsedRules[artifactId] = validRules; hasValidRules = true; }
+          if (validRules.length !== rules.length) warn(`Rules for '${artifactId}' contain invalid or empty strings, ignoring those entries`);
+        } else {
+          warn(`Rules for '${artifactId}' must be an array of strings, ignoring this artifact's rules`);
+        }
+      }
+
+      if (hasValidRules) {
+        config.rules = parsedRules;
+      }
+    } else {
+      warn(`Invalid 'rules' field in config (must be object)`);
+    }
+  }
+
+  if (config.rules) {
+    const ids = new Set(loadChangeArtifactsDefinition().artifacts.map(artifact => artifact.id));
+    for (const warning of validateConfigRules(config.rules, ids, config.schema ?? 'semantic-model')) {
+      if (!emittedRuleWarnings.has(warning)) { emittedRuleWarnings.add(warning); warn(warning); }
+    }
+  }
+
+  // Return partial config even if some fields failed
+  return Object.keys(config).length > 0 ? (config as ProjectConfig) : null;
 }
 
 /**

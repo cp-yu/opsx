@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 33,
+  "revision": 34,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -437,6 +437,18 @@
         "CRITICAL [project-config-loading / Business Logic: 可读配置的无效版本应产生结构化字段和实际引用诊断] — `configVersion: &v [*v]` 与指向已清理旧文件的 `decomposition: xirang-semantic-refinement.md` 可成功解析和转换。预期报告无效版本及 CONFIG_REFERENCE_UNREADABLE；实际 `config check --json` 无 stdout，只报 COMMAND_ERROR（Converting circular structure to JSON），原文件未改。`src/core/config-check.ts:83–94` 将未经约束的原始版本对象放入报告，`src/commands/config.ts:130–139` 在发出各字段诊断之前序列化，导致全部诊断丢失。`test/commands/config.test.ts:161–184,206–220` 的版本夹具均可直接序列化；搜索 `git grep -n -E 'toString:|loop: \\*|cyclic|circular|recursive alias' HEAD -- test/commands/config.test.ts test/core/project-config.test.ts test/core/workflow-installation.test.ts` 无匹配。基线 CLI 亦可复现；这是报告序列化缺陷，不是 YAML 恢复问题。"
       ],
       "recordedRevision": 33
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "a126598164d946a7071d0cceb923809ebb624d7d",
+      "result": "FAIL",
+      "summary": "以隔离基线 314861feea375cba714b06fb0b7c7514764fd185 审查累计 Change。绑定 Record 覆盖为 current，Record 无相关漂移；从提交内容推导 Expected Semantic Model，核对了 14 个受影响 Element。Review 33 的三个原反例已修复：非法 schema 映射不再吞掉独立字段和引用，循环退役输入只告警且退出 0，循环版本值不再破坏报告序列化。Linux 真实 CLI 的 JSON／文本检查均保留配置字节；非法字符串版本仍检查实际引用，普通合法 v1 可原位迁移，语法或转换失败时只报 CONFIG_UNREADABLE、不恢复字段。独立核对了 24 种工具、168 份 skill、41 份共用参考和无工具模式的 15 份公共参考；阶段及 Archive 结论基于实际交付正文和既有结构断言，不推定 Agent 实际执行。复用了 Linux 全量（3002 通过、2 跳过）及 pack 证据，未重跑会重建共享 dist 的 Neovim 测试，也未验证 Windows/macOS 原生运行。结束时 HEAD 不变，未修改仓库或写入 Quality。以下三个可复现缺陷仍阻止通过。",
+      "findings": [
+        "CRITICAL [config-command / Business Logic: JSON 模式的诊断必须结构化] — `configVersion: !wrong 1` 搭配不存在的旧 decomposition 引用，是 YAML 库可转换、但带标签告警的输入。真实 `config check --json` 退出 1，stdout 可解析，两个字段错误也正确；但 stderr 随后混入 Node 的 `[TAG_RESOLVE_FAILED] YAMLWarning` 多行裸文本，逐行 JSON 解析失败。文本模式仍能看到版本和引用问题，两种模式均未改文件。`.xirang/model/elements/config-command.md:24–32` 要求 JSON 诊断结构化；`src/core/config-check.ts:66–82` 首次转换后又调用 `readProjectConfig`，后者在 `src/core/project-config.ts:247–253` 用默认 YAML 告警通道重解析，绕过 `src/commands/config.ts:129–140` 的结构化输出。`test/commands/config.test.ts:206–279` 能检出循环版本导致的序列化失败，但这些输入不会触发 YAML 库告警；`git grep -n -E 'TAG_RESOLVE_FAILED|!wrong' HEAD -- test` 无匹配。证据：`/tmp/xr-review34-matrix.loE8mw/tag.check.*`。Recurs: c766b14262db0961c4c63bc2c4661d8816abee39；原循环版本反例已修复，同一诊断保证的另一输出路径此前未覆盖。",
+        "CRITICAL [workspace-update / Business Logic: 合法 v1 应迁移精确旧默认值，忽略的配置不应阻断迁移] — 用 `--- &root` 锚定含合法 v1、精确旧 decomposition 和 `context` 的根映射，并写 `optimization: *root`。真实迁移前 check 判定有效，只产生 IGNORED_CONFIG；update 却报告 `Cannot migrate decomposition without changing other YAML values`，保留 v1 原字节，同时退休仍被引用的受管旧指南。随后 check 报 CONFIG_REFERENCE_UNREADABLE。仅将退役设置改为自身循环的嵌套映射，迁移即成功，保留注释及循环，第二次不重复迁移。目标见 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:25–31,68–74`。`src/core/config-migration.ts:130–132,166–171` 用浅展开构造目标映射，回指仍连到旧根，等值校验因此拒绝保留原锚点的合法替换；`src/core/update.ts:81–104,121–127` 仍执行受管清理。`test/core/update.test.ts:195–219` 的别名和合并迁移夹具都不回指根，保留该错误仍能通过。证据：`/tmp/xr-review34-adjacent.JIgVKd/{root,nested}` 与 `/tmp/xr-review34.FWf6Q5/check.err`。Recurs: 4aeebdc341d2a34271fbc62af8297c580f283299；此前标签键反例已经修复，合法输入按有效值迁移的保证在根别名上仍不完整。",
+        "CRITICAL [references-home / Key Acceptance Cases: 含 `..` 路径段的提交模板覆盖须省略，并保留合法兄弟字段] — 设 `git.commitMessage.archive: docs/../existing.md` 和 `boundary: existing.md`，使根下 `existing.md` 可读、`docs` 不存在。真实 `config project --select git --json` 保留两个覆盖；`config check --json` 将 archive 报为显式且有效，但 Linux 直接读取该配置路径失败。预期省略 archive 覆盖、保留 boundary，使 Archive 走内置归档模板，见 `.xirang/changes/reorganize-guidance-references/elements/references-home.md:70–76`。`src/core/project-config.ts:37–41,63,389–403` 只拒绝归一化后越过项目根的路径；`src/core/config-check.ts:90–98` 又检查归一化后的目标，而 `guidance/references/archive/git-handoff.md:5–8` 使用实际配置值。`test/core/project-config.test.ts:498–519` 覆盖盘符、绝对路径及前导 `../`，现有 Archive 结构测试也只验证给定覆盖与回退的分支，均不能检出内部 `..` 被保留。证据：`/tmp/xr-review34-adjacent.JIgVKd/paths`。"
+      ],
+      "recordedRevision": 34
     }
   ],
   "opt": null,

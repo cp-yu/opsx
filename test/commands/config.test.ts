@@ -278,6 +278,47 @@ describe('config command integration', () => {
     expect(fs.readFileSync(file, 'utf8')).toBe(source);
   });
 
+  it('reports YAML tag warnings as structured diagnostics without losing field errors', async () => {
+    const dir = path.join(tempDir, '.xirang');
+    const file = path.join(dir, 'config.yaml');
+    const source = 'configVersion: !wrong 1\ndecomposition: xirang-semantic-refinement.md\n';
+    fs.mkdirSync(dir);
+    fs.writeFileSync(file, source);
+    const checked = await runCLI(['config', 'check', '--json'], { cwd: tempDir });
+    expect(checked.exitCode).toBe(1);
+    expect(JSON.parse(checked.stdout)).toMatchObject({ checkable: true, valid: false });
+    const issues = checked.stderr.trim().split('\n').map(line => JSON.parse(line));
+    expect(issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ severity: 'warning', message: expect.stringContaining('!wrong') }),
+      expect.objectContaining({ field: 'configVersion', code: 'INVALID_CONFIG' }),
+      expect.objectContaining({ field: 'decomposition', code: 'CONFIG_REFERENCE_UNREADABLE' }),
+    ]));
+    const projected = await runCLI(['config', 'project', '--select', 'decomposition', '--json'], { cwd: tempDir });
+    expect(projected.exitCode).toBe(0);
+    expect(JSON.parse(projected.stdout)).toEqual({ decomposition: '.xirang/references/xirang-semantic-refinement.md' });
+    expect(projected.stderr.trim().split('\n').map(line => JSON.parse(line))).toContainEqual(
+      expect.objectContaining({ code: 'CONFIG_WARNING', message: expect.stringContaining('!wrong') }),
+    );
+    expect(fs.readFileSync(file, 'utf8')).toBe(source);
+  });
+
+  it('rejects parent segments in template overrides and checks the valid sibling', async () => {
+    const dir = path.join(tempDir, '.xirang');
+    const file = path.join(dir, 'config.yaml');
+    const source = 'configVersion: 2\ndecomposition: ./existing.md\ngit: {commitMessage: {archive: docs/../existing.md, boundary: existing.md}}\n';
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(tempDir, 'existing.md'), 'Template');
+    fs.writeFileSync(file, source);
+    const projected = await runCLI(['config', 'project', '--select', 'git.commitMessage', '--json'], { cwd: tempDir });
+    expect(projected.exitCode).toBe(0);
+    expect(JSON.parse(projected.stdout)).toEqual({ git: { commitMessage: { boundary: 'existing.md' } } });
+    const checked = await runCLI(['config', 'check', '--json'], { cwd: tempDir });
+    expect(checked.exitCode).toBe(1);
+    expect(JSON.parse(checked.stdout)).toMatchObject({ effective: { git: { commitMessage: { boundary: 'existing.md' } } } });
+    const issues = checked.stderr.trim().split('\n').map(line => JSON.parse(line));
+    expect(issues).toEqual([expect.objectContaining({ field: 'git.commitMessage.archive', code: 'INVALID_CONFIG' })]);
+  });
+
   it('preserves independent valid fields when the schema is invalid', async () => {
     const dir = path.join(tempDir, '.xirang');
     fs.mkdirSync(dir);
