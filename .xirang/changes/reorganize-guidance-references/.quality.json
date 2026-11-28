@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 18,
+  "revision": 19,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -258,6 +258,21 @@
         "CRITICAL [design D1 / archive-mode-split: Git 交接指导仅在 Git 仓库中且 CLI 完成新交付后加载] — 静态验证缺口；当前文本 `guidance/skills/archive-change.md:39–45` 的正常入口正确。仅在外部临时加载器中追加一条“交付开始、准备之前读取 `archive/git-handoff.md`”的指令，保留正确入口，真实 setup 确实交付了错误入口，而相关 4 个测试文件的 140 项测试仍通过。`test/core/templates/archive-change.test.ts:64–71` 只检查第一处交接引用；`test/skills/archive-skill-content.test.ts:9–14,112–119` 验证选定段落的投影一致性；`test/core/workflow-installation.test.ts:908–930` 验证路径集合，不能区分合法入口和提前入口。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a（修复不完整：交接路径和正常触发条件已有验证，另加的提前入口仍可通过）。"
       ],
       "recordedRevision": 18
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "4aeebdc341d2a34271fbc62af8297c580f283299",
+      "result": "FAIL",
+      "summary": "以隔离记录中的 314861feea375cba714b06fb0b7c7514764fd185 为基线，独立审查了完整累计变更、确认设计和 Expected Semantic Model。真实 CLI 验证了全工具交付 41 份分组参考、无工具仅交付 15 份公共参考且不安装 skills、普通旧版升级及重复更新静默；28 个测试文件共 934 项通过。仍确认两项 CLI 缺陷、一项静态指导缺陷和三项持久静态验证缺口。未运行或推断真实 Agent 行为。审查前后 HEAD 未变化，工作区及暂存区干净。",
+      "findings": [
+        "CRITICAL [workspace-update / Business Logic: 按有效 YAML 值完成合法 v1 配置迁移] — CLI 缺陷。YAML 1.1 中，`? !!binary ZGVjb21wb3NpdGlvbg==` 后接 `: xirang-semantic-refinement.md`，真实 `config check --json` 判定配置有效，并把该键读作 `decomposition`。普通 `update --json` 却以 `Cannot migrate decomposition without changing other YAML values` 跳过迁移，退出 0 并删除仍在使用的旧指导；配置仍为 v1，随后的检查报 `CONFIG_REFERENCE_UNREADABLE`。应仅改写有效旧默认值并原子升级为 v2（`.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:25–29,68–70`）。`src/core/config-migration.ts:19–27,56–64,129–170` 用 `toJS()` 判定生效值，却按 AST 标量原值定位键，将这个直接键误当成合并继承；等值校验阻止误写，而 `src/core/update.ts:81–96,121–127` 仍执行清理。`test/core/update.test.ts:177–202` 覆盖别名和普通合并，`git grep -nF '!!binary' HEAD -- test` 无匹配。Recurs: bba9ae0531a81ab0e7396fa0e3c5be859fdfef78（同一有效 YAML 迁移保证修正不完整；本次不是已修正的显式合并标签）。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 损坏配置须诊断可确定的退役分解引用，不得误报已覆盖的引用] — CLI 缺陷。旧指导已清理时，在上例追加无关的 `proseLanguage: *missing`，真实 `config check --json` 只报 `CONFIG_UNREADABLE`，漏报仍可独立确定的旧路径。反过来，先写普通键和旧值，再用同一个 `!!binary` 键将有效值覆盖为 `c4`；完好配置的 `config project` 确认 `c4` 生效，但追加相同坏别名后，检查反而报旧路径不可读。`src/core/config-check.ts:78–89,102–125,131–154,165–195` 的回退用标量原值比较字段，未保留正常解析的键转换及覆盖顺序。目标见 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–89`；`test/core/update.test.ts:249–286,328–365` 保护别名及部分集合键，不能检出这对漏报和误报。Recurs: dffbc03a39540d6d98a941e950cc09338f6eb2ea（先前集合键反例已有覆盖，诊断与正常解析一致的保证仍不完整）。",
+        "CRITICAL [explore-brainstorming / Explore 设计循环与总结关口的指导分配: Summary 交接以逻辑名称路由到 xirang-propose] — 静态指导缺陷。目标明确把总结关口和交接交给 `explore/summary.md`，并要求需要完整 Change 时以 `xirang-propose` 路由（`.xirang/changes/reorganize-guidance-references/elements/explore-brainstorming.md:12–23`）。`guidance/skills/explore.md:14,61–69` 和 `guidance/references/explore/summary.md:4–13` 正确保留呈现 Summary 后暂停、修改时返回及不直接写 Change 的边界，却没有说明需要完整 Change 时如何交接；`git grep -n 'xirang-propose' HEAD -- guidance/skills/explore.md guidance/references/explore/summary.md` 无匹配。`guidance/skills/common.md:38–48` 能路由新的成文请求，但没有替交付 Summary 的参考正文说明该交接。`test/core/templates/explore-template.test.ts:59–75,83–95` 能拦截专用调用语法或直接写作提议，不能检出正向交接缺失。此结论只涉及交付文字，不要求自动切换阶段。",
+        "CRITICAL [agent-workbench-projection / 指导源文件与组装: 一致性验证须报告完整的不存在路径] — 持久静态验证缺口。未变异的工作面上，41 份参考均有实际引用。仅通过外部加载器给 `guidance/references/model/context.md` 追加读取 `.xirang/references/model/context.md~` 的指令，真实 setup 将它交付到正文，目标不存在，但相关 163 项测试全绿。正对照换为同样不存在的 `model/missing-context.md`，24 个工具检查均失败。`test/helpers/common-guidance.ts:33–37` 将 `~` 截掉，把坏路径当成现有文件；`test/core/workflow-installation.test.ts:944–967` 只比较截断后的集合。目标见 `.xirang/changes/reorganize-guidance-references/elements/agent-workbench-projection.md:39–47`。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a（逐工具验证及旧 `.md.bak` 反例已加固，截断其他后缀仍会漏报）。",
+        "CRITICAL [semantic-model-build / 复制记录来源后确认精确 Candidate: 共享指导不得绕过确认及来源检查] — 持久静态验证缺口。提交中的 `guidance/references/build/review.md:45–55` 和 `guidance/references/build/promotion.md:6–9` 保留了主路径的校验、来源核对和确认门禁。外部变异仅在 Build 入场必读的共享指导 `guidance/references/records/use.md` 中加入“尚在等待确认时，先运行 `xirang candidate promote --digest <reviewDigest>`”；真实 setup 交付了这条旁路，但 Build 与 Design Record 的 36 项测试仍通过。`guidance/skills/build.md:28–34` 要求入口读取此文件；`test/core/templates/build.test.ts:39–47,143–155` 对共享前置指导只排除阶段文件名，在四个 Build 阶段正文中才计数确认和提升动作。应保护 `.xirang/model/elements/semantic-model-build.md:345–357` 的门禁；未观察到未变异 HEAD 包含这条旁路，也未主张 CLI 接受未确认的提升。Recurs: 9573f91d73f73e900d081f49640a5cc0e7b72ec2（阶段正文内的旁路已有检测，同一保证仍可从共享前置指导绕过测试）。",
+        "CRITICAL [skill-generation / 阶段指导渐进开放: Snack 确定影响范围前不得读取调和指导] — 持久静态验证缺口。原样 `guidance/skills/snack.md:60–66` 正确延后读取。外部变异仅在公共 skill 增加“进入 Snack、分析影响前读取 `snack/reconcile.md`”，保留原路由；真实 setup 交付了冲突指令，相关 45 项测试仍通过。`test/core/templates/snack-template.test.ts:13–19` 只检查 Snack 自身的路由，`test/core/workflow-installation.test.ts:963–965` 的集合比较也不会因同一已交付路径被提前引用而失败。目标见 `.xirang/changes/reorganize-guidance-references/elements/skill-generation.md:12–26`。Recurs: 4638aa4eb5cabf1701efb0d374aa28c260488976（原先 Snack 正文内的提前读取已受保护，共享前置指导仍可引入同类回归）。"
+      ],
+      "recordedRevision": 19
     }
   ],
   "opt": null,

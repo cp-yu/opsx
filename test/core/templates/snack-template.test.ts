@@ -1,4 +1,4 @@
-import { projectReferenceRoutes, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
+import { phaseReferenceMentions, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -11,11 +11,10 @@ describe('snack template code-change evidence collection', () => {
   const instructions = template.instructions;
 
   it('defers the Snack reconciliation reference until impact is established', () => {
-    const route = getSnackSkillTemplate().instructions.split(/(?<=\.)\s+/)
-      .filter(clause => projectReferenceRoutes(clause).includes('.xirang/references/snack/reconcile.md'));
-    expect(route).toHaveLength(1);
-    expect(route[0]).toMatch(/(?:after|once).*impact scope/i);
-    expect(route[0]).not.toMatch(/before.*impact scope/i);
+    expect(phaseReferenceMentions(getSnackSkillTemplate(), 'snack/reconcile')).toEqual([{
+      source: 'stage skill',
+      clause: expect.stringMatching(/^(?:After determining the impact scope|Once you (?:determine|establish) the impact scope|(?:After|Once) the impact scope is (?:established|determined)), read `\.xirang\/references\/snack\/reconcile\.md`\.$/i),
+    }]);
   });
 
   it('identifies Snack continuation as a skill invocation, not a shell command', () => {

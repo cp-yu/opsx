@@ -175,6 +175,24 @@ describe('UpdateCommand', () => {
   });
 
   it.each([
+    ['direct tagged keys', '? !!binary Y29uZmlnVmVyc2lvbg==\n: 1 # version', '', '? !!binary ZGVjb21wb3NpdGlvbg=='],
+    ['tagged key overriding a plain key', 'configVersion: 1 # version', 'decomposition: c4\n', '? !!binary ZGVjb21wb3NpdGlvbg=='],
+    ['plain key overriding a tagged key', 'configVersion: 1 # version', '? !!binary ZGVjb21wb3NpdGlvbg==\n: c4\n', 'decomposition'],
+  ])('migrates only the effective value with %s', async (_case, version, prefix, key) => {
+    const config = path.join(testDir, '.xirang', 'config.yaml');
+    const original = `%YAML 1.1\n---\n${version}\n${prefix}${key}${key === 'decomposition' ? '' : '\n'}: xirang-semantic-refinement.md # keep\n`;
+    const expected = original.replace('1 # version', '2 # version').replace(
+      'xirang-semantic-refinement.md', '.xirang/references/model/decomposition.md',
+    );
+    expect(parseYaml(original, { logLevel: 'silent' })).toMatchObject({ configVersion: 1, decomposition: 'xirang-semantic-refinement.md' });
+    await fs.writeFile(config, original);
+    await updateCommand.execute(testDir);
+    await expect(fs.readFile(config, 'utf8')).resolves.toBe(expected);
+    await updateCommand.execute(testDir);
+    await expect(fs.readFile(config, 'utf8')).resolves.toBe(expected);
+  });
+
+  it.each([
     ['scalar anchor shared with context', 'configVersion: 1\ndecomposition: &method xirang-semantic-refinement.md # preserve\ncontext: *method\n'],
     ['scalar alias as decomposition', 'configVersion: 1\ncontext: &method xirang-semantic-refinement.md # preserve\ndecomposition: *method\n'],
     ['YAML 1.1 block merge', '%YAML 1.1\r\n---\r\n<<: { configVersion: 1, decomposition: xirang-semantic-refinement.md } # preserve\r\n'],
@@ -265,6 +283,14 @@ describe('UpdateCommand', () => {
   });
 
   it.each([
+    ['tagged root key', '? !!binary ZGVjb21wb3NpdGlvbg==\n: $first'],
+    ['tagged root key overwrites a plain one', 'decomposition: $second\n? !!binary ZGVjb21wb3NpdGlvbg==\n: $first'],
+    ['plain root key overwrites a tagged one', '? !!binary ZGVjb21wb3NpdGlvbg==\n: $second\ndecomposition: $first'],
+    ['root alias of a tagged key uses alias spelling, not decoded bytes', '? &key !!binary ZGVjb21wb3NpdGlvbg==\n: $first\n? *key\n: $second'],
+    ['earlier binary key wins over scalar key in the same merge', '<<: {? !!binary ZGVjb21wb3NpdGlvbg== : $first, decomposition: $second}'],
+    ['earlier scalar key wins over binary key in the same merge', '<<: {decomposition: $first, ? !!binary ZGVjb21wb3NpdGlvbg== : $second}'],
+    ['alias to binary key shares its Map identity', '<<: {? &key !!binary ZGVjb21wb3NpdGlvbg== : $second, ? *key : $first}'],
+    ['distinct binary keys remain separate before merging', '<<: {? !!binary ZGVjb21wb3NpdGlvbg== : $first, ? !!binary ZGVjb21wb3NpdGlvbg== : $second}'],
     ['earlier collection key wins over later merge source', '<<: [{? [decomposition] : $first}, {decomposition: $second}]'],
     ['earlier collection key wins over distinct scalar in same source', '<<: {? [decomposition] : $first, decomposition: $second}'],
     ['earlier scalar wins over distinct collection key in same source', '<<: {decomposition: $first, ? [decomposition] : $second}'],

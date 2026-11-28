@@ -67,6 +67,11 @@ describe('explore template integration', () => {
     expect(reference).not.toContain('$xirang-propose');
   });
 
+  it('hands a request for a complete Change to Propose by logical skill name', () => {
+    expect(reference).toMatch(/(?:If|When) the user (?:asks|requests) to (?:form|create) a complete Change, (?:hand off|route it) to the `xirang-propose` skill\./i);
+    expect(reference).toMatch(/Stop after presenting the Summary for user review/);
+  });
+
   it('preserves the formal implementation and handoff prohibitions', () => {
     expect(template).toContain('Do not implement the formal Change, write the formal model or generated work surfaces, or author complete Change artifacts.');
     expect(reference).not.toContain('After the user accepts the Summary');

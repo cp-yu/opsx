@@ -941,6 +941,14 @@ describe('workflow installation planning', () => {
     }])).toThrow(/Invalid skill reference path/);
   });
 
+  it('detects a malformed path suffix instead of interpreting it as a valid reference', () => {
+    const base = '.xirang/references/model/context.md';
+    expect(projectReferenceRoutes(`Read \`${base}~\`, or read ${base}.bak. Then reread \`${base}#other\` and \`${base}/\`.`))
+      .toEqual([`${base}~`, `${base}.bak`, `${base}#other`, `${base}/`]);
+    expect(projectReferenceRoutes(`Read ${base}; then read \`${base}\`. Use \`.xirang/references/artifacts/<id>.md\` for an artifact.`))
+      .toEqual([base, base]);
+  });
+
   it.each(AI_TOOLS.filter(tool => tool.skillsDir).map(tool => tool.value))(
     'delivers every reference named by generated guidance for %s and no unreferenced files', async toolId => {
       const workflows = ['apply', 'archive', 'build', 'explore', 'propose', 'snack'];
@@ -961,7 +969,14 @@ describe('workflow installation planning', () => {
         await expect(fs.lstat(siblingReferences), siblingReferences).rejects.toMatchObject({ code: 'ENOENT' });
       }
       const bodies = await Promise.all([...artifacts.skillFiles, ...artifacts.agentFiles].map(file => fs.readFile(file, 'utf8')));
-      const links = new Set(bodies.flatMap(projectReferenceRoutes));
+      const pending = bodies.flatMap(projectReferenceRoutes);
+      const delivered = new Set(names);
+      const links = new Set<string>();
+      for (const link of pending) {
+        if (links.has(link)) continue;
+        links.add(link);
+        if (delivered.has(link)) pending.push(...projectReferenceRoutes(await fs.readFile(path.join(testDir, link), 'utf8')));
+      }
       expect([...links].sort()).toEqual(names.sort());
     },
   );

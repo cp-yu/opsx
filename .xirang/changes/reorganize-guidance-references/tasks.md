@@ -87,3 +87,4 @@
 - [x] [code_fix] 持久校验保护 Propose 起草、Build 编写、Apply Opt 的触发条件不被反转。
 - [x] [code_fix] 静态回归校验覆盖 Propose 起草与共享指导的收尾旁路、Explore 读记录时的 Summary 旁路，以及 Archive 默认或 quick 交付不能触发放弃指导。
 - [x] [code_fix] 迁移写入安全跳过符号链接并诊断；保留链接及配置目标，手工迁移后正常收敛。Propose 准备阶段使用已加载的决策缺口规则；静态测试拒绝 Archive 提前进入 Git 交接。
+- [x] [code_fix] 配置迁移与受损配置诊断使用 YAML 的显式标量键记法；合并来源保留不同解码键的身份与覆盖顺序。Explore 补齐 Propose 逻辑交接；持久验证遍历可达共享参考并覆盖 Build 和 Snack 的共享旁路。

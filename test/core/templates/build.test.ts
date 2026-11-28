@@ -1,4 +1,4 @@
-import { projectReferenceRoutes, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
+import { guidanceSurfaces, projectReferenceRoutes, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 import { getBuildSkillTemplate } from '../../../src/core/templates/workflows/build.js';
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
@@ -140,11 +140,8 @@ describe('xirang-build workflow', () => {
     expect(handoff).toMatch(/Apply this gate even without a Record/i);
   });
 
-  it('offers exactly one digest-confirmation action and one invocation across Build phases', () => {
-    const build = getBuildSkillTemplate();
-    const review = workflowReference(build, 'build/review');
-    const promotion = workflowReference(build, 'build/promotion');
-    const surfaces = [build.instructions, workflowReference(build, 'build/authoring'), review, promotion];
+  it('offers exactly one digest-confirmation action and one invocation across Build and shared guidance', () => {
+    const surfaces = [...guidanceSurfaces(getBuildSkillTemplate()).values()];
     const clauses = surfaces.flatMap(surface => surface.split(/\n|(?<=\.)\s+/).map(clause => clause.trim()));
     const confirmationRequest = /\b(?:ask|request|seek|obtain|solicit|prompt|get)(?:s|ing)?\b[^.!?]*(?:\b(?:confirm\w*|approv\w*|authoriz\w*)\b[^.!?]*\bdigest\b|\bdigest\b[^.!?]*\b(?:confirm\w*|approv\w*|authoriz\w*)\b)/i;
     // A recovery or prohibition is not an alternative authorization.

@@ -30,21 +30,25 @@ export function withPhaseGuidance(template: SkillTemplate, ...phases: string[]):
   };
 }
 
-/** Concrete paths, not examples such as artifacts/<id>.md. Keep suffixes such as .md.bak. */
+/** Preserve the entire literal path; exclude the documented artifact placeholders and directory examples. */
 export function projectReferenceRoutes(text: string): string[] {
-  return [...text.matchAll(/\.xirang\/references\/[\w./\\-]+/g)]
-    .map(([token]) => token.replace(/\.+$/, ''))
-    .filter(token => !token.endsWith('/'));
+  return [...text.matchAll(/`(\.xirang\/references\/[^`\n]+)`|(\.xirang\/references\/[^\s`"'()[\]{}|,:;!?]+)/g)]
+    .map(([, code, bare]) => code ?? bare.replace(/\.$/, ''))
+    .filter(route => !/^\.xirang\/references\/artifacts\/<(?:artifact-id|id)>\.md$/.test(route));
 }
 
-/** Find phase routes anywhere the stage or its shared prerequisites can introduce them. */
-export function phaseReferenceMentions(template: SkillTemplate, name: string) {
+/** Assembled stage and shared guidance, including the full set of reference bodies. */
+export function guidanceSurfaces(template: SkillTemplate): Map<string, string> {
   const common = getCommonSkillTemplate();
-  const sources = new Map<string, string>([
+  return new Map([
     ['stage skill', template.instructions],
     ['common skill', common.instructions],
     ...[...(template.referenceFiles ?? []), ...(common.referenceFiles ?? [])].map(({ path, content }) => [path, content] as const),
   ]);
-  return [...sources].flatMap(([source, text]) => text.split(/(?<=\.)\s+|\n/).map(clause => clause.trim())
+}
+
+/** Find phase routes anywhere the stage or its shared prerequisites can introduce them. */
+export function phaseReferenceMentions(template: SkillTemplate, name: string) {
+  return [...guidanceSurfaces(template)].flatMap(([source, text]) => text.split(/(?<=\.)\s+|\n/).map(clause => clause.trim())
     .filter(clause => clause.includes(`${name}.md`)).map(clause => ({ source, clause })));
 }

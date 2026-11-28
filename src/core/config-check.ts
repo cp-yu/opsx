@@ -7,6 +7,7 @@ import { loadChangeArtifactsDefinition } from './artifact-graph/definition.js';
 import { CURRENT_CONFIG_VERSION, ProjectConfigSchema, readProjectConfig, resolveDecompositionPath } from './project-config.js';
 import { normalizeProjectConfig } from './config-projection.js';
 import { configValue, fieldDefault, allowedConfigValues, PROJECT_CONFIG_FIELDS, IGNORED_PROJECT_CONFIG_PATHS } from './config-fields.js';
+import { explicitYamlScalarKey } from './config-yaml-key.js';
 
 export interface ConfigIssue { severity: 'error' | 'warning'; code: string; field: string; message: string; suggestion: string }
 
@@ -89,7 +90,7 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
 
   // YAML converts each merge source to a JS Map before filling the root object.
   // Keep the insertion order and identities of keys that can become this property:
-  // [decomposition] and the string decomposition are distinct until Object key coercion.
+  // A sequence, binary Buffer and the string decomposition remain distinct until Object key coercion.
   type ProjectedMap = Map<unknown, unknown>;
   const projected = new Map<YAMLMap, ProjectedMap | undefined>();
   function projectMergeSource(node: unknown): ProjectedMap | undefined {
@@ -113,7 +114,7 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
       const resolved = resolve(key);
       if (key === null || isMap(resolved)) continue;
       if (isScalar(resolved)) {
-        if (resolved.value === field) result.set(field, rejected(key) ? undefined : scalarValue(value));
+        if (String(resolved.value) === field) result.set(resolved.value, rejected(key) ? undefined : scalarValue(value));
       } else if (isSeq(resolved)) {
         try {
           if (String(resolved.toJS(document, { mapAsMap: true })) === field) result.set(resolved, scalarValue(value));
@@ -140,7 +141,7 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
     // Collection keys at the root keep YAML flow delimiters, unlike merged Map keys.
     if (key === null || isMap(resolved) || isSeq(resolved)) continue;
     if (!isScalar(resolved)) explicit = undefined;
-    else if (resolved.value === field) {
+    else if (explicitYamlScalarKey(key, resolved) === field) {
       rejectedExplicit ||= rejected(key);
       explicit = scalarValue(value);
     }

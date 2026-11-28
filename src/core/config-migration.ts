@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { isAlias, isMap, isScalar, parseDocument, Scalar, visit, type Document } from 'yaml';
 import { CURRENT_CONFIG_VERSION, PROJECT_CONFIG_FUNCTIONAL_DEFAULTS } from './project-config.js';
 import { inspectConfigValues, projectConfigPath } from './config-check.js';
+import { explicitYamlScalarKey } from './config-yaml-key.js';
 
 export interface ConfigMigration {
   fromVersion: number;
@@ -53,14 +54,12 @@ function versionDocument(content: string) {
   return document;
 }
 
-function resolveConfigScalar(document: Document, node: unknown): Scalar | undefined {
-  const resolved = isAlias(node) ? node.resolve(document) : node;
-  return isScalar(resolved) ? resolved : undefined;
-}
-
 function explicitConfigPairs(document: Document, field: string) {
   if (!isMap(document.contents)) return [];
-  return document.contents.items.filter(({ key }) => resolveConfigScalar(document, key)?.value === field);
+  return document.contents.items.filter(({ key }) => {
+    const scalar = isAlias(key) ? key.resolve(document) : key;
+    return isScalar(scalar) && explicitYamlScalarKey(key, scalar) === field;
+  });
 }
 
 /** Change a version's significand without normalizing its sign, precision, base or exponent. */
