@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 35,
+  "revision": 36,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -462,6 +462,16 @@
         "CRITICAL [agent / 按用户意图修改项目配置: 获授权后依据完整项目配置模板修复原文件，再运行只读校验] — 实际交付的配置编辑指导允许委托恢复，但沿用普通偏好编辑流程：只说明用 `xirang config` 查看字段，未在损坏配置分支指明必须依据已有的完整模板修复原文件，且把 `config check` 写成仅在适用时运行。以 `guidance/skills/common.md:56–66` 进入，实际收到的是 `guidance/references/configuration/edit.md:4–12` 的正文。`git grep -niE 'config(uration)? (file )?(repair|recovery|template)|repair(ed|ing)? (a )?(damaged )?(config|yaml)|full.*config.*template' HEAD -- guidance test/core/templates test/core/workflow-installation.test.ts` 无匹配。目标见 Change `elements/agent.md:12–17` 和 `.xirang/records/change-reference-reorganization.md:150–160`。缺的是现有编辑入口上的交付规则，不是要求新增 CLI 修复、专门文档或机器语义门禁，也不是对实际 Agent 行为的推断。"
       ],
       "recordedRevision": 35
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "3515dc7c4bf9ccb04e4353068070cdd2a0114327",
+      "result": "FAIL",
+      "summary": "已独立核对隔离基线 314861feea375cba714b06fb0b7c7514764fd185、当前 Record 的 25 项覆盖与 Expected Semantic Model；审查前后 HEAD 一致。Linux 真实 CLI 验证通过：JSON stderr 逐行可解析；可读 YAML 保留解析告警、有效字段及实际引用诊断，不转发集合键转换提示；损坏 YAML 的 config check 只报 CONFIG_UNREADABLE；交互 setup 保留不可读 config.yml 原字节且不新建 config.yaml；含 NUL 的模板覆盖被省略，合法兄弟覆盖保留。24 种工具的分组交付和同版本更新亦已复验。唯一阻断项是本仓库随提交交付的配置编辑参考仍为旧正文。",
+      "findings": [
+        "CRITICAL [agent / 按用户意图修改项目配置: 获授权后依据完整模板修复原文件并执行只读校验] — 目标 Contract（.xirang/changes/reorganize-guidance-references/elements/agent.md:12–17）要求现有编辑入口明确这三个动作。真实 setup 生成的参考经逐字节核对，确实交付了 guidance/references/configuration/edit.md:6–11 的新协议。但直接使用此提交的仓库工作面时，.pi/skills/xirang-common/SKILL.md:59、78 会读取受版本控制的 .xirang/references/configuration/edit.md:4–10；该文件仍只说用户可委托恢复，未要求依据完整模板修复同一文件，且把 config check 写成仅在适用时运行。新安装与当前工作面因此交付不同协议。test/core/templates/propose-template.test.ts:362–380 检查由源模板组装的正文，不读取受跟踪的参考；只更新源而漏同步该交付文件，现有断言仍通过。Recurs: eacaecbe522b08bbc3d85e529f679aa8240ac3c7；上一轮缺失的规则已在新生成的工作面补齐，但未同步至本仓库的既有交付文件。"
+      ],
+      "recordedRevision": 36
     }
   ],
   "opt": null,
