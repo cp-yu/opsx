@@ -61,7 +61,7 @@ export function resolveDecompositionPath(value: string): string {
 const gitMergeStrategyField = z.enum(['no-ff', 'ff-only', 'squash']);
 const gitDeleteAfterArchiveField = z.boolean();
 const gitCommitMessagePathField = z.string().min(1).refine(value =>
-  isProjectRootRelativePath(value) && !value.split('/').includes('..'),
+  isProjectRootRelativePath(value) && !value.includes('\0') && !value.split('/').includes('..'),
 );
 
 /**
@@ -262,6 +262,8 @@ export function readProjectConfig(projectRoot: string, warn: (message: string) =
 
 /** Keep YAML library diagnostics in the caller's output channel. */
 export function parseProjectConfigYaml(content: string) {
+  // Report parse warnings explicitly. The YAML library's collection-key
+  // conversion notice is not a project configuration diagnostic.
   const document = parseDocument(content, { logLevel: 'silent' });
   if (document.errors.length) throw new Error(document.errors.map(error => error.message).join('; '));
   return { raw: document.toJS() as unknown, warnings: document.warnings };

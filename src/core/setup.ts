@@ -545,15 +545,17 @@ export class SetupCommand {
     configPath: string,
     proseLanguage: string
   ): Promise<void> {
-    const content = await fs.promises.readFile(configPath, 'utf-8');
-    const document = parseDocument(content);
-
-    if (document.errors.length > 0) {
-      throw new Error(`Failed to parse existing ${path.basename(configPath)}`);
-    }
-
-    if (!document.contents || !isMap(document.contents)) {
-      throw new Error(`${path.basename(configPath)} must contain a YAML object`);
+    let document;
+    try {
+      const content = await fs.promises.readFile(configPath, 'utf-8');
+      document = parseDocument(content, { logLevel: 'silent' });
+      if (document.errors.length > 0) throw document.errors[0];
+      if (!isMap(document.contents)) throw new Error('Expected a YAML mapping');
+      document.toJS();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      diagnostic(`Kept existing ${configPath} unchanged; document language was not saved: ${reason}`, 'CONFIG_UNREADABLE');
+      return;
     }
 
     document.set('proseLanguage', proseLanguage);

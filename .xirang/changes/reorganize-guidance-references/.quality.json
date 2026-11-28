@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 34,
+  "revision": 35,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -449,6 +449,19 @@
         "CRITICAL [references-home / Key Acceptance Cases: 含 `..` 路径段的提交模板覆盖须省略，并保留合法兄弟字段] — 设 `git.commitMessage.archive: docs/../existing.md` 和 `boundary: existing.md`，使根下 `existing.md` 可读、`docs` 不存在。真实 `config project --select git --json` 保留两个覆盖；`config check --json` 将 archive 报为显式且有效，但 Linux 直接读取该配置路径失败。预期省略 archive 覆盖、保留 boundary，使 Archive 走内置归档模板，见 `.xirang/changes/reorganize-guidance-references/elements/references-home.md:70–76`。`src/core/project-config.ts:37–41,63,389–403` 只拒绝归一化后越过项目根的路径；`src/core/config-check.ts:90–98` 又检查归一化后的目标，而 `guidance/references/archive/git-handoff.md:5–8` 使用实际配置值。`test/core/project-config.test.ts:498–519` 覆盖盘符、绝对路径及前导 `../`，现有 Archive 结构测试也只验证给定覆盖与回退的分支，均不能检出内部 `..` 被保留。证据：`/tmp/xr-review34-adjacent.JIgVKd/paths`。"
       ],
       "recordedRevision": 34
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "eacaecbe522b08bbc3d85e529f679aa8240ac3c7",
+      "result": "FAIL",
+      "summary": "以隔离基线 314861feea375cba714b06fb0b7c7514764fd185 审查累计 Change，核对了绑定 Record（覆盖为 current、无相关漂移）及合成目标模型中的 14 个受影响 Element。由已提交快照独立构建的 Linux CLI 复验了 Review 34 的三个原始样例：未知标签告警进入结构化 stderr，独立错误与配置字节不丢失；合法 v1 根别名确实迁移，注释与回指保留，重复更新不再改写；内部 `..` 覆盖被省略、合法兄弟保留，已交付的 Archive 指导对无覆盖场景使用内置模板。Review 33 的三个原始反例也已通过。语法或转换失败时，config check 只报 CONFIG_UNREADABLE，普通 update 不改配置，仍按所有权退休旧参考；交互 setup 的反例见下。24 种工具的新装与同版本升级交付了相同的指导正文，含 168 份 skill 和 41 份共享参考；无工具模式保持 15 份公共参考且无 skill。外部快照的 18 个相关测试文件共 681 项通过；阶段路由按实际交付正文和既有结构断言审查，不推定 Agent 执行结果，未验证原生 Windows/macOS，也未运行会重建共享 dist 的 Neovim 测试。结束时 HEAD 不变，未修改仓库、共享 dist 或 Quality。",
+      "findings": [
+        "CRITICAL [config-command / Business Logic: 可读 YAML 的库告警必须通过结构化 stderr 交付] — 在可读配置的 `optimization` 下放入复合键 `? [a, b]`，并设置一个独立的缺失 decomposition 引用。基线 CLI 会输出 YAML 库的集合键字符串化告警；HEAD 的真实 `config project --json` 和 `config check --json` 均吞掉了该告警，尽管有效 context、退役字段诊断、引用错误和原始字节均保留。`src/core/project-config.ts:249–267` 静音了 `toJS()` 转换通道，只返回 `document.warnings` 中的解析告警；`src/core/config-check.ts:70–84` 无法报告这个转换告警。目标见 `.xirang/model/elements/config-command.md:24–32`。`test/commands/config.test.ts:281–303` 只触发未知标签解析告警；`git grep -niE 'stringified due|collection (keys|values)|Keys with collection|mapAsMap' HEAD -- test scripts` 无匹配。当前测试允许保留标签告警却丢弃转换告警。Recurs: a126598164d946a7071d0cceb923809ebb624d7d（原裸文本标签告警已修复；同一输出保证在转换阶段仍不完整）。",
+        "CRITICAL [workspace-init / Edge Cases and Exception Handling: 重跑 setup 不改写不可读的原配置] — 在已安装 Pi 的临时工作区，活动 `.yml` 含 YAML 1.1 的 `<<: 7`。真实 `config check --json` 唯一诊断为 `CONFIG_UNREADABLE`。用真实终端重跑 setup，在语言提示输入 `zh-CN` 并确认工具后，setup 退出 0，向原 `.yml` 追加 `proseLanguage: zh-CN`；配置仍然不可读。`src/core/setup.ts:522–542` 的读取错误不阻断语言输入，`:544–567` 的写入只检查语法和映射形状，未核验转换即可写回。目标见 `.xirang/model/elements/workspace-init.md:28–30` 及 `.xirang/records/change-reference-reorganization.md:150–155`。`test/core/setup.test.ts:434–455` 只验证可读配置的交互语言修改；`test/core/update.test.ts:241–255` 只保护 update。两者均不能检出此入口对损坏配置的改写。",
+        "CRITICAL [references-home / Key Acceptance Cases: 非法提交模板路径须省略，保留合法兄弟并走内置回退] — YAML 双引号中的 `\\0` 会解码为 NUL，不能出现在 POSIX 文件路径中。设置 `archive: \"templates/a\\0.md\"` 和合法 `boundary: present.md` 后，真实 `config project --select git.commitMessage --json` 退出 0 并返回两项，`config check --json` 仍把 archive 视为有效覆盖，只在文件访问时报 `CONFIG_REFERENCE_UNREADABLE`。已交付的 Git 交接指导按覆盖是否存在选择模板，因此该非法值阻止内置回退。`src/core/project-config.ts:37–41,63–65,406–426` 未拒绝 NUL；路径路由见 `guidance/references/archive/git-handoff.md:5–8`，目标见 Change `elements/project-config-loading.md:39–43,86–88`。`test/commands/config.test.ts:305–319` 与 `test/core/project-config.test.ts:498–529` 只保护父目录段、盘符、绝对路径和反斜杠；搜索 `null byte|nul byte|zero byte|invalid path character` 在这两个测试文件中无匹配。Recurs: a126598164d946a7071d0cceb923809ebb624d7d（内部 `..` 已修复；这是同一省略与回退保证此前遗漏的非法路径形式）。",
+        "CRITICAL [agent / 按用户意图修改项目配置: 获授权后依据完整项目配置模板修复原文件，再运行只读校验] — 实际交付的配置编辑指导允许委托恢复，但沿用普通偏好编辑流程：只说明用 `xirang config` 查看字段，未在损坏配置分支指明必须依据已有的完整模板修复原文件，且把 `config check` 写成仅在适用时运行。以 `guidance/skills/common.md:56–66` 进入，实际收到的是 `guidance/references/configuration/edit.md:4–12` 的正文。`git grep -niE 'config(uration)? (file )?(repair|recovery|template)|repair(ed|ing)? (a )?(damaged )?(config|yaml)|full.*config.*template' HEAD -- guidance test/core/templates test/core/workflow-installation.test.ts` 无匹配。目标见 Change `elements/agent.md:12–17` 和 `.xirang/records/change-reference-reorganization.md:150–160`。缺的是现有编辑入口上的交付规则，不是要求新增 CLI 修复、专门文档或机器语义门禁，也不是对实际 Agent 行为的推断。"
+      ],
+      "recordedRevision": 35
     }
   ],
   "opt": null,

@@ -158,6 +158,11 @@ entries:
     decision: accepted
     content: |
       保留 xirang config check 的程序化只读验证；用户明确要求保留，因为程序化验证具有较高可信度。对可正常解析和转换的配置，继续按现有规则检查配置字段和引用，报告有依据的问题；没有通过版本迁移不等于不可解析，仍按可读内容检查。对因 YAML 解析或转换失败而不可读的配置，报告 CONFIG_UNREADABLE，不从损坏输入推导字段值或额外的 CONFIG_REFERENCE_UNREADABLE，也不修改配置。Agent 按完整配置模板修复后，可再次运行 config check 验证结果；CLI 不负责产生修复方案。
+  - identity: readable-yaml-collection-key-notice
+    nature: normative
+    decision: accepted
+    content: |
+      当 YAML 可成功转换而 YAML 库仅提示集合键会转为字符串时，项目配置读取与只读 check 不转发该转换提示，也不通过拦截 Node 进程全局告警通道收集它。继续交付结构化解析告警、字段与引用诊断；转换失败仍只报 CONFIG_UNREADABLE，不推断、不写入。例如 optimization 下的复合键 ? [a, b] 转换成功且独立 decomposition 引用缺失时，config project 保留有效字段，config check 仍报告退役字段和 CONFIG_REFERENCE_UNREADABLE，两者不发出集合键转换提示。
 structure:
   elements: []
   relationships: []

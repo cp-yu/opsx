@@ -302,10 +302,13 @@ describe('config command integration', () => {
     expect(fs.readFileSync(file, 'utf8')).toBe(source);
   });
 
-  it('rejects parent segments in template overrides and checks the valid sibling', async () => {
+  it.each([
+    ['parent segment', 'docs/../existing.md'],
+    ['NUL byte', '"templates/a\\0.md"'],
+  ])('rejects template overrides with a %s and checks the valid sibling', async (_name, archive) => {
     const dir = path.join(tempDir, '.xirang');
     const file = path.join(dir, 'config.yaml');
-    const source = 'configVersion: 2\ndecomposition: ./existing.md\ngit: {commitMessage: {archive: docs/../existing.md, boundary: existing.md}}\n';
+    const source = `configVersion: 2\ndecomposition: ./existing.md\ngit: {commitMessage: {archive: ${archive}, boundary: existing.md}}\n`;
     fs.mkdirSync(dir);
     fs.writeFileSync(path.join(tempDir, 'existing.md'), 'Template');
     fs.writeFileSync(file, source);

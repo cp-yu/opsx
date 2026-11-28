@@ -454,6 +454,26 @@ context: |
       expect(content).toContain('Existing project context');
     });
 
+    it.each([
+      ['config.yaml', 'configVersion: 2\ngit: [\n'],
+      ['config.yml', '%YAML 1.1\n---\nconfigVersion: 2\n<<: 7\n'],
+    ])('keeps unreadable %s when an interactive language is requested', async (name, source) => {
+      const xirangDir = path.join(testDir, '.xirang');
+      const config = path.join(xirangDir, name);
+      await fs.mkdir(xirangDir, { recursive: true });
+      await fs.writeFile(config, source);
+      const initCommand = createSetupCommand({ force: true });
+      vi.spyOn(initCommand as any, 'canPromptInteractively').mockReturnValue(true);
+      vi.spyOn(initCommand as any, 'getSelectedTools').mockResolvedValue(['claude']);
+      inputMock.mockResolvedValue('zh-CN');
+
+      await initCommand.execute(testDir);
+
+      await expect(fs.readFile(config, 'utf8')).resolves.toBe(source);
+      expect(await fileExists(path.join(testDir, '.claude', 'skills', 'xirang-explore', 'SKILL.md'))).toBe(true);
+      if (name === 'config.yml') expect(await fileExists(path.join(xirangDir, 'config.yaml'))).toBe(false);
+    });
+
     it('should refresh skills on re-run for the same tool', async () => {
       const initCommand1 = createSetupCommand({ tools: 'claude', force: true });
       await initCommand1.execute(testDir);

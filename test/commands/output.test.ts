@@ -1139,6 +1139,37 @@ it('names both Delta source units when relationship operations conflict', async 
   await expect(fs.access(path.join(path.dirname(source), 'archive'))).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
+it('retains YAML parse and reference diagnostics without forwarding collection-key conversion notices', async () => {
+  const dir = path.join(root, '.xirang');
+  const file = path.join(dir, 'config.yaml');
+  const source = 'configVersion: 2\ncontext: !note retained\ndecomposition: missing.md\noptimization:\n  ? [a, b]\n  : enabled\n';
+  await fs.mkdir(dir);
+  await fs.writeFile(file, source);
+  const cli = fileURLToPath(new URL('../../bin/xirang.js', import.meta.url));
+  const run = (...args: string[]) => spawnSync(process.execPath, [cli, 'config', ...args, '--json'], {
+    cwd: root, encoding: 'utf8', timeout: 10_000,
+  });
+  const projected = run('project', '--select', 'context');
+  expect(projected.error).toBeUndefined();
+  expect(projected.status).toBe(0);
+  expect(JSON.parse(projected.stdout)).toEqual({ context: 'retained' });
+  expect(projected.stderr.trim().split('\n').map(line => JSON.parse(line))).toEqual([
+    expect.objectContaining({ code: 'CONFIG_WARNING', message: expect.stringContaining('!note') }),
+    expect.objectContaining({ code: 'CONFIG_WARNING', message: expect.stringContaining('optimization') }),
+  ]);
+  const checked = run('check');
+  expect(checked.error).toBeUndefined();
+  expect(checked.status).toBe(1);
+  expect(JSON.parse(checked.stdout)).toMatchObject({ checkable: true, valid: false, effective: { context: 'retained' } });
+  expect(checked.stderr.trim().split('\n').map(line => JSON.parse(line))).toEqual([
+    expect.objectContaining({ code: 'CONFIG_WARNING', message: expect.stringContaining('!note') }),
+    expect.objectContaining({ code: 'IGNORED_CONFIG', field: 'optimization' }),
+    expect.objectContaining({ code: 'IGNORED_CONFIG', field: expect.stringMatching(/^optimization\./) }),
+    expect.objectContaining({ code: 'CONFIG_REFERENCE_UNREADABLE', field: 'decomposition' }),
+  ]);
+  await expect(fs.readFile(file, 'utf8')).resolves.toBe(source);
+}, 15_000);
+
 it('writes a complete large archive error to piped JSON stderr in the built CLI', async () => {
   await writeProjectModel(root, minimalModel());
   const model = path.join(root, '.xirang', 'model');

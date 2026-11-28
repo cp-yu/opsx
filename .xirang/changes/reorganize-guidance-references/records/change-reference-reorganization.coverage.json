@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "change-reference-reorganization.md",
-  "sourceVersion": "8bb577848a42098b5997b6fd6eac749ca0c7136fe253dbeaa49986b768770507",
-  "targetFingerprint": "78ee1959e15845145f601f24d4cccffd52a2556c8a47d7df3f9e9f45a177f9d8",
-  "recordedAt": "2026-11-28T14:27:59.617Z",
+  "sourceVersion": "dc62194e3f98d9cf118cd9e7d8f48f4dfcdda6c5d8b9f3dbc0aed03b3bc13311",
+  "targetFingerprint": "f588202a827782bb05cec69017b1d2ba009707455b86bc0d1662b19e8cbc3d2a",
+  "recordedAt": "2026-11-28T15:26:05.766Z",
   "entries": [
     {
       "identity": "reference-delivery-layout",
@@ -1060,6 +1060,46 @@
           "quote": "按完整项目配置模板修复损坏的原文件，并在修复后运行 `xirang config check`。"
         }
       ]
+    },
+    {
+      "identity": "readable-yaml-collection-key-notice",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "可读时有结构化解析告警及字段和引用诊断",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Business Logic"
+          },
+          "quote": "项目配置读取与校验 SHALL 保留解析告警及各自适用的字段和引用诊断，JSON 模式下诊断经结构化 stderr 输出。"
+        },
+        {
+          "detail": "不转发集合键转换提示，也不拦截 Node 进程全局告警",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Business Logic"
+          },
+          "quote": "YAML 转换成功时，不转发 YAML 库关于集合键转为字符串的提示，不为该提示拦截 Node 进程全局告警通道。"
+        },
+        {
+          "detail": "转换失败只报不可读，既不恢复也不写文件",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "可读与损坏配置的校验边界"
+          },
+          "quote": "相同旧值出现在无法解析或转换的 YAML 中时（包括根层显式值、别名和合并源），config check 只报告 `CONFIG_UNREADABLE`，不返回有效配置，不改动原始字节。"
+        },
+        {
+          "detail": "optimization 复合键可读，保留字段、退役及真实缺失引用诊断但不提示转换",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "集合键转换提示与有效诊断"
+          },
+          "quote": "`optimization` 下的复合键 `? [a, b]` 可成功转换，独立的 decomposition 引用缺失时，`config project` 保留有效字段，`config check` 报告退役字段和 `CONFIG_REFERENCE_UNREADABLE`；两者均不发出集合键转换提示。"
+        }
+      ]
     }
   ],
   "baseline": [
@@ -1437,7 +1477,15 @@
         "body": "Agent SHALL 将用户明确提出的长期配置要求或上下文明确的配置修改写入当前项目对应配置项，不重复请求同一内容的保存授权；仅本次要求不得升级为长期设置，范围不明时先澄清。模型自行提出或推断的习惯未经用户确认不得持久化。\n\n修改前 SHALL 按 common 入口读取项目根 reference `.xirang/references/xirang-configuration-edit.md`，先查字段定义与说明，优先更新已有项，不另存同义个人偏好。没有对应能力时说明限制，不造无效键。修改 SHALL 保留无关用户内容，不通过直接改 configVersion 跳过迁移；配置修改须符合当前角色授权，Reviewer 保持只读。\n\n修改后 SHALL 重新读取适用有效配置并核对，完成必要配置校验，简短报告字段、前后值、影响操作与生效时机；不必展示整份 check。用户可直接编辑，也可委托 Agent 处理缺失/损坏文件；CLI 不承担恢复。context 读取出错不得被冒充为成功，也不得成为无法获取诊断/编辑指导的循环门禁。无文件监听或自动 session 刷新。\n\n- 在 Definition 加载深度配置语境中，“以后默认展开三层”：更新 definitionDepth 为 3；“这次展开三层”：仅本次读取；“改成三层”且正在讨论配置：更新对应字段。此处“展开”不表示裁剪树或浏览器状态。\n- 已有隔离配置项时，用户提出默认 worktree：更新 apply.defaultIsolation，不另写同义个人偏好。",
         "acceptanceCases": []
       }
+    },
+    {
+      "ref": {
+        "element": "project-config-loading",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "集合键转换提示与有效诊断"
+      },
+      "value": null
     }
   ],
-  "checksum": "f3d991b6a58a3e31fdc19374d928df6e4671684fc48bbe131077bbe9ada04987"
+  "checksum": "e73131b9d6c333b96a84b1c79664c1f2bc34b268cbd4a15f50ab1355376df5a5"
 }
