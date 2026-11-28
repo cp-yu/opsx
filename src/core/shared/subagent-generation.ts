@@ -4,6 +4,7 @@
  * Subagent artifacts are tool-native agent files, not workflow skills.
  */
 
+import { stringify as stringifyToml } from 'smol-toml';
 import { getOptimizerSubagentTemplate } from '../templates/workflows/optimizer.js';
 import { getReviewerSubagentTemplate } from '../templates/workflows/reviewer.js';
 import type { SkillReferenceFile } from '../templates/types.js';
@@ -40,19 +41,7 @@ function piDescription(template: SubagentTemplate): string {
 }
 
 function escapeYamlString(value: string): string {
-  return `"${value
-    .replace(/\\/g, '\\\\')
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, '\\n')
-    .replace(/\r/g, '\\r')}"`;
-}
-
-function escapeTomlString(value: string): string {
-  return `"${value
-    .replace(/\\/g, '\\\\')
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, '\\n')
-    .replace(/\r/g, '\\r')}"`;
+  return JSON.stringify(value);
 }
 
 function escapeTomlMultilineString(value: string): string {
@@ -137,12 +126,12 @@ function renderOpenCodeMarkdown(template: SubagentTemplate): string {
 
 function renderCodexToml(template: SubagentTemplate): string {
   return [
-    `name = ${escapeTomlString(template.name)}`,
-    `description = ${escapeTomlString(template.description)}`,
-    ...(template.model && template.model !== 'inherit'
-      ? [`model = ${escapeTomlString(template.model)}`]
-      : []),
-    `sandbox_mode = ${escapeTomlString(template.mode ?? 'read-only')}`,
+    stringifyToml({
+      name: template.name,
+      description: template.description,
+      ...(template.model && template.model !== 'inherit' ? { model: template.model } : {}),
+      sandbox_mode: template.mode ?? 'read-only',
+    }).trimEnd(),
     '',
     'developer_instructions = """',
     escapeTomlMultilineString(template.prompt),

@@ -10,6 +10,7 @@ import path from 'path';
 import * as fs from 'fs';
 import { createHash } from 'crypto';
 import { parse as parseYaml } from 'yaml';
+import { parse as parseToml } from 'smol-toml';
 import { FileSystemUtils } from '../../utils/file-system.js';
 import { getAITool, XIRANG_DIR_NAME } from '../config.js';
 import {
@@ -481,32 +482,14 @@ function extractUserModel(
   extension: string
 ): string | undefined {
   if (extension === 'toml') {
-    const match = content.match(/^model\s*=\s*"([^"]+)"/m);
-    return match?.[1];
+    const model = parseToml(content).model;
+    return typeof model === 'string' ? model : undefined;
   }
 
-  // Markdown: parse YAML frontmatter
   const fmMatch = content.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n/);
   if (!fmMatch) return undefined;
-
-  const fm = parseYaml(fmMatch[1]) as Record<string, unknown>;
-  return typeof fm.model === 'string' ? fm.model : undefined;
-}
-
-function injectModelMarkdown(content: string, model: string): string {
-  // Insert model line before the closing frontmatter `---`
-  return content.replace(
-    /\n---\n/,
-    `\nmodel: ${JSON.stringify(model)}\n---\n`
-  );
-}
-
-function injectModelToml(content: string, model: string): string {
-  // Insert model line after description
-  return content.replace(
-    /(description\s*=\s*"[^"]*"\n)/,
-    `$1model = ${JSON.stringify(model)}\n`
-  );
+  const fm = parseYaml(fmMatch[1]) as Record<string, unknown> | null;
+  return typeof fm?.model === 'string' ? fm.model : undefined;
 }
 
 const RETIRED_SWEEPER_AGENT_NAMES = [
@@ -562,10 +545,8 @@ function ownsCurrentSubagent(content: string, toolId: string, name: string, exte
 }
 
 function renderSubagent(template: SubagentTemplate, toolId: string, extension: string, version: string, existing = ''): string {
-  const content = generateSubagentContent(template, toolId, version);
   const userModel = extractUserModel(existing, extension);
-  if (!userModel || userModel === 'inherit') return content;
-  return extension === 'toml' ? injectModelToml(content, userModel) : injectModelMarkdown(content, userModel);
+  return generateSubagentContent(userModel && userModel !== 'inherit' ? { ...template, model: userModel } : template, toolId, version);
 }
 
 async function writeSubagents(request: ArtifactSyncRequest, plan: ToolSyncPlan): Promise<number> {

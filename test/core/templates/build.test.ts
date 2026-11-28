@@ -1,6 +1,7 @@
 import { projectReferenceRoutes, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 import { getBuildSkillTemplate } from '../../../src/core/templates/workflows/build.js';
+import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
 
 describe('xirang-build workflow', () => {
   it('keeps all Build phase reads paired with their triggers', () => {
@@ -32,6 +33,16 @@ describe('xirang-build workflow', () => {
         expect(actual.filter(([route, clause]) => route === `.xirang/references/build/${phase}.md` && trigger.test(clause)))
           .toHaveLength(1);
       }
+    }
+  });
+
+  it('keeps the shared Build prerequisites free of early promotion routes', () => {
+    const common = getCommonSkillTemplate();
+    const build = getBuildSkillTemplate();
+    const isSharedReference = (file: { path: string }) => !file.path.startsWith('references/build/');
+    for (const text of [common.instructions, ...(common.referenceFiles ?? []).map(file => file.content),
+      ...(build.referenceFiles ?? []).filter(isSharedReference).map(file => file.content)]) {
+      expect(text).not.toMatch(/\bbuild\/promotion\.md\b/i);
     }
   });
 

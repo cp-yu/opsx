@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 13,
+  "revision": 14,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -198,6 +198,18 @@
         "CRITICAL [design D2: Build 从已确认状态续做时，持久验证须保护提升前的重新校验] — 当前提升指导确实要求重新执行只读 Candidate 校验（`guidance/references/build/promotion.md:6–9`）。在独立临时副本中，仅将 `re-run` 改为复用先前的 `candidate validate --json` 结果，Build 的 24 项测试仍全部通过。`test/core/templates/build.test.ts:96–108,340–358` 保护来源核对、回退分支和提升命令文字，但不区分本次确认后重新校验与使用旧结果。这是静态回归验证缺口，不是当前指导跳过校验，也不是 CLI 会接受错误 digest 的结论。"
       ],
       "recordedRevision": 13
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "1f620a0d5c9e4e2bf3348e5a103242d3207c2b52",
+      "result": "FAIL",
+      "summary": "累计 Change 有一项已复现的正确性缺陷、两项经变异确认的持久验证缺口。真实旧版全工具样本正常升级为 41 份分组参考，重复更新静默；无工具模式保持 15 份且不安装 skill。排除指定用例后，162 个测试文件中 2,985 项通过、2 项跳过。阶段指导只审查静态文本与交付，不推断 Agent 实际行为。审查前后 HEAD 未变。",
+      "findings": [
+        "CRITICAL [internal-subagent-generation / Business Logic: 刷新受管角色时原值保留用户的非 inherit model] — 在同版本、正文已同步的临时工作区运行普通 `update --json`，Codex 的 `model = 'gpt-5'` 被删除，`model = \"gpt-\\u0035\"` 的解码值从 `gpt-5` 变为字面 `gpt-\\u0035`；普通双引号 `model = \"gpt-5\"` 的对照值未变。Pi Markdown 和 Codex TOML 的 `vendor/model$$$$preview` 又分别在两次更新中变为 `vendor/model$$preview` 和 `vendor/model$preview`。Expected Model 要求保留该值（`.xirang/model/elements/internal-subagent-generation.md:18–22,38–44`）。`src/core/templates/sync-engine.ts:479–509,564–569` 用正则读取 TOML 而不解码，再以字符串替换模板注入用户值，导致遗漏合法字符串形态并解释 `$` 替换符；本 Change 新增的同版本正文漂移判断把这个有损结果当成需要刷新（同文件 `:667–691`；`src/core/update.ts:107–124`）。`test/core/templates/sync-engine.test.ts:481–539` 只保护普通双引号字面值，不能检出这些结果。",
+        "CRITICAL [references-home / Key Acceptance Cases: 当前分组参考只在项目根物化，工具 skill 目录不得生成副本] — HEAD 的全工具实装符合唯一物化。仅在外部源码副本中让同步器同时向每个工具的 skill 目录写入当前分组参考，原项目根文件仍按原样交付；安装、同步、setup、update 的 297 项测试全部通过。`src/core/templates/sync-engine.ts:328–355,464–475` 是相关发布边界；`test/core/workflow-installation.test.ts:807–824` 核验项目根集合及其引用，`:827–873` 虽名为唯一副本测试，却只排除旧平铺文件名 `archive-commit-message.md`，无法检出工具目录下的新 `references/archive/commit-archive.md` 等副本。持久测试须从实际工作区验证当前布局不重复物化，而不只是测试旧名消失。",
+        "CRITICAL [skill-generation / 阶段指导渐进开放: Build 只有在用户确认提升后才读取提升指导] — HEAD 的 Build、审阅参考和 common 没有提前加载提升指导（`guidance/skills/build.md:44`、`guidance/references/build/review.md:45–55`、`guidance/skills/common.md:38–54`）。但在外部源码副本中仅向 common 新增「进入 Build 后立即读取 `build/promotion.md`，无需等准备或确认」，并同步 Pi 投影，149 项相关测试仍全绿。`test/core/templates/build.test.ts:6–48` 能检出 Build 自身及阶段参考的提前入口，但不检查共同入口引入的旁路；`test/core/workflow-installation.test.ts:807–824` 比较路径集合，额外读取指令不改变集合。这是静态指引的验证缺口，不是 Agent 实际执行失败。Recurs: c1c067c7ffbc4f7cd6de99d85738ac589a6b9b43（原 Build 入口反例已有覆盖，同一门禁仍可经 common 绕过）。"
+      ],
+      "recordedRevision": 14
     }
   ],
   "opt": null,

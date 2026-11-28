@@ -638,6 +638,39 @@ describe('workflow installation planning', () => {
     if (!flags.length && !installedVersionChanged) expect(update.stderr).not.toContain('RESTART_REQUIRED');
   });
 
+  it.each([
+    ['codex', 'toml', "model = 'gpt-5'", 'model = "gpt-5"'],
+    ['codex', 'toml', String.raw`model = "gpt-\u0035"`, 'model = "gpt-5"'],
+    ['codex', 'toml', String.raw`"model" = "gpt-\U00000035"`, 'model = "gpt-5"'],
+    ['codex', 'toml', 'model = """\ngpt-5"""', 'model = "gpt-5"'],
+    ['codex', 'toml', 'model = "vendor/model$$$$preview"', 'model = "vendor/model$$$$preview"'],
+    ['codex', 'toml', String.raw`model = "vendor/model\b\u007f"`, String.raw`model = "vendor/model\b\u007f"`],
+    ['pi', 'md', String.raw`model: "vendor/model\b\u0000"`, String.raw`model: "vendor/model\b\u0000"`],
+    ['pi', 'md', 'model: "vendor/model$$$$preview"', 'model: "vendor/model$$$$preview"'],
+  ])('preserves the user model across ordinary update and refresh for %s: %s %s', async (toolId, extension, setting, expected) => {
+    const options = { cwd: testDir, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
+    const setup = await runCLI(['setup', '--tools', toolId, '--project-definition', 'User model fixture.', '--json'], options);
+    expect(setup.exitCode, setup.stderr).toBe(0);
+    const agent = path.join(testDir, `.${toolId}`, 'agents', `xirang-reviewer.${extension}`);
+    const initial = await fs.readFile(agent, 'utf8');
+    const edit = extension === 'md' ? initial.replace(/^---\n/, () => `---\n${setting}\n`) : initial.replace(/^name =/m, () => `${setting}\nname =`);
+    await fs.writeFile(agent, edit);
+    const update = () => runCLI(['update', '--json'], options);
+    await expect(update()).resolves.toMatchObject({ exitCode: 0 });
+    expect((await fs.readFile(agent, 'utf8')).split('\n')).toContain(expected);
+
+    // Force a same-version refresh through actual prompt drift, not just serialization style.
+    await fs.appendFile(agent, '\n# stale content to remove\n');
+    await expect(update()).resolves.toMatchObject({ exitCode: 0 });
+    const refreshed = await fs.readFile(agent, 'utf8');
+    expect(refreshed.split('\n')).toContain(expected);
+    expect(refreshed).not.toContain('stale content to remove');
+    const before = await fs.stat(agent);
+    await expect(update()).resolves.toMatchObject({ exitCode: 0, stdout: '', stderr: '' });
+    await expect(fs.readFile(agent, 'utf8')).resolves.toBe(refreshed);
+    expect(await fs.stat(agent)).toMatchObject({ ino: before.ino, mtimeMs: before.mtimeMs });
+  });
+
   it.each(['claude', 'pi', 'opencode', 'codex'])('安装并更新 %s 的三角色且保留实验者model', async toolId => {
     const plan = createWorkflowArtifactPlan(['explore'], testDir);
     const artifacts = getPlannedToolArtifacts(testDir, toolId, plan);
@@ -818,6 +851,11 @@ describe('workflow installation planning', () => {
       expect(names).toHaveLength(41);
       for (const name of names) expect(name).toMatch(/^\.xirang\/references\/[a-z-]+\/[a-z0-9-]+\.md$/);
 
+      // A fresh tool workbench never receives a local copy, even in the grouped layout.
+      for (const skill of artifacts.skillFiles) {
+        const siblingReferences = path.join(path.dirname(skill), 'references');
+        await expect(fs.lstat(siblingReferences), siblingReferences).rejects.toMatchObject({ code: 'ENOENT' });
+      }
       const bodies = await Promise.all([...artifacts.skillFiles, ...artifacts.agentFiles].map(file => fs.readFile(file, 'utf8')));
       const links = new Set(bodies.flatMap(projectReferenceRoutes));
       expect([...links].sort()).toEqual(names.sort());
@@ -847,30 +885,10 @@ describe('workflow installation planning', () => {
         'utf-8'
       )
     ).resolves.toContain('git.commitMessage.archive');
-    expect(
-      await exists(
-        path.join(
-          testDir,
-          '.claude',
-          'skills',
-          'xirang-archive-change',
-          'references',
-          'archive-commit-message.md'
-        )
-      )
-    ).toBe(false);
-    expect(
-      await exists(
-        path.join(
-          testDir,
-          '.codex',
-          'skills',
-          'xirang-archive-change',
-          'references',
-          'archive-commit-message.md'
-        )
-      )
-    ).toBe(false);
+    for (const tool of ['.claude', '.codex']) {
+      const skills = await fs.readdir(path.join(testDir, tool, 'skills'), { recursive: true });
+      expect(skills.map(name => name.split(path.sep)).filter(parts => parts.includes('references'))).toEqual([]);
+    }
   });
 
   it('does not write any command files (skills-only surface)', async () => {
