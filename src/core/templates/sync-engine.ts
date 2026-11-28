@@ -25,7 +25,7 @@ import {
   type SubagentArtifactFormat,
   type SubagentTemplate,
 } from '../shared/subagent-generation.js';
-import { blockedArtifactParent, hasGeneratedSkillOwnership, hasRealArtifactParents } from '../shared/artifact-ownership.js';
+import { blockedArtifactParent, hasGeneratedSkillOwnership, hasRealArtifactParents, hasRetiredArtifactOwnership } from '../shared/artifact-ownership.js';
 import type { SkillTemplateEntry } from '../shared/skill-generation.js';
 import { runTransforms } from './transforms/index.js';
 import {
@@ -544,7 +544,8 @@ function hasGeneratedAgentOwnership(content: string, name: string, extension: st
   if (!frontmatter) return false;
   try {
     const parsed = parseYaml(frontmatter[1]) as { name?: string; metadata?: { xirangAgent?: string; generatedBy?: unknown } } | null;
-    return (parsed?.name === name || parsed?.metadata?.xirangAgent === name) && typeof parsed?.metadata?.generatedBy === 'string';
+    return (parsed?.metadata?.xirangAgent === name && typeof parsed?.metadata?.generatedBy === 'string') ||
+      (parsed?.name === name && hasRetiredArtifactOwnership(content));
   } catch { return false; }
 }
 
@@ -604,7 +605,7 @@ async function retireToolArtifacts(request: ArtifactSyncRequest, plan: ToolSyncP
   try {
     for (const relativePath of RETIRED_MANAGED_COMMANDS[toolId] ?? []) {
       const file = path.join(projectPath, plan.skillsDir, relativePath);
-      if (await removeOwnedFile(projectPath, file, hasGeneratedSkillOwnership)) commandsRemoved++;
+      if (await removeOwnedFile(projectPath, file, hasRetiredArtifactOwnership)) commandsRemoved++;
     }
     if (plan.agentsDir && plan.agentFormat) {
       const extension = plan.agentFormat === 'toml' ? 'toml' : 'md';
@@ -617,7 +618,7 @@ async function retireToolArtifacts(request: ArtifactSyncRequest, plan: ToolSyncP
     for (const name of plan.managedSkillDirNames) {
       if (expected.has(name)) continue;
       const dir = path.join(projectPath, plan.skillsDir, 'skills', name);
-      if (!await removeOwnedFile(projectPath, path.join(dir, 'SKILL.md'), hasGeneratedSkillOwnership)) continue;
+      if (!await removeOwnedFile(projectPath, path.join(dir, 'SKILL.md'), hasRetiredArtifactOwnership)) continue;
       skillsRemoved++;
       try { await fs.promises.rmdir(dir); } catch (error) {
         if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;

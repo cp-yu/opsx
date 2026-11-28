@@ -24,7 +24,7 @@ import {
 import { ALL_WORKFLOWS, WORKFLOW_TO_SKILL_DIR } from './workflow-surface.js';
 import { migrateProjectConfigDefaults } from './project-config.js';
 import { ArtifactSyncEngine } from './templates/sync-engine.js';
-import { hasGeneratedSkillOwnership, hasRealArtifactParents } from './shared/artifact-ownership.js';
+import { hasRetiredArtifactOwnership, hasRealArtifactParents } from './shared/artifact-ownership.js';
 import { WorkflowManifestRegistry } from './templates/manifest/index.js';
 
 const require = createRequire(import.meta.url);
@@ -222,7 +222,7 @@ export class UpdateCommand {
     const remove = (file: string): boolean => {
       try {
         if (!hasRealArtifactParents(projectPath, file) || !fs.lstatSync(file).isFile() ||
-          !hasGeneratedSkillOwnership(fs.readFileSync(file, 'utf8'))) return false;
+          !hasRetiredArtifactOwnership(fs.readFileSync(file, 'utf8'))) return false;
         fs.unlinkSync(file);
         cleaned++;
         return true;

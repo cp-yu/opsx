@@ -83,3 +83,5 @@
 - [x] [code_fix] 逐工具阻止分组参考重复物化；覆盖 common 等共享前置指导提前加载 Build 提升参考的静态旁路。
 - [x] [code_fix] 普通 update 恢复旧版受管 Codex 角色已识别的生成正文截断，保留完整模型设置，不猜测损坏设置。
 - [x] [code_fix] Seal-only 恢复按需加载 QUESTION 和措辞协议；Build 的公共前置指导不得绕过任一阶段入口。
+- [x] [code_fix] 工具发现、受管替换和旧路径退休按实际生成者证据判定；损坏 YAML 的分解诊断保留合并来源键的身份和顺序。
+- [x] [code_fix] 持久校验保护 Propose 起草、Build 编写、Apply Opt 的触发条件不被反转。

@@ -2,16 +2,27 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
 
-export function generatedSkillVersion(content: string): string | null {
+const RELEASE_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+
+function managedVersion(content: string, authors: readonly string[]): string | null {
   const frontmatter = content.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---\n/);
   if (!frontmatter) return null;
   try {
-    const data = parse(frontmatter[1]) as { metadata?: { generatedBy?: unknown } } | null;
-    const version = data?.metadata?.generatedBy;
-    return typeof version === 'string' ? version : null;
+    const data = parse(frontmatter[1]) as { metadata?: { author?: string; generatedBy?: unknown } } | null;
+    const { author, generatedBy } = data?.metadata ?? {};
+    return author !== undefined && authors.includes(author) && typeof generatedBy === 'string' && RELEASE_VERSION.test(generatedBy) ? generatedBy : null;
   } catch {
     return null;
   }
+}
+
+export function generatedSkillVersion(content: string): string | null {
+  return managedVersion(content, ['xirang']);
+}
+
+/** Previous generator names are evidence only at explicitly retired paths. */
+export function hasRetiredArtifactOwnership(content: string): boolean {
+  return managedVersion(content, ['xirang', 'opsx', 'openspec']) !== null;
 }
 
 export function hasGeneratedSkillOwnership(content: string): boolean {

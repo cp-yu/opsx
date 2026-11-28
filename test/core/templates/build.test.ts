@@ -9,7 +9,7 @@ describe('xirang-build workflow', () => {
     const confirmed = /\b(?:after|once|following)\b[^.!?]*\buser\b[^.!?]*confirm/i;
     for (const [content, expected] of [
       [build.instructions, [
-        ['authoring', /\b(?:after|once)\b.*preparation/i],
+        ['authoring', /^(?:After (?:successful )?preparation|(?:Once|When) preparation (?:is complete|passes|succeeds)), read\b/i],
         ['review', /^If resuming validation and review, read `\.xirang\/references\/build\/review\.md`\.$/i],
         ['promotion', confirmed],
       ]],

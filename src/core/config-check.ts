@@ -66,69 +66,93 @@ export function inspectConfigValues(raw: unknown, targetVersion = CURRENT_CONFIG
 function readDeterminateConfigValue(document: Document, field: string): unknown {
   const absent = Symbol('absent field');
   const resolve = (node: unknown) => isAlias(node) ? node.resolve(document) : node;
-  const results = new Map<YAMLMap, unknown>();
+  const uncertainMergeKey = Symbol('possibly supplied by a merge');
   const plainMergeEnabled = document.schema.tags.some(tag => tag.tag === 'tag:yaml.org,2002:merge' && tag.default);
   const rejectedKeys = new Set(document.errors.filter(error => error.code === 'DUPLICATE_KEY').map(error => error.pos[0]));
   const isRejectedKey = (node: unknown) => (isScalar(node) || isAlias(node)) && node.range != null && rejectedKeys.has(node.range[0]);
-  function lookup(node: unknown): unknown {
+  function rejectedGroup(mapping: YAMLMap) {
+    // The parser can reject duplicates even when one scalar is quoted and is not a merge.
+    const values = new Set(mapping.items.flatMap(({ key }) => isScalar(key) && isRejectedKey(key) ? [key.value] : []));
+    return (key: unknown) => isScalar(key) ? values.has(key.value) : isRejectedKey(key);
+  }
+  const isMerge = (key: unknown) => isScalar(key) &&
+    (typeof key.value === 'symbol' && key.value.description === '<<' ||
+      plainMergeEnabled && key.value === '<<' && (!key.type || key.type === Scalar.PLAIN));
+  const scalarValue = (node: unknown) => {
+    const resolved = resolve(node);
+    return isScalar(resolved) ? resolved.value : undefined;
+  };
+  const sources = (node: unknown) => {
+    const merge = resolve(node);
+    return isSeq(merge) ? merge.items : [merge];
+  };
+
+  // YAML converts each merge source to a JS Map before filling the root object.
+  // Keep the insertion order and identities of keys that can become this property:
+  // [decomposition] and the string decomposition are distinct until Object key coercion.
+  type ProjectedMap = Map<unknown, unknown>;
+  const projected = new Map<YAMLMap, ProjectedMap | undefined>();
+  function projectMergeSource(node: unknown): ProjectedMap | undefined {
     const mapping = resolve(node);
     if (!isMap(mapping)) return undefined;
-    if (results.has(mapping)) return results.get(mapping);
-    results.set(mapping, undefined); // Unresolved while visiting; breaks cycles through aliases.
-    const value = lookupMapping(mapping);
-    results.set(mapping, value);
-    return value;
-  }
-  function lookupMapping(mapping: YAMLMap): unknown {
-    const direct = [];
-    const merges = [];
-    let mayShadowField = false;
-    // yaml detects duplicate scalar keys by raw value, even when their styles
-    // differ and only one is an active merge. Reject the whole duplicate group.
-    const rejectedScalarValues = new Set(mapping.items.flatMap(({ key }) =>
-      isScalar(key) && isRejectedKey(key) ? [key.value] : []));
-    const inRejectedGroup = (key: unknown) => isScalar(key) ? rejectedScalarValues.has(key.value) : isRejectedKey(key);
-    for (const pair of mapping.items) {
-      const { key } = pair;
-      const resolved = resolve(key);
-      // A resolved collection key is neither this field nor a merge key.
-      if (key === null || isMap(resolved) || isSeq(resolved)) continue;
-      if (!isScalar(resolved)) {
-        mayShadowField = true;
+    if (projected.has(mapping)) return projected.get(mapping);
+    projected.set(mapping, undefined); // Break alias cycles without treating them as absent.
+    const result: ProjectedMap = new Map();
+    const rejected = rejectedGroup(mapping);
+    for (const { key, value } of mapping.items) {
+      if (isMerge(key)) {
+        for (const source of rejected(key) ? [undefined] : sources(value)) {
+          const inherited = projectMergeSource(source);
+          if (!inherited) result.set(uncertainMergeKey, undefined);
+          else for (const [inheritedKey, inheritedValue] of inherited) {
+            if (!result.has(inheritedKey)) result.set(inheritedKey, inheritedValue);
+          }
+        }
         continue;
       }
-      if (resolved.value === field) {
-        direct.push(pair);
-        // Explicit keys overwrite in source order, even if an earlier unknown
-        // key were repaired to name this field. A later unknown can shadow it.
-        mayShadowField = false;
-      }
-      // Match yaml's merge handling: resolved merge symbols, plus plain keys
-      // (including !!str) when implicit merge is enabled. Quoted strings are literal.
-      if (isScalar(key) && (typeof key.value === 'symbol' && key.value.description === '<<' ||
-        plainMergeEnabled && key.value === '<<' && (!key.type || key.type === Scalar.PLAIN))) merges.push(pair);
-    }
-    if (mayShadowField) return undefined;
-    if (direct.length) {
-      // Alias keys may resolve to the same key without a YAML duplicate-key error;
-      // the converter overwrites in source order. Do not guess for rejected keys.
-      if (direct.some(({ key }) => inRejectedGroup(key))) return undefined;
-      const value = resolve(direct.at(-1)?.value);
-      return isScalar(value) ? value.value : undefined;
-    }
-    if (merges.some(({ key }) => inRejectedGroup(key))) return undefined;
-    // Merge pairs and sequences fill the key in source order. Unknown is distinct
-    // from absent: an unresolved earlier source may have supplied this field.
-    for (const { value: sourceNode } of merges) {
-      const merge = resolve(sourceNode);
-      for (const source of isSeq(merge) ? merge.items : [merge]) {
-        const value = lookup(source);
-        if (value !== absent) return value;
+      const resolved = resolve(key);
+      if (key === null || isMap(resolved)) continue;
+      if (isScalar(resolved)) {
+        if (resolved.value === field) result.set(field, rejected(key) ? undefined : scalarValue(value));
+      } else if (isSeq(resolved)) {
+        try {
+          if (String(resolved.toJS(document, { mapAsMap: true })) === field) result.set(resolved, scalarValue(value));
+        } catch { return undefined; }
+      } else {
+        // An unknown explicit key could overwrite a Map entry or introduce a
+        // distinct collection key that coerces to this property when merged.
+        return undefined;
       }
     }
-    return absent;
+    projected.set(mapping, result);
+    return result;
   }
-  return lookup(document.contents);
+
+  const root = document.contents;
+  if (!isMap(root)) return undefined;
+  const rejected = rejectedGroup(root);
+  let explicit: unknown = absent;
+  let rejectedExplicit = false;
+  const merges = [];
+  for (const { key, value } of root.items) {
+    if (isMerge(key)) { merges.push({ key, value }); continue; }
+    const resolved = resolve(key);
+    // Collection keys at the root keep YAML flow delimiters, unlike merged Map keys.
+    if (key === null || isMap(resolved) || isSeq(resolved)) continue;
+    if (!isScalar(resolved)) explicit = undefined;
+    else if (resolved.value === field) {
+      rejectedExplicit ||= rejected(key);
+      explicit = scalarValue(value);
+    }
+  }
+  if (rejectedExplicit || explicit !== absent) return rejectedExplicit ? undefined : explicit;
+  if (merges.some(({ key }) => rejected(key))) return undefined;
+  for (const { value } of merges) for (const source of sources(value)) {
+    const inherited = projectMergeSource(source);
+    if (!inherited) return undefined;
+    if (inherited.size) return inherited.values().next().value;
+  }
+  return undefined;
 }
 
 export function checkProjectConfig(projectRoot: string) {

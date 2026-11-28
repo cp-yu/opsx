@@ -462,7 +462,7 @@ context: |
       const originalContent = await fs.readFile(skillFile, 'utf-8');
 
       // Modify the file
-      await fs.writeFile(skillFile, '---\nmetadata: { generatedBy: test }\n---\n# Modified managed content\n');
+      await fs.writeFile(skillFile, '---\nmetadata: { author: xirang, generatedBy: "0.0.0-test" }\n---\n# Modified managed content\n');
 
       // Run init again
       const initCommand2 = createSetupCommand({ tools: 'claude', force: true });
@@ -931,7 +931,7 @@ describe('SetupCommand - profile and detection features', () => {
     // Configured with Xirang
     const claudeSkillDir = path.join(testDir, '.claude', 'skills', 'xirang-explore');
     await fs.mkdir(claudeSkillDir, { recursive: true });
-    await fs.writeFile(path.join(claudeSkillDir, 'SKILL.md'), '---\nmetadata: { generatedBy: test }\n---\nConfigured');
+    await fs.writeFile(path.join(claudeSkillDir, 'SKILL.md'), '---\nmetadata: { author: xirang, generatedBy: "0.0.0-test" }\n---\nConfigured');
 
     // Directory detected only (not configured with Xirang)
     await fs.mkdir(path.join(testDir, '.github'), { recursive: true });

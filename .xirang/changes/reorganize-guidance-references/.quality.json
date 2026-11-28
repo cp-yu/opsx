@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 15,
+  "revision": 16,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -222,6 +222,18 @@
         "CRITICAL [skill-generation / 阶段指导渐进开放: Build 续做校验时不提前读 authoring，需修改 Candidate 语义才回编写] — 持久静态验证缺口。HEAD 的 `guidance/skills/build.md:28–44` 和 `guidance/references/build/review.md:4–12,42–49` 给出了正确分流，`guidance/skills/common.md:48–54,71–90` 也没有提前读 authoring 的规定。但仅在外部加载时向公共入口注入「进入 Build 就读取 `build/authoring.md`，再判断当前阶段」，相关 624 项测试仍全绿。`test/core/templates/build.test.ts:6–59,158–170` 检查 Build 本身及阶段参考中的路由，并针对公共指导排除提前读 promotion，却不保护同一公共入口的 authoring 旁路；`test/core/workflow-installation.test.ts:840–861` 验证交付路径集合，提前读取同一个已交付文件不会改变集合。Recurs: 4e97266ec48c71a5d8b0f7b2709b411a19ca4a1e（原 review 正文旁路已有配对检查，同一阶段隔离保证仍可经公共前置指导绕过）。"
       ],
       "recordedRevision": 15
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "dffbc03a39540d6d98a941e950cc09338f6eb2ea",
+      "result": "FAIL",
+      "summary": "独立审查了 base 314861fe 至 HEAD 的累计变更、已确认 Record、Expected Semantic Model 和提交实现；审查期间 HEAD 未变化。真实 CLI 验证了 24 个工具的全量交付、无工具模式的 15 份公共参考、31 个登记旧文件的退役以及重复更新收敛。现有 Vitest 套件 3000 通过、2 跳过，按委托排除了写共享 dist 的 Neovim 测试。仍有两项可复现的 CLI 缺陷和一项静态验证缺口；未评估 Agent 实际行为。",
+      "findings": [
+        "CRITICAL [workspace-update / 工具发现边界：没有 Xirang 受管 skill 时不得安装工具或覆盖用户文件] — 真实 CLI 中，先以 `setup --tools none` 初始化，再放入用户自有的 `.pi/skills/xirang-propose/SKILL.md`，其合法 frontmatter 含 `metadata.generatedBy: my-docs-generator`。普通 `update` 退出 0，覆盖原文件，安装 7 份 skill、3 份角色，并把参考从 15 份扩大到 41 份；应保留用户文件、不安装工具并提示 setup。`src/core/shared/artifact-ownership.ts:5–19` 将任何字符串 `generatedBy` 视为 Xirang 所有权；工具发现和覆盖共用该判定（`src/core/shared/tool-detection.ts:58–76,98–104`；`src/core/templates/sync-engine.ts:455–475`；`src/core/update.ts:81–104,109–127`）。`test/core/shared/tool-detection.test.ts:215–231` 只保护未带该字段的同名用户 skill；在所有权相关测试中搜索 `my-docs-generator|foreign.generator|other.generator|non.xirang.generator` 无匹配。Recurs: 4e97266ec48c71a5d8b0f7b2709b411a19ca4a1e（目录误认已修正；对普通文件，归属证据仍过宽）。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling：损坏 YAML 中可确定的退役分解引用须诊断，非有效引用不得误报] — 真实 CLI 复现两种结果：YAML 1.1 的 `<<` 合并序列中，首个映射用 `? [decomposition]` 作键。其值为旧默认值时，未损坏的 `config project` 确认旧值生效；追加无关的 `context: *undefined` 后，update 保留配置并移除受管旧文件，但 check 漏报 `CONFIG_REFERENCE_UNREADABLE`。若首个映射的值为 `c4`，第二个映射以普通键给出旧默认值，未损坏的 CLI 确认 `c4` 胜出，损坏后的 check 却误报旧路径。`src/core/config-check.ts:82–128,141–171` 将集合键一律跳过，没有区分根映射与合并来源中的键转换。`test/core/update.test.ts:226–264,306–318` 保护普通合并、别名键和无关根集合键；`git grep -nF '[decomposition]' HEAD -- test/core/update.test.ts test/core/project-config.test.ts test/commands/config.test.ts` 无匹配。Recurs: 4e97266ec48c71a5d8b0f7b2709b411a19ca4a1e（此前合并键的漏报与误报已覆盖；合并来源中的有效键转换仍未完整保留）。",
+        "CRITICAL [skill-generation / 阶段指导渐进开放：持久验证必须检出读取时机反转] — HEAD 的静态指导给出了正确入口（`guidance/skills/propose.md:66–78`、`guidance/skills/build.md:34–44`、`guidance/skills/apply-change.md:46–50,63–71`）；未观察到 Agent 执行失败。但通过外部只读加载分别把 Propose 起草改为「准备未完成时读取」、Build 编写改为「准备开始后、通过前读取」、Apply Opt 改为「Opt 和累计验证不再待办时读取」，每个变异均通过了 `test/core/templates` 与 `test/skills` 的全部 352 项测试。`test/core/templates/propose-template.test.ts:16–27`、`test/core/templates/build.test.ts:7–36`、`test/core/templates/apply-change.test.ts:26–34` 能保护路由目标及部分额外入口，却仍把这些相反条件识别为正确触发。这是静态交付验证缺口，不要求 Agent 行为对比。Recurs: 792b4d16d0e0328861222a9ddc4d71e11fe6834f（此前相同正确入口旁额外添加提前路由的反例已有覆盖；原入口自身的条件反转仍能通过）。"
+      ],
+      "recordedRevision": 16
     }
   ],
   "opt": null,

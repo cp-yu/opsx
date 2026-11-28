@@ -27,7 +27,7 @@ describe('apply change workflow template', () => {
     const skill = getApplyChangeSkillTemplate().instructions;
     const sentences = skill.split(/(?<=\.)\s+/);
     const opt = sentences.find(sentence => /Opt disposition.*(?:pending|remains)/i.test(sentence) && sentence.includes('Step 4'));
-    expect(opt).toContain('.xirang/references/quality/optimization.md');
+    expect(opt).toMatch(/^(?:If|When) (?:either )?Opt disposition or cumulative verification (?:remains pending|is (?:still )?pending), read `\.xirang\/references\/quality\/optimization\.md` for Step 4\.$/i);
     const seal = sentences.find(sentence => /(?:only Seal remains|Seal is the only)/i.test(sentence));
     expect(seal).toContain('.xirang/references/quality/seal.md');
     expect(seal).not.toContain('quality/optimization.md');

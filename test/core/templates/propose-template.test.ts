@@ -17,8 +17,8 @@ describe('propose template post-validation flow', () => {
     const clauses = getXirangProposeSkillTemplate().instructions.split(/(?<=\.)\s+/);
     const references = clauses.flatMap(clause => projectReferenceRoutes(clause).filter(path => path.startsWith('.xirang/references/propose/')).map(path => ({ clause, path })));
     for (const [trigger, expected] of [
-      [/\b(?:after|once|when)\b.*preparation.*(?:complete|finish|passes)|\bafter preparation\b/i, 'propose/drafting.md'],
-      [/\b(?:after|once|when)\b.*artifacts.*(?:complete|finish|ready)/i, 'propose/closing.md'],
+      [/^(?:(?:Once|When|After) preparation (?:passes|succeeds|is complete)|After (?:successful )?preparation), read\b/i, 'propose/drafting.md'],
+      [/^(?:After|Once|When) all artifacts are (?:complete|finished|ready), read\b/i, 'propose/closing.md'],
     ] as const) {
       const routes = references.filter(route => route.path === `.xirang/references/${expected}`);
       expect(routes).toHaveLength(1);

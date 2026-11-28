@@ -17,7 +17,7 @@ import {
   getAllToolVersionStatus,
 } from '../../../src/core/shared/tool-detection.js';
 
-const managedSkill = '---\nmetadata: { generatedBy: "0.23.0" }\n---\nManaged skill';
+const managedSkill = '---\nmetadata: { author: xirang, generatedBy: "0.23.0" }\n---\nManaged skill';
 
 describe('tool-detection', () => {
   let testDir: string;
@@ -128,6 +128,12 @@ describe('tool-detection', () => {
   });
 
   describe('extractGeneratedByVersion', () => {
+    it.each([['xirang', '0.6.0-rc.1+build'], ['opsx', null], ['openspec', null]])('only recognizes a Xirang version in a %s header', async (author, expected) => {
+      const filePath = path.join(testDir, 'skill.md');
+      await fs.writeFile(filePath, `---\nmetadata: { author: ${author}, generatedBy: "0.6.0-rc.1+build" }\n---\nGenerated content`);
+      expect(extractGeneratedByVersion(filePath)).toBe(expected);
+    });
+
     it('should return null for non-existent file', () => {
       const version = extractGeneratedByVersion(path.join(testDir, 'missing.md'));
       expect(version).toBeNull();
@@ -171,6 +177,7 @@ Content here
       await fs.writeFile(filePath, `---
 name: xirang-explore
 metadata:
+  author: xirang
   generatedBy: '0.24.0'
 ---
 
@@ -186,6 +193,7 @@ Content here
       await fs.writeFile(filePath, `---
 name: xirang-explore
 metadata:
+  author: xirang
   generatedBy: 0.25.0
 ---
 
@@ -318,6 +326,7 @@ Content here
       await fs.mkdir(claudeSkillDir, { recursive: true });
       await fs.writeFile(path.join(claudeSkillDir, 'SKILL.md'), `---
 metadata:
+  author: xirang
   generatedBy: "0.22.0"
 ---
 `);
@@ -327,6 +336,7 @@ metadata:
       await fs.mkdir(cursorSkillDir, { recursive: true });
       await fs.writeFile(path.join(cursorSkillDir, 'SKILL.md'), `---
 metadata:
+  author: xirang
   generatedBy: "0.23.0"
 ---
 `);
