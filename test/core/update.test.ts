@@ -517,6 +517,11 @@ describe('UpdateCommand', () => {
     ['local mapping overrides a damaged value for the same key', '<<: {<<: !!set {? [decomposition, *missing]}, decomposition: $old}', true],
     ['ambiguous extracted key can shadow a later value', '<<: !!set {? [*missing, c4], ? [decomposition, $old]}', false],
     ['ambiguous earlier key can only supply the same value', '<<: !!set {? [*missing, $old], ? [decomposition, $old]}', true],
+    ['first entry supplies the value for the same unresolved key', '<<: !!set {? [*missing, $old], ? [*missing, c4], ? [decomposition, $old]}', true],
+    ['first entry may shadow the old value for the same unresolved key', '<<: !!set {? [*missing, c4], ? [*missing, $old], ? [decomposition, $old]}', false],
+    ['different unresolved keys need independent bindings', '<<: !!set {? [*missing, $old], ? [*other, c4], ? [decomposition, $old]}', false],
+    ['aliased tuples still share the first unresolved key', 'entry: &entry [*missing, $old]\n<<: !!set {? *entry, ? [*missing, c4], ? [decomposition, $old]}', true],
+    ['different unresolved keys with identical values agree', '<<: !!set {? [*missing, $old], ? [*other, $old], ? [decomposition, $old]}', true],
     ['damaged tuple tail does not affect the extracted pair', '<<: !!set {? [decomposition, $old, *missing]}', true],
     ['distinct tuple keys do not override each other', '<<: !!set {? [[decomposition], *missing], ? [[decomposition], $old]}', false],
   ] as const)('retains independent information from partially damaged Set sources: %s', async (_case, fields, determinate) => {
@@ -524,8 +529,10 @@ describe('UpdateCommand', () => {
     const old = 'xirang-semantic-refinement.md';
     const header = '%YAML 1.1\n---\nconfigVersion: 1\n';
     const body = fields.replaceAll('$old', old);
-    const controls = ['c4', 'decomposition', '[decomposition]', JSON.stringify(old)];
-    const results = controls.map(value => parseYaml(`${header}context: &missing ${value}\n${body}`, { logLevel: 'silent' }).decomposition);
+    const controls = ['c4', 'decomposition', '[decomposition]', '!!binary ZGVjb21wb3NpdGlvbg==', JSON.stringify(old)];
+    const results = controls.flatMap(value => controls.map(other => parseYaml(
+      `${header}context: [&missing ${value}, &other ${other}]\n${body}`, { logLevel: 'silent' },
+    ).decomposition));
     expect(results.every(value => value === old)).toBe(determinate);
 
     const content = header + body;

@@ -137,6 +137,9 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
     // member independently, then inspect only the extracted pair if necessary.
     const single = mapping.clone();
     if (!isMap(single)) return undefined;
+    // Each unresolved anchor stands for one key within this source. Unlike
+    // ordinary map writes, the merge consumes only the first value for it.
+    const unresolvedKeys = new Set<string>();
     for (const item of mapping.items) {
       single.items = [item];
       try {
@@ -157,7 +160,8 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
         } else if (isSeq(resolved)) {
           const matches = mergedSequenceMatches(resolved);
           if (matches !== false) append(resolved, assigned, matches === undefined ? true : undefined);
-        } else if (isAlias(key) && !resolved) {
+        } else if (isAlias(key) && !resolved && !unresolvedKeys.has(key.source)) {
+          unresolvedKeys.add(key.source);
           result.set(Symbol(), { value: assigned, aliases: new Map() });
         }
       }
