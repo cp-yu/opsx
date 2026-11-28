@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 14,
+  "revision": 15,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -210,6 +210,18 @@
         "CRITICAL [skill-generation / 阶段指导渐进开放: Build 只有在用户确认提升后才读取提升指导] — HEAD 的 Build、审阅参考和 common 没有提前加载提升指导（`guidance/skills/build.md:44`、`guidance/references/build/review.md:45–55`、`guidance/skills/common.md:38–54`）。但在外部源码副本中仅向 common 新增「进入 Build 后立即读取 `build/promotion.md`，无需等准备或确认」，并同步 Pi 投影，149 项相关测试仍全绿。`test/core/templates/build.test.ts:6–48` 能检出 Build 自身及阶段参考的提前入口，但不检查共同入口引入的旁路；`test/core/workflow-installation.test.ts:807–824` 比较路径集合，额外读取指令不改变集合。这是静态指引的验证缺口，不是 Agent 实际执行失败。Recurs: c1c067c7ffbc4f7cd6de99d85738ac589a6b9b43（原 Build 入口反例已有覆盖，同一门禁仍可经 common 绕过）。"
       ],
       "recordedRevision": 14
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "2c0e6e274d9d044754e63a29a6c0a5ed91e0959a",
+      "result": "FAIL",
+      "summary": "从隔离记录的 baseCommit 314861feea375cba714b06fb0b7c7514764fd185 审查了完整累计 Change。真实 CLI 验证了 24 种工具共用 41 份分组参考、无工具模式保留 15 份、正常旧版迁移后再次更新静默，以及默认参考被用户文件占用时保留原配置和旧参考。仍有一个 Codex 中断恢复缺陷，以及 Apply、Build 的静态指导或持久验证缺口。未进行 Agent 实际行为对比；审查期间 HEAD 未变。",
+      "findings": [
+        "CRITICAL [workspace-update / Business Logic: 普通 update 恢复已确认归属但正文写入中断的内部 Agent] — CLI 实测缺陷。用旧版真实全工具安装的副本，将 Codex Reviewer 截断在生成的 `developer_instructions = \"\"\"` 开头，保留完整所有权标记，且没有用户 model。更新应恢复受管角色正文并完成旧参考清理。实际首次 update 写入 41 份分组参考并把配置升至 v2，随后以 TOML `unfinished string` 退出 1，角色和 30 份旧平铺文件留在原处；在仅有同版本角色不完整的工作区，普通重试和 `--force` 也都无法恢复。`src/core/templates/sync-engine.ts:480–486,534–569,648–671` 已能确认所有权，却在比较或重写时解析整份 TOML；`src/core/update.ts:81–95,109–127` 因而无法走到旧参考退役。旧版确实直接写入角色文件（`314861fe:src/core/templates/sync-engine.ts:466–479`），新版原子替换不能修复升级前已留下的这种状态。`test/core/workflow-installation.test.ts:312–343` 覆盖截断的 Pi Markdown 正文，`:640–671` 覆盖合法 Codex TOML 的模型保留，均不能检出该情形。Recurs: 792b4d16d0e0328861222a9ddc4d71e11fe6834f（中断恢复修正覆盖了 Pi 和可解析的旧角色；整文件 TOML 解析引入了 Codex 的新恢复阻塞）。",
+        "CRITICAL [skill-generation / Key Acceptance Cases: Review、Opt 已完成且只剩 Seal 时不重新加载其他步骤] — 静态指导冲突及验证缺口，不是 Agent 实际运行失败。目标明确规定该分支只另读 `quality/seal.md`（`.xirang/changes/reorganize-guidance-references/elements/skill-generation.md:21–26,126–128`）。`guidance/skills/apply-change.md:48–49,63–71` 已保留 Coordinator，并在 findings 和裁定已明确时直接路由 Seal；但 `guidance/references/quality/seal.md:4–8` 又无条件要求在恢复或直接入口完成另一份 `quality/review-findings.md` 中的门禁，没有区分已核清、无待处理问题但未持有该参考正文的情形。需要保留未确认 findings 和措辞裁定的有条件分支，不应扩大普通 Seal-only 路径的必读集合。`test/core/templates/apply-change.test.ts:26–39,228–236` 只保护准备阶段的 Opt/Seal 分流及部分正向内容；仅在外部加载时向 Seal 正文追加「Seal-only 恢复也读取完整 `quality/review.md`」，相关 624 项测试仍全绿。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a（准备阶段的错误 Opt 路由已修复；同一 Seal-only 保证在下游指导及其验证中仍未完整落实）。",
+        "CRITICAL [skill-generation / 阶段指导渐进开放: Build 续做校验时不提前读 authoring，需修改 Candidate 语义才回编写] — 持久静态验证缺口。HEAD 的 `guidance/skills/build.md:28–44` 和 `guidance/references/build/review.md:4–12,42–49` 给出了正确分流，`guidance/skills/common.md:48–54,71–90` 也没有提前读 authoring 的规定。但仅在外部加载时向公共入口注入「进入 Build 就读取 `build/authoring.md`，再判断当前阶段」，相关 624 项测试仍全绿。`test/core/templates/build.test.ts:6–59,158–170` 检查 Build 本身及阶段参考中的路由，并针对公共指导排除提前读 promotion，却不保护同一公共入口的 authoring 旁路；`test/core/workflow-installation.test.ts:840–861` 验证交付路径集合，提前读取同一个已交付文件不会改变集合。Recurs: 4e97266ec48c71a5d8b0f7b2709b411a19ca4a1e（原 review 正文旁路已有配对检查，同一阶段隔离保证仍可经公共前置指导绕过）。"
+      ],
+      "recordedRevision": 15
     }
   ],
   "opt": null,

@@ -33,6 +33,18 @@ describe('apply change workflow template', () => {
     expect(seal).not.toContain('quality/optimization.md');
   });
 
+  it('keeps the Seal-only path independent of Review and Opt guidance', () => {
+    const seal = workflowReference(getApplyChangeSkillTemplate(), 'quality/seal');
+    const routes = seal.split('\n').flatMap(line => projectReferenceRoutes(line).map(route => [route, line]));
+    expect(routes.map(([route]) => route)).toEqual([
+      '.xirang/references/quality/review-findings.md', '.xirang/references/quality/wording-clarification.md',
+    ]);
+    expect(routes[0][1]).toMatch(/^(?:If|When) .*\bfindings or rulings\b.*\b(?:not established|remain unknown)\b.*\bQUESTION remains unresolved\b.*\bQUESTION gate\b/i);
+    expect(routes[0][1]).toMatch(/\b(?:findings and rulings are established|findings and rulings are known)\b.*\bnone remains unresolved\b.*\bwithout (?:loading|reading) that reference\b/i);
+    expect(routes[1][1]).toMatch(/^(?:When|If) sealing a wording clarification with no retained Opt changes, /);
+    expect(seal).not.toMatch(/\bquality\/(?:review|optimization)\.md\b/i);
+  });
+
   it('routes valid partial QUESTION opinions to the findings gate even when PASS', () => {
     const partial = workflowReference(getApplyChangeSkillTemplate(), 'apply/partial-review');
     const route = partial.split('\n').find(line => line.includes('.xirang/references/quality/review-findings.md'));

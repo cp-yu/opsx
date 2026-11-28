@@ -81,3 +81,5 @@
 - [x] [code_fix] 恢复 Build 在请求确认前的 Candidate 重新校验，并以变异分别验证确认前与提升前均不可复用旧结果。
 - [x] [code_fix] 解析并保留角色的真实用户模型值，覆盖 Codex TOML 字符串形式及 Pi/Codex 特殊字符，验证同版本更新收敛。
 - [x] [code_fix] 逐工具阻止分组参考重复物化；覆盖 common 等共享前置指导提前加载 Build 提升参考的静态旁路。
+- [x] [code_fix] 普通 update 恢复旧版受管 Codex 角色已识别的生成正文截断，保留完整模型设置，不猜测损坏设置。
+- [x] [code_fix] Seal-only 恢复按需加载 QUESTION 和措辞协议；Build 的公共前置指导不得绕过任一阶段入口。

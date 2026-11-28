@@ -36,13 +36,13 @@ describe('xirang-build workflow', () => {
     }
   });
 
-  it('keeps the shared Build prerequisites free of early promotion routes', () => {
+  it('keeps the shared Build prerequisites free of phase-specific routes', () => {
     const common = getCommonSkillTemplate();
     const build = getBuildSkillTemplate();
     const isSharedReference = (file: { path: string }) => !file.path.startsWith('references/build/');
     for (const text of [common.instructions, ...(common.referenceFiles ?? []).map(file => file.content),
       ...(build.referenceFiles ?? []).filter(isSharedReference).map(file => file.content)]) {
-      expect(text).not.toMatch(/\bbuild\/promotion\.md\b/i);
+      expect(text).not.toMatch(/\bbuild\/(?:authoring|review|promotion)\.md\b/i);
     }
   });
 

@@ -11,6 +11,7 @@ import type { SkillReferenceFile } from '../templates/types.js';
 import { getExperimenterSubagentTemplate } from '../templates/workflows/experimenter.js';
 
 export type SubagentArtifactFormat = 'markdown' | 'toml';
+export const CODEX_AGENT_PROMPT_OPEN = 'developer_instructions = """';
 
 export interface SubagentTemplate {
   name: string;
@@ -133,7 +134,7 @@ function renderCodexToml(template: SubagentTemplate): string {
       sandbox_mode: template.mode ?? 'read-only',
     }).trimEnd(),
     '',
-    'developer_instructions = """',
+    CODEX_AGENT_PROMPT_OPEN,
     escapeTomlMultilineString(template.prompt),
     '"""',
     '',

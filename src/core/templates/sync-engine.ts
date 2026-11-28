@@ -10,7 +10,7 @@ import path from 'path';
 import * as fs from 'fs';
 import { createHash } from 'crypto';
 import { parse as parseYaml } from 'yaml';
-import { parse as parseToml } from 'smol-toml';
+import { parse as parseToml, TomlError } from 'smol-toml';
 import { FileSystemUtils } from '../../utils/file-system.js';
 import { getAITool, XIRANG_DIR_NAME } from '../config.js';
 import {
@@ -19,6 +19,7 @@ import {
   getManagedSkillDirNames,
 } from '../shared/skill-generation.js';
 import {
+  CODEX_AGENT_PROMPT_OPEN,
   getInternalSubagentTemplates,
   generateSubagentContent,
   type SubagentArtifactFormat,
@@ -477,12 +478,28 @@ async function writeSkills(request: ArtifactSyncRequest, plan: ToolSyncPlan): Pr
   return written;
 }
 
+function codexAgentModel(content: string): unknown {
+  try {
+    return parseToml(content).model;
+  } catch (error) {
+    if (!(error instanceof TomlError)) throw error;
+    const lines = content.split('\n');
+    const line = lines[error.line - 1]?.replace(/\r$/, '');
+    const interruptedOpen = line && error.line === lines.length && CODEX_AGENT_PROMPT_OPEN.startsWith(line);
+    const unfinishedBody = line === CODEX_AGENT_PROMPT_OPEN && error.column === CODEX_AGENT_PROMPT_OPEN.length - 2;
+    if (!interruptedOpen && !unfinishedBody) throw error;
+    // Older Xirang wrote the generated prompt (the last field) in place.
+    // Repair its truncated tail only when the preceding user settings parse.
+    return parseToml(lines.slice(0, error.line - 1).join('\n') + '\n').model;
+  }
+}
+
 function extractUserModel(
   content: string,
   extension: string
 ): string | undefined {
   if (extension === 'toml') {
-    const model = parseToml(content).model;
+    const model = codexAgentModel(content);
     return typeof model === 'string' ? model : undefined;
   }
 
