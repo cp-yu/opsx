@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 30,
+  "revision": 31,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -399,6 +399,18 @@
         "CRITICAL [workspace-update / Edge Cases and Exception Handling: 不得诊断实际未生效的退役引用] — `<<: {<<: [&M {? &K [decomposition] : c4}, *M], ? *K : OLD}` 仅在无关的 `context: *X` 处损坏。正常对照及只修该值的真实 config project 均返回 c4：yaml 2.8.2 每次合并 M 都重新转换其直接定义的序列键，外层 *K 只覆盖第二个实例，第一个仍先占根属性。单次合并或让 M 使用外部已绑定的 *K 时，正常对照才返回 OLD。真实 update 保留损坏配置原字节并退役旧参考，随后 check 却额外报 CONFIG_REFERENCE_UNREADABLE（目标见 .xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–87，design.md:87–91）。src/core/config-check.ts:175–179,205–230 以 AST 节点缓存来源和键身份，把两个运行时实例折成一个。证据：repeatSourceRecreatesKey、singleSourceCanOverrideRecreatedKey、repeatSourceUsesOutsideAlias 及其 intact 日志。test/core/update.test.ts:485–499 检查不同节点或共享外部别名，不检查同一节点重复转换。Recurs: 53fa88dfed21e7fff9ee8b0b847691fd8d147b01；此前的 Set 误报场景已覆盖，这次是普通 Map 实例身份的遗漏。"
       ],
       "recordedRevision": 30
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "02aed4aa00fb7045ec302f980b2f786a0bb7f3c2",
+      "result": "FAIL",
+      "summary": "只读审查隔离基线 314861feea375cba714b06fb0b7c7514764fd185 至 HEAD 的完整累计 Change；核对了确认记录、14 个 Delta 单元与 Expected Semantic Model。Review 30 的四类原反例在当前版本均已纠正；重放 22 个真实 CLI 场景与候选日志一致，但独立测试又复现两个确定漏报及一个误报。Linux 真实 CLI 验证 24 工具的新装与旧版升级交付逐字节相同（168 skills、12 角色文件、41 份共享参考），再次 update 静默；无工具仍为 15 份参考且无 skills。另核对了 Archive 实交付正文及现有结构断言，未发现阻塞。不推断 Agent 实际行为，未实跑原生 Windows/macOS，未运行 nvim-writeback。HEAD 未移动，工作区及暂存区干净。独立输入、脚本及日志：/tmp/c2/reviewer31-independent.LqiBXU/。",
+      "findings": [
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 与无关未解析别名无关的显式旧引用仍须诊断] — 在 `%YAML 1.1` 文档中写 `configVersion: 1`、`decomposition: xirang-semantic-refinement.md`、`context: [*H0, *H1, *H2, *H3]`。这四个别名只能改变 context 的值，不能写入根属性。真实 update 保留配置字节并退休旧文件；随后 check 退出 1 但只报 CONFIG_UNREADABLE；将别名减为三个则还会报告 CONFIG_REFERENCE_UNREADABLE，健康对照的 project 返回旧路径。`src/core/config-diagnostic-yaml.ts:6–7,93–145,156–178` 对无关别名也枚举绑定，512 次用完及达到 12 个洞都直接否定证明；`src/core/config-check.ts:68–79,90–99` 因而不检查该文件。这违反 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–87` 及 `tasks.md:56,101`。`test/core/update.test.ts:550–625` 的小样本可在引入该预算漏报时继续通过；`git grep -n -E 'MAX_CONVERSIONS|MAX_MISSING_BINDINGS|\\*H[0-9]' HEAD -- test` 无匹配。证据：budget3/4/12 系列。Recurs: 9d13c21d4918865a16bbf703a0b57b59529fb6da；此前独立值的原缺陷已修复，这次是同一保证在新预算边界上的回归。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 无关集合的转换失败不得压掉可独立确定的旧引用] — 在 YAML 1.1 中保留显式 `decomposition: xirang-semantic-refinement.md`，另写 `context: !!omap [{decomposition: a}, {? *X : b}]`。给 *X 绑定不同的键只改变 context；绑定 `decomposition` 会被 YAML 转换器拒绝为 Ordered maps must not include duplicate keys，也不能改变根字段。真实 update 不写配置并退休旧文件，check 只报 CONFIG_UNREADABLE。`src/core/config-diagnostic-yaml.ts:137–145,156–178` 试到此不可行绑定就直接返回 false；`src/core/config-check.ts:75–79,90–99` 不再报告可确定的旧引用。对照 `omap-fixed` 的真实 project 仍返回旧路径；目标见 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–87`。`test/core/update.test.ts:452–481` 的有序映射用例只覆盖内部坏值，不能检出合成绑定造成的重复键失败；`git grep -n '!!omap' HEAD -- test/core/update.test.ts test/commands/config.test.ts test/core/project-config.test.ts` 只命中该坏值用例。Recurs: 9d13c21d4918865a16bbf703a0b57b59529fb6da；同一独立旧值保证在原 Review 未覆盖的转换失败分支仍未实现。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 同一缺失绑定在不同用法下仍有歧义时不得报告旧引用] — YAML 1.1 的 `mixed.yaml`（`seed: &S [{}]`、`context: {<<: !!set {? *X}}`、`<<: *X`、`<<: {decomposition: xirang-semantic-refinement.md}`）中，真实 update 保留配置原字节并退休旧文件，但 check 误报 CONFIG_REFERENCE_UNREADABLE。只在前方补 `seed2: &X [{}]` 或 `seed2: &X [{decomposition: c4}]`，两份合法对照的真实 config project 分别返回旧路径和 `.xirang/references/c4.md`。`src/core/config-diagnostic-yaml.ts:68–91,108–118,137–145,156–175` 把兼具 Set 成员和直接合并源的洞限制为合成 Map 加已有锚点，随后把不可迭代 Map 排除；已有 &S 恰好给出能通过的旧值，却没有代表仍合法、能给出 c4 的序列合并源。`test/core/update.test.ts:512–547,586–625` 对 Set 成员与缺失合并源分开取样，此误报仍可通过；`git grep -n -E '\\*X.*merge source|<<: \\*X' HEAD -- test/core/update.test.ts test/commands/config.test.ts test/core/project-config.test.ts` 无匹配。目标见 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–87` 及 `tasks.md:56,101`。Recurs: 44577aaa20859b4f3a68cd88b521638d1fd97609；此前重复转换的误报已消除，本例是同一不误报保证在代表值覆盖上的新缺口。"
+      ],
+      "recordedRevision": 31
     }
   ],
   "opt": null,
