@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { isAlias, isMap, isScalar, isSeq, parseDocument, Scalar, type Document, type YAMLMap } from 'yaml';
+import { isAlias, isMap, isPair, isScalar, isSeq, parseDocument, Scalar, type Document, type YAMLMap } from 'yaml';
 import { LEGACY_DECOMPOSITION, minimumSupportedConfigVersion } from './config-migration.js';
 import { loadChangeArtifactsDefinition } from './artifact-graph/definition.js';
 import { CURRENT_CONFIG_VERSION, ProjectConfigSchema, readProjectConfig, resolveDecompositionPath } from './project-config.js';
@@ -83,13 +83,13 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
     return isSeq(merge) ? merge.items : [merge];
   };
 
-  // If conversion fails, sequence shape can still disprove a match. Array
-  // coercion inserts commas regardless of the values of the missing items.
+  // Conversion failure does not change a collection's JS representation.
+  // Map/Set members stringify as objects, and arrays insert a comma between items.
   function sequenceKeyMatches(node: unknown, visited = new Set<unknown>()): boolean | undefined {
     const resolved = resolve(node);
     if (isScalar(resolved)) return String(resolved.value ?? '') === field;
+    if (isMap(resolved) || isPair(resolved) || (isSeq(resolved) && resolved.tag === 'tag:yaml.org,2002:omap')) return false;
     if (!isSeq(resolved) || visited.has(resolved)) return undefined;
-    if (resolved.tag && resolved.tag !== 'tag:yaml.org,2002:seq') return undefined;
     if (resolved.items.length === 0) return field === '';
     if (resolved.items.length > 1) return field.includes(',') ? undefined : false;
     visited.add(resolved);

@@ -73,6 +73,8 @@ describe('xirang archive skill content', () => {
     const boundaryReference = readReference('references/archive/commit-boundary.md');
     const mergeReference = readReference('references/archive/commit-merge-summary.md');
     const surfaces = [...guidanceSurfaces(template)];
+    const clauses = surfaces.flatMap(([source, body]) => body.split(/(?<=\.)\s+|\n/)
+      .map(clause => ({ source, clause: clause.trim() })));
     const routeByKey = new Map<string, string>();
     for (const [key, file] of [['archive', 'commit-archive'], ['boundary', 'commit-boundary'], ['merge', 'commit-merge-summary']]) {
       const name = `archive/${file}`;
@@ -89,13 +91,23 @@ describe('xirang archive skill content', () => {
 
       // A user-configured read need not name the built-in reference at all.
       const selector = new RegExp(`\\bgit\\.commitMessage\\.${key}\\b`);
-      const configuredRoutes = surfaces.flatMap(([source, body]) => body.split(/(?<=\.)\s+|\n/)
-        .filter(clause => selector.test(clause)).map(clause => ({ source, clause: clause.trim() })));
+      const configuredRoutes = clauses.filter(({ clause }) => selector.test(clause));
       expect(configuredRoutes, key).toEqual([
         { source: 'references/archive/git-handoff.md', clause: routes[0].clause },
         { source: `references/${name}.md`, clause: expect.stringMatching(/^(?:Use|Follow) this built-in (?:format|template) (?:when|if) `git\.commitMessage\.(?:archive|boundary|merge)` is (?:not configured|unset|not set)\.$/i) },
       ]);
     }
+    // Classify reads by their action and purpose too: a project path can be
+    // described without spelling either the config selector or fallback file.
+    const templateReads = clauses.filter(({ clause }) =>
+      /\b(?:read|load|open|fetch|consult|inspect|preload|cat|source|retrieve|access)\b/i.test(clause) && (
+        /\bgit\.commitMessage\.(?:archive|boundary|merge)\b|\b(?:commit[ -]message|(?:archive|boundary|merge|squash) (?:commit |summary )?message|(?:archive|boundary|merge|squash) (?:commit )?template)\b/i.test(clause) ||
+        /\b(?:configured|user[- ](?:provided|defined|selected|supplied)|custom)\b[^.\n]{0,80}\b(?:template|(?:project[- ]relative )?(?:path|file))\b/i.test(clause)
+      ));
+    expect(templateReads).toEqual([...routeByKey.values()]
+      .sort((a, b) => instructions.indexOf(a) - instructions.indexOf(b))
+      .map(clause => ({ source: 'references/archive/git-handoff.md', clause })));
+
     const archiveRoute = routeByKey.get('archive')!;
     const archiveReadAt = instructions.indexOf(archiveRoute);
     expect(archiveReadAt).toBeGreaterThanOrEqual(0);
@@ -117,10 +129,8 @@ describe('xirang archive skill content', () => {
     expect(mergeReadAt).toBeGreaterThanOrEqual(0);
     const mergeGate = instructions.slice(0, mergeReadAt).trimEnd().split(/(?<=\.)\s+/).at(-1);
     expect(mergeGate).toMatch(/^(?:If|When) a merge or squash commit message is (?:needed|required), (?:prepare|build) it from the configured or built-in merge template\.$/i);
-    const mergePreparation = surfaces.flatMap(([, body]) =>
-      body.split(/(?<=\.)\s+|\n/).map(clause => clause.trim()).filter(clause =>
-        /\b(?:merge or squash|merge\/squash|merge|squash) (?:commit )?message\b|\bmerge (?:message )?template\b/i.test(clause)),
-    );
+    const mergePreparation = clauses.map(({ clause }) => clause).filter(clause =>
+      /\b(?:merge or squash|merge\/squash|merge|squash) (?:commit )?message\b|\bmerge (?:message )?template\b/i.test(clause));
     expect(mergePreparation).toEqual([mergeGate]);
     expect(instructions.indexOf('`git merge --no-ff`')).toBeGreaterThan(mergeReadAt);
     expect(instructions).not.toContain('read `references/archive/commit-archive.md` before creating the Xirang/docs archive commit');
