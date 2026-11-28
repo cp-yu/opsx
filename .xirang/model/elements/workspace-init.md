@@ -19,7 +19,7 @@ Workspace Init SHALL 通过 setup 创建可用工作区骨架、带说明的项�
 
 setup SHALL 为显式选择的工具交付 common、六个阶段 skills 和适用内部角色/共享 references。Project Build 使用 xirang-build，调用指导由工具适配按需提供，不在无必要结果的回执中重复整套 onboarding。所有路径使用平台 API，非交互场景要求显式合法 --tools。
 
-setup SHALL 创建带完整字段说明、功能性默认值和可选注释示例的项目配置，configVersion 为 1，definitionDepth 为 2，decomposition 为 xirang-semantic-refinement.md；可选项不为介绍而启用。仅 setup 创建项目配置，其他命令不恢复缺失或损坏文件。
+setup SHALL 创建带完整字段说明、功能性默认值和可选注释示例的项目配置，configVersion 为 2，definitionDepth 为 2，decomposition 为 .xirang/references/model/decomposition.md；可选项不为介绍而启用。仅 setup 创建项目配置，其他命令不恢复缺失或损坏文件。
 
 已有工作区 SHALL 保留模型、配置及用户内容；有 .yml 时沿用，不另造 .yaml。保留用户明确 decomposition（包括 c4 或自定义路径），只在用户明确选择工具后刷新受管工作面，不把重跑 setup 当隐式配置迁移。
 
@@ -39,7 +39,7 @@ setup SHALL 创建带完整字段说明、功能性默认值和可选注释示�
 
 #### Acceptance Case: 新配置与发现入口
 
-新 YAML 有 configVersion 1、definitionDepth 2、默认分解文件及完整说明，可选内容为注释示例；完成提示含实际路径、代表性能力和三个配置入口。
+新 YAML 有 configVersion 2、definitionDepth 2、默认分解文件 .xirang/references/model/decomposition.md 及完整说明，可选内容为注释示例；完成提示含实际路径、代表性能力和三个配置入口。
 
 #### Acceptance Case: 保留已有配置
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 36,
+  "revision": 39,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -472,8 +472,25 @@
         "CRITICAL [agent / 按用户意图修改项目配置: 获授权后依据完整模板修复原文件并执行只读校验] — 目标 Contract（.xirang/changes/reorganize-guidance-references/elements/agent.md:12–17）要求现有编辑入口明确这三个动作。真实 setup 生成的参考经逐字节核对，确实交付了 guidance/references/configuration/edit.md:6–11 的新协议。但直接使用此提交的仓库工作面时，.pi/skills/xirang-common/SKILL.md:59、78 会读取受版本控制的 .xirang/references/configuration/edit.md:4–10；该文件仍只说用户可委托恢复，未要求依据完整模板修复同一文件，且把 config check 写成仅在适用时运行。新安装与当前工作面因此交付不同协议。test/core/templates/propose-template.test.ts:362–380 检查由源模板组装的正文，不读取受跟踪的参考；只更新源而漏同步该交付文件，现有断言仍通过。Recurs: eacaecbe522b08bbc3d85e529f679aa8240ac3c7；上一轮缺失的规则已在新生成的工作面补齐，但未同步至本仓库的既有交付文件。"
       ],
       "recordedRevision": 36
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "59f30143acf98d53286965e1baa856ad2b7720b2",
+      "result": "PASS",
+      "summary": "以隔离基线 314861feea375cba714b06fb0b7c7514764fd185 审查累计 Change。绑定 Record 无相关漂移，25 项覆盖为 current；Expected Semantic Model 校验通过。Review 36 的唯一阻断已解决：仓库 Pi 入口（.pi/skills/xirang-common/SKILL.md:51–59、78）所指的跟踪正文（.xirang/references/configuration/edit.md:4–10）与规范源（guidance/references/configuration/edit.md:6–12）及真实新装交付一致，明确要求获授权后按完整模板修复原文件，再运行只读 config check。独立构建的 Linux CLI 验证了 41 份跟踪参考与新装逐字节一致；仅回置旧版编辑参考后，普通同版本 update 只刷新该文件，重复 update 静默且文件字节、inode 和修改时间均不变。累计复核覆盖 24 种工具的基线升级、无工具模式的 15 份公共参考及配置边界：可读 YAML 保留结构化解析告警和适用诊断，仅抑制集合键转换提示；损坏 YAML 不推断字段或引用，不改写原文件（src/core/project-config.ts:249–270；src/core/config-check.ts:65–106）。16 个相关测试文件共 816 项通过。未推断 Agent 实际遵循指导，未运行原生 Windows/macOS 或重新运行 Neovim 测试。结束时 HEAD 未变，未写入仓库、共享 dist 或 Quality。",
+      "findings": [],
+      "recordedRevision": 37
     }
   ],
-  "opt": null,
-  "seal": null
+  "opt": {
+    "disposition": "not_performed",
+    "reason": "无经证据支持且收益足以抵消新改动风险的优化项；不扩大已通过复审的交付范围。"
+  },
+  "seal": {
+    "commit": "59f30143acf98d53286965e1baa856ad2b7720b2",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "Linux：59f30143 的同步更正聚焦 164 项、真实新装 / 同版本 update / 重复 update、41 参考字节一致及 Change 预览；独立 Review 37 在该提交验证 816 项。只同步参考与 Change 记账，前一提交同一实现的 3012 项通过、2 项跳过（含串行 Neovim）、构建、类型检查、lint 和 pack 证据仍适用；未验证原生 Windows/macOS 或实际 Agent 行为。",
+    "assessment": "累计 Change 通过绑定当前提交的独立 full-change Review，无发现。Record 25 项覆盖为 current，配置诊断与不改写边界、合法迁移和跟踪/新装/更新交付一致性有真实 CLI 证据。未执行 Opt，Seal 只覆盖受审查的提交。"
+  }
 }

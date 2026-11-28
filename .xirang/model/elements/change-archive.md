@@ -58,7 +58,7 @@ Boundary commit message 的 `## Changes` 章节 SHALL 如实列出 diff 清单�
   - archive CLI 完成 sync 与 mv
   - archive skill SHALL 由 agent 继续处理 git 提交流程
   - agent SHALL 按顺序处理：残余实现 diff 提交（如有）、semantic boundary commit、Xirang/docs 归档制品提交
-  - agent SHALL 在生成归档制品 commit message 前读取 `git.commitMessage.archive` 指向的用户模板，未配置时读取 `.xirang/references/xirang-archive-commit-message.md`
+  - agent SHALL 在生成归档制品 commit message 前读取 `git.commitMessage.archive` 指向的用户模板，未配置时读取 `.xirang/references/archive/commit-archive.md`
 
 - **存在未提交实现变更**
 
