@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 32,
+  "revision": 33,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -425,6 +425,18 @@
         "CRITICAL [workspace-update / Edge Cases and Exception Handling: 后续合并源已被先占值遮蔽时，搜索预算不得替代顺序判断] — `relevant-limit-masked-4` 在同一合并列表先写旧值、再放四个缺失映射成员；任何可转换的后续来源都不能替换该根属性，健康空映射及 c4 映射对照均返回旧值。相同成员放到旧值之前才产生真实歧义；末尾显式旧值的对照仍正常诊断。真实 update 删除旧参考后，4、11、12、16 项遮蔽例的 check 都漏报。`src/core/config-diagnostic-yaml.ts:122–132,194–213,234–264,279–289` 只对根显式标量短路，不识别根合并的先占结果；即使没有竞争结果也会耗尽转换或绑定预算。`test/core/update.test.ts:605–626,635–647` 仅检查少量被遮蔽来源，或有末尾显式值的多项输入。证据：`probe-extended.jsonl` 的 `relevant-limit-*`。Recurs: 02aed4aa00fb7045ec302f980b2f786a0bb7f3c2；预算漏报在另一条可确定路径上仍存在，并非健康解析真的得到多个值。"
       ],
       "recordedRevision": 32
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "c766b14262db0961c4c63bc2c4661d8816abee39",
+      "result": "FAIL",
+      "summary": "以 314861feea375cba714b06fb0b7c7514764fd185 为基线审查完整累计 Change；已核对确认 Record、当前覆盖和合成的 Expected Semantic Model，结束时 HEAD 未变。独立编译并运行的 Linux CLI 证实：损坏 YAML 只报 CONFIG_UNREADABLE，不输出有效配置，update/check 均不改配置字节，受管旧参考仍按所有权清理；可读的字符串版本对照同时报告版本错误和实际旧引用不可读。合法 v1 升级保留注释，24 工具旧版实装升级后与新装的 221 个指导制品逐字节一致，重跑无改动；无工具模式保持 15 份参考、零 skill。独立复跑 26 个测试文件、763 项均通过。阶段路由和 Archive 边界按实际生成内容与结构断言审查；Archive 未新增机器语义门禁，配置修复未新增命令、专门文档或工作面。未运行 Agent 行为 before/after，未复跑 Neovim 测试，不将 Linux 结果外推为原生 Windows/macOS 验证。FAIL 来自可读配置校验的三个实测缺陷，均非 Review 32 已撤回的损坏 YAML 恢复要求。",
+      "findings": [
+        "CRITICAL [project-config-loading / Business Logic: 可读配置的无效字段不得吞掉独立有效字段和实际引用] — Linux CLI 对 `configVersion: \"1\"`、`schema: {toString: 3}`、`context: retained` 和指向已清理旧文件的 `decomposition: xirang-semantic-refinement.md`，应诊断无效版本和 schema、保留 context，并报告 CONFIG_REFERENCE_UNREADABLE。实际只输出两个 INVALID_CONFIG，丢失 context 和 decomposition，漏报引用，原文件未改。`src/core/project-config.ts:247–271,523–528` 在生成 schema 告警时对 YAML 映射调用 `String()`；转换异常触发整份配置回退。`src/core/config-check.ts:65–91` 随后只检查回退值，看不到实际引用。`test/commands/config.test.ts:206–234` 分别覆盖无效版本和普通无效 schema 字符串，不能检出诊断格式化异常导致的连带丢失。基线 CLI 亦可复现；这是此前未报告的可读配置缺陷。",
+        "CRITICAL [project-config-loading / Key Acceptance Cases: 仅有退役 optimization 输入时只告警并退出 0] — 在默认参考可读的工作区，`configVersion: 2` 加 `optimization: &opt {loop: *opt}` 能以零解析错误转换成带循环引用的 JS 对象。`config check --json` 实际退出 1，同时返回有效配置和 CONFIG_UNREADABLE（Maximum call stack size exceeded）；原文件未改。`src/core/config-check.ts:19–34,65–75` 递归枚举被忽略的字段而不识别已访问对象，又将校验器异常归为配置不可读。`test/commands/config.test.ts:139–158` 的非循环退役字段测试仍会通过，不能保护该可读输入。基线 CLI 亦可复现；不要求从损坏 YAML 恢复内容。",
+        "CRITICAL [project-config-loading / Business Logic: 可读配置的无效版本应产生结构化字段和实际引用诊断] — `configVersion: &v [*v]` 与指向已清理旧文件的 `decomposition: xirang-semantic-refinement.md` 可成功解析和转换。预期报告无效版本及 CONFIG_REFERENCE_UNREADABLE；实际 `config check --json` 无 stdout，只报 COMMAND_ERROR（Converting circular structure to JSON），原文件未改。`src/core/config-check.ts:83–94` 将未经约束的原始版本对象放入报告，`src/commands/config.ts:130–139` 在发出各字段诊断之前序列化，导致全部诊断丢失。`test/commands/config.test.ts:161–184,206–220` 的版本夹具均可直接序列化；搜索 `git grep -n -E 'toString:|loop: \\*|cyclic|circular|recursive alias' HEAD -- test/commands/config.test.ts test/core/project-config.test.ts test/core/workflow-installation.test.ts` 无匹配。基线 CLI 亦可复现；这是报告序列化缺陷，不是 YAML 恢复问题。"
+      ],
+      "recordedRevision": 33
     }
   ],
   "opt": null,

@@ -266,9 +266,8 @@ export function readProjectConfig(projectRoot: string, warn: (message: string) =
     if (schemaResult.success) {
       config.schema = schemaResult.data;
     } else if (raw.schema !== undefined) {
-      warn(
-        `Unsupported schema '${String(raw.schema)}' in .xirang/config.yaml. Available: semantic-model`
-      );
+      const label = typeof raw.schema === 'string' ? ` '${raw.schema}'` : ' value';
+      warn(`Unsupported schema${label} in .xirang/config.yaml. Available: semantic-model`);
     }
 
     // Parse proseLanguage field using Zod, with docLanguage as a legacy fallback.

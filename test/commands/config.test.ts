@@ -219,6 +219,65 @@ describe('config command integration', () => {
     expect(fs.readFileSync(file, 'utf8')).toBe(source);
   });
 
+  it('keeps independent values and reference diagnostics when schema is an invalid mapping', async () => {
+    const dir = path.join(tempDir, '.xirang');
+    const source = 'configVersion: "1"\nschema: {toString: 3}\ncontext: retained\ndecomposition: xirang-semantic-refinement.md\n';
+    const file = path.join(dir, 'config.yaml');
+    fs.mkdirSync(dir);
+    fs.writeFileSync(file, source);
+    const project = await runCLI(['config', 'project', '--select', 'context', '--json'], { cwd: tempDir });
+    expect(project.exitCode).toBe(0);
+    expect(JSON.parse(project.stdout)).toEqual({ context: 'retained' });
+    const checked = await runCLI(['config', 'check', '--json'], { cwd: tempDir });
+    expect(checked.exitCode).toBe(1);
+    expect(JSON.parse(checked.stdout)).toMatchObject({ checkable: true, effective: {
+      context: 'retained', decomposition: '.xirang/references/xirang-semantic-refinement.md',
+    } });
+    const issues = checked.stderr.trim().split('\n').map(line => JSON.parse(line));
+    expect(issues.map(issue => [issue.field, issue.code])).toEqual([
+      ['configVersion', 'INVALID_CONFIG'], ['schema', 'INVALID_CONFIG'], ['decomposition', 'CONFIG_REFERENCE_UNREADABLE'],
+    ]);
+    expect(fs.readFileSync(file, 'utf8')).toBe(source);
+  });
+
+  it('only warns about a cyclic retired setting and still checks independent fields', async () => {
+    const dir = path.join(tempDir, '.xirang');
+    const references = path.join(dir, 'references');
+    const file = path.join(dir, 'config.yaml');
+    const source = 'configVersion: 2\noptimization: &opt {loop: *opt, enabled: true}\ncontext: retained\ndecomposition: present.md\n';
+    fs.mkdirSync(references, { recursive: true });
+    fs.writeFileSync(path.join(references, 'present.md'), 'Guidance');
+    fs.writeFileSync(file, source);
+    const checked = await runCLI(['config', 'check', '--json'], { cwd: tempDir });
+    expect(checked.exitCode, checked.stderr).toBe(0);
+    const report = JSON.parse(checked.stdout);
+    expect(report).toMatchObject({ checkable: true, valid: true, effective: { context: 'retained' } });
+    expect(report.effective).not.toHaveProperty('optimization');
+    const issues = checked.stderr.trim().split('\n').map(line => JSON.parse(line));
+    expect(issues.map(issue => [issue.field, issue.code])).toEqual([
+      ['optimization', 'IGNORED_CONFIG'], ['optimization.loop', 'IGNORED_CONFIG'], ['optimization.enabled', 'IGNORED_CONFIG'],
+    ]);
+    expect(fs.readFileSync(file, 'utf8')).toBe(source);
+  });
+
+  it('reports invalid cyclic version and an unreadable reference as structured diagnostics', async () => {
+    const dir = path.join(tempDir, '.xirang');
+    const file = path.join(dir, 'config.yaml');
+    const source = 'configVersion: &v [*v]\ndecomposition: xirang-semantic-refinement.md\n';
+    fs.mkdirSync(dir);
+    fs.writeFileSync(file, source);
+    const checked = await runCLI(['config', 'check', '--json'], { cwd: tempDir });
+    expect(checked.exitCode).toBe(1);
+    const report = JSON.parse(checked.stdout);
+    expect(report).toMatchObject({ checkable: true, valid: false, version: { target: 2 } });
+    expect(report.version).not.toHaveProperty('current');
+    const issues = checked.stderr.trim().split('\n').map(line => JSON.parse(line));
+    expect(issues.map(issue => [issue.field, issue.code])).toEqual([
+      ['configVersion', 'INVALID_CONFIG'], ['decomposition', 'CONFIG_REFERENCE_UNREADABLE'],
+    ]);
+    expect(fs.readFileSync(file, 'utf8')).toBe(source);
+  });
+
   it('preserves independent valid fields when the schema is invalid', async () => {
     const dir = path.join(tempDir, '.xirang');
     fs.mkdirSync(dir);

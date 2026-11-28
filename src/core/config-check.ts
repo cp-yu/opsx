@@ -19,16 +19,22 @@ const legacyContainers: Record<string, z.ZodType> = {
 export function inspectConfigValues(raw: unknown, targetVersion = CURRENT_CONFIG_VERSION): ConfigIssue[] {
   const issues: ConfigIssue[] = [];
   const issue = (field: string, message: string, warning = false) => issues.push({ severity: warning ? 'warning' : 'error', code: warning ? 'IGNORED_CONFIG' : 'INVALID_CONFIG', field, message, suggestion: warning ? `Remove ${field}; it is ignored.` : `Check the spelling and supported value of ${field}; run xirang config.` });
+  const ignoredAncestors = new WeakSet<object>();
+  function ignored(value: unknown, field: string) {
+    issue(field, `${field} is retired and ignored`, true);
+    if (value === null || typeof value !== 'object' || ignoredAncestors.has(value)) return;
+    // Repeated aliases on separate paths are reportable, but an alias back
+    // to an ancestor must not cause unbounded traversal.
+    ignoredAncestors.add(value);
+    for (const [key, child] of Object.entries(value)) ignored(child, `${field}.${key}`);
+    ignoredAncestors.delete(value);
+  }
   function visit(value: unknown, schema: z.ZodType, prefix: string) {
     while (schema instanceof z.ZodOptional || schema instanceof z.ZodDefault) schema = schema.unwrap() as z.ZodType;
     if (schema instanceof z.ZodObject && value && typeof value === 'object' && !Array.isArray(value)) {
       for (const [key, child] of Object.entries(value)) {
         const name = prefix ? `${prefix}.${key}` : key;
         if (IGNORED_PROJECT_CONFIG_PATHS.includes(name as typeof IGNORED_PROJECT_CONFIG_PATHS[number])) {
-          const ignored = (entry: unknown, location: string) => {
-            issue(location, `${location} is retired and ignored`, true);
-            if (entry && typeof entry === 'object') for (const [childKey, childValue] of Object.entries(entry)) ignored(childValue, `${location}.${childKey}`);
-          };
           ignored(child, name);
           continue;
         }
@@ -61,16 +67,17 @@ export function checkProjectConfig(projectRoot: string) {
   const { path: configPath, ignoredPaths } = projectConfigPath(projectRoot);
   const issues: ConfigIssue[] = [];
   let raw: unknown;
-  let parsed = false;
+  let readable = false;
   try {
     const document = parseDocument(fs.readFileSync(configPath, 'utf8'));
     if (document.errors.length) throw new Error(document.errors.map(error => error.message).join('; '));
     raw = document.toJS();
-    parsed = !!raw && typeof raw === 'object' && !Array.isArray(raw);
-    issues.push(...inspectConfigValues(raw));
+    readable = true;
   } catch (error) {
     issues.push({ severity: 'error', code: 'CONFIG_UNREADABLE', field: '', message: `${configPath}: ${error instanceof Error ? error.message : String(error)}`, suggestion: 'Use setup for a new workspace; otherwise restore or repair the config yourself or ask an Agent. check does not write files.' });
   }
+  if (readable) issues.push(...inspectConfigValues(raw));
+  const parsed = readable && !!raw && typeof raw === 'object' && !Array.isArray(raw);
   const runtimeWarnings: string[] = [];
   const effective = parsed ? normalizeProjectConfig(readProjectConfig(projectRoot, message => runtimeWarnings.push(message))) : undefined;
   const fields = PROJECT_CONFIG_FIELDS.filter(field => field.path !== 'docLanguage').map(field => {
@@ -91,5 +98,8 @@ export function checkProjectConfig(projectRoot: string) {
       issues.push({ severity: 'error', code: 'CONFIG_REFERENCE_UNREADABLE', field: field.path, message: `${target}: ${error instanceof Error ? error.message : String(error)}`, suggestion: 'Correct the reference or provide the readable guidance/template file.' });
     }
   }
-  return { path: configPath, ignoredPaths, version: { current: configValue(raw, 'configVersion'), target: CURRENT_CONFIG_VERSION, retainedOperations: 10, minimumSupportedStart: minimumSupportedConfigVersion() }, effective, fields, runtimeWarnings, checkable: parsed, valid: !issues.some(issue => issue.severity === 'error'), issues };
+  const version = configValue(raw, 'configVersion');
+  // Keep scalar metadata, never echo an unvalidated object graph into the report.
+  const current = version === null || typeof version === 'number' || typeof version === 'string' || typeof version === 'boolean' ? version : undefined;
+  return { path: configPath, ignoredPaths, version: { current, target: CURRENT_CONFIG_VERSION, retainedOperations: 10, minimumSupportedStart: minimumSupportedConfigVersion() }, effective, fields, runtimeWarnings, checkable: parsed, valid: !issues.some(issue => issue.severity === 'error'), issues };
 }
