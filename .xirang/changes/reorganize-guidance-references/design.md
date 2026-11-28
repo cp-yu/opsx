@@ -76,6 +76,8 @@ Build 常跨会话续做，skill 要求先判断当前阶段，只读该阶段 r
 
 - 替代方案：默认分解指导保留在顶层作为唯一例外（打破“受管文件都在子目录”），或不迁移（几乎所有项目的结构工作失效）。用户选择迁移。
 
+`config check` 继续验证可读配置的字段和引用，也适用于配置可读但版本非法的情况。无法解析或转换时只报告 `CONFIG_UNREADABLE`，不尝试恢复字段或旧引用；删除相关回退，不加替代的损坏 YAML 求值器。此前复审中已完成的损坏 YAML 恢复纠正仅作为历史记录保留，不是当前验收承诺。修复由获授权的 Agent 依据已有完整项目配置模板完成，再由 `config check` 验证；不新增修复指导。原有受管清理和健康配置迁移不变。
+
 ### 6. 目标顺序规则
 
 在 `guidance/skills/apply-change.md` Implementation Discipline 中“Process unfinished `## Required Corrections` … before pending goals.”之后新增：“When choosing the next goal, follow any order the user explicitly required; otherwise choose the order from current code and test evidence. Goal order in `tasks.md` alone is not a required order.” 原 `apply.instruction` 中的顺序规则随 apply 块删除，执行侧无对应规则；Required Corrections 优先不变。
@@ -87,7 +89,7 @@ Build 常跨会话续做，skill 要求先判断当前阶段，只读该阶段 r
 ## Risks / Trade-offs
 
 - [保证“每条原规则在新布局中仍可达”跨越源文件重组、skill 中的读取指引与同步器三处；漏掉阶段转换处的读取指引会让 Agent 缺少所需规则而不报错] → 每个分割点写明读取指引；持久测试检查引用路径存在且每份 reference 被引用；一次性段落保全检查；Apply 时专门核对续做入口（Build 续做、Apply 从 Opt 或 Seal 开始）。可选的行为评估（harness-optimization-methodology）不在本 Change 范围内。
-- [保证“update 后结构分解指导可读”跨越配置迁移与旧文件清理；配置因版本非法或损坏未迁移、而旧平铺文件已被清理时，decomposition 仍指向已删除的旧文件] → 按 `workspace-update` 边界表的结果失败关闭：结构工作因指导不可读而停止，config check 报告 `CONFIG_REFERENCE_UNREADABLE`，用户修正配置后恢复；不为此保留旧文件或别名。
+- [配置未迁移但受管旧文件已经清理] → 可读配置中真实存在的旧引用仍按 `CONFIG_REFERENCE_UNREADABLE` 检查；损坏内容只报 `CONFIG_UNREADABLE`，用户修复后可重新校验。不保留旧文件或兼容别名。删除只保护损坏配置字段恢复的回归；保留可读配置的字段、引用与迁移回归，并验证损坏文件经 update/check 后仍逐字节不变。
 - [引用正文的读取指引是本 Change 允许的唯一新增文字之一，可能被误写成改写原文] → 段落保全检查只放行路径更新、读取指引与目标顺序规则三类差异。
 - [Snack 拆分多一次读取] → 用户已接受，以换取分析阶段聚焦。
 

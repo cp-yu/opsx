@@ -23,7 +23,7 @@
   - Contract: `agent-workbench-projection` / Section "指导源文件与组装"
   - Verify: 旧的 31 个文件名按显式清单判断，只删除带托管标记或内容匹配已知版本的文件；未知文件与 `.xirang/references/` 顶层用户文件保留。一致性验证覆盖引用路径存在与每份 reference 至少被引用一次。Windows 路径分隔符下得到相同的组目录与文件名。直接断言旧文件名或旧路径的现有测试改为新路径。
 
-- [x] G3: decomposition 默认值迁入子目录并升级配置版本
+- [x] G3: decomposition 默认值迁入子目录、升级配置版本并保持只读校验边界
   - Contract: `project-config-loading` / Section "Business Logic"
   - Contract: `project-config-loading` / Section "Key Acceptance Cases"
   - Contract: `workspace-init` / Section "Business Logic"
@@ -31,7 +31,7 @@
   - Contract: `workspace-update` / Section "Business Logic"
   - Contract: `workspace-update` / Section "Edge Cases and Exception Handling"
   - Contract: `workspace-update` / Section "Key Acceptance Cases"
-  - Verify: 默认 decomposition 值解析到交付集合中存在的 `model/decomposition.md`。迁移只改写恰为 `xirang-semantic-refinement.md` 的值，`.yml` 原文件迁移、注释保留且重复 update 幂等；断言 configVersion 1 默认值的现有测试改为 2。
+  - Verify: 默认 decomposition 值解析到交付集合中存在的 `model/decomposition.md`。迁移只改写恰为 `xirang-semantic-refinement.md` 的值，`.yml` 原文件迁移、注释保留且重复 update 幂等；合法解析但不能迁移的配置仍检查实际引用；损坏 YAML 不产生有效配置或推断的引用诊断，配置原始字节不变。
 
 ## Required Corrections
 

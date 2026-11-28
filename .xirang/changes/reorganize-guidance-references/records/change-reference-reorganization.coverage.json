@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "change-reference-reorganization.md",
-  "sourceVersion": "4997a7e264dd4fe0fba882abf902b189aed3f5e80135d39a57852b29a4e603ef",
-  "targetFingerprint": "f241e401cd02b73024ee879dd03b72e9ce23995f20a03d4aa4224f99c596f0bd",
-  "recordedAt": "2026-11-28T02:39:36.285Z",
+  "sourceVersion": "8bb577848a42098b5997b6fd6eac749ca0c7136fe253dbeaa49986b768770507",
+  "targetFingerprint": "78ee1959e15845145f601f24d4cccffd52a2556c8a47d7df3f9e9f45a177f9d8",
+  "recordedAt": "2026-11-28T14:27:59.617Z",
   "entries": [
     {
       "identity": "reference-delivery-layout",
@@ -941,6 +941,125 @@
           "quote": "无工具工作区的 update 不扩展交付范围。"
         }
       ]
+    },
+    {
+      "identity": "damaged-project-config-agent-repair",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "解析或转换失败报告不可读，不恢复有效字段或推断引用",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Business Logic"
+          },
+          "quote": "YAML 解析或转换失败时报告 `CONFIG_UNREADABLE`，不从损坏内容恢复有效字段或推断引用，不追加基于推断的 `CONFIG_REFERENCE_UNREADABLE`。"
+        },
+        {
+          "detail": "根层显式旧值、别名与合并源均不推断；不返回有效配置、不改字节",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "可读与损坏配置的校验边界"
+          },
+          "quote": "相同旧值出现在无法解析或转换的 YAML 中时（包括根层显式值、别名和合并源），config check 只报告 `CONFIG_UNREADABLE`，不返回有效配置，不改动原始字节。"
+        },
+        {
+          "detail": "不迁移损坏配置，既有受管清理规则不变",
+          "location": {
+            "element": "workspace-update",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "损坏配置不迁移"
+          },
+          "quote": "update 报告配置不可读、不迁移并保留原始字节；可按原有所有权规则清理旧参考，不保留旧名别名。"
+        },
+        {
+          "detail": "仍按正常字段读取与归一化形成有效值",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Business Logic"
+          },
+          "quote": "项目配置 SHALL 经文件选择、字段解析和归一化形成有效值，再按字段作用域供对应工作消费。"
+        },
+        {
+          "detail": "新配置仍使用 setup 的功能性默认值",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Business Logic"
+          },
+          "quote": "setup 使用这些默认值"
+        },
+        {
+          "detail": "合法 1→2 迁移只改写精确命中的旧值",
+          "location": {
+            "element": "workspace-update",
+            "section": "Business Logic"
+          },
+          "quote": "configVersion 1 → 2 步骤 SHALL 仅当 decomposition 的值恰好等于 `xirang-semantic-refinement.md` 时将其改写为 `.xirang/references/model/decomposition.md`"
+        },
+        {
+          "detail": "修复由受托 Agent 按完整模板修改原文件",
+          "location": {
+            "element": "agent",
+            "section": "按用户意图修改项目配置"
+          },
+          "quote": "按完整项目配置模板修复损坏的原文件"
+        },
+        {
+          "detail": "CLI 不提供修复，不新增专门命令、文档或流程",
+          "location": {
+            "element": "agent",
+            "section": "按用户意图修改项目配置"
+          },
+          "quote": "CLI 不承担恢复；不为修复另设命令、文档或工作流程。"
+        }
+      ]
+    },
+    {
+      "identity": "project-config-keep-deterministic-check",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "对可读配置继续程序化校验字段、版本与引用；版本不可升级不取消校验",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Business Logic"
+          },
+          "quote": "`xirang config check` SHALL 对可正常解析和转换的项目配置继续按现有规则校验字段、版本与引用，配置不能升级不取消校验。"
+        },
+        {
+          "detail": "可读但版本无效的旧引用仍检查目标",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "可读与损坏配置的校验边界"
+          },
+          "quote": "配置可读、`configVersion: \"1\"` 且 decomposition 指向不存在的 `xirang-semantic-refinement.md` 时，config check 报告版本无效和 `CONFIG_REFERENCE_UNREADABLE`。"
+        },
+        {
+          "detail": "不可读配置只报不可读，不额外推断字段或引用",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Business Logic"
+          },
+          "quote": "YAML 解析或转换失败时报告 `CONFIG_UNREADABLE`，不从损坏内容恢复有效字段或推断引用，不追加基于推断的 `CONFIG_REFERENCE_UNREADABLE`。"
+        },
+        {
+          "detail": "校验只读，不能产生修复方案",
+          "location": {
+            "element": "project-config-loading",
+            "section": "Business Logic"
+          },
+          "quote": "校验不修改配置，也不生成修复方案。"
+        },
+        {
+          "detail": "Agent 修复后使用程序校验确认结果",
+          "location": {
+            "element": "agent",
+            "section": "按用户意图修改项目配置"
+          },
+          "quote": "按完整项目配置模板修复损坏的原文件，并在修复后运行 `xirang config check`。"
+        }
+      ]
     }
   ],
   "baseline": [
@@ -1291,7 +1410,34 @@
         "name": "新配置与发现入口",
         "body": "新 YAML 有 configVersion 1、definitionDepth 2、默认分解文件及完整说明，可选内容为注释示例；完成提示含实际路径、代表性能力和三个配置入口。"
       }
+    },
+    {
+      "ref": {
+        "element": "project-config-loading",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "可读与损坏配置的校验边界"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "workspace-update",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "损坏配置不迁移"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "agent",
+        "section": "按用户意图修改项目配置"
+      },
+      "value": {
+        "name": "按用户意图修改项目配置",
+        "body": "Agent SHALL 将用户明确提出的长期配置要求或上下文明确的配置修改写入当前项目对应配置项，不重复请求同一内容的保存授权；仅本次要求不得升级为长期设置，范围不明时先澄清。模型自行提出或推断的习惯未经用户确认不得持久化。\n\n修改前 SHALL 按 common 入口读取项目根 reference `.xirang/references/xirang-configuration-edit.md`，先查字段定义与说明，优先更新已有项，不另存同义个人偏好。没有对应能力时说明限制，不造无效键。修改 SHALL 保留无关用户内容，不通过直接改 configVersion 跳过迁移；配置修改须符合当前角色授权，Reviewer 保持只读。\n\n修改后 SHALL 重新读取适用有效配置并核对，完成必要配置校验，简短报告字段、前后值、影响操作与生效时机；不必展示整份 check。用户可直接编辑，也可委托 Agent 处理缺失/损坏文件；CLI 不承担恢复。context 读取出错不得被冒充为成功，也不得成为无法获取诊断/编辑指导的循环门禁。无文件监听或自动 session 刷新。\n\n- 在 Definition 加载深度配置语境中，“以后默认展开三层”：更新 definitionDepth 为 3；“这次展开三层”：仅本次读取；“改成三层”且正在讨论配置：更新对应字段。此处“展开”不表示裁剪树或浏览器状态。\n- 已有隔离配置项时，用户提出默认 worktree：更新 apply.defaultIsolation，不另写同义个人偏好。",
+        "acceptanceCases": []
+      }
     }
   ],
-  "checksum": "ab2b9112e25b2641b8816712a48f18b727651ddeff7351f7d569c885f49fb9d0"
+  "checksum": "f3d991b6a58a3e31fdc19374d928df6e4671684fc48bbe131077bbe9ada04987"
 }

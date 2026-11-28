@@ -184,6 +184,41 @@ describe('config command integration', () => {
     }
   });
 
+  it.each([
+    ['syntax error beside an explicit old reference', 'configVersion: 1\ndecomposition: xirang-semantic-refinement.md\ncontext: [\n'],
+    ['conversion error beside an aliased old reference', 'configVersion: 1\nold: &old xirang-semantic-refinement.md\ndecomposition: *old\ncontext: *missing\n'],
+    ['conversion error beside a merged old reference', '%YAML 1.1\n---\nconfigVersion: 1\n<<: {decomposition: xirang-semantic-refinement.md}\ncontext: *missing\n'],
+  ])('does not infer effective fields from damaged project YAML: %s', async (_name, source) => {
+    const file = path.join(tempDir, '.xirang', 'config.yaml');
+    fs.mkdirSync(path.dirname(file));
+    fs.writeFileSync(file, source);
+    const result = await runCLI(['config', 'check', '--json'], { cwd: tempDir });
+    expect(result.exitCode).toBe(1);
+    const report = JSON.parse(result.stdout);
+    expect(report).toMatchObject({ checkable: false, valid: false });
+    expect(report).not.toHaveProperty('effective');
+    expect(report.fields.find((field: { path: string }) => field.path === 'decomposition')).not.toHaveProperty('value');
+    const issues = result.stderr.trim().split('\n').map(line => JSON.parse(line));
+    expect(issues.map(issue => issue.code)).toEqual(['CONFIG_UNREADABLE']);
+    expect(fs.readFileSync(file, 'utf8')).toBe(source);
+  });
+
+  it('checks actual references in readable configuration even when its version is invalid', async () => {
+    const file = path.join(tempDir, '.xirang', 'config.yaml');
+    const source = 'configVersion: "1"\ndecomposition: xirang-semantic-refinement.md\n';
+    fs.mkdirSync(path.dirname(file));
+    fs.writeFileSync(file, source);
+    const result = await runCLI(['config', 'check', '--json'], { cwd: tempDir });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stdout)).toMatchObject({ checkable: true, valid: false });
+    const issues = result.stderr.trim().split('\n').map(line => JSON.parse(line));
+    expect(issues).toEqual([
+      expect.objectContaining({ field: 'configVersion', code: 'INVALID_CONFIG' }),
+      expect.objectContaining({ field: 'decomposition', code: 'CONFIG_REFERENCE_UNREADABLE' }),
+    ]);
+    expect(fs.readFileSync(file, 'utf8')).toBe(source);
+  });
+
   it('preserves independent valid fields when the schema is invalid', async () => {
     const dir = path.join(tempDir, '.xirang');
     fs.mkdirSync(dir);

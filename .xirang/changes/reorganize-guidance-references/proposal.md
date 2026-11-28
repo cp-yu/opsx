@@ -10,6 +10,8 @@
 - 同步器支持子目录，并按显式清单清理旧的 31 个平铺文件（仅带托管标记或内容匹配已知版本时删除）。
 - **BREAKING**：decomposition 默认值改为 `.xirang/references/model/decomposition.md`；项目配置升级为 configVersion 2，1 → 2 迁移只把恰为 `xirang-semantic-refinement.md` 的值改写为新路径。
 
+- 保留 `xirang config check` 的只读程序化校验；损坏 YAML 不恢复字段，由用户或其委托的 Agent 按完整配置模板修复。不新增修复命令、专门文档或参考。
+
 ## Source Impact
 
 ### Behavior Source
@@ -26,10 +28,11 @@ None
 - `instruction-loader`：四分区差量写作指导的新交付路径。
 - `explore-brainstorming`：设计循环并入 skill、总结关口改为准备 Summary 时读取的 reference，取代旧的 referenceFiles 行为引导 Section。
 - `task-decomposition`：目标顺序规则；准备并入 skill 正文，后续步骤与隔离方式 reference 的新路径。
-- `project-config-loading`：默认 configVersion 2 与新 decomposition 默认值；迁移可按精确旧值改写失效默认值。
+- `project-config-loading`：默认 configVersion 2 与新 decomposition 默认值；迁移可按精确旧值改写失效默认值；配置校验区分可读配置与 YAML 解析或转换失败。
 - `workspace-init`：setup 写入 configVersion 2 与新 decomposition 默认值。
 - `workspace-update`：1 → 2 迁移规则、未迁移配置与旧文件清理的组合结果。
-- `agent`、`business-specification-standard`、`change-archive`、`project-tooling-configuration`：引用路径或名称更新。
+- `agent`：配置编辑指导的新路径；按用户委托依据配置模板修复损坏配置，再运行只读校验。
+- `business-specification-standard`、`change-archive`、`project-tooling-configuration`：引用路径或名称更新。
 
 ### Architecture Source
 

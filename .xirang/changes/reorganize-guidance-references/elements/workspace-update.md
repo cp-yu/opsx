@@ -65,6 +65,10 @@ update SHALL 选择原有 .yaml 优先、.yml 回退的活动文件，只对可�
 
 确认后原目录完整迁入 history 并可由 manifest 找到原路径；拒绝时命令失败，原目录未部分移动。
 
+#### Acceptance Case: 损坏配置不迁移
+
+已有工作区中，项目配置 YAML 解析或转换失败且旧平铺参考具有受管所有权时，update 报告配置不可读、不迁移并保留原始字节；可按原有所有权规则清理旧参考，不保留旧名别名。随后 config check 报告配置不可读，不推断旧引用。
+
 #### Acceptance Case: 默认分解路径迁移
 
 configVersion 1、decomposition: xirang-semantic-refinement.md 且带注释：update 后为 configVersion 2、decomposition: .xirang/references/model/decomposition.md，注释与其他字段保留，Windows 上写入同一 POSIX 记法值。configVersion 1、decomposition: c4 时升为 2 且 c4 不变。再次 update 不重复修改或报告。
@@ -84,6 +88,7 @@ update SHALL 按以下情况保护原状态并给出具体诊断。
 | AI 工具的用户配置文件不存在 | 不创建该用户配置文件，跳过对应更新 |
 | 用户拒绝非活动 workspace 迁移 | setup/update 失败，不删除或部分移动原目录 |
 | 同名但非受管的用户文件 | 不覆盖或清理 |
-| 项目配置未能迁移（版本非法、损坏等）且 decomposition 仍为 `xirang-semantic-refinement.md`，旧平铺文件已按受管依据清理 | 不保留旧文件或别名；结构工作因指导不可读而停止，config check 报告该引用不可用，用户修正配置后恢复 |
+| 配置可读但未能迁移，decomposition 仍为 `xirang-semantic-refinement.md`，旧平铺文件已按受管依据清理 | 不保留旧文件或别名；结构工作因指导不可读而停止，config check 报告该引用不可用 |
+| 配置 YAML 解析或转换失败 | 不推断字段，不改写项目配置；旧平铺文件仍按受管所有权规则处理，config check 只报告配置不可读 |
 
 工作区使用已定义的默认目录布局，不由 update 推测自定义目录名。必要诊断不以工具列表、版本或无变化成功摘要替代。

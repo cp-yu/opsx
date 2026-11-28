@@ -1,13 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { parseDocument, type Document } from 'yaml';
-import { LEGACY_DECOMPOSITION, minimumSupportedConfigVersion } from './config-migration.js';
+import { parseDocument } from 'yaml';
+import { minimumSupportedConfigVersion } from './config-migration.js';
 import { loadChangeArtifactsDefinition } from './artifact-graph/definition.js';
-import { CURRENT_CONFIG_VERSION, ProjectConfigSchema, readProjectConfig, resolveDecompositionPath } from './project-config.js';
+import { CURRENT_CONFIG_VERSION, ProjectConfigSchema, readProjectConfig } from './project-config.js';
 import { normalizeProjectConfig } from './config-projection.js';
 import { configValue, fieldDefault, allowedConfigValues, PROJECT_CONFIG_FIELDS, IGNORED_PROJECT_CONFIG_PATHS } from './config-fields.js';
-import { hasDeterminateConfigValue } from './config-diagnostic-yaml.js';
 import { projectConfigPath } from './project-config-path.js';
 
 export interface ConfigIssue { severity: 'error' | 'warning'; code: string; field: string; message: string; suggestion: string }
@@ -63,19 +62,13 @@ export function checkProjectConfig(projectRoot: string) {
   const issues: ConfigIssue[] = [];
   let raw: unknown;
   let parsed = false;
-  let document: Document | undefined;
-  let declaredLegacyDecomposition: string | undefined;
   try {
-    document = parseDocument(fs.readFileSync(configPath, 'utf8'));
+    const document = parseDocument(fs.readFileSync(configPath, 'utf8'));
     if (document.errors.length) throw new Error(document.errors.map(error => error.message).join('; '));
     raw = document.toJS();
     parsed = !!raw && typeof raw === 'object' && !Array.isArray(raw);
     issues.push(...inspectConfigValues(raw));
   } catch (error) {
-    // For a damaged document, report only references recoverable without guessing.
-    if (document && hasDeterminateConfigValue(document, 'decomposition', LEGACY_DECOMPOSITION)) {
-      declaredLegacyDecomposition = resolveDecompositionPath(LEGACY_DECOMPOSITION);
-    }
     issues.push({ severity: 'error', code: 'CONFIG_UNREADABLE', field: '', message: `${configPath}: ${error instanceof Error ? error.message : String(error)}`, suggestion: 'Use setup for a new workspace; otherwise restore or repair the config yourself or ask an Agent. check does not write files.' });
   }
   const runtimeWarnings: string[] = [];
@@ -88,7 +81,7 @@ export function checkProjectConfig(projectRoot: string) {
     return { ...field, allowedValues: allowedConfigValues(field.path), value, source, checkable: parsed };
   });
   for (const field of PROJECT_CONFIG_FIELDS.filter(field => field.reference)) {
-    const value = effective ? configValue(effective, field.path) : field.path === 'decomposition' ? declaredLegacyDecomposition : undefined;
+    const value = configValue(effective, field.path);
     if (typeof value !== 'string') continue;
     const target = path.resolve(projectRoot, ...value.split('/'));
     try {

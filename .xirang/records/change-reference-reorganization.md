@@ -147,6 +147,17 @@ entries:
     decision: accepted
     content: |
       选 A：`setup` 或 `update` 在至少配置一种 Agent 工具时交付全部 41 份分组 reference。`xirang setup --tools none` 保持现有无工具模式：只交付 15 份公共参考（包括默认结构分解指导），不交付 Propose 等阶段专属参考，不安装任何工具 skill。无工具工作区的 update 不扩展交付范围。
+  - identity: damaged-project-config-agent-repair
+    nature: normative
+    decision: accepted
+    content: |
+      用户撤回 CLI 从损坏 YAML 恢复字段或诊断旧引用的要求。CLI 对无法解析或转换的项目配置报告不可读，不猜测有效内容，不从残缺 YAML 恢复 decomposition（包括根层显式旧值、别名、合并源），不将推断出来的内容作为引用诊断、迁移或写入的依据。损坏配置的原始内容保持不变。保留项目配置创建、正常读取和对合法可迁移配置的版本升级；此裁决不改变已确认的 1 → 2 迁移条件或受管旧文件清理规则。
+      损坏配置的恢复由 Agent 依据完整的项目配置模板判断并修改原文件，不在 CLI 中提供修复或推断功能，也不为修复新增专门的文档、参考或流程。此条记录是本 Change 的设计依据，不是交付给 Agent 的修复文档。
+  - identity: project-config-keep-deterministic-check
+    nature: normative
+    decision: accepted
+    content: |
+      保留 xirang config check 的程序化只读验证；用户明确要求保留，因为程序化验证具有较高可信度。对可正常解析和转换的配置，继续按现有规则检查配置字段和引用，报告有依据的问题；没有通过版本迁移不等于不可解析，仍按可读内容检查。对因 YAML 解析或转换失败而不可读的配置，报告 CONFIG_UNREADABLE，不从损坏输入推导字段值或额外的 CONFIG_REFERENCE_UNREADABLE，也不修改配置。Agent 按完整配置模板修复后，可再次运行 config check 验证结果；CLI 不负责产生修复方案。
 structure:
   elements: []
   relationships: []

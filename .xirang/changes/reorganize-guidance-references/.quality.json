@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 31,
+  "revision": 32,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -411,6 +411,20 @@
         "CRITICAL [workspace-update / Edge Cases and Exception Handling: 同一缺失绑定在不同用法下仍有歧义时不得报告旧引用] — YAML 1.1 的 `mixed.yaml`（`seed: &S [{}]`、`context: {<<: !!set {? *X}}`、`<<: *X`、`<<: {decomposition: xirang-semantic-refinement.md}`）中，真实 update 保留配置原字节并退休旧文件，但 check 误报 CONFIG_REFERENCE_UNREADABLE。只在前方补 `seed2: &X [{}]` 或 `seed2: &X [{decomposition: c4}]`，两份合法对照的真实 config project 分别返回旧路径和 `.xirang/references/c4.md`。`src/core/config-diagnostic-yaml.ts:68–91,108–118,137–145,156–175` 把兼具 Set 成员和直接合并源的洞限制为合成 Map 加已有锚点，随后把不可迭代 Map 排除；已有 &S 恰好给出能通过的旧值，却没有代表仍合法、能给出 c4 的序列合并源。`test/core/update.test.ts:512–547,586–625` 对 Set 成员与缺失合并源分开取样，此误报仍可通过；`git grep -n -E '\\*X.*merge source|<<: \\*X' HEAD -- test/core/update.test.ts test/commands/config.test.ts test/core/project-config.test.ts` 无匹配。目标见 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–87` 及 `tasks.md:56,101`。Recurs: 44577aaa20859b4f3a68cd88b521638d1fd97609；此前重复转换的误报已消除，本例是同一不误报保证在代表值覆盖上的新缺口。"
       ],
       "recordedRevision": 31
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "f1a02b3cd9c04fea88b6756753be0be30c6c0d60",
+      "result": "FAIL",
+      "summary": "独立审查隔离基线 314861feea375cba714b06fb0b7c7514764fd185 至 HEAD 的完整累计 Change，核对了确认记录、14 个 Delta 单元及 Expected Semantic Model。Review 31 的三个原反例均已修复；完成历史 CLI 重放、27 个用途交叉对照及 62 个补充 CLI 场景后，确认损坏 YAML 的退役引用诊断仍有误报和漏报。Linux 实测 24 种工具的新装共交付 168 个 skills 和 41 份分组参考，重复 update 无刷新；无工具模式维持 15 份参考且无 skills。Archive 实际指导正文及现有结构断言未发现阻塞；未新增机器语义门禁。有限矩阵不证明一般正确性；未验证真实 Agent 行为变化、原生 Windows/macOS，未运行 nvim-writeback。复核 HEAD 未变，工作区及暂存区干净，未写入 Quality。独立输入、健康对照及 CLI 输出见 /tmp/c2/reviewer32-independent.rh7VmN/。",
+      "findings": [
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 诊断须保留合并顺序及实际集合键身份] — `identity-healthy-fp` 与 `identity-healthy-fn` 中，Set 元组先捕获锚定序列键 `*K`；Git 配置侧枝通过 `<<: *M` 重转同一来源并重建该键，使后续 `*K` 写入不能覆盖已捕获的键。只修复无关的 `context: *D` 后，健康 `config check` 均退出 0，真实 update 分别保留 c4、迁移旧默认值；损坏配置的 check 却分别误报、漏报 `CONFIG_REFERENCE_UNREADABLE`。删除侧枝的对照反转健康结果。`src/core/config-diagnostic-yaml.ts:38–43,55–85,218–219` 裁掉无缺失别名的侧枝值，也抹去了它对后续转换的影响。`test/core/update.test.ts:550–583` 保护字段内部的重复转换，遗漏字段外的重转。证据：`probe-extended.jsonl` 对应四行及同名 CLI 输出。Recurs: 44577aaa20859b4f3a68cd88b521638d1fd97609；原重复转换反例已修复，但新裁剪在侧枝上引入同类身份错误。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 同一缺失绑定的所有消费用途须联合判断] — `indirect-true` 把同一 `*X` 用作目标合并源内的键，又通过 `context: &L [*X]` 和 `rules: {<<: *L}` 把它作为合并列表成员。能覆盖旧值的字符串绑定会被健康 YAML 转换拒绝；可转换的映射绑定不能覆盖旧值。仅移除列表消费者的对照中，字符串绑定才确实得到 c4。真实 update 保留损坏配置并删除旧参考，随后 check 却只报 `CONFIG_UNREADABLE`。`src/core/config-diagnostic-yaml.ts:23–28,55–85,158–180` 将序列内别名视为被动，未沿已知的 `*L` 用途追踪其列表成员约束。`test/core/update.test.ts:635–683` 覆盖直接标注在同一缺失绑定上的用途，不能检出此间接消费者被裁掉。证据：`probe.jsonl` 的 `indirect-true/false`。Recurs: 02aed4aa00fb7045ec302f980b2f786a0bb7f3c2；原直接 merge/Set 混合误报已修复，传递式用途仍漏判。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 修补局部坏合并项不得丢掉已知锚点] — `anchored-list` 中 `<<: &L [{decomposition: OLD}, malformed]` 的首个合法来源已给出退役路径，后续根键 `? *L : c4` 是对序列的别名，不是对 `decomposition` 的写入。四个健康替换对照均返回旧路径；真实 update 删除旧参考后，check 只报 `CONFIG_UNREADABLE`。`src/core/config-diagnostic-yaml.ts:167–180,186–205` 用新序列替换含坏项的原序列时丢掉 `&L`，随后把该已绑定的别名误作可绑定到标量的缺失别名。`test/core/update.test.ts:605–626` 分别保护坏项被遮蔽、已知序列作为合并输入，未保护合并列表本身定义的锚点被后续根键引用。证据：`probe.jsonl` 的 `anchored-list`。Recurs: 44577aaa20859b4f3a68cd88b521638d1fd97609；同一诊断保证在原测试未覆盖的已知锚点保留路径上仍不完整。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 不可用锚点下的无关负荷不得压掉已确定的引用] — `anchor-load-earlier-anchor` 中，早先的 `context: &unusable [...]` 是序列，不可能为后续合并列表成员 `*X` 提供映射；它内部的缺失别名也不能改变已先占的旧值。真实 update 退休旧参考后，4、9、12、16 个背景缺失别名的输入均漏报；删去该锚点或把它移到 `*X` 之后，同样的缺失别名均不妨碍诊断。健康对照及不可转换对照分离了字段值与绑定资格。`src/core/config-diagnostic-yaml.ts:65–77,194–213,261–287` 未检查可用形状就保留并枚举较早锚点的整枝，使无关内容消耗预算。`test/core/update.test.ts:635–643` 的未引用锚点例没有后续缺失合并成员，无法检出该回归。证据：`probe-extended.jsonl` 的 `anchor-load-*`。Recurs: 02aed4aa00fb7045ec302f980b2f786a0bb7f3c2；原显式字段预算例已修复，但无关负荷仍能经锚点进入搜索。",
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 后续合并源已被先占值遮蔽时，搜索预算不得替代顺序判断] — `relevant-limit-masked-4` 在同一合并列表先写旧值、再放四个缺失映射成员；任何可转换的后续来源都不能替换该根属性，健康空映射及 c4 映射对照均返回旧值。相同成员放到旧值之前才产生真实歧义；末尾显式旧值的对照仍正常诊断。真实 update 删除旧参考后，4、11、12、16 项遮蔽例的 check 都漏报。`src/core/config-diagnostic-yaml.ts:122–132,194–213,234–264,279–289` 只对根显式标量短路，不识别根合并的先占结果；即使没有竞争结果也会耗尽转换或绑定预算。`test/core/update.test.ts:605–626,635–647` 仅检查少量被遮蔽来源，或有末尾显式值的多项输入。证据：`probe-extended.jsonl` 的 `relevant-limit-*`。Recurs: 02aed4aa00fb7045ec302f980b2f786a0bb7f3c2；预算漏报在另一条可确定路径上仍存在，并非健康解析真的得到多个值。"
+      ],
+      "recordedRevision": 32
     }
   ],
   "opt": null,
