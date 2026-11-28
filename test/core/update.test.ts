@@ -367,6 +367,12 @@ describe('UpdateCommand', () => {
   it.each([
     ['unknown key before the explicit field', '? *missing\n: c4\ndecomposition: xirang-semantic-refinement.md\n', true],
     ['unknown key after the explicit field', 'decomposition: xirang-semantic-refinement.md\n? *missing\n: c4\n', false],
+    ['unknown key after the explicit field writes the same legacy value', 'decomposition: xirang-semantic-refinement.md\n? *missing\n: xirang-semantic-refinement.md\n', true],
+    ['unknown key after the explicit field writes an alias of the same value', 'decomposition: &old xirang-semantic-refinement.md\n? *missing\n: *old\n', true],
+    ['unknown key after the explicit field has an unknown value', 'decomposition: xirang-semantic-refinement.md\n? *missing\n: *undefined\n', false],
+    ['unknown key is the only possible source of the legacy value', '? *missing\n: xirang-semantic-refinement.md\n', false],
+    ['unknown root key writes the same value as an independent merge source', '<<: {decomposition: xirang-semantic-refinement.md}\n? *missing\n: xirang-semantic-refinement.md\n', true],
+    ['unknown root key can shadow an independent merge source', '<<: {decomposition: xirang-semantic-refinement.md}\n? *missing\n: c4\n', false],
     ['unknown key in a merge source before its explicit field', '<<:\n  ? *missing\n  : c4\n  decomposition: xirang-semantic-refinement.md\n', false],
     ['unknown key in a merge source after its explicit field', '<<:\n  decomposition: xirang-semantic-refinement.md\n  ? *missing\n  : c4\n', false],
   ] as const)('only diagnoses an old reference that cannot be shadowed: %s', async (_case, fields, determinate) => {

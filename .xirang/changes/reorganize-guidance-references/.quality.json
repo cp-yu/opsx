@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 21,
+  "revision": 22,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -295,6 +295,19 @@
         "CRITICAL [references-home / 用户提交模板路由：配置了归档提交模板时读取用户文件，否则才读内置模板] — 持久静态验证缺口。原样 HEAD 的 Git 交接指导正确区分配置值与内置回退（`guidance/references/archive/git-handoff.md:5–8`）。外部加载仅把 `git.commitMessage.archive` 的 `is set` 改成 `is not set`；真实 Pi setup 交付了反转后的指令，模板、技能、交付及归档消息相关的 474 项测试全部通过。此反转会让已有自定义模板的情形改读内置模板，而缺少配置时反而指向不存在的配置路径。`test/skills/archive-skill-content.test.ts:68–89` 能检出内置文件相互错配，却不检查决定何时走回退的条件。Recurs: 4638aa4eb5cabf1701efb0d374aa28c260488976。早期意见已发现 Archive 模板路由验证不能保护正确分支；现有修正保护了目标文件配对，但未保护有值和无值的分流。"
       ],
       "recordedRevision": 21
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "ad9b0734fde4d1e563312d88de7fad701b47cb2e",
+      "result": "FAIL",
+      "summary": "独立审查了从 314861fe 到该 HEAD 的完整累计 Change，联读用户确认记录、Expected Semantic Model、已提交实现及实际交付正文。Linux 上 162 个测试文件通过（3032 项通过、2 项跳过，按要求排除 Neovim 用例）；真实 CLI 验证了全工具交付 41 份、无工具交付 15 份、31 个登记旧路径的退休及重复更新收敛。仍有 1 项已复现的 CLI 缺陷和 3 项静态验证缺口；未将后者当作当前指导缺陷，也未运行或推断 Agent 实际行为。审查期间 HEAD 未变。",
+      "findings": [
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 损坏配置中仍可确定的退役分解引用必须报告] — CLI 缺陷。临时工作区的配置依次声明 `configVersion: 1`、`decomposition: xirang-semantic-refinement.md`，以及显式键 `? *undefined`、值 `: xirang-semantic-refinement.md`。真实 `update` 保留原配置并删除受管旧文件；随后 `config check --json` 只报 `CONFIG_UNREADABLE`，漏报 `CONFIG_REFERENCE_UNREADABLE`。这里不需猜测别名：若它解析为 `decomposition`，写入的仍是同一旧值；若解析为其他键，前一声明仍生效。`src/core/config-check.ts:127–151,167–191` 只因后续键未知便丢弃有效值，没有检查其值是否可能改变结果。`test/core/update.test.ts:354–390` 覆盖无关坏值及可能用 `c4` 遮蔽旧值的未知键，不能检出同值不构成遮蔽的情况。目标见 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–89`。Recurs: c0eceaab4b3b8dd2b27edb5c013981eb207119d7（先前已修正未知键在前的情形，但可独立确定旧值的诊断仍不完整）。",
+        "CRITICAL [references-home / Design Record 指导按用途载入: Build 只有存在适用的活动 Record 才读取覆盖门禁] — 静态验证缺口。当前 `guidance/references/build/review.md:8–12` 正确区分有 Record 与无 Record 的路径。外部加载仅把同一列表项内的覆盖读取改成「无论有无适用的活动 Build Record 都读取」，保留该项开头的正确条件，相关 218 项测试仍全部通过。`test/core/templates/build.test.ts:61–66` 只检查含路径的整行以正确条件开头，并确认别处仍有跳过覆盖的句子；它没有验证条件约束的是实际读取动作。Recurs: 65cda8d2f0a112c81e4e6bf32d002c10cf6561b5（已能拒绝首句条件反转，但未保护同一项内的覆盖读取）。",
+        "CRITICAL [references-home / Design Record 指导按用途载入: Propose 进入时不读取覆盖门禁，收尾检查时才读取] — 静态验证缺口。当前 `guidance/skills/propose.md:43–45,76–78` 和 `guidance/references/propose/closing.md:12–16` 正确区分入场与收尾。外部加载只给入场处的 `records/use.md` 加上同时读取 `records/coverage.md` 的指令，保留正确收尾入口，相关 218 项测试仍全部通过。`test/core/templates/propose-template.test.ts:16–24,293–304` 保护 `drafting.md`、`closing.md` 正常路由及正常覆盖提交的顺序；`test/core/workflow-installation.test.ts:996–1025` 只检查已有目标是否可达，不会拒绝直接提前读取其覆盖门禁。Recurs: fb64e86204b10930324790b198335b9a0cb501a1（先前已保护不提前打开收尾文件；直接打开其覆盖依赖是此前遗漏的同一时序边界）。",
+        "CRITICAL [references-home / 用户提交模板路由: 仅在需要相应提交消息时读取模板，并在创建该提交前读取] — 静态验证缺口。当前 `guidance/references/archive/git-handoff.md:4–12` 保留三种用户路径与内置回退，并要求在创建归档提交前使用相应模板。外部加载把归档模板的完整配置／回退读取挪到归档提交命令之后，保持条件及路径拼写不变，相关 138 项测试仍全部通过；另一变异要求即使不需 merge/squash 消息也准备模板，相关 218 项测试仍通过。`test/skills/archive-skill-content.test.ts:69–106` 验证模板配对和配置／回退分支；`test/core/templates/archive-change.test.ts:107–143` 验证暂存等流程约束，但都未将实际读取绑定到提交前及消息确有需要的时机。Recurs: b6b5bb36fb7418f854487f51c2ffe1ef379ea4e0（上次报告的有值／无值反转已有保护；同一模板路由的读取时机此前未覆盖）。"
+      ],
+      "recordedRevision": 22
     }
   ],
   "opt": null,

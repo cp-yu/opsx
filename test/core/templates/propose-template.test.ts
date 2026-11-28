@@ -1,5 +1,5 @@
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
-import { phaseReferenceMentions, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
+import { phaseReferenceMentions, stageCoverageMentions, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -291,6 +291,10 @@ describe('propose template post-validation flow', () => {
   });
 
   it('binds at Change identity selection and routes coverage after validation without an acceptance gate', () => {
+    expect(stageCoverageMentions(getXirangProposeSkillTemplate())).toEqual([{
+      source: 'references/propose/closing.md',
+      clause: expect.stringMatching(/^(?:After|Once) combined validation (?:succeeds|passes), keep each bound record's coverage current by (?:reading|loading) `\.xirang\/references\/records\/coverage\.md` and applying its \*\*Coverage gate\*\*\.$/i),
+    }]);
     const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(body).toContain('xirang record list --json');
     expect(body).toContain('.xirang/references/records/compile.md');

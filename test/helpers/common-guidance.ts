@@ -52,3 +52,9 @@ export function phaseReferenceMentions(template: SkillTemplate, name: string) {
   return [...guidanceSurfaces(template)].flatMap(([source, text]) => text.split(/(?<=\.)\s+|\n/).map(clause => clause.trim())
     .filter(clause => clause.includes(`${name}.md`)).map(clause => ({ source, clause })));
 }
+
+/** Common's on-demand index is not a stage action; retain all other mentions to catch early routes. */
+export function stageCoverageMentions(template: SkillTemplate) {
+  return phaseReferenceMentions(template, 'records/coverage').filter(({ source, clause }) =>
+    source !== 'common skill' || !/^\|\s*Check (?:design )?record coverage\s*\|\s*`?\.xirang\/references\/records\/coverage\.md`?\s*\|$/i.test(clause));
+}

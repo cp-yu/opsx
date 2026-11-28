@@ -1,4 +1,4 @@
-import { guidanceSurfaces, projectReferenceRoutes, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
+import { guidanceSurfaces, projectReferenceRoutes, stageCoverageMentions, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 import { getBuildSkillTemplate } from '../../../src/core/templates/workflows/build.js';
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
@@ -59,10 +59,15 @@ describe('xirang-build workflow', () => {
   });
 
   it('gates coverage reading on an applicable active Record, not on the review phase alone', () => {
-    const review = workflowReference(getBuildSkillTemplate(), 'build/review');
-    const coverage = review.split('\n').filter(line => projectReferenceRoutes(line).includes('.xirang/references/records/coverage.md'));
-    expect(coverage).toHaveLength(1);
-    expect(coverage[0]).toMatch(/^\s*- (?:When|If) an applicable active Build record (?:exists|is available), /i);
+    const build = getBuildSkillTemplate();
+    const review = workflowReference(build, 'build/review');
+    const coverage = stageCoverageMentions(build);
+    expect(coverage).toEqual([{
+      source: 'references/build/review.md',
+      clause: expect.stringMatching(/^(?:Read|Load) `\.xirang\/references\/records\/coverage\.md` and apply its \*\*Coverage gate\*\* to the complete latest record and Candidate, then run `xirang record coverage <filename> --candidate --from <file> --json`\.$/i),
+    }]);
+    const coverageLine = review.split('\n').find(line => line.includes(coverage[0].clause));
+    expect(coverageLine).toMatch(/^\s*- (?:When|If) an applicable active Build record (?:exists|is available), /i);
     expect(review).toMatch(/(?:with no|without a) record.*skip coverage.*(?:not|retain|still).*validation.*review/i);
   });
 

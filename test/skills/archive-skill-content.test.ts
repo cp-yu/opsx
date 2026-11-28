@@ -84,6 +84,20 @@ describe('xirang archive skill content', () => {
         .toMatch(/^(?:Otherwise|If (?:unset|not set|not configured)),? (?:read|load) (?:the (?:project-root file|built-in (?:file|template)) )?<fallback>\.$/i);
       expect(extra, key).toEqual([]);
     }
+    const archiveRoute = phaseReferenceMentions(template, 'archive/commit-archive')[0].clause;
+    const archiveReadAt = instructions.indexOf(archiveRoute);
+    expect(archiveReadAt).toBeGreaterThanOrEqual(0);
+    expect(instructions.slice(archiveReadAt + archiveRoute.length).trimStart()).toMatch(
+      /^(?:Use|Apply) (?:that|the selected) template before (?:creating|making) the Xirang\/docs archive commit\b/i,
+    );
+    expect(instructions.indexOf('`git commit -F -`')).toBeGreaterThan(archiveReadAt);
+
+    const mergeRoute = phaseReferenceMentions(template, 'archive/commit-merge-summary')[0].clause;
+    const mergeReadAt = instructions.indexOf(mergeRoute);
+    expect(mergeReadAt).toBeGreaterThanOrEqual(0);
+    const mergeGate = instructions.slice(0, mergeReadAt).trimEnd().split(/(?<=\.)\s+/).at(-1);
+    expect(mergeGate).toMatch(/^(?:If|When) a merge or squash commit message is (?:needed|required), (?:prepare|build) it from the configured or built-in merge template\.$/i);
+    expect(instructions.indexOf('`git merge --no-ff`')).toBeGreaterThan(mergeReadAt);
     expect(instructions).not.toContain('read `references/archive/commit-archive.md` before creating the Xirang/docs archive commit');
     expect(instructions).not.toContain('read `references/archive/commit-boundary.md`');
     expect(instructions).not.toContain('read `references/archive/commit-merge-summary.md` before creating a merge or squash commit message');

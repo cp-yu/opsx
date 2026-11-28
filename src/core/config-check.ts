@@ -129,24 +129,31 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
   const rejected = rejectedGroup(root);
   let explicit: unknown = absent;
   let rejectedExplicit = false;
+  const possibleOverrides = new Set<unknown>();
   const merges = [];
   for (const { key, value } of root.items) {
     if (isMerge(key)) { merges.push({ key, value }); continue; }
     const resolved = resolve(key);
     // Collection keys at the root keep YAML flow delimiters, unlike merged Map keys.
     if (key === null || isMap(resolved) || isSeq(resolved)) continue;
-    if (!isScalar(resolved)) explicit = undefined;
+    if (!isScalar(resolved)) possibleOverrides.add(scalarValue(value));
     else if (explicitYamlScalarKey(key, resolved) === field) {
       rejectedExplicit ||= rejected(key);
       explicit = scalarValue(value);
+      possibleOverrides.clear(); // A known explicit assignment supersedes earlier root writes.
     }
   }
-  if (rejectedExplicit || explicit !== absent) return rejectedExplicit ? undefined : explicit;
+  // An unknown root key may or may not be this field. It cannot disprove
+  // an independently established value if its possible write is identical.
+  const whenUnchanged = (value: unknown) =>
+    possibleOverrides.size === 0 || (possibleOverrides.size === 1 && possibleOverrides.has(value)) ? value : undefined;
+  if (rejectedExplicit) return undefined;
+  if (explicit !== absent) return whenUnchanged(explicit);
   if (merges.some(({ key }) => rejected(key))) return undefined;
   for (const { value } of merges) for (const source of sources(value)) {
     const inherited = projectMergeSource(source);
     if (!inherited) return undefined;
-    if (inherited.size) return inherited.values().next().value;
+    if (inherited.size) return whenUnchanged(inherited.values().next().value);
   }
   return undefined;
 }
