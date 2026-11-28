@@ -53,7 +53,7 @@ Load `.xirang/references/records/use.md` at entry. It owns record discovery, con
 
 ## Flow
 
-1. Resolve a provisional kebab-case change ID. Ask one focused question when the requested change itself is unclear. Report status only at readiness, blocker, and final-summary points; do not emit per-artifact progress updates. Necessary design discussion and draft review follow the complexity guidance above.
+1. Resolve a provisional kebab-case change ID. Ask one focused question when the requested change itself is unclear. Report status only at readiness, blocker, and final-summary points; do not emit per-artifact progress updates. Discuss decision gaps under **Documentation and gap handling**.
 2. Gather read-only evidence before any write.
    - Run `xirang list --json` and inspect relevant existing change artifacts when present.
    - Run `xirang record list --json`. Select records under the compilation reference and apply the shared **Inputs and authority** protocol to each complete latest record, Summary, and current context. Unresolved conflicts and pending decisions affecting the target block Formation. With no record, check for an explicit user exemption or a statement that this design has no normative content; obtain an undeclared record decision here before compiling. Do not infer exemption or create an empty record.

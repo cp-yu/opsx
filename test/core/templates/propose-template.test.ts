@@ -24,6 +24,14 @@ describe('propose template post-validation flow', () => {
     }
   });
 
+  it('uses guidance present at preparation when discussing design gaps', () => {
+    const { instructions } = getXirangProposeSkillTemplate();
+    const stepOne = instructions.match(/^## Flow\n\n1\. ([^\n]+)/m)?.[1];
+    expect(instructions).toContain('## Documentation and gap handling');
+    expect(stepOne).toMatch(/(?:Discuss|Address) (?:necessary )?(?:design decisions|decision gaps) (?:under|using) \*\*Documentation and gap handling\*\*/i);
+    expect(instructions).not.toMatch(/(?:complexity|draft(?:ing| review)) guidance (?:above|below)/i);
+  });
+
   it('保持重大决策的确认门禁与规范写入权限边界', () => {
     const body = withCommonGuidance(withPhaseGuidance(getXirangProposeSkillTemplate(), 'propose/drafting', 'propose/closing')).instructions;
     expect(body).toContain('ask one focused question and wait before writing the choice as settled');

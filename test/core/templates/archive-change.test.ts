@@ -62,8 +62,10 @@ describe('archive change workflow template', () => {
   });
 
   it('stops Git handoff for an inactive name or a historical receipt, including after active preflight', () => {
-    const handoffLine = getArchiveChangeSkillTemplate().instructions.split('\n').find(line => line.includes('archive/git-handoff.md'));
-    expect(handoffLine).toMatch(/(?:after|once).*new delivery.*Git repository/i);
+    expect(phaseReferenceMentions(getArchiveChangeSkillTemplate(), 'archive/git-handoff')).toEqual([{
+      source: 'stage skill',
+      clause: expect.stringMatching(/^(?:After|Once) the CLI (?:successfully )?completes a new delivery in a Git repository, read `\.xirang\/references\/archive\/git-handoff\.md`\.$/i),
+    }]);
     const [select, , , run, git] = archiveStages();
     expect(select.body).toMatch(/If the explicitly named Change is no longer active, .*existing archive location and stop; do not resume Git handoff\./);
     expect(run.label).toBe('Run archive CLI');

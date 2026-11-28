@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 17,
+  "revision": 18,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -246,6 +246,18 @@
         "CRITICAL [design D1 / archive-mode-split：只有用户明确要求放弃才读取 abandon.md] — 当前 guidance/skills/archive-change.md:30–37 正确区分默认交付和明确放弃，guidance/references/archive/abandon.md:4–5 依赖这道门禁。仅在内存中将读取条件从“explicitly requests abandonment”扩大为“explicitly requests abandonment or delivery”，真实 setup 成功交付，3015 项测试仍通过。test/core/templates/archive-change.test.ts:51–59 检查正向词组与进入放弃后的操作，但扩大后的条件仍包含被断言的词组；现有测试未保护交付路径不读取放弃指导。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a（修复不完整：已有路径配对保护，但仍未覆盖 Archive 的排他触发条件）。"
       ],
       "recordedRevision": 17
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "c067259e61b6e1020bb26974f790a8b9499dbf92",
+      "result": "FAIL",
+      "summary": "独立审查了从 314861feea375cba714b06fb0b7c7514764fd185 到该 HEAD 的累计 Change、用户确认记录和 Expected Semantic Model。真实 CLI 验证了 24 种工具各交付 7 个 skills、共享交付 41 份参考、全工具旧工作区升级后二次更新静默，以及无工具 setup/update 保持 15 份参考。排除指定的 Neovim 用例后，3015 项测试通过、2 项跳过。仍有一项 CLI 缺陷、一项静态指导缺陷和一项静态验证缺口。未比较或推断 Agent 的实际执行；审查期间 HEAD 未变，工作区保持干净。",
+      "findings": [
+        "CRITICAL [workspace-update / Business Logic: 在原有配置上原子迁移并保留用户布局] — CLI 缺陷。临时工作区的 `.xirang/config.yaml` 是指向项目内 `team-config.yaml` 的相对符号链接；`config project` 正常读出版本 1 和旧分解值。运行真实 `update` 后，CLI 报告迁移成功并清理旧默认参考，却把链接替换成普通文件，真正的配置仍为版本 1，以后编辑原配置也不再影响有效配置。`src/core/config-migration.ts:38–45,178–183,203–207` 用会跟随链接的读取和 `stat` 取得内容与模式，却把临时文件重命名到链接本身。Contract 未规定应迁移链接目标还是拒绝链接，但两种做法都不应悄悄拆掉用户的配置布局。`test/core/update.test.ts:97–124,177–202` 覆盖普通文件迁移；`test/core/workflow-installation.test.ts:480–508` 覆盖共享参考的链接祖先，不覆盖配置文件自身是链接的情形。",
+        "CRITICAL [skill-generation / 阶段指导渐进开放：Propose 准备阶段不依赖尚未加载的起草规则] — 静态指导缺陷。真实 setup 交付的 Propose 准备第 1 步仍要求设计讨论和草案审阅遵循 “the complexity guidance above”（`guidance/skills/propose.md:47–59`）。重组前这句话上方确有审阅规则；当前规则已移到 `guidance/references/propose/drafting.md:4–18,34`，而 `guidance/skills/propose.md:78` 只允许准备通过后加载该文件。因决策缺口留在准备阶段时，交付文本仍要求使用当前阶段未提供的依据。`test/core/templates/propose-template.test.ts:9–25,183–210` 检查路径触发和预拼接后的完整正文，未检查准备阶段单独可读时这条引用是否成立。",
+        "CRITICAL [design D1 / archive-mode-split: Git 交接指导仅在 Git 仓库中且 CLI 完成新交付后加载] — 静态验证缺口；当前文本 `guidance/skills/archive-change.md:39–45` 的正常入口正确。仅在外部临时加载器中追加一条“交付开始、准备之前读取 `archive/git-handoff.md`”的指令，保留正确入口，真实 setup 确实交付了错误入口，而相关 4 个测试文件的 140 项测试仍通过。`test/core/templates/archive-change.test.ts:64–71` 只检查第一处交接引用；`test/skills/archive-skill-content.test.ts:9–14,112–119` 验证选定段落的投影一致性；`test/core/workflow-installation.test.ts:908–930` 验证路径集合，不能区分合法入口和提前入口。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a（修复不完整：交接路径和正常触发条件已有验证，另加的提前入口仍可通过）。"
+      ],
+      "recordedRevision": 18
     }
   ],
   "opt": null,

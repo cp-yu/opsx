@@ -36,9 +36,11 @@ export function minimumSupportedConfigVersion(
 }
 
 export function atomicWriteConfig(file: string, content: string): void {
+  const stat = fs.lstatSync(file);
+  if (stat.isSymbolicLink()) throw new Error('config is a symbolic link; migrate its target manually');
   const temporary = path.join(path.dirname(file), `.config-${process.pid}-${randomBytes(6).toString('hex')}.tmp`);
   try {
-    fs.writeFileSync(temporary, content, { flag: 'wx', mode: fs.statSync(file).mode });
+    fs.writeFileSync(temporary, content, { flag: 'wx', mode: stat.mode });
     fs.renameSync(temporary, file);
   } finally {
     if (fs.existsSync(temporary)) fs.unlinkSync(temporary);

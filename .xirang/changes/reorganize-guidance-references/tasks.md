@@ -86,3 +86,4 @@
 - [x] [code_fix] 工具发现、受管替换和旧路径退休按实际生成者证据判定；损坏 YAML 的分解诊断保留合并来源键的身份和顺序。
 - [x] [code_fix] 持久校验保护 Propose 起草、Build 编写、Apply Opt 的触发条件不被反转。
 - [x] [code_fix] 静态回归校验覆盖 Propose 起草与共享指导的收尾旁路、Explore 读记录时的 Summary 旁路，以及 Archive 默认或 quick 交付不能触发放弃指导。
+- [x] [code_fix] 迁移写入安全跳过符号链接并诊断；保留链接及配置目标，手工迁移后正常收敛。Propose 准备阶段使用已加载的决策缺口规则；静态测试拒绝 Archive 提前进入 Git 交接。
