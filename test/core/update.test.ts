@@ -140,9 +140,15 @@ describe('UpdateCommand', () => {
     ['quoted continuation prefix', '!!int "\\\n  1" # keep', '!!int "\\\n  2" # keep', '\n'],
     ['quoted continuation suffix CRLF', '!!int "1\\\r\n  " # keep', '!!int "2\\\r\n  " # keep', '\r\n'],
     ['quoted float', '!!float "1.0" # keep', '!!float "2.0" # keep', '\n'],
+    ['plain exponent', '1.00e+0 # keep', '2.00e+0 # keep', '\n'],
+    ['tagged exponent', "!!float '1.00E+0' # keep", "!!float '2.00E+0' # keep", '\n'],
+    ['continued float precision', '!!float "1\\\n  .00" # keep', '!!float "2\\\n  .00" # keep', '\n'],
+    ['shifted exponent', '0.10e+1 # keep', '0.20e+1 # keep', '\n'],
+    ['padded hexadecimal', '0x0001 # keep', '0x0002 # keep', '\n'],
+    ['padded octal', '0o01 # keep', '0o02 # keep', '\n'],
     ['fragmented float', '!!float "1\\\n  .0" # keep', '!!float "2\\\n  .0" # keep', '\n'],
     ['block float', '!!float >- # keep\n  1.0', '!!float >- # keep\n  2.0', '\n'],
-  ])('preserves the layout of a tagged version scalar (%s)', async (_style, before, after, newline) => {
+  ])('preserves the layout of a version scalar (%s)', async (_style, before, after, newline) => {
     const config = path.join(testDir, '.xirang', 'config.yaml');
     await fs.writeFile(config, `configVersion: ${before}${newline}decomposition: xirang-semantic-refinement.md${newline}context: custom # keep${newline}`);
     expect(checkProjectConfig(testDir).version.current).toBe(1);
@@ -150,6 +156,19 @@ describe('UpdateCommand', () => {
     await expect(fs.readFile(config, 'utf8')).resolves.toBe(
       `configVersion: ${after}${newline}decomposition: .xirang/references/model/decomposition.md${newline}context: custom # keep${newline}`,
     );
+  });
+
+  it.each([
+    ['+0b1', '+0b10'],
+    ['+0x01', '+0x02'],
+    ['0:01', '0:02'],
+    ['1.0_0e+0', '2.0_0e+0'],
+  ])('preserves YAML 1.1 numeric form %s', async (before, after) => {
+    const config = path.join(testDir, '.xirang', 'config.yaml');
+    await fs.writeFile(config, `%YAML 1.1\n---\nconfigVersion: ${before} # keep\ncontext: stable\n`);
+    expect(checkProjectConfig(testDir).version.current).toBe(1);
+    await updateCommand.execute(testDir);
+    await expect(fs.readFile(config, 'utf8')).resolves.toBe(`%YAML 1.1\n---\nconfigVersion: ${after} # keep\ncontext: stable\n`);
   });
 
   it.each([

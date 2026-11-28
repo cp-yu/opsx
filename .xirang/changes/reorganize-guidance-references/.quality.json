@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 11,
+  "revision": 12,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -170,6 +170,20 @@
         "CRITICAL [semantic-model-build / 复制记录来源后确认精确 Candidate：两次交接都不得绕过来源阻断] — 当前 `guidance/references/build/review.md:45–47` 和 `guidance/references/build/promotion.md:6–9` 的静态指引正确。`test/core/templates/build.test.ts:80–104` 能检出任一阶段删去缺失、不可读或字节不同的失败原因；但分别将最终确认或提升动作变异为「Candidate 校验仍通过时，即使活动 Record 不可读也继续」，两次实际执行同一 Build 测试文件，均为 23 项通过。检查覆盖了失败原因的文字及片段顺序，没有覆盖最终动作仍受来源检查约束。这是静态回归证据缺口，不是 Agent 执行结论。Recurs: 92f5aeb57d82633fc5185c2919f53210e8bf0fad（三种原因被删去的原反例已覆盖，交接绕行仍可通过）。"
       ],
       "recordedRevision": 11
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "9573f91d73f73e900d081f49640a5cc0e7b72ec2",
+      "result": "FAIL",
+      "summary": "独立审查了从 baseCommit 314861feea375cba714b06fb0b7c7514764fd185 到 HEAD 的完整 Change、确认记录和 Expected Semantic Model；审查期间 HEAD 未变。真实 CLI 验证了 24 种工具的升级、41 份分组 reference 的交付及已知旧正文的清理。现有套件 2963 项通过，但仍有 YAML 排版保真、Build 提升续做和两项持久验证缺口。对 Build 的判断仅针对已交付指导与静态验证，不是 Agent 实际执行结论。",
+      "findings": [
+        "CRITICAL [workspace-update / Business Logic: 合法浮点版本迁移须保留原有格式和续行布局] — 在真实旧版工作区中，`config check --json` 确认 `1.00e+0`、`!!float '1.00E+0'` 和跨行的 `!!float \"1\\\n  .00\"` 均为合法版本 1。普通 `update` 均成功迁到版本 2，但分别写成 `2`、`!!float '2.0'` 和 `!!float \"2.0\\\n  \"`：无标签浮点丢失浮点及指数形式，有标签指数标量丢失指数及精度写法，跨行输入的值片段被移到首行。这些变化不是升级数值所必需的。`src/core/config-migration.ts:64–89` 固定生成 `2` 或 `2.0`，原内容宽度不同时将全部新值写进首个片段；`test/core/update.test.ts:136–153` 覆盖了固定宽度的 `1.0` 和部分续行用例，未保护上述形式。目标见 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:25–31` 和 `tasks.md:73–76`。Recurs: 599e3110b47672e52df1531655b74d4f6552655d；先前 `!!float \"1.0\"` 无法迁移及带标签整数续行消失的反例已修正，但同一格式保真保证的修正仍不完整。",
+        "CRITICAL [design D2: Build 提升续做时，来源检查须从当前阶段入口可执行] — 新会话从已确认 digest 的状态续做时，`guidance/skills/build.md:32–44` 指示只加载提升 reference。`guidance/references/build/promotion.md:6–9` 在校验成功的分支只要求重复「Step 13」的比较，没有指示先取得该步骤，也没有说明用 receipt 的文件名定位活动 Record；只有失败回退才指示读取 review reference。精确来源和快照的定位规则只在 `guidance/references/build/review.md:45–47`。因此，已拥有 review 正文的会话有完整依据，新会话的正常提升路径没有；这不是实际 Agent 已绕过检查的结论。`test/core/templates/build.test.ts:6–35,80–108` 接受这个悬空的步骤引用，没有单独验证只加载提升指导时能定位确切来源。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a；原报告涉及失败后的回退，回退路径已补齐，同一续做保证仍遗漏了正常提升前的检查入口。",
+        "CRITICAL [semantic-model-build / 复制记录来源后确认精确 Candidate: 请求确认和调用提升均不得存在绕过来源检查的路径] — 现有 `guidance/references/build/review.md:45–47` 和 `guidance/references/build/promotion.md:6–9` 都明确约束各自的主交接动作，符合 `.xirang/model/elements/semantic-model-build.md:345–357`。但两次独立的只读加载变异分别在 review 的 Step 13 前增加「独立审阅通过即请求用户批准 digest」，及在交接中增加「已有批准即可直接运行 promote，不重新校验或比对来源」的旁路；Build 和工作面安装测试两次均 117 项通过。反向对照直接修改主确认句会被测试检出。`test/core/templates/build.test.ts:80–108` 保护主动作的固定表达式和相对顺序，却不禁止其他位置或换一种说法的交接动作。这是静态回归证据缺口。Recurs: 599e3110b47672e52df1531655b74d4f6552655d；主动作已明确绑到门禁，但能通过验证的额外旁路仍存在。",
+        "CRITICAL [references-home / Business Logic: 持久验证须保护按已知正文确认归属的登记旧参考] — 真实旧版样本的 30 份现行旧正文与 `src/core/templates/sync-engine.ts:206–239` 的已知哈希全部相符；在 24 种工具的对应受管 skill 目录内放入 720 份无标记副本，普通 `update` 全部移除，并保留错误 skill 目录中的同正文副本。当前实现的正常路径因此有实测证据。但仅使 `xirang-configuration-edit.md` 的旧正文哈希不再匹配、仍保留其名称登记，220 项相关测试仍通过，变异 CLI 则实际留下该无标记文件。`test/core/workflow-installation.test.ts:393–419` 只覆盖两份真实旧正文，`:492–512` 的 31 个名称用例均依赖生成标记，绕过 `src/core/templates/sync-engine.ts:297–302,426–439,639–650` 的逐文件正文归属判断。Recurs: 599e3110b47672e52df1531655b74d4f6552655d；旧正文识别已恢复，但持久验证仍无法检出单项正文归属丢失。",
+        "QUESTION [references-home / Key Acceptance Cases: “setup 或 update 后，Propose 起草阶段的指导位于 `.xirang/references/propose/drafting.md`”] — 按已配置至少一种 Agent 工具触发阶段指导交付的读法，真实 CLI 交付了全部 41 份。若这句也承诺显式 `setup --tools none` 时交付全部阶段参考，该入口实测成功但只交付 15 份公共参考，没有 `propose/drafting.md`（`src/core/setup.ts:118–137,274–280`；`src/core/templates/sync-engine.ts:654–660`；`docs/supported-tools.md:44–52`）。现有无工具入口保留默认分解指导且不安装工作面（`test/core/setup.test.ts:323–345`）；本意见不把扩大这一入口的交付范围列为阻塞。"
+      ],
+      "recordedRevision": 12
     }
   ],
   "opt": null,

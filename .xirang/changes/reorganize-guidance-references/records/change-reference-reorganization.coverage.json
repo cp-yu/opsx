@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "change-reference-reorganization.md",
-  "sourceVersion": "68f67c80912624f1c2a1a03ee38dc202e2c1b3d2374bb9415ec336c1df0e89ba",
-  "targetFingerprint": "4ffada1217d1b8ec0bd83305d009400ffa40adaef0a7cfb3bca26827f6589d37",
-  "recordedAt": "2026-11-27T18:17:28.597Z",
+  "sourceVersion": "4997a7e264dd4fe0fba882abf902b189aed3f5e80135d39a57852b29a4e603ef",
+  "targetFingerprint": "f241e401cd02b73024ee879dd03b72e9ce23995f20a03d4aa4224f99c596f0bd",
+  "recordedAt": "2026-11-28T02:39:36.285Z",
   "entries": [
     {
       "identity": "reference-delivery-layout",
@@ -899,6 +899,48 @@
           "quote": "物理定位经 Node.js path API 完成，Windows、macOS、Linux 上交付相同的子目录结构"
         }
       ]
+    },
+    {
+      "identity": "grouped-references-without-agent-tools",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "至少配置一种 Agent 工具时，setup 或 update 交付全部 41 份",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "按组子目录交付"
+          },
+          "quote": "至少配置一种 Agent 工具时，setup 或 update 交付全部 41 份分组 reference。"
+        },
+        {
+          "detail": "无工具 setup 只交付 15 份公共参考，包括默认结构分解指导",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "按组子目录交付"
+          },
+          "quote": "`xirang setup --tools none` 只交付 15 份公共参考（含默认结构分解指导）"
+        },
+        {
+          "detail": "不交付 Propose 等阶段参考、不安装任何工具 skill",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "按组子目录交付"
+          },
+          "quote": "不交付 Propose 等阶段专属参考，不安装任何工具 skill。"
+        },
+        {
+          "detail": "无工具工作区的 update 不扩大参考交付",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "按组子目录交付"
+          },
+          "quote": "无工具工作区的 update 不扩展交付范围。"
+        }
+      ]
     }
   ],
   "baseline": [
@@ -1251,5 +1293,5 @@
       }
     }
   ],
-  "checksum": "9dab7d3ad580e4fbeefe7102fc7d78d8de509f3e0411b58b16c8e3e7330ba8b1"
+  "checksum": "ab2b9112e25b2641b8816712a48f18b727651ddeff7351f7d569c885f49fb9d0"
 }

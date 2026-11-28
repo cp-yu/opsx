@@ -1,6 +1,6 @@
 ---
-change: reorganize-guidance-references
 entity: confirmed-design-record
+change: reorganize-guidance-references
 semanticModelFingerprint: cbc377ced9deb10619f23c42e1848a8cea94b92d8dfa8bc3603481f30ad0b522
 ---
 schemaVersion: 4
@@ -142,6 +142,11 @@ entries:
       (1) 一次性内容保全检查：迁移前后对所有支持工具完整同步，比较全部交付正文（skill、Agent、reference）的段落集合，除路径引用更新、新增的阶段读取指引与目标顺序规则外，每段原文在新交付中恰好出现一次，不丢失、不重复；不保留为持久测试。
       (2) 持久测试：同步把 reference 写入 .xirang/references/<组>/；旧的 31 个平铺文件仅在带托管标记或内容与已知版本一致时删除，未知文件与 .xirang/references/ 顶层用户文件保留；skill、Agent、reference 中出现的每个 .xirang/references/ 路径都存在于交付集合中，且每份交付 reference 至少被一处引用；decomposition 默认值解析到存在的 model/decomposition.md。直接断言旧文件名或旧路径的现有测试改为新路径。目标顺序规则为说明性正文，按项目规则不加精确措辞断言。
       (3) 读取文件仍统一使用 Node.js path，由现有 Windows CI 覆盖跨平台。
+  - identity: grouped-references-without-agent-tools
+    nature: normative
+    decision: accepted
+    content: |
+      选 A：`setup` 或 `update` 在至少配置一种 Agent 工具时交付全部 41 份分组 reference。`xirang setup --tools none` 保持现有无工具模式：只交付 15 份公共参考（包括默认结构分解指导），不交付 Propose 等阶段专属参考，不安装任何工具 skill。无工具工作区的 update 不扩展交付范围。
 structure:
   elements: []
   relationships: []

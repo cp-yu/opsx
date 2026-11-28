@@ -61,11 +61,39 @@ function explicitConfigPairs(document: Document, field: string) {
   return document.contents.items.filter(({ key }) => resolveConfigScalar(document, key)?.value === field);
 }
 
+/** Change a version's significand without normalizing its sign, precision, base or exponent. */
+function renderVersion(node: Scalar, value: number): string {
+  const fallback = node.tag === 'tag:yaml.org,2002:float' ? `${value}.0` : String(value);
+  if (!node.source || typeof node.value !== 'number' || node.value < 1) return fallback;
+  const previous = BigInt(node.value);
+  const resize = (digits: bigint) => {
+    const scaled = digits * BigInt(value);
+    return scaled % previous === 0n ? scaled / previous : undefined;
+  };
+  const replaceDigits = (original: string, digits: string) => {
+    const width = original.replace(/[._]/g, '').length;
+    const padded = digits.padStart(width, '0');
+    let index = padded.length - width;
+    return padded.slice(0, index) + original.replace(/[^._]/g, () => padded[index++]);
+  };
+  const radix = /^([+-]?0[xob])([\da-f_]+)$/i.exec(node.source);
+  if (radix) {
+    const base = node.format === 'HEX' ? 16 : node.format === 'OCT' ? 8 : 2;
+    const digits = BigInt(value).toString(base);
+    return radix[1] + replaceDigits(radix[2], /[A-F]/.test(radix[2]) ? digits.toUpperCase() : digits);
+  }
+  // A version can use YAML 1.1's sexagesimal syntax with zero higher components.
+  const decimal = /^([+-]?(?:[0_]+:)*)([0-9_]*(?:\.[0-9_]*)?)([eE][+-]?\d+)?$/.exec(node.source);
+  if (!decimal) return fallback;
+  const digits = decimal[2].replace(/[._]/g, '');
+  if (!digits) return fallback;
+  const scaled = resize(BigInt(digits));
+  return scaled === undefined ? fallback : decimal[1] + replaceDigits(decimal[2], scaled.toString()) + (decimal[3] ?? '');
+}
+
 /** Keep the token's style and layout while changing its decoded value. */
 function renderScalarReplacement(node: Scalar, source: string, value: string | number): string {
-  // An explicit float tag needs float syntax even for integral values.
-  const text = typeof value === 'number' && node.tag === 'tag:yaml.org,2002:float'
-    ? `${value}.0` : String(value);
+  const text = typeof value === 'number' ? renderVersion(node, value) : value;
   if (node.type === Scalar.BLOCK_FOLDED || node.type === Scalar.BLOCK_LITERAL) {
     return source.replace(/(\r?\n[ \t]*)[^ \t\r\n][^\r\n]*/, (_, indent: string) => indent + text);
   }
