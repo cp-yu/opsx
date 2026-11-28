@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 24,
+  "revision": 25,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -331,6 +331,17 @@
         "CRITICAL [references-home / Key Acceptance Cases: Design Record 指导须按用途载入] — 持久静态验证缺口，不是当前指导或 Agent 执行缺陷。HEAD 在准备编译 Candidate 时才要求 Build 读取 `records/compile.md`，在选择或绑定适用记录时才要求 Propose 读取它，并在写入或修订时才要求 Explore 读取 `records/write.md`（`guidance/references/build/authoring.md:22–30`、`guidance/skills/propose.md:43–45`、`guidance/skills/explore.md:40–44`；目标见 `.xirang/changes/reorganize-guidance-references/elements/references-home.md:78–80`）。通过外部只读加载分别反转 Build 的编译条件、让 Propose 无适用记录时入场预读编译指导、让 Explore 不写记录时入场预读写入指导；同步投影读取后，每个独立变异仍通过 29 个相关测试文件的全部 473 项。`test/core/templates/design-record-reference.test.ts:85–104` 验证呈现规则归属及编译路径存在，`test/core/templates/build.test.ts:61–98` 保护覆盖门禁但不验证编译触发，`test/core/workflow-installation.test.ts:996–1025` 验证交付路径集合；这些检查都不能区分上述相反的读取条件。Recurs: dffbc03a39540d6d98a941e950cc09338f6eb2ea（此前阶段参考入口的反转已有针对性断言；同一静态读取时机保证在 Design Record 子指导的入口仍有遗漏）。"
       ],
       "recordedRevision": 24
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "7fe3bb1d1c286ee95c8c2eee330c1864e1da6b9b",
+      "result": "FAIL",
+      "summary": "独立审查了累计 Change、用户确认记录、Expected Semantic Model 与提交实现。发现 1 个可复现的 CLI 缺陷和 1 个持久静态验证缺口。Linux 上，真实 CLI 对 24 种工具的新装与旧版升级交付了相同的 41 份参考、168 份 skills 和 12 份内部角色制品，内容逐文件一致；无工具模式交付 15 份公共参考且不安装 skills，普通重复更新未再次迁移。排除 nvim writeback 后，162 个测试文件通过，3054 项通过、2 项跳过。未实跑 Windows/macOS，不评价或推断 Agent 的实际行为。审查前后 HEAD 不变，工作树和暂存区干净。",
+      "findings": [
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 损坏配置中仍可确定的退役分解引用必须报告] — CLI 缺陷。在 YAML 1.1、`configVersion: 1` 的临时工作区中，令 `<<` 合并源先包含 `decomposition: xirang-semantic-refinement.md`，再包含集合键 `? [*missing, unrelated]`，值为 `c4`。该集合键不能覆盖前面的分解字段；补齐缺失锚点后的真实 `config project` 也确认旧路径生效。真实 `update` 保留损坏配置并移除受管旧文件，但随后 `config check --json` 退出 1，只报 `CONFIG_UNREADABLE`，漏报 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–87` 所要求的 `CONFIG_REFERENCE_UNREADABLE`。`src/core/config-check.ts:137–145,189–200,217–221` 在无关集合键转换失败时放弃整个合并源，丢弃了前面已确定的值。`test/core/update.test.ts:285–312,354–365` 分别覆盖可转换的合并集合键和根映射中损坏的无关值，不能检出这个组合；`git grep -nF '[*missing, unrelated]' HEAD -- test` 无匹配。Recurs: ec26f94020f026ebaf27a7fb5e93c2e7793a0690（同一诊断保证修正不完整；本次是无关集合键转换失败，不是上次的重复别名写入）。",
+        "CRITICAL [references-home / Business Logic: 提交模板只能在对应提交需要时、进入 Git 交接后读取] — 持久静态验证缺口，不是已观察到的 Agent 执行缺陷。当前 Archive 指导把 Git 交接入口放在成功完成新交付之后，并在交接中给出用户模板与内置回退（`guidance/skills/archive-change.md:30–45`、`guidance/references/archive/git-handoff.md:4–12`）。外部加载仅在 Archive 的 CLI 步骤前插入一条指令：若设置了 `git.commitMessage.merge`，提前读取该用户路径。真实 Pi setup 交付了这条指令，归档静态指导、投影和安装的 5 个相关测试文件共 145 项仍通过。该变异绕过了新交付成功与消息确有需要两个条件，也没有新增内置 `.md` 路径；`test/skills/archive-skill-content.test.ts:69–115` 验证已登记的回退路径和相邻条件，`test/core/templates/archive-change.test.ts:51–74` 验证 Git 交接 reference 的入口，但两者都未禁止提前读取用户模板。Recurs: 75b94802e8f55607ded05bd3cdfceb70d0d77010（同一读取时机保证修正不完整；本次绕过的是用户配置路径，而非内置回退路径）。"
+      ],
+      "recordedRevision": 25
     }
   ],
   "opt": null,

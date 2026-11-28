@@ -72,6 +72,7 @@ describe('xirang archive skill content', () => {
     const archiveReference = readReference('references/archive/commit-archive.md');
     const boundaryReference = readReference('references/archive/commit-boundary.md');
     const mergeReference = readReference('references/archive/commit-merge-summary.md');
+    const surfaces = [...guidanceSurfaces(template)];
     const routeByKey = new Map<string, string>();
     for (const [key, file] of [['archive', 'commit-archive'], ['boundary', 'commit-boundary'], ['merge', 'commit-merge-summary']]) {
       const name = `archive/${file}`;
@@ -85,6 +86,15 @@ describe('xirang archive skill content', () => {
       expect(unset?.replace(`\`${fallback}\``, '<fallback>'), key)
         .toMatch(/^(?:Otherwise|If (?:unset|not set|not configured)),? (?:read|load) (?:the (?:project-root file|built-in (?:file|template)) )?<fallback>\.$/i);
       expect(extra, key).toEqual([]);
+
+      // A user-configured read need not name the built-in reference at all.
+      const selector = new RegExp(`\\bgit\\.commitMessage\\.${key}\\b`);
+      const configuredRoutes = surfaces.flatMap(([source, body]) => body.split(/(?<=\.)\s+|\n/)
+        .filter(clause => selector.test(clause)).map(clause => ({ source, clause: clause.trim() })));
+      expect(configuredRoutes, key).toEqual([
+        { source: 'references/archive/git-handoff.md', clause: routes[0].clause },
+        { source: `references/${name}.md`, clause: expect.stringMatching(/^(?:Use|Follow) this built-in (?:format|template) (?:when|if) `git\.commitMessage\.(?:archive|boundary|merge)` is (?:not configured|unset|not set)\.$/i) },
+      ]);
     }
     const archiveRoute = routeByKey.get('archive')!;
     const archiveReadAt = instructions.indexOf(archiveRoute);
@@ -107,8 +117,8 @@ describe('xirang archive skill content', () => {
     expect(mergeReadAt).toBeGreaterThanOrEqual(0);
     const mergeGate = instructions.slice(0, mergeReadAt).trimEnd().split(/(?<=\.)\s+/).at(-1);
     expect(mergeGate).toMatch(/^(?:If|When) a merge or squash commit message is (?:needed|required), (?:prepare|build) it from the configured or built-in merge template\.$/i);
-    const mergePreparation = [...guidanceSurfaces(template).values()].flatMap(text =>
-      text.split(/(?<=\.)\s+|\n/).map(clause => clause.trim()).filter(clause =>
+    const mergePreparation = surfaces.flatMap(([, body]) =>
+      body.split(/(?<=\.)\s+|\n/).map(clause => clause.trim()).filter(clause =>
         /\b(?:merge or squash|merge\/squash|merge|squash) (?:commit )?message\b|\bmerge (?:message )?template\b/i.test(clause)),
     );
     expect(mergePreparation).toEqual([mergeGate]);

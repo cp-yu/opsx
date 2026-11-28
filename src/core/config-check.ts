@@ -83,12 +83,25 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
     return isSeq(merge) ? merge.items : [merge];
   };
 
+  // If conversion fails, sequence shape can still disprove a match. Array
+  // coercion inserts commas regardless of the values of the missing items.
+  function sequenceKeyMatches(node: unknown, visited = new Set<unknown>()): boolean | undefined {
+    const resolved = resolve(node);
+    if (isScalar(resolved)) return String(resolved.value ?? '') === field;
+    if (!isSeq(resolved) || visited.has(resolved)) return undefined;
+    if (resolved.tag && resolved.tag !== 'tag:yaml.org,2002:seq') return undefined;
+    if (resolved.items.length === 0) return field === '';
+    if (resolved.items.length > 1) return field.includes(',') ? undefined : false;
+    visited.add(resolved);
+    return sequenceKeyMatches(resolved.items[0], visited);
+  }
+
   // YAML converts each merge source to a JS Map before filling the root object.
   // Keep the insertion order and identities of keys that can become this property:
   // A sequence, binary Buffer and the string decomposition remain distinct until Object key coercion.
   // For an optional slot, track exact-key writes separately from the value
   // it keeps when the unknown key is independent of every known key.
-  type MergeEntry = { value: unknown; aliases?: ReadonlyMap<unknown, unknown> };
+  type MergeEntry = { value: unknown; aliases?: ReadonlyMap<unknown, unknown>; possibleMatch?: true };
   type ProjectedMap = Map<unknown, MergeEntry>;
   const agree = (left: unknown, right: unknown) => Object.is(left, right) ? left : undefined;
   const projected = new Map<YAMLMap, ProjectedMap | undefined>();
@@ -107,15 +120,15 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
     }
     const possibleWrite = (key: unknown, entry: MergeEntry, value: unknown) => {
       const aliases = entry.aliases && new Map([...entry.aliases].map(([known, before]) => [known, agree(before, value)]));
-      result.set(key, { value: agree(entry.value, value), aliases });
+      result.set(key, { ...entry, value: agree(entry.value, value), aliases });
     };
-    const writeKnown = (key: unknown, value: unknown) => {
+    const writeKnown = (key: unknown, value: unknown, possibleMatch?: true) => {
       // A prior unknown key might already occupy this key's position in the Map.
       for (const [prior, entry] of result) {
         if (prior === key) break;
         if (entry.aliases) result.set(prior, { ...entry, aliases: new Map(entry.aliases).set(key, value) });
       }
-      result.set(key, { value });
+      result.set(key, { value, possibleMatch });
     };
     for (const { key, value } of mapping.items) {
       if (isMerge(key)) {
@@ -142,7 +155,13 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
       } else if (isSeq(resolved)) {
         try {
           if (String(resolved.toJS(document, { mapAsMap: true })) === field) writeKnown(resolved, assigned);
-        } catch { return undefined; }
+        } catch {
+          const matches = sequenceKeyMatches(resolved);
+          if (matches !== false) {
+            // Its string form may be unknown, but its Map identity is not.
+            writeKnown(resolved, assigned, matches === undefined ? true : undefined);
+          }
+        }
       } else {
         // Repeated writes via the same unresolved alias keep the first slot
         // and the last value. Earlier values of that slot cannot be observed
@@ -190,12 +209,12 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
   for (const { value } of merges) for (const source of sources(value)) {
     const inherited = projectMergeSource(source);
     if (!inherited) return undefined;
-    for (const { value: candidate, aliases } of inherited.values()) {
+    for (const { value: candidate, aliases, possibleMatch } of inherited.values()) {
       // The first definite slot guarantees presence. Any earlier optional
       // slot may claim the root property instead and must agree with it.
       merged = merged === absent ? candidate : agree(merged, candidate);
-      if (!aliases) return whenUnchanged(merged);
-      for (const value of aliases.values()) merged = agree(merged, value);
+      if (!aliases && !possibleMatch) return whenUnchanged(merged);
+      for (const value of aliases?.values() ?? []) merged = agree(merged, value);
     }
   }
   return undefined;
