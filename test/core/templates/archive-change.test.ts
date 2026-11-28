@@ -1,4 +1,4 @@
-import { projectReferenceRoutes } from '../../helpers/common-guidance.js';
+import { phaseReferenceMentions, projectReferenceRoutes } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
 import { getApplyChangeSkillTemplate } from '../../../src/core/templates/workflows/apply-change.js';
@@ -49,8 +49,10 @@ describe('archive change workflow template', () => {
   }
 
   it('dispatches abandonment before delivery preparation and ends that branch without Git', () => {
-    const abandonLine = getArchiveChangeSkillTemplate().instructions.split('\n').find(line => line.includes('archive/abandon.md'));
-    expect(abandonLine).toMatch(/(?:when|if).*user.*explicit.*abandon/i);
+    expect(phaseReferenceMentions(getArchiveChangeSkillTemplate(), 'archive/abandon')).toEqual([{
+      source: 'stage skill',
+      clause: expect.stringMatching(/^Only (?:when|if) the user explicitly (?:requests abandonment|asks to abandon(?: the Change)?), read `\.xirang\/references\/archive\/abandon\.md`\.$/i),
+    }]);
     const [select, abandon, prepare] = archiveStages();
     expect(abandon.label).toBe('Abandon without delivery');
     expect(prepare.label).toBe('Prepare delivery');

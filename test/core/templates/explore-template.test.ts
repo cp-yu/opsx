@@ -1,4 +1,4 @@
-import { projectReferenceRoutes, withCommonGuidance } from '../../helpers/common-guidance.js';
+import { phaseReferenceMentions, withCommonGuidance } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
 import { getExploreSkillTemplate } from '../../../src/core/templates/skill-templates.js';
@@ -9,10 +9,10 @@ describe('explore template integration', () => {
   const reference = skill.referenceFiles!.find(file => file.path === 'references/explore/summary.md')!.content;
 
   it('loads the Explore Summary gate at Summary preparation, not at entry', () => {
-    const route = getExploreSkillTemplate().instructions.split(/(?<=\.)\s+/)
-      .filter(clause => projectReferenceRoutes(clause).includes('.xirang/references/explore/summary.md'));
-    expect(route).toHaveLength(1);
-    expect(route[0].trim()).toMatch(/^(?:When preparing to present the Design Summary|While preparing the Design Summary for presentation), read `\.xirang\/references\/explore\/summary\.md`\.$/);
+    expect(phaseReferenceMentions(getExploreSkillTemplate(), 'explore/summary')).toEqual([{
+      source: 'stage skill',
+      clause: expect.stringMatching(/^(?:When preparing to present the Design Summary|While preparing the Design Summary for presentation), read `\.xirang\/references\/explore\/summary\.md`\.$/),
+    }]);
   });
 
   it('starts one conversation-only todo checklist before project context when a todo tool is available', () => {

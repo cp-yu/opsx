@@ -1,5 +1,5 @@
 import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/common.js';
-import { projectReferenceRoutes, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
+import { phaseReferenceMentions, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -14,16 +14,13 @@ function getProposeBodies(): string[] {
 
 describe('propose template post-validation flow', () => {
   it('pairs preparation and completion with distinct Propose phase reads', () => {
-    const clauses = getXirangProposeSkillTemplate().instructions.split(/(?<=\.)\s+/);
-    const references = clauses.flatMap(clause => projectReferenceRoutes(clause).filter(path => path.startsWith('.xirang/references/propose/')).map(path => ({ clause, path })));
-    for (const [trigger, expected] of [
-      [/^(?:(?:Once|When|After) preparation (?:passes|succeeds|is complete)|After (?:successful )?preparation), read\b/i, 'propose/drafting.md'],
-      [/^(?:After|Once|When) all artifacts are (?:complete|finished|ready), read\b/i, 'propose/closing.md'],
+    const skill = getXirangProposeSkillTemplate();
+    for (const [trigger, phase] of [
+      [/^(?:(?:Once|When|After) preparation (?:passes|succeeds|is complete)|After (?:successful )?preparation), read `\.xirang\/references\/propose\/drafting\.md`\.$/i, 'propose/drafting'],
+      [/^(?:After|Once|When) all artifacts are (?:complete|finished|ready), read `\.xirang\/references\/propose\/closing\.md`\.$/i, 'propose/closing'],
     ] as const) {
-      const routes = references.filter(route => route.path === `.xirang/references/${expected}`);
-      expect(routes).toHaveLength(1);
-      expect(routes[0].clause).toMatch(trigger);
-      expect(projectReferenceRoutes(routes[0].clause)).toEqual([`.xirang/references/${expected}`]);
+      const routes = phaseReferenceMentions(skill, phase);
+      expect(routes).toEqual([{ source: 'stage skill', clause: expect.stringMatching(trigger) }]);
     }
   });
 

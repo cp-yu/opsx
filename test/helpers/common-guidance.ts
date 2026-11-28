@@ -36,3 +36,15 @@ export function projectReferenceRoutes(text: string): string[] {
     .map(([token]) => token.replace(/\.+$/, ''))
     .filter(token => !token.endsWith('/'));
 }
+
+/** Find phase routes anywhere the stage or its shared prerequisites can introduce them. */
+export function phaseReferenceMentions(template: SkillTemplate, name: string) {
+  const common = getCommonSkillTemplate();
+  const sources = new Map<string, string>([
+    ['stage skill', template.instructions],
+    ['common skill', common.instructions],
+    ...[...(template.referenceFiles ?? []), ...(common.referenceFiles ?? [])].map(({ path, content }) => [path, content] as const),
+  ]);
+  return [...sources].flatMap(([source, text]) => text.split(/(?<=\.)\s+|\n/).map(clause => clause.trim())
+    .filter(clause => clause.includes(`${name}.md`)).map(clause => ({ source, clause })));
+}

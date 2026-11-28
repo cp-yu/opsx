@@ -85,3 +85,4 @@
 - [x] [code_fix] Seal-only 恢复按需加载 QUESTION 和措辞协议；Build 的公共前置指导不得绕过任一阶段入口。
 - [x] [code_fix] 工具发现、受管替换和旧路径退休按实际生成者证据判定；损坏 YAML 的分解诊断保留合并来源键的身份和顺序。
 - [x] [code_fix] 持久校验保护 Propose 起草、Build 编写、Apply Opt 的触发条件不被反转。
+- [x] [code_fix] 静态回归校验覆盖 Propose 起草与共享指导的收尾旁路、Explore 读记录时的 Summary 旁路，以及 Archive 默认或 quick 交付不能触发放弃指导。

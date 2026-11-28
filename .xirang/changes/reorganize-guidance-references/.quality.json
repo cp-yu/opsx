@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 16,
+  "revision": 17,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -234,6 +234,18 @@
         "CRITICAL [skill-generation / 阶段指导渐进开放：持久验证必须检出读取时机反转] — HEAD 的静态指导给出了正确入口（`guidance/skills/propose.md:66–78`、`guidance/skills/build.md:34–44`、`guidance/skills/apply-change.md:46–50,63–71`）；未观察到 Agent 执行失败。但通过外部只读加载分别把 Propose 起草改为「准备未完成时读取」、Build 编写改为「准备开始后、通过前读取」、Apply Opt 改为「Opt 和累计验证不再待办时读取」，每个变异均通过了 `test/core/templates` 与 `test/skills` 的全部 352 项测试。`test/core/templates/propose-template.test.ts:16–27`、`test/core/templates/build.test.ts:7–36`、`test/core/templates/apply-change.test.ts:26–34` 能保护路由目标及部分额外入口，却仍把这些相反条件识别为正确触发。这是静态交付验证缺口，不要求 Agent 行为对比。Recurs: 792b4d16d0e0328861222a9ddc4d71e11fe6834f（此前相同正确入口旁额外添加提前路由的反例已有覆盖；原入口自身的条件反转仍能通过）。"
       ],
       "recordedRevision": 16
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "fb64e86204b10930324790b198335b9a0cb501a1",
+      "result": "FAIL",
+      "summary": "对照用户确认记录及 14 个语义 Delta 单元审查累计变更。真实 CLI 验证显示，24 种工具的全新安装与旧版普通更新交付内容逐字节一致：168 份 skills、12 份内部 Agent 和 41 份共享 references；再次更新无输出。无工具模式交付 15 份公共 references，不安装 skills。排除 nvim-writeback 后，162 个测试文件中 3015 项通过、2 项跳过。FAIL 来自三项已证实的验证缺口：当前指导的触发条件正确，但测试未检出提前读取或扩大触发范围的回归。未做 Agent 实际行为对比。审查前后 HEAD 一致。",
+      "findings": [
+        "CRITICAL [skill-generation / 阶段指导渐进开放：Propose 仅在制品全完成后加载收尾指导] — 当前 guidance/skills/propose.md:54–78 正确区分准备与制品完成，guidance/references/propose/drafting.md:20–34 不提前加载收尾。仅在内存中给 drafting.md 加入“写入任何制品前读取 propose/closing.md”，并保留正确入口，真实 setup 仍交付了这条提前指令，3015 项测试仍通过。test/core/templates/propose-template.test.ts:15–28 只枚举 skill 正文的路由；test/core/workflow-installation.test.ts:908–930 检查的是可达文件集合，而提前读取已存在的文件不会改变集合。现有证据未覆盖从实际起草入口绕过时序的情况。Recurs: dffbc03a39540d6d98a941e950cc09338f6eb2ea（修复不完整：skill 自身的触发反转已有保护，起草 reference 仍可绕过同一时序约束）。",
+        "CRITICAL [explore-brainstorming / Explore 设计循环与总结关口的指导分配：准备 Summary 前不加载 Summary 指导] — 当前 guidance/skills/explore.md:40–44,61–65 让使用记录的讨论先读取 records/use.md，直到准备 Summary 才读取 explore/summary.md；guidance/references/records/use.md:8–15 不给出提前读取入口。仅在内存中给记录的共享指导加入“Explore 在设计讨论前读取 explore/summary.md”，真实 setup 成功交付，3015 项测试仍通过。test/core/templates/explore-template.test.ts:11–16 验证的是 Explore skill 自己的引用与正向触发，不检验讨论阶段已经加载的共享指导；变异也不改变交付路径集合。Recurs: 9d13c21d4918865a16bbf703a0b57b59529fb6da（修复不完整：原入口的条件反转已有保护，有 Record 的讨论分支仍能绕过同一 Summary 关口）。",
+        "CRITICAL [design D1 / archive-mode-split：只有用户明确要求放弃才读取 abandon.md] — 当前 guidance/skills/archive-change.md:30–37 正确区分默认交付和明确放弃，guidance/references/archive/abandon.md:4–5 依赖这道门禁。仅在内存中将读取条件从“explicitly requests abandonment”扩大为“explicitly requests abandonment or delivery”，真实 setup 成功交付，3015 项测试仍通过。test/core/templates/archive-change.test.ts:51–59 检查正向词组与进入放弃后的操作，但扩大后的条件仍包含被断言的词组；现有测试未保护交付路径不读取放弃指导。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a（修复不完整：已有路径配对保护，但仍未覆盖 Archive 的排他触发条件）。"
+      ],
+      "recordedRevision": 17
     }
   ],
   "opt": null,
