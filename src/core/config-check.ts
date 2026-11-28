@@ -86,7 +86,11 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
   // YAML converts each merge source to a JS Map before filling the root object.
   // Keep the insertion order and identities of keys that can become this property:
   // A sequence, binary Buffer and the string decomposition remain distinct until Object key coercion.
-  type ProjectedMap = Map<unknown, unknown>;
+  // For an optional slot, track exact-key writes separately from the value
+  // it keeps when the unknown key is independent of every known key.
+  type MergeEntry = { value: unknown; aliases?: ReadonlyMap<unknown, unknown> };
+  type ProjectedMap = Map<unknown, MergeEntry>;
+  const agree = (left: unknown, right: unknown) => Object.is(left, right) ? left : undefined;
   const projected = new Map<YAMLMap, ProjectedMap | undefined>();
   function projectMergeSource(node: unknown): ProjectedMap | undefined {
     const mapping = resolve(node);
@@ -95,29 +99,49 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
     projected.set(mapping, undefined); // Break alias cycles without treating them as absent.
     const result: ProjectedMap = new Map();
     const rejected = rejectedGroup(mapping);
+    const possibleWrite = (key: unknown, entry: MergeEntry, value: unknown) => {
+      const aliases = entry.aliases && new Map([...entry.aliases].map(([known, before]) => [known, agree(before, value)]));
+      result.set(key, { value: agree(entry.value, value), aliases });
+    };
+    const writeKnown = (key: unknown, value: unknown) => {
+      // A prior unknown key might already occupy this key's position in the Map.
+      for (const [prior, entry] of result) {
+        if (prior === key) break;
+        if (entry.aliases) result.set(prior, { ...entry, aliases: new Map(entry.aliases).set(key, value) });
+      }
+      result.set(key, { value });
+    };
     for (const { key, value } of mapping.items) {
       if (isMerge(key)) {
         for (const source of rejected(key) ? [undefined] : sources(value)) {
           const inherited = projectMergeSource(source);
-          if (!inherited) result.set(uncertainMergeKey, undefined);
-          else for (const [inheritedKey, inheritedValue] of inherited) {
-            if (!result.has(inheritedKey)) result.set(inheritedKey, inheritedValue);
+          if (!inherited) result.set(uncertainMergeKey, { value: undefined, aliases: new Map() });
+          else for (const [inheritedKey, entry] of inherited) {
+            const previous = result.get(inheritedKey);
+            if (!previous) result.set(inheritedKey, entry);
+            else if (entry.aliases && entry !== previous) {
+              for (const candidate of [entry.value, ...entry.aliases.values()]) {
+                possibleWrite(inheritedKey, result.get(inheritedKey)!, candidate);
+              }
+            }
           }
         }
         continue;
       }
       const resolved = resolve(key);
       if (key === null || isMap(resolved)) continue;
+      const assigned = scalarValue(value);
       if (isScalar(resolved)) {
-        if (String(resolved.value) === field) result.set(resolved.value, rejected(key) ? undefined : scalarValue(value));
+        if (String(resolved.value) === field) writeKnown(resolved.value, rejected(key) ? undefined : assigned);
       } else if (isSeq(resolved)) {
         try {
-          if (String(resolved.toJS(document, { mapAsMap: true })) === field) result.set(resolved, scalarValue(value));
+          if (String(resolved.toJS(document, { mapAsMap: true })) === field) writeKnown(resolved, assigned);
         } catch { return undefined; }
       } else {
-        // An unknown explicit key could overwrite a Map entry or introduce a
-        // distinct collection key that coerces to this property when merged.
-        return undefined;
+        // An unknown key could overwrite any matching Map key, create a
+        // distinct matching key, or do neither. Retain that new slot as optional.
+        for (const [prior, entry] of result) possibleWrite(prior, entry, assigned);
+        result.set(Symbol(), { value: assigned, aliases: new Map() });
       }
     }
     projected.set(mapping, result);
@@ -150,10 +174,17 @@ function readDeterminateConfigValue(document: Document, field: string): unknown 
   if (rejectedExplicit) return undefined;
   if (explicit !== absent) return whenUnchanged(explicit);
   if (merges.some(({ key }) => rejected(key))) return undefined;
+  let merged: unknown = absent;
   for (const { value } of merges) for (const source of sources(value)) {
     const inherited = projectMergeSource(source);
     if (!inherited) return undefined;
-    if (inherited.size) return whenUnchanged(inherited.values().next().value);
+    for (const { value: candidate, aliases } of inherited.values()) {
+      // The first definite slot guarantees presence. Any earlier optional
+      // slot may claim the root property instead and must agree with it.
+      merged = merged === absent ? candidate : agree(merged, candidate);
+      if (!aliases) return whenUnchanged(merged);
+      for (const value of aliases.values()) merged = agree(merged, value);
+    }
   }
   return undefined;
 }

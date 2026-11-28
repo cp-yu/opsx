@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 22,
+  "revision": 23,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -308,6 +308,18 @@
         "CRITICAL [references-home / 用户提交模板路由: 仅在需要相应提交消息时读取模板，并在创建该提交前读取] — 静态验证缺口。当前 `guidance/references/archive/git-handoff.md:4–12` 保留三种用户路径与内置回退，并要求在创建归档提交前使用相应模板。外部加载把归档模板的完整配置／回退读取挪到归档提交命令之后，保持条件及路径拼写不变，相关 138 项测试仍全部通过；另一变异要求即使不需 merge/squash 消息也准备模板，相关 218 项测试仍通过。`test/skills/archive-skill-content.test.ts:69–106` 验证模板配对和配置／回退分支；`test/core/templates/archive-change.test.ts:107–143` 验证暂存等流程约束，但都未将实际读取绑定到提交前及消息确有需要的时机。Recurs: b6b5bb36fb7418f854487f51c2ffe1ef379ea4e0（上次报告的有值／无值反转已有保护；同一模板路由的读取时机此前未覆盖）。"
       ],
       "recordedRevision": 22
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "75b94802e8f55607ded05bd3cdfceb70d0d77010",
+      "result": "FAIL",
+      "summary": "独立联读了用户确认记录、四个 Delta 分区、编译后的 Expected Semantic Model 和累计提交。真实 Linux CLI 验证：24 种工具的全量 setup 交付 41 份参考；旧版全工具工作区迁移后与新装指导逐文件一致，配置升至 2，再次 update 无输出；无工具 setup/update 保持 15 份参考且不安装 skills。排除指定的 Neovim 测试后，162 个测试文件通过（3038 项通过、2 项跳过）。仍有 1 个 CLI 诊断缺陷和 2 个持久静态验证缺口。未运行原生 Windows/macOS，也未执行或推断 Agent 行为。HEAD 未移动，未修改或暂存项目文件。",
+      "findings": [
+        "CRITICAL [workspace-update / Edge Cases and Exception Handling: 损坏配置中仍可确定的退役分解引用必须报告] — CLI 缺陷。临时工作区使用 YAML 1.1，配置版本为 1；在 `<<` 的映射内，普通 `decomposition` 键和随后未解析的 `? *missing` 键均赋值 `xirang-semantic-refinement.md`。无论未知键解析为同一键、可转换为同名属性的独立键，还是无关键，已知旧值都不变。真实 `update` 跳过迁移并删除受管旧文件；随后 `config check --json` 退出 1，但只报告 `CONFIG_UNREADABLE`，未报告目标要求的 `CONFIG_REFERENCE_UNREADABLE`（`.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:72–89`）。`src/core/config-check.ts:91–124,146–157` 在合并源遇到未知键时直接丢弃整个映射，仅在根映射比较潜在覆盖值。`test/core/update.test.ts:367–396` 覆盖根映射同值和嵌套异值歧义，未覆盖嵌套同值。Recurs: ad9b0734fde4d1e563312d88de7fad701b47cb2e（根映射已修复，同一保证在合并源仍未完整实现）。",
+        "CRITICAL [references-home / Design Record 指导按用途载入: Build 仅在有适用的活动 Record 时读取覆盖门禁] — 持久静态验证缺口，不是当前指导缺陷。`guidance/references/build/review.md:8–12` 将覆盖读取放在适用 Record 分支，并保留无 Record 时的校验和独立审阅。外部临时加载保留原分支开头和读取句，只在两者之间明确规定「没有适用 Record 也执行下一句的读取」；真实 Pi setup 交付了该指令，Build 和 Design Record 的 36 项相关测试仍通过。`test/core/templates/build.test.ts:61–71` 验证读句和所在行开头，但没有保护条件与读取动作之间的约束。Recurs: ad9b0734fde4d1e563312d88de7fad701b47cb2e（直接改写读取句已有保护，同一分支内解除条件仍未检出）。",
+        "CRITICAL [references-home / 用户提交模板路由: 只在需要相应提交消息时读取模板，并在提交前使用它] — 持久静态验证缺口。`guidance/references/archive/git-handoff.md:7–12` 提供三种配置路径与内置回退，要求用所选模板构造边界提交消息，并把合并消息准备放在有需要的情形；`guidance/references/archive/commit-merge-summary.md:25–28` 明确 ff-only 不生成消息。两次独立外部变异的指令均由真实 Pi setup 交付：要求即使无需 merge/squash 消息也读取模板，相关 136 项测试通过；把边界模板的使用指令替换为先提交、后读取，相关 18 项测试通过。`test/skills/archive-skill-content.test.ts:69–103` 保护模板配对、回退与归档提交顺序，但只检查紧邻合并路由的条件句，未拒绝额外的无条件读取，也未把边界模板绑定到边界提交之前；`test/core/templates/archive-change.test.ts:125–131` 仅核对提交命令与暂存边界。Recurs: ad9b0734fde4d1e563312d88de7fad701b47cb2e（归档制品提交已有顺序检查，合并模板的按需检查仍可绕过，边界提交顺序仍未覆盖）。"
+      ],
+      "recordedRevision": 23
     }
   ],
   "opt": null,

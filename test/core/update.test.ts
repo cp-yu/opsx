@@ -375,6 +375,15 @@ describe('UpdateCommand', () => {
     ['unknown root key can shadow an independent merge source', '<<: {decomposition: xirang-semantic-refinement.md}\n? *missing\n: c4\n', false],
     ['unknown key in a merge source before its explicit field', '<<:\n  ? *missing\n  : c4\n  decomposition: xirang-semantic-refinement.md\n', false],
     ['unknown key in a merge source after its explicit field', '<<:\n  decomposition: xirang-semantic-refinement.md\n  ? *missing\n  : c4\n', false],
+    ['same value before the known key in a merge source', '<<:\n  ? *missing\n  : xirang-semantic-refinement.md\n  decomposition: xirang-semantic-refinement.md\n', true],
+    ['same value after the known key in a merge source', '<<:\n  decomposition: xirang-semantic-refinement.md\n  ? *missing\n  : xirang-semantic-refinement.md\n', true],
+    ['same value from an optional earlier source and a definite later source', '<<: [{? *missing : xirang-semantic-refinement.md}, {decomposition: xirang-semantic-refinement.md}]\n', true],
+    ['only an optional merge entry carries the legacy value', '<<: {? *missing : xirang-semantic-refinement.md}\n', false],
+    ['a nested merge retains an earlier optional key when the parent overwrites the known key', '<<: {<<: {? *missing : c4, decomposition: c4}, decomposition: xirang-semantic-refinement.md}\n', false],
+    ['a nested merge lets an earlier known key beat the later optional key after override', '<<: {<<: {decomposition: c4, ? *missing : c4}, decomposition: xirang-semantic-refinement.md}\n', true],
+    ['a nested merge retains the known old value when every write agrees', '<<: {<<: {? *missing : xirang-semantic-refinement.md, decomposition: xirang-semantic-refinement.md}, decomposition: xirang-semantic-refinement.md}\n', true],
+    ['a parent overwrites any earlier write to the known key without affecting an independent old-valued key', '<<: {<<: {? *missing : xirang-semantic-refinement.md, decomposition: c4}, decomposition: xirang-semantic-refinement.md}\n', true],
+    ['a later write to a distinct known key may change an earlier optional slot', 'context: &seq [decomposition]\n<<: {? *missing : xirang-semantic-refinement.md, decomposition: xirang-semantic-refinement.md, ? *seq : c4}\n', false],
   ] as const)('only diagnoses an old reference that cannot be shadowed: %s', async (_case, fields, determinate) => {
     const config = path.join(testDir, '.xirang', 'config.yaml');
     const content = `%YAML 1.1\n---\nconfigVersion: 1\n${fields}`;
@@ -387,6 +396,16 @@ describe('UpdateCommand', () => {
       const repaired = (key: string) => content.replace('configVersion: 1\n', `configVersion: 1\ncontext: &missing ${key}\n`);
       expect(parseYaml(repaired('decomposition')).decomposition).toBe('xirang-semantic-refinement.md');
       expect(parseYaml(repaired('[decomposition]'), { logLevel: 'silent' }).decomposition).toBe('c4');
+    }
+    if (_case === 'a nested merge retains an earlier optional key when the parent overwrites the known key' ||
+        _case === 'a nested merge lets an earlier known key beat the later optional key after override') {
+      const repaired = (key: string) => content.replace('configVersion: 1\n', `configVersion: 1\ncontext: &missing ${key}\n`);
+      expect(parseYaml(repaired('decomposition')).decomposition).toBe(path.basename(legacy));
+      expect(parseYaml(repaired('[decomposition]'), { logLevel: 'silent' }).decomposition).toBe(determinate ? path.basename(legacy) : 'c4');
+    }
+    if (_case === 'a later write to a distinct known key may change an earlier optional slot') {
+      const repaired = content.replace('&seq [decomposition]', '&missing [decomposition]').replace('*seq', '*missing');
+      expect(parseYaml(repaired, { logLevel: 'silent' }).decomposition).toBe('c4');
     }
     await fs.writeFile(config, content);
     await updateCommand.execute(testDir);

@@ -1,4 +1,4 @@
-import { phaseReferenceMentions } from '../helpers/common-guidance.js';
+import { guidanceSurfaces, phaseReferenceMentions } from '../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -72,11 +72,13 @@ describe('xirang archive skill content', () => {
     const archiveReference = readReference('references/archive/commit-archive.md');
     const boundaryReference = readReference('references/archive/commit-boundary.md');
     const mergeReference = readReference('references/archive/commit-merge-summary.md');
+    const routeByKey = new Map<string, string>();
     for (const [key, file] of [['archive', 'commit-archive'], ['boundary', 'commit-boundary'], ['merge', 'commit-merge-summary']]) {
       const name = `archive/${file}`;
       const fallback = `.xirang/references/${name}.md`;
       const routes = phaseReferenceMentions(template, name);
       expect(routes.map(route => route.source), key).toEqual(['references/archive/git-handoff.md']);
+      routeByKey.set(key, routes[0].clause);
       const [configured, unset, ...extra] = routes[0].clause.split(/\s*;\s*/);
       expect(configured.replace(`\`git.commitMessage.${key}\``, '<field>'), key)
         .toMatch(/^(?:If|When) <field> (?:is (?:set|configured|provided|specified)|has a value), (?:read|load) (?:that|the configured) project-relative (?:file|path)$/i);
@@ -84,7 +86,7 @@ describe('xirang archive skill content', () => {
         .toMatch(/^(?:Otherwise|If (?:unset|not set|not configured)),? (?:read|load) (?:the (?:project-root file|built-in (?:file|template)) )?<fallback>\.$/i);
       expect(extra, key).toEqual([]);
     }
-    const archiveRoute = phaseReferenceMentions(template, 'archive/commit-archive')[0].clause;
+    const archiveRoute = routeByKey.get('archive')!;
     const archiveReadAt = instructions.indexOf(archiveRoute);
     expect(archiveReadAt).toBeGreaterThanOrEqual(0);
     expect(instructions.slice(archiveReadAt + archiveRoute.length).trimStart()).toMatch(
@@ -92,11 +94,24 @@ describe('xirang archive skill content', () => {
     );
     expect(instructions.indexOf('`git commit -F -`')).toBeGreaterThan(archiveReadAt);
 
-    const mergeRoute = phaseReferenceMentions(template, 'archive/commit-merge-summary')[0].clause;
+    const boundaryRoute = routeByKey.get('boundary')!;
+    const boundaryReadAt = instructions.indexOf(boundaryRoute);
+    expect(boundaryReadAt).toBeGreaterThanOrEqual(0);
+    expect(boundaryReadAt).toBeLessThan(archiveReadAt);
+    expect(instructions.slice(boundaryReadAt + boundaryRoute.length).trimStart()).toMatch(
+      /^(?:Use|Apply) (?:that|the selected) template to (?:build|prepare) the boundary commit message and (?:pass|supply) it to the empty commit command above\./i,
+    );
+
+    const mergeRoute = routeByKey.get('merge')!;
     const mergeReadAt = instructions.indexOf(mergeRoute);
     expect(mergeReadAt).toBeGreaterThanOrEqual(0);
     const mergeGate = instructions.slice(0, mergeReadAt).trimEnd().split(/(?<=\.)\s+/).at(-1);
     expect(mergeGate).toMatch(/^(?:If|When) a merge or squash commit message is (?:needed|required), (?:prepare|build) it from the configured or built-in merge template\.$/i);
+    const mergePreparation = [...guidanceSurfaces(template).values()].flatMap(text =>
+      text.split(/(?<=\.)\s+|\n/).map(clause => clause.trim()).filter(clause =>
+        /\b(?:merge or squash|merge\/squash|merge|squash) (?:commit )?message\b|\bmerge (?:message )?template\b/i.test(clause)),
+    );
+    expect(mergePreparation).toEqual([mergeGate]);
     expect(instructions.indexOf('`git merge --no-ff`')).toBeGreaterThan(mergeReadAt);
     expect(instructions).not.toContain('read `references/archive/commit-archive.md` before creating the Xirang/docs archive commit');
     expect(instructions).not.toContain('read `references/archive/commit-boundary.md`');
@@ -118,6 +133,7 @@ describe('xirang archive skill content', () => {
     expect(boundaryReference).not.toContain('Files/Goal');
     expect(mergeReference).toContain('git.commitMessage.merge');
     expect(mergeReference).toContain('<type>(<scope>): <English subject>');
+    expect(mergeReference).toMatch(/^\s*- (?:Do not generate this message|Skip message generation) for `ff-only` merges\.$/m);
   });
 
   it('generates codex and claude archive skill step sections from the template source', async () => {

@@ -67,7 +67,12 @@ describe('xirang-build workflow', () => {
       clause: expect.stringMatching(/^(?:Read|Load) `\.xirang\/references\/records\/coverage\.md` and apply its \*\*Coverage gate\*\* to the complete latest record and Candidate, then run `xirang record coverage <filename> --candidate --from <file> --json`\.$/i),
     }]);
     const coverageLine = review.split('\n').find(line => line.includes(coverage[0].clause));
-    expect(coverageLine).toMatch(/^\s*- (?:When|If) an applicable active Build record (?:exists|is available), /i);
+    const prefix = coverageLine?.slice(0, coverageLine.indexOf(coverage[0].clause)).trim();
+    expect(prefix?.split(/(?<=\.)\s+/)).toEqual([
+      expect.stringMatching(/^- (?:When|If) an applicable active Build record (?:exists|is available), (?:reload|re-read) it under \*\*Inputs and authority\*\* and (?:reconcile|resolve) conflicts\.$/i),
+      expect.stringMatching(/^Classify nature, decision, and applicability; (?:resolve|address) target-affecting pending issues and justify non-applicability or no effect\.$/i),
+      expect.stringMatching(/^(?:Excluded and informative material belongs in|Keep excluded and informative material in) `build\.md` or provenance, not (?:invented|new) Contract obligations\.$/i),
+    ]);
     expect(review).toMatch(/(?:with no|without a) record.*skip coverage.*(?:not|retain|still).*validation.*review/i);
   });
 
