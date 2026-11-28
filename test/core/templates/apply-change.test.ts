@@ -671,6 +671,16 @@ describe('apply change workflow template', () => {
     expect(instructions).toContain('Step 6: Output');
   });
 
+  it('loads the Apply output reference only at the output step, after Seal', () => {
+    const apply = getApplyChangeSkillTemplate();
+    const output = expect.stringMatching(/^(?:\d+\. )?Step 6: Output\s*(?:—|–|-)\s*(?:read|load) `\.xirang\/references\/apply\/output\.md`\.$/i);
+    expect(phaseReferenceMentions(apply, 'apply/output')).toEqual([{ source: 'stage skill', clause: output }]);
+    const outline = apply.instructions.match(/^## Flow Outline\n([\s\S]*?)(?=^## )/m)?.[1]?.trim().split('\n') ?? [];
+    const seal = outline.findIndex(line => /^\d+\. Step 5: Seal\b/.test(line));
+    expect(seal).toBeGreaterThanOrEqual(0);
+    expect(outline.slice(seal + 1)).toEqual([output]);
+  });
+
   it('keeps Pi Reviewer scheduling in the Apply Review reference', () => {
     const review = applyReference('references/quality/review.md');
 

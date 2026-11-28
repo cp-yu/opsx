@@ -1,3 +1,4 @@
+import { phaseReferenceMentions } from '../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -71,21 +72,17 @@ describe('xirang archive skill content', () => {
     const archiveReference = readReference('references/archive/commit-archive.md');
     const boundaryReference = readReference('references/archive/commit-boundary.md');
     const mergeReference = readReference('references/archive/commit-merge-summary.md');
-    const archivePath = '.xirang/references/archive/commit-archive.md';
-    const boundaryPath = '.xirang/references/archive/commit-boundary.md';
-    const mergePath = '.xirang/references/archive/commit-merge-summary.md';
-
-    expect(template.referenceFiles?.map((file) => file.path)).toContain('references/archive/commit-archive.md');
-    expect(template.referenceFiles?.map((file) => file.path)).toContain('references/archive/commit-boundary.md');
-    expect(template.referenceFiles?.map((file) => file.path)).toContain('references/archive/commit-merge-summary.md');
-    const clauses = instructions.split(/(?<=\.)\s+/);
-    for (const [key, fallback] of [['archive', archivePath], ['boundary', boundaryPath], ['merge', mergePath]]) {
-      const route = clauses.filter(clause => clause.includes(`git.commitMessage.${key}`) && /\b(?:otherwise|fallback|if unset)\b/i.test(clause));
-      expect(route).toHaveLength(1);
-      expect(route[0], key).toContain(fallback);
-      for (const other of [archivePath, boundaryPath, mergePath].filter(path => path !== fallback)) {
-        expect(route[0], key).not.toContain(other);
-      }
+    for (const [key, file] of [['archive', 'commit-archive'], ['boundary', 'commit-boundary'], ['merge', 'commit-merge-summary']]) {
+      const name = `archive/${file}`;
+      const fallback = `.xirang/references/${name}.md`;
+      const routes = phaseReferenceMentions(template, name);
+      expect(routes.map(route => route.source), key).toEqual(['references/archive/git-handoff.md']);
+      const [configured, unset, ...extra] = routes[0].clause.split(/\s*;\s*/);
+      expect(configured.replace(`\`git.commitMessage.${key}\``, '<field>'), key)
+        .toMatch(/^(?:If|When) <field> (?:is (?:set|configured|provided|specified)|has a value), (?:read|load) (?:that|the configured) project-relative (?:file|path)$/i);
+      expect(unset?.replace(`\`${fallback}\``, '<fallback>'), key)
+        .toMatch(/^(?:Otherwise|If (?:unset|not set|not configured)),? (?:read|load) (?:the (?:project-root file|built-in (?:file|template)) )?<fallback>\.$/i);
+      expect(extra, key).toEqual([]);
     }
     expect(instructions).not.toContain('read `references/archive/commit-archive.md` before creating the Xirang/docs archive commit');
     expect(instructions).not.toContain('read `references/archive/commit-boundary.md`');

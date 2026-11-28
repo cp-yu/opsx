@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 20,
+  "revision": 21,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -284,6 +284,17 @@
         "CRITICAL [task-decomposition / Apply Phase 0 SHALL 依据 task-level TDD 处理 pending task: 只读取选中的隔离方式参考] — 静态验证缺口，不是当前指导缺陷。`guidance/skills/apply-change.md:55–61` 正确要求三种方式互斥，`guidance/references/apply/isolation-branch.md:4–13` 也没有交叉读取。在外部临时加载中，仅向 branch 参考追加“使用 branch 隔离前也读取 current-branch 参考”，生成正文确认含有该指令，但模板与工作面安装的 439 项测试仍全部通过。`test/core/templates/apply-change.test.ts:251–268` 验证主 skill 的三条路径和配对，不检查进入选中参考后是否又被指向另一种方式；`test/core/workflow-installation.test.ts:972–978` 检查引用目标可达，两份文件本来都已交付，无法识别互斥条件被破坏。"
       ],
       "recordedRevision": 20
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "b6b5bb36fb7418f854487f51c2ffe1ef379ea4e0",
+      "result": "FAIL",
+      "summary": "独立审查了完整累计 Change、用户确认记录、Expected Semantic Model 和提交实现。发现两处持久静态验证缺口；原样 HEAD 的对应指引正确，未发现这两处的 CLI 或静态指导缺陷。真实 CLI 全工具首次安装与旧版升级交付的 221 份指导制品逐字节一致；无工具 setup/update 保持 15 份公共参考。排除 nvim-writeback 后，3031 项测试通过、2 项跳过。未执行或推断 Agent 实际行为，未在 Windows/macOS 实机复验。审查期间 HEAD 未变，最终工作树干净。",
+      "findings": [
+        "CRITICAL [skill-generation / 阶段指导渐进开放：Apply 到输出步骤才读取输出指导] — 持久静态验证缺口。原样 HEAD 在 Seal 之后的第 6 步才指向输出参考（`guidance/skills/apply-change.md:36–46`、`guidance/references/apply/output.md:4–8`）。仅通过外部加载器在准备步骤新增一条指令：即使实现和 Seal 仍待完成，也先读取 `apply/output.md`；保留正确的第 6 步入口。真实 Pi setup 确实交付了这条提前读取指令，排除 nvim-writeback 的整套测试仍为 3031 通过、2 跳过。`test/core/templates/apply-change.test.ts:157–182,661–672` 检查文件登记和步骤出现，`test/core/workflow-installation.test.ts:996–1025` 检查交付路径集合；都不能识别同一已存在文件被提前读取。Recurs: 2b0c429ed3f93d3adae35a5ef4ef2bfe6e76790a。早期意见已指出路径可达性不足以证明触发条件；后续检查覆盖了若干分支，但未覆盖输出步骤这一例，属于同一验证缺口未完全修正。",
+        "CRITICAL [references-home / 用户提交模板路由：配置了归档提交模板时读取用户文件，否则才读内置模板] — 持久静态验证缺口。原样 HEAD 的 Git 交接指导正确区分配置值与内置回退（`guidance/references/archive/git-handoff.md:5–8`）。外部加载仅把 `git.commitMessage.archive` 的 `is set` 改成 `is not set`；真实 Pi setup 交付了反转后的指令，模板、技能、交付及归档消息相关的 474 项测试全部通过。此反转会让已有自定义模板的情形改读内置模板，而缺少配置时反而指向不存在的配置路径。`test/skills/archive-skill-content.test.ts:68–89` 能检出内置文件相互错配，却不检查决定何时走回退的条件。Recurs: 4638aa4eb5cabf1701efb0d374aa28c260488976。早期意见已发现 Archive 模板路由验证不能保护正确分支；现有修正保护了目标文件配对，但未保护有值和无值的分流。"
+      ],
+      "recordedRevision": 21
     }
   ],
   "opt": null,
