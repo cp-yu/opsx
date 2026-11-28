@@ -481,6 +481,7 @@ export class SetupCommand {
       projectPath,
       workflows,
       version: XIRANG_VERSION,
+      requireCompleteDelivery: true,
     }));
 
     const summary = await ArtifactSyncEngine.syncAll(requests);

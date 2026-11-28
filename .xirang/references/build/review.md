@@ -40,9 +40,11 @@
     - Only `BLOCKER` and `HIGH` findings fail the gate. If a review finding requires a semantic correction, follow the Semantic correction gate.
     - Any Candidate modification invalidates the review. Rerun `xirang candidate validate --details --json` to refresh the comparison and digest, and delegate another new clean-context subagent; never resume or reuse the previous review context.
     - If a clean-context subagent is unavailable, fail closed. Do not substitute author self-review or use `xirang-reviewer`.
-13. After independent review passes and before requesting digest confirmation, if the Candidate has Record provenance, read the filename from `record-coverage.json`, resolve that active `.xirang/records/<filename>` by exact name, and compare its exact bytes with Candidate `record-source.md`. Do not infer unchanged active bytes from Candidate validation.
+13. After independent review passes, re-run `xirang candidate validate --json`.
+    - When the digest differs from the reviewed version or a Candidate edit is known, or when validation fails, do not request confirmation. Return to Step 11 under the Semantic correction gate for applicable provenance and validation; repeat Step 12 with a fresh reviewer before requesting confirmation. Apply this gate even without a Record.
+    - Before requesting digest confirmation, if the Candidate has Record provenance, read the filename from `record-coverage.json`, resolve that active `.xirang/records/<filename>` by exact name, and compare its exact bytes with Candidate `record-source.md`. Do not infer unchanged active bytes from Candidate validation.
     - A missing, unreadable, or different source invalidates the review and any prior digest confirmation. Do not request confirmation for that version. Reconcile the active source or the no-Record decision, then restart at Step 11 under the Semantic correction gate for applicable coverage, exact copy, validation, and independent review before requesting confirmation again.
-    - Only after the applicable source check passes, present the Project Root, Metamodel, hierarchy, Element Definitions, Element Contracts, Relationships, Authored Views, important confirmed decisions, Formal comparison, semantic-review result, and returned `reviewDigest` directly to the user, and ask the user to confirm that exact digest.
+    - Only after validation and the applicable source check pass, present the Project Root, Metamodel, hierarchy, Element Definitions, Element Contracts, Relationships, Authored Views, important confirmed decisions, Formal comparison, semantic-review result, and returned `reviewDigest` directly to the user, and ask the user to confirm that exact digest.
 
 ## Output and handoff
 

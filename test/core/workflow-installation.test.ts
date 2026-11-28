@@ -287,6 +287,28 @@ describe('workflow installation planning', () => {
     await expect(fs.readFile(unrelated, 'utf8')).resolves.toBe('Unregistered user content');
   });
 
+  it.each(['.pi/skills/xirang-propose', '.pi/agents', '.pi/skills/xirang-propose/SKILL.md'])(
+    'fails explicit setup while preserving a user object at %s', async blockedPath => {
+      const options = { cwd: testDir, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
+      const blocked = path.join(testDir, ...blockedPath.split('/'));
+      await fs.mkdir(path.dirname(blocked), { recursive: true });
+      await fs.writeFile(blocked, 'User content');
+      const setup = ['setup', '--tools', 'pi', '--project-definition', 'Blocked tool installation.', '--json'];
+      const failed = await runCLI(setup, options);
+      expect(failed.exitCode).not.toBe(0);
+      expect(failed.stderr).toContain(blocked.replaceAll('\\', '\\\\'));
+      expect(failed.stderr).not.toContain('RESTART_REQUIRED');
+      expect(failed.stdout).toBe('');
+      await expect(fs.readFile(blocked, 'utf8')).resolves.toBe('User content');
+      await fs.rename(blocked, path.join(testDir, 'retained.txt'));
+      const retry = await runCLI(setup, options);
+      expect(retry.exitCode, retry.stderr).toBe(0);
+      await expect(fs.access(path.join(testDir, '.pi', 'skills', 'xirang-propose', 'SKILL.md'))).resolves.toBeUndefined();
+      await expect(fs.access(path.join(testDir, '.pi', 'agents', 'xirang-reviewer.md'))).resolves.toBeUndefined();
+      await expect(fs.readFile(path.join(testDir, 'retained.txt'), 'utf8')).resolves.toBe('User content');
+    },
+  );
+
   it.each(['old', 'header only', 'truncated body'] as const)('finishes a same-version refresh with %s Reviewer output and a user-owned skill directory', async incomplete => {
     const options = { cwd: testDir, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
     const setup = await runCLI(['setup', '--tools', 'pi', '--project-definition', 'Interrupted refresh fixture.', '--json'], options);

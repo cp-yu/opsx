@@ -81,7 +81,7 @@ describe('xirang-build workflow', () => {
     const build = getBuildSkillTemplate();
     const review = workflowReference(build, 'build/review');
     const handoff = review.slice(review.indexOf('13. '), review.indexOf('## Output and handoff'));
-    expect(handoff).toMatch(/^13\. After independent review passes and before requesting digest confirmation, if the Candidate has Record provenance, read the filename from `record-coverage\.json`, resolve that active `\.xirang\/records\/<filename>` by exact name, and compare its exact bytes with Candidate `record-source\.md`\./);
+    expect(handoff).toMatch(/^    - Before requesting digest confirmation, if the Candidate has Record provenance, read the filename from `record-coverage\.json`, resolve that active `\.xirang\/records\/<filename>` by exact name, and compare its exact bytes with Candidate `record-source\.md`\./m);
     const beforeConfirmation = handoff.indexOf('compare its exact bytes with Candidate `record-source.md`');
     expect(handoff).toMatch(/A missing, unreadable, or different source invalidates the review and any prior digest confirmation\. Do not request confirmation for that version\./);
     const receipt = handoff.indexOf('from `record-coverage.json`');
@@ -90,7 +90,7 @@ describe('xirang-build workflow', () => {
     expect(handoff.indexOf('Do not request confirmation for that version')).toBeGreaterThan(beforeConfirmation);
     expect(handoff.indexOf('restart at Step 11')).toBeGreaterThan(beforeConfirmation);
     const confirm = handoff.split('\n').filter(line => /ask the user to confirm/i.test(line));
-    expect(confirm).toEqual([expect.stringMatching(/^    - Only after the applicable source check passes, present [^.]+, and ask the user to confirm that exact digest\.$/)]);
+    expect(confirm).toEqual([expect.stringMatching(/^    - Only after validation and the applicable source check pass, present [^.]+, and ask the user to confirm that exact digest\.$/)]);
     expect(handoff.indexOf(confirm[0])).toBeGreaterThan(beforeConfirmation);
 
     const promotion = workflowReference(build, 'build/promotion');
@@ -108,6 +108,27 @@ describe('xirang-build workflow', () => {
     expect(step.indexOf('xirang candidate promote --digest')).toBeGreaterThan(recheck);
   });
 
+  it('requires fresh deterministic validation before digest confirmation and again before promotion', () => {
+    const build = getBuildSkillTemplate();
+    const review = workflowReference(build, 'build/review');
+    const promotion = workflowReference(build, 'build/promotion');
+    const handoff = review.slice(review.indexOf('13. '), review.indexOf('## Output and handoff'));
+    const step = promotion.slice(promotion.indexOf('14. '), promotion.indexOf('15. '));
+    for (const [text, start, action] of [
+      [handoff, /^13\. After independent review passes, /, /ask the user to confirm that exact digest/],
+      [step, /^14\. After the user confirms the exact independently reviewed digest, /, /xirang candidate promote --digest/],
+    ] as const) {
+      const fresh = text.match(/^(?:13|14)\. [^\n]+, (?:re-run|rerun|run again) `xirang candidate validate --json`\./i)?.[0];
+      expect(fresh).toMatch(start);
+      const drift = text.match(/^    - (?:When|If) the digest differs from the reviewed version or a Candidate edit is known, or when validation fails, .+$/m)?.[0];
+      expect(drift).toMatch(/(?:fresh reviewer|fresh independent review).*(?:asking for confirmation|requesting confirmation)/i);
+      expect(text.indexOf(drift!)).toBeGreaterThan(text.indexOf(fresh!));
+      const actionAt = text.search(action);
+      expect(actionAt).toBeGreaterThan(text.indexOf(drift!));
+    }
+    expect(handoff).toMatch(/Apply this gate even without a Record/i);
+  });
+
   it('offers exactly one digest-confirmation action and one invocation across Build phases', () => {
     const build = getBuildSkillTemplate();
     const review = workflowReference(build, 'build/review');
@@ -117,8 +138,8 @@ describe('xirang-build workflow', () => {
     const confirmationRequest = /\b(?:ask|request|seek|obtain|solicit|prompt|get)(?:s|ing)?\b[^.!?]*(?:\b(?:confirm\w*|approv\w*|authoriz\w*)\b[^.!?]*\bdigest\b|\bdigest\b[^.!?]*\b(?:confirm\w*|approv\w*|authoriz\w*)\b)/i;
     // A recovery or prohibition is not an alternative authorization.
     const requests = clauses.filter(clause => confirmationRequest.test(clause) &&
-      !/^Do not request .+/.test(clause) && !/before requesting digest confirmation, if the Candidate has Record provenance/.test(clause));
-    expect(requests).toEqual([expect.stringMatching(/^- Only after the applicable source check passes, .*ask the user to confirm that exact digest\.$/)]);
+      !/^Do not request .+/.test(clause) && !/^[- ]*before requesting digest confirmation, if the Candidate has Record provenance/i.test(clause));
+    expect(requests).toEqual([expect.stringMatching(/^- Only after validation and the applicable source check pass, .*ask the user to confirm that exact digest\.$/)]);
     const commands = surfaces.flatMap(surface => [...surface.matchAll(/\b(?:xirang\s+)?candidate\s+promote\b[^\n]*/gi)].map(match => match[0]));
     expect(commands).toEqual(['xirang candidate promote --digest <reviewDigest>` with the exact confirmed digest.']);
   });

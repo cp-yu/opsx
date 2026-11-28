@@ -46,7 +46,7 @@ export function atomicWriteConfig(file: string, content: string): void {
 }
 
 function versionDocument(content: string) {
-  const document = parseDocument(content);
+  const document = parseDocument(content, { keepSourceTokens: true });
   if (document.errors.length || !isMap(document.contents)) throw new Error('invalid-yaml: configuration must be a parseable YAML object');
   return document;
 }
@@ -102,14 +102,21 @@ function renderScalarReplacement(node: Scalar, source: string, value: string | n
     // Escaped newlines and their indentation are not part of the decoded value.
     // Keep them in place, replacing only the fragments of the original value.
     const fragments = source.slice(1, -1).split(/(\\\r?\n[ \t]*)/);
-    const escaped = JSON.stringify(text).slice(1, -1);
-    // When widths match, keep all value fragments on their original lines.
-    const sourceWidth = fragments.reduce((width, part, index) => width + (index % 2 ? 0 : part.length), 0);
+    const chars = [...text];
+    let last = fragments.length - 1;
+    while (last > 0 && !fragments[last]) last -= 2;
     let offset = 0;
     return `"${fragments.map((part, index) => {
       if (index % 2 || !part) return part;
-      const end = sourceWidth === escaped.length ? offset + part.length : escaped.length;
-      const replacement = escaped.slice(offset, end);
+      // A numeric escape such as \x31 occupies one decoded column, not four.
+      const tokens = part.match(/\\(?:x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8}|.)|./gu) ?? [];
+      const end = index === last ? chars.length : offset + tokens.length;
+      const replacement = chars.slice(offset, end).map((char, i) => {
+        const hex = /^\\([xuU])([\da-fA-F]+)$/.exec(tokens[i] ?? '');
+        if (!hex) return JSON.stringify(char).slice(1, -1);
+        const code = char.codePointAt(0)!.toString(16).padStart(hex[2].length, '0');
+        return `\\${hex[1]}${/[A-F]/.test(hex[2]) ? code.toUpperCase() : code}`;
+      }).join('');
       offset = end;
       return replacement;
     }).join('')}"`;
@@ -142,9 +149,15 @@ function replaceEffectiveScalar(content: string, field: string, value: string | 
     const [start] = document.contents.range;
     if (document.contents.flow) edits.push({ start: start + 1, end: start + 1, text: `${field}: ${value}, ` });
     else {
-      const indent = content.slice(content.lastIndexOf('\n', start - 1) + 1, start);
+      // The AST range can start after properties of the first key. Insert before
+      // the full key token, not between its explicit tag/anchor and its value.
+      const map = document.contents.srcToken;
+      if (map?.type !== 'block-map') throw new Error(`Cannot locate block mapping for ${field}`);
+      const first = map.items[0]?.start.find(token => token.type === 'tag' || token.type === 'anchor' || token.type === 'explicit-key-ind');
+      const offset = first?.offset ?? start;
+      const indent = ' '.repeat(map.indent);
       const newline = content.includes('\r\n') ? '\r\n' : '\n';
-      edits.push({ start, end: start, text: `${field}: ${value}${newline}${indent}` });
+      edits.push({ start: offset, end: offset, text: `${field}: ${value}${newline}${indent}` });
     }
   } else throw new Error(`Cannot migrate ${field} as a YAML scalar`);
 

@@ -143,6 +143,9 @@ describe('UpdateCommand', () => {
     ['plain exponent', '1.00e+0 # keep', '2.00e+0 # keep', '\n'],
     ['tagged exponent', "!!float '1.00E+0' # keep", "!!float '2.00E+0' # keep", '\n'],
     ['continued float precision', '!!float "1\\\n  .00" # keep', '!!float "2\\\n  .00" # keep', '\n'],
+    ['escaped continuation precision', '!!float "\\x31\\\n  .00" # keep', '!!float "\\x32\\\n  .00" # keep', '\n'],
+    ['short Unicode escape and CRLF', '!!float "\\u0031\\\r\n  .0" # keep', '!!float "\\u0032\\\r\n  .0" # keep', '\r\n'],
+    ['long Unicode escape and CRLF', '!!float "\\U00000031\\\r\n  .00" # keep', '!!float "\\U00000032\\\r\n  .00" # keep', '\r\n'],
     ['shifted exponent', '0.10e+1 # keep', '0.20e+1 # keep', '\n'],
     ['padded hexadecimal', '0x0001 # keep', '0x0002 # keep', '\n'],
     ['padded octal', '0o01 # keep', '0o02 # keep', '\n'],
@@ -175,6 +178,9 @@ describe('UpdateCommand', () => {
     ['scalar anchor shared with context', 'configVersion: 1\ndecomposition: &method xirang-semantic-refinement.md # preserve\ncontext: *method\n'],
     ['scalar alias as decomposition', 'configVersion: 1\ncontext: &method xirang-semantic-refinement.md # preserve\ndecomposition: *method\n'],
     ['YAML 1.1 block merge', '%YAML 1.1\r\n---\r\n<<: { configVersion: 1, decomposition: xirang-semantic-refinement.md } # preserve\r\n'],
+    ['tagged first merge key', '!!merge <<: { configVersion: 1, decomposition: xirang-semantic-refinement.md } # preserve\n'],
+    ['tagged first merge key with comment and indent', '--- !!map\r\n  # preserve\r\n  !<tag:yaml.org,2002:merge> <<: { configVersion: 1, decomposition: xirang-semantic-refinement.md }\r\n'],
+    ['explicit tagged first merge key', '? !!merge <<\n: { configVersion: 1, decomposition: xirang-semantic-refinement.md } # preserve\n'],
     ['YAML 1.1 flow merge', '%YAML 1.1\n--- {<<: {configVersion: 1, decomposition: xirang-semantic-refinement.md}, context: abc} # preserve\n'],
     ['an alias as a field key', 'configVersion: 1\ncontext: &key decomposition # preserve\n? *key\n: xirang-semantic-refinement.md\n'],
     ['version alias', '%YAML 1.1\n---\n<<: { configVersion: &n 1 } # preserve\nconfigVersion: *n\ndecomposition: xirang-semantic-refinement.md\n'],
@@ -186,6 +192,10 @@ describe('UpdateCommand', () => {
     const migrated = await fs.readFile(config, 'utf8');
     expect(parseYaml(migrated)).toEqual({ ...parseYaml(source), configVersion: 2, decomposition: '.xirang/references/model/decomposition.md' });
     expect(migrated).toContain('# preserve');
+    if (_case.includes('tagged first merge key')) {
+      const overrides = /^ *decomposition: \.xirang\/references\/model\/decomposition\.md\r?\n|^ *configVersion: 2\r?\n/gm;
+      expect(migrated.replace(overrides, '')).toBe(source);
+    }
     if (source.includes('\r\n')) expect(migrated.replaceAll('\r\n', '')).not.toContain('\n');
     await updateCommand.execute(testDir);
     await expect(fs.readFile(config, 'utf8')).resolves.toBe(migrated);

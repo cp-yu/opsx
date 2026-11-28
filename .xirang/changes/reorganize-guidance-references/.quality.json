@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "reorganize-guidance-references",
-  "revision": 12,
+  "revision": 13,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -184,6 +184,20 @@
         "QUESTION [references-home / Key Acceptance Cases: “setup 或 update 后，Propose 起草阶段的指导位于 `.xirang/references/propose/drafting.md`”] — 按已配置至少一种 Agent 工具触发阶段指导交付的读法，真实 CLI 交付了全部 41 份。若这句也承诺显式 `setup --tools none` 时交付全部阶段参考，该入口实测成功但只交付 15 份公共参考，没有 `propose/drafting.md`（`src/core/setup.ts:118–137,274–280`；`src/core/templates/sync-engine.ts:654–660`；`docs/supported-tools.md:44–52`）。现有无工具入口保留默认分解指导且不安装工作面（`test/core/setup.test.ts:323–345`）；本意见不把扩大这一入口的交付范围列为阻塞。"
       ],
       "recordedRevision": 12
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "bba9ae0531a81ab0e7396fa0e3c5be859fdfef78",
+      "result": "FAIL",
+      "summary": "独立审查了从隔离记录中的 baseCommit 314861feea375cba714b06fb0b7c7514764fd185 到实际 HEAD 的完整 Change，核对了用户确认记录、14 份 Semantic Delta 及合成的 Expected Semantic Model。真实 CLI 验证了方案 A：单工具与全工具 setup 均交付 41 份参考，无工具 setup/update 保持 15 份且不安装 skill。真实旧版全工具工作面经普通 update 后，221 份制品与全新 setup 逐字节一致，重跑静默。隔离套件 2975 项通过、2 项跳过；仍有配置迁移、工具交付及 Build 静态门禁缺陷。未运行 Agent 行为对比，未把静态指导当成执行结论。审查期间 HEAD、工作区和暂存区未变。",
+      "findings": [
+        "CRITICAL [workspace-update / Business Logic：迁移按有效 YAML 值执行，不让合法 v1 工作区丢失分解指导] — 临时工作区的 `!!merge <<: { configVersion: 1, decomposition: xirang-semantic-refinement.md } # keep` 在迁移前经真实 `config check --json` 判定有效。普通 update 却报告 `Merge sources must be maps or map aliases`、返回 0 并移除受管旧默认文件；配置仍为 v1，`config project` 仍返回旧路径，随后 `config check` 报 `CONFIG_REFERENCE_UNREADABLE`。继承值插入点从首个键 token 开始，并把该行 token 前的 `!!merge` 当作缩进，导致重写后的 YAML 不再表示原来的 merge（`src/core/config-migration.ts:140–155`；清理顺序见 `src/core/update.ts:81–96,121–127`）。目标见 `.xirang/changes/reorganize-guidance-references/elements/workspace-update.md:25–31,68–70`。现有 `test/core/update.test.ts:174–192` 保护无前置 tag 的合并，不能检出这个边界。Recurs: 4638aa4eb5cabf1701efb0d374aa28c260488976；现有修正已支持别名键和普通合并，对 CLI 认可的合法 YAML 仍不完整。",
+        "CRITICAL [workspace-update / Business Logic：迁移合法浮点版本时保留已有续行布局] — 真实 CLI 认可双引号 `!!float` 标量：首行数值片段为 `\\x31`，次行为 `.00`，中间为转义续行。update 正确升级到 v2 并保留注释，但把 `2.00` 全移到首行，清空了原先承载小数部分的续行。发生原因是 `src/core/config-migration.ts:101–115` 在转义后的新值长度与原始 token 长度不同时，把全部新值放入第一个非空片段。`test/core/update.test.ts:136–158` 保护同宽明文续行，但不能检出同一语法使用合法转义后的布局回归。Recurs: 9573f91d73f73e900d081f49640a5cc0e7b72ec2；前次的明文续行、指数和精度用例已修复，跨行保真仍不完整。",
+        "CRITICAL [workspace-init / Business Logic：显式选择工具时，不能把受阻的工作面当作已成功交付] — 两个临时项目分别预置普通用户文件 `.pi/skills/xirang-propose`、`.pi/agents`，再执行 `setup --tools pi`。用户文件均被正确保留，但前者缺 Propose，后者没有任何 Pi 内部 Agent；两次 setup 都返回 0，只打印通用配置与重启提示，未指出阻塞路径。同步遇到非目录父路径时直接跳过，未生成可供 setup 区分部分交付的诊断（`src/core/shared/artifact-ownership.ts:21–36`；`src/core/templates/sync-engine.ts:452–468,565–588`；`src/core/setup.ts:486–501,584–598`）。应保留用户对象，同时明确报告无法完成的交付，而非要求覆盖用户文件。`test/core/workflow-installation.test.ts:290–340` 证明叶子目录被保留、其余制品可恢复及用户对象不构成工具发现；这些用例不保护显式 setup 时的父路径阻塞。",
+        "CRITICAL [semantic-model-build / 复制记录来源后确认精确 Candidate：请求确认前保留 Candidate 版本核对] — 旧版指导在最终确认前重跑 `candidate validate`，发现 digest 不同或已知编辑时先重审，再请求确认（base `guidance/skills/build.md:90–91`）。拆分后，审阅参考在独立审阅通过后只显式核对活动 Record，随即要求对审阅所得 digest 请求确认；重跑 Candidate 校验被移到用户确认后（`guidance/references/build/review.md:42–47`；`guidance/references/build/promotion.md:6–9`）。因此，Candidate 在审阅后被外部修改而活动 Record 不变、或本来无 Record 时，静态交接缺少原有的确认前漂移检查；提升前拒绝旧 digest 不能替代这个门禁。目标保留了 Candidate 修改使旧审阅与确认失效的要求（`.xirang/model/elements/semantic-model-build.md:345–357`）；这不是实际 Agent 已向用户请求过期确认的断言。",
+        "CRITICAL [design D2: Build 从已确认状态续做时，持久验证须保护提升前的重新校验] — 当前提升指导确实要求重新执行只读 Candidate 校验（`guidance/references/build/promotion.md:6–9`）。在独立临时副本中，仅将 `re-run` 改为复用先前的 `candidate validate --json` 结果，Build 的 24 项测试仍全部通过。`test/core/templates/build.test.ts:96–108,340–358` 保护来源核对、回退分支和提升命令文字，但不区分本次确认后重新校验与使用旧结果。这是静态回归验证缺口，不是当前指导跳过校验，也不是 CLI 会接受错误 digest 的结论。"
+      ],
+      "recordedRevision": 13
     }
   ],
   "opt": null,

@@ -18,20 +18,25 @@ export function hasGeneratedSkillOwnership(content: string): boolean {
   return generatedSkillVersion(content) !== null;
 }
 
-/** Only workspace directories, not links or user files, can contain managed artifacts. */
-export function hasRealArtifactParents(projectPath: string, file: string): boolean {
-  const directories = path.relative(projectPath, path.dirname(file)).split(path.sep).filter(Boolean);
+/** Find the first existing ancestor that is not a real workspace directory. */
+export function blockedArtifactParent(projectPath: string, file: string): string | undefined {
+  const parent = path.dirname(file);
+  const directories = path.relative(projectPath, parent).split(path.sep).filter(Boolean);
+  if (directories[0] === '..') return parent;
   let directory = projectPath;
   for (const part of directories) {
-    if (part === '..') return false;
     directory = path.join(directory, part);
     try {
-      if (!fs.lstatSync(directory).isDirectory()) return false;
+      if (!fs.lstatSync(directory).isDirectory()) return directory;
     } catch (error) {
       // An absent branch can be created; all subsequent directories are absent too.
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return true;
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
       throw error;
     }
   }
-  return true;
+  return undefined;
+}
+
+export function hasRealArtifactParents(projectPath: string, file: string): boolean {
+  return blockedArtifactParent(projectPath, file) === undefined;
 }

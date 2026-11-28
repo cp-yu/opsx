@@ -23,7 +23,7 @@ import {
   type SubagentArtifactFormat,
   type SubagentTemplate,
 } from '../shared/subagent-generation.js';
-import { hasGeneratedSkillOwnership, hasRealArtifactParents } from '../shared/artifact-ownership.js';
+import { blockedArtifactParent, hasGeneratedSkillOwnership, hasRealArtifactParents } from '../shared/artifact-ownership.js';
 import type { SkillTemplateEntry } from '../shared/skill-generation.js';
 import { runTransforms } from './transforms/index.js';
 import {
@@ -42,6 +42,7 @@ export interface ArtifactSyncRequest {
   projectPath: string;
   workflows: readonly string[];
   version: string;
+  requireCompleteDelivery?: boolean;
 }
 
 export interface ArtifactSyncResult {
@@ -449,20 +450,25 @@ function renderSkill(entry: SkillWriteEntry, toolId: string, version: string): s
   }));
 }
 
-async function writeSkills(
-  projectPath: string,
-  skillsDir: string,
-  toolId: string,
-  entries: SkillWriteEntry[],
-  version: string
-): Promise<number> {
-  let written = 0;
-  const baseDir = path.join(projectPath, skillsDir, 'skills');
+async function canWriteToolArtifact(request: ArtifactSyncRequest, file: string, owns: (content: string) => boolean): Promise<boolean> {
+  const blocked = blockedArtifactParent(request.projectPath, file);
+  if (blocked !== undefined) {
+    if (request.requireCompleteDelivery) throw new Error(`Cannot deliver ${file}: ${blocked} is not a real directory; existing object preserved.`);
+    return false;
+  }
+  const replaceable = await canReplaceManagedFile(file, owns);
+  if (!replaceable && request.requireCompleteDelivery) throw new Error(`Cannot deliver ${file}: user-owned object preserved.`);
+  return replaceable;
+}
 
-  for (const entry of entries) {
-    const skillDir = path.join(baseDir, entry.dirName);
-    const skillFile = path.join(skillDir, 'SKILL.md');
-    if (!hasRealArtifactParents(projectPath, skillFile) || !await canReplaceManagedFile(skillFile, hasGeneratedSkillOwnership)) continue;
+async function writeSkills(request: ArtifactSyncRequest, plan: ToolSyncPlan): Promise<number> {
+  const { projectPath, toolId, version } = request;
+  let written = 0;
+  const baseDir = path.join(projectPath, plan.skillsDir, 'skills');
+
+  for (const entry of plan.skillEntries) {
+    const skillFile = path.join(baseDir, entry.dirName, 'SKILL.md');
+    if (!await canWriteToolArtifact(request, skillFile, hasGeneratedSkillOwnership)) continue;
     await FileSystemUtils.writeFileAtomically(skillFile, renderSkill(entry, toolId, version));
     written++;
   }
@@ -562,24 +568,19 @@ function renderSubagent(template: SubagentTemplate, toolId: string, extension: s
   return extension === 'toml' ? injectModelToml(content, userModel) : injectModelMarkdown(content, userModel);
 }
 
-async function writeSubagents(
-  projectPath: string,
-  toolId: string,
-  agentsDir: string | undefined,
-  agentFormat: SubagentArtifactFormat | undefined,
-  entries: SubagentWriteEntry[],
-  version: string
-): Promise<number> {
+async function writeSubagents(request: ArtifactSyncRequest, plan: ToolSyncPlan): Promise<number> {
+  const { projectPath, toolId, version } = request;
+  const { agentsDir, agentFormat, subagentEntries } = plan;
   if (!agentsDir || !agentFormat) return 0;
 
   const extension = agentFormat === 'toml' ? 'toml' : 'md';
   const baseDir = path.join(projectPath, agentsDir, 'agents');
 
   let written = 0;
-  for (const entry of entries) {
+  for (const entry of subagentEntries) {
     const agentFile = path.join(baseDir, `${entry.template.name}.${extension}`);
 
-    if (!hasRealArtifactParents(projectPath, agentFile) || !await canReplaceManagedFile(agentFile, content => ownsCurrentSubagent(content, toolId, entry.template.name, extension))) continue;
+    if (!await canWriteToolArtifact(request, agentFile, content => ownsCurrentSubagent(content, toolId, entry.template.name, extension))) continue;
     const existing = await fs.promises.readFile(agentFile, 'utf8').catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;
       return undefined;
@@ -718,8 +719,8 @@ export const ArtifactSyncEngine = {
           ...plan.skillEntries,
           ...plan.subagentEntries.map(({ template }) => ({ template, workflowId: template.name })),
         ]));
-        skillsWritten = await writeSkills(request.projectPath, plan.skillsDir, request.toolId, plan.skillEntries, request.version);
-        agentsWritten = await writeSubagents(request.projectPath, request.toolId, plan.agentsDir, plan.agentFormat, plan.subagentEntries, request.version);
+        skillsWritten = await writeSkills(request, plan);
+        agentsWritten = await writeSubagents(request, plan);
       }
       // Cleanup must converge even after the new artifacts were already published.
       const { skillsRemoved, commandsRemoved } = await retireToolArtifacts(request, plan);
