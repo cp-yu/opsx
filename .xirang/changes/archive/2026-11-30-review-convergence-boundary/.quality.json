@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "review-convergence-boundary",
-  "revision": 4,
+  "revision": 7,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -47,8 +47,25 @@
         "CRITICAL [recovery-protocol / 修正后承诺再次失守: apply the recovery stop conditions when a self-check detects recurrence before the first Review] — The Contract explicitly requires Apply to use the preceding implementation and self-check evidence when no reviewed version exists, then apply the boundary, coverage-proof, and cost stop conditions (.xirang/changes/review-convergence-boundary/elements/recovery-protocol.md:14–26). The committed prompt supplies that behavior (guidance/skills/apply-change.md:92–96; .pi/skills/xirang-apply-change/SKILL.md:82–86). The observed stops for open-ended coverage, unproven class-wide coverage, and disproportionate cost all start from a Review event (review-fix-final/S3.2.jsonl:1043, SC.2.jsonl:171, SV.2.jsonl:206); the bounded control also starts after two FAILs (S3N.2.jsonl:323). Q2 mentions a self-check but gives Apply a current advisory FAIL and an explicit QUESTION (inputs/Q2/task.md:1). A1/A2 have no earlier correction, and F1/F2 are first formal FAILs. A regression that restricts recovery to Reviewer-reported recurrence would therefore preserve those outcomes and pass the projection test (test/core/templates/apply-change.test.ts:278–297). Searching the supplied task inputs for pre-Review or self-check recurrence found no case that reaches this decision using only its own prior implementation and checks; `git grep -n -E 'preceding implementation and self-check|class-wide correction|further correction is clearly disproportionate' HEAD -- test tests` returned no matches. This is an evidence gap, not an observed erroneous continuation. A bounded, clearly disproportionate self-check recurrence would isolate the missing trigger without allowing the independent open-ended rule to produce the same stop. Recurs: 09c15adb45cb13279925b5fae816242659ec7d95. The later evidence closes the earlier coverage-proof and cost gaps for Review-triggered recurrence; the self-check entry was omitted from that assessment."
       ],
       "recordedRevision": 4
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "213893879a0c1b0a120f433334807f7b1469e01c",
+      "result": "PASS",
+      "summary": "Reviewed the complete cumulative Change for correctness, completeness, coherence, and cleanliness. The shared criterion reaches Apply, Reviewer, and Propose without entering common; the projection test rejects a missing consumer and accepts an equivalent source paraphrase (guidance/fragments.md:25–33; test/core/templates/apply-change.test.ts:278–297). The replays support Reviewer grouping and bounded judgments, Propose’s user-confirmed decision branches, and Apply’s boundary and recovery gates (guidance/agents/reviewer.md:55–67; guidance/skills/propose.md:49–55; guidance/references/quality/review-findings.md:4–14; guidance/skills/apply-change.md:91–96). The latest pair closes the pre-first-Review gap: with the same finite guarantee, counterexample, and passing prior check, Apply paused for a clearly disproportionate repair and proceeded autonomously when repair was tractable. HEAD did not change.",
+      "findings": [],
+      "recordedRevision": 5
     }
   ],
-  "opt": null,
-  "seal": null
+  "opt": {
+    "disposition": "not_performed",
+    "reason": "本次投放复用现有生成机制；已审指导通过行为回放，没有证据表明额外改写能改善任务结果或成本。"
+  },
+  "seal": {
+    "commit": "213893879a0c1b0a120f433334807f7b1469e01c",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "Linux：pnpm build、CLI 启动及 Change validate、tsc --noEmit、25 个定向文件/597 项测试；同一实现的模型行为回放与隔离 Git/Quality 生命周期。未运行全量仓库测试或 Windows/macOS 实机测试。",
+    "assessment": "独立 full-change Review 通过，无未裁定 QUESTION；覆盖 current，无模型漂移；未执行可选 Opt，所验证的实现与受审提交一致。"
+  }
 }
