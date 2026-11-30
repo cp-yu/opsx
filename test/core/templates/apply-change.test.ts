@@ -12,7 +12,9 @@ import { getCommonSkillTemplate } from '../../../src/core/templates/workflows/co
 import { describe, expect, it } from 'vitest';
 
 import { getApplyChangeSkillTemplate } from '../../../src/core/templates/workflows/apply-change.js';
+import { getXirangProposeSkillTemplate } from '../../../src/core/templates/workflows/propose.js';
 import { getReviewerSubagentTemplate } from '../../../src/core/templates/workflows/reviewer.js';
+import { assembleGuidance } from '../../../src/core/templates/guidance-source.js';
 import { guidancePlaceholders } from '../../../src/core/templates/guidance-templates.js';
 import { runTransforms } from '../../../src/core/templates/transforms/index.js';
 
@@ -273,12 +275,25 @@ describe('apply change workflow template', () => {
     expect(preparation).toContain('Do not read the selected reference during Preparation');
   });
 
-  it('projects the shared contract behavior guidance into Apply and Reviewer, not common', () => {
-    const { body } = guidancePlaceholders['contract-behavior-guidance']();
-    expect(body.trim()).not.toBe('');
-    expect(getApplyChangeSkillTemplate().instructions).toContain(body);
-    expect(getReviewerSubagentTemplate().prompt).toContain(body);
-    expect(getCommonSkillTemplate().instructions).not.toContain(body);
+  it('projects shared guarantee guidance and coverage criteria to their consumers only', () => {
+    const guaranteeCheck = assembleGuidance(guidancePlaceholders['contract-behavior-guidance'](), guidancePlaceholders);
+    const criterion = guidancePlaceholders['open-ended-coverage']().body;
+    expect(guaranteeCheck.trim()).not.toBe('');
+    expect(criterion.trim()).not.toBe('');
+    expect(guaranteeCheck).toContain(criterion);
+
+    const apply = getApplyChangeSkillTemplate().instructions;
+    const reviewer = getReviewerSubagentTemplate().prompt;
+    const propose = getXirangProposeSkillTemplate().instructions;
+    const common = getCommonSkillTemplate().instructions;
+    expect(apply).toContain(guaranteeCheck);
+    expect(reviewer).toContain(guaranteeCheck);
+    expect(propose).not.toContain(guaranteeCheck);
+    expect(common).not.toContain(guaranteeCheck);
+    for (const surface of [apply, reviewer, propose]) {
+      expect(surface.split(criterion)).toHaveLength(2);
+    }
+    expect(common).not.toContain(criterion);
   });
 
   it('omits the retired correction instruction from Apply and its references', () => {

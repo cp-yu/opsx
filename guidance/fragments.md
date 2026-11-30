@@ -23,7 +23,14 @@ When designing verification, changing tests or reviewing test evidence, read pro
 A business-specification Contract defines the target project's functional behavior, constraints and observable acceptance outcomes. Before exploring or authoring an Element Contract, assess whether it serves this purpose. If so, or if its Kind already declares `contractFormat: business-specification`, read project-root file `.xirang/references/model/business-specification.md`.
 
 ## contract-behavior-guidance
-Judge each Contract guarantee by its observable outcome from the user's starting point, including where the Contract requires different outcomes. Enumerate how the implementation can reach or break it within what the Contract, design decisions and the project's declared supported environments cover: every entry point that relies on it, every source and form of input it accepts, every state that an interrupted, partial, or repeated operation can leave, and every supported environment. A case outside that coverage is not required. When the wording admits several reasonable readings, judge by the one it clearly commits to and raise the wider reading as a scope question for the user. Every included case needs evidence that would fail if that case were broken.
+Judge each Contract guarantee by its observable outcome from the user's starting point, including where the Contract requires different outcomes. Enumerate how the implementation can reach or break it within what the Contract, design decisions and the project's declared supported environments cover: every entry point that relies on it, every source and form of input it accepts, every state that an interrupted, partial, or repeated operation can leave, and every supported environment. A case outside that coverage is not required.
+
+{{open-ended-coverage}}
+
+Raise open-ended coverage as a scope question for the user with a bounded reading, and judge by that bounded reading until the user rules. When the wording admits several reasonable readings, judge by the one it clearly commits to and raise the wider reading as a scope question for the user. Every included case needs evidence that would fail if that case were broken.
+
+## open-ended-coverage
+A guarantee's coverage is open-ended when covering it would require enumerating combinations of an external format's or natural language's features rather than a finite set of entry points, input forms, states and environments. Open-ended coverage cannot be handled completely: bound it instead of enumerating cases.
 
 ## artifact-doc-language-contract
 Before authoring, follow common’s effective configuration and document-language rules.
