@@ -77,7 +77,7 @@
 
 > Bound it in the Contract or design decision yourself; when bounding would change a confirmed commitment or the user's intent is unclear, treat it as a Decision gap.
 
-由 Propose 自行约束边界，不逐项询问，与"既定范围内合理推导不逐项确认"一致。
+由 Propose 自行约束边界，不逐项询问，与"既定范围内合理推导不逐项确认"一致。验收按可区分的决策场景判断实际行为：意图足以确定边界时自行写明；意图不明或划界会改变已确认承诺时先询问，不自行定稿。不要求穷举自然语言措辞或外部格式特性组合。
 
 ### D7：验证策略
 

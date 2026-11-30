@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "review-convergence-boundary.md",
-  "sourceVersion": "6a44eb9df8f257ca3b6f7a1935fa7902eb4ee75e2ffa7a7e82ef991504bcfdc6",
-  "targetFingerprint": "14fa568cad8e10226230a9b714a60c5b9cba44282df2af2f5949e8cc73baba67",
-  "recordedAt": "2026-11-30T07:45:46.029Z",
+  "sourceVersion": "2c9a7a5fff3783361e4f6e6ece1aaadda61f959061c0c312a66a231b6a6385ee",
+  "targetFingerprint": "7c5e064c5a46739bbc85e9532644aaa2d8a6ff8c5850d8b27b3a31074ec0c4ff",
+  "recordedAt": "2026-11-30T08:22:00.844Z",
   "entries": [
     {
       "identity": "change-scope",
@@ -518,6 +518,52 @@
       "identity": "verification",
       "result": "not-applicable",
       "reason": "验证安排（持久投放测试、不做一次性程序验证、llmgw/gpt-6.2-sol high 的 S1–S4 与 R1 模型对比）属于 Change Plan，已写入 design.md D7 与 tasks.md 各目标 Verify，不构成 Expected Semantic Model 的规范语义。"
+    },
+    {
+      "identity": "propose-boundary-review-ruling",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "验收对象是可区分的决策场景中的实际行为",
+          "quote": "验收 SHALL 检查可区分的决策场景中的实际行为",
+          "location": {
+            "element": "propose",
+            "section": "写明保证的适用边界"
+          }
+        },
+        {
+          "detail": "意图足以定边界时自行写明",
+          "quote": "已确认意图足以确定边界时自行写明有界保证",
+          "location": {
+            "element": "propose",
+            "section": "写明保证的适用边界"
+          }
+        },
+        {
+          "detail": "意图不明时先询问，不定稿",
+          "quote": "用户意图不明或划界会改变已确认承诺时先询问，不自行定稿。",
+          "location": {
+            "element": "propose",
+            "section": "写明保证的适用边界"
+          }
+        },
+        {
+          "detail": "划界改变已确认承诺时先询问，不定稿",
+          "quote": "用户意图不明或划界会改变已确认承诺时先询问，不自行定稿。",
+          "location": {
+            "element": "propose",
+            "section": "写明保证的适用边界"
+          }
+        },
+        {
+          "detail": "不穷举措辞或外部格式组合",
+          "quote": "验收不要求穷举任意自然语言措辞或外部格式特性组合。",
+          "location": {
+            "element": "propose",
+            "section": "写明保证的适用边界"
+          }
+        }
+      ]
     }
   ],
   "baseline": [
@@ -1253,5 +1299,5 @@
       "value": null
     }
   ],
-  "checksum": "fc63ae19a01423947aaf400bb57c84fdfdce519413e62f6d867776324aaee514"
+  "checksum": "d9d74be4284751edbade67cf8527f14473e6b63fd9b8a80b30cd06ca5ee8c3af"
 }

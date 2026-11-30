@@ -1,6 +1,6 @@
 ---
-change: review-convergence-boundary
 entity: confirmed-design-record
+change: review-convergence-boundary
 semanticModelFingerprint: c32b36326acf979cfd7febfee54253730e31a4d51c36e3055e34d0a186f993e7
 ---
 schemaVersion: 4
@@ -124,6 +124,11 @@ entries:
       无边界覆盖的裁定结果必须是一个明确的边界（用户选 A）。对无边界覆盖，"继续投入"意味着用户划定一个更宽但明确的边界（例："支持 YAML 别名与合并，不支持 !!set、!!omap"），写入 Contract 或 design 决定；Reviewer 按该边界判定，不再对已裁定的覆盖重复提问。有界但成本高的情况，"继续投入"照常。
       已排除：B 允许保留无边界覆盖、裁定后逐例审查（可能再次不收敛）。
       措辞落点：恢复纪律选项句后追加 "For open-ended coverage, every option ends in an explicit bound recorded in the Contract or a design decision."（见 gap2-recovery-discipline）。Reviewer QUESTION 路径不改：现有流程将裁定写入规范原文，片段要求 bound it。
+  - identity: propose-boundary-review-ruling
+    nature: normative
+    decision: accepted
+    content: |
+      Full-change Review 的范围裁定采用第一种读法：Propose 的“不写出无边界保证”按可区分的决策场景验收。已确认意图足以确定边界时，Propose 自行写明有界保证；用户意图不明，或划界会改变已确认承诺时，先作为决策缺口向用户询问，不自行定稿。验收检验上述各分支的实际行为，不要求穷举任意自然语言措辞或外部格式特性组合来证明该规则。
 structure:
   elements: []
   relationships: []
