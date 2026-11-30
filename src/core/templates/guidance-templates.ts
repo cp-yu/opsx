@@ -26,6 +26,7 @@ export const guidancePlaceholders = {
   'test-quality-entry': fragment('test-quality-entry'),
   'business-specification-standard-root': fragment('business-specification-standard-root'),
   'contract-behavior-guidance': fragment('contract-behavior-guidance'),
+  'open-ended-coverage': fragment('open-ended-coverage'),
   'artifact-doc-language-contract': fragment('artifact-doc-language-contract'),
   'workflow-stages': () => WorkflowManifestRegistry.entries.map(entry =>
     `| ${entry.workflowId} | ${entry.skillName} | ${entry.promptMeta.description} |`

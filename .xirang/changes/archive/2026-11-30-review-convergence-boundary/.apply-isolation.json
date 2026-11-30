@@ -1,0 +1,6 @@
+{
+  "method": "branch",
+  "branchName": "review-convergence-boundary",
+  "originalBranch": "main",
+  "baseCommit": "900ed5ca3a0157daebb50e299e062feb55256ee7"
+}
