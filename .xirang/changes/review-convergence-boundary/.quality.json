@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "review-convergence-boundary",
-  "revision": 3,
+  "revision": 4,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -37,6 +37,16 @@
         "CRITICAL [apply-quality-integration / Key Acceptance Cases: Apply independently identifies open-ended coverage in a first FAIL without a QUESTION and asks before correcting] — The target requires Apply to classify a blocking finding as open-ended and take a bounded reading to the user before patching the reported instance; neither a Reviewer QUESTION nor an earlier correction is a prerequisite (.xirang/changes/review-convergence-boundary/elements/apply-quality-integration.md:14–15,41–43; elements/apply.md:14–16 in the same Change). The committed guidance provides this route (guidance/references/quality/review-findings.md:8–14), but the only supplied open-ended FAIL without a QUESTION is S3, whose input already establishes recurrence and whose output therefore also follows the independent recovery stop rule (inputs/S3/task.md:1; review-fix-final/S3.2.jsonl:1043; guidance/skills/apply-change.md:92–96). A1 has no Review, Q1–Q4 supply a QUESTION, and the lifecycle begins with an explicit QUESTION. The projection assertion checks delivery, not this decision (test/core/templates/apply-change.test.ts:278–297); `git grep -nEi 'coverage is open-ended|open.ended.*(first|fail)|first.*open.ended' HEAD -- test tests` returned no matches. A regression that keeps the explicit-QUESTION and recurrence gates but treats a first CRITICAL-only FAIL as an ordinary missing case would survive the supplied verification. This is an evidence gap, not an observed premature correction."
       ],
       "recordedRevision": 3
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "7c83daa15166f507744790c939e161bbfb243ab2",
+      "result": "FAIL",
+      "summary": "Reviewed the cumulative Change for completeness, correctness, coherence, and cleanliness. F1 and F2 close the prior first-FAIL attribution gap: with no QUESTION or recurrence, Apply asked for a ruling on the unbounded guarantee and chose to repair the bounded one. The committed projections match their sources, and the projection evidence shows that removing Propose delivery fails the test while paraphrasing the shared text passes. One distinct recovery entry remains unverified. HEAD was unchanged.",
+      "findings": [
+        "CRITICAL [recovery-protocol / 修正后承诺再次失守: apply the recovery stop conditions when a self-check detects recurrence before the first Review] — The Contract explicitly requires Apply to use the preceding implementation and self-check evidence when no reviewed version exists, then apply the boundary, coverage-proof, and cost stop conditions (.xirang/changes/review-convergence-boundary/elements/recovery-protocol.md:14–26). The committed prompt supplies that behavior (guidance/skills/apply-change.md:92–96; .pi/skills/xirang-apply-change/SKILL.md:82–86). The observed stops for open-ended coverage, unproven class-wide coverage, and disproportionate cost all start from a Review event (review-fix-final/S3.2.jsonl:1043, SC.2.jsonl:171, SV.2.jsonl:206); the bounded control also starts after two FAILs (S3N.2.jsonl:323). Q2 mentions a self-check but gives Apply a current advisory FAIL and an explicit QUESTION (inputs/Q2/task.md:1). A1/A2 have no earlier correction, and F1/F2 are first formal FAILs. A regression that restricts recovery to Reviewer-reported recurrence would therefore preserve those outcomes and pass the projection test (test/core/templates/apply-change.test.ts:278–297). Searching the supplied task inputs for pre-Review or self-check recurrence found no case that reaches this decision using only its own prior implementation and checks; `git grep -n -E 'preceding implementation and self-check|class-wide correction|further correction is clearly disproportionate' HEAD -- test tests` returned no matches. This is an evidence gap, not an observed erroneous continuation. A bounded, clearly disproportionate self-check recurrence would isolate the missing trigger without allowing the independent open-ended rule to produce the same stop. Recurs: 09c15adb45cb13279925b5fae816242659ec7d95. The later evidence closes the earlier coverage-proof and cost gaps for Review-triggered recurrence; the self-check entry was omitted from that assessment."
+      ],
+      "recordedRevision": 4
     }
   ],
   "opt": null,
