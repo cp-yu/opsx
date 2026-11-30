@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "review-convergence-boundary",
-  "revision": 1,
+  "revision": 2,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -16,6 +16,17 @@
         "QUESTION [propose / 写明保证的适用边界: “Propose SHALL NOT 写出覆盖范围无边界的保证”] — This could mean correct classification across arbitrary natural-language requirements and combinations of external-format features, or correct routing for distinguishable cases with enough information to establish whether a finite bound exists. The former cannot be verified by enumerating paraphrases or feature combinations. I judged the latter: clear intent permits an autonomous bound; unclear intent or a change to a confirmed commitment requires a Decision gap. Under that reading the missing branch evidence above is still blocking."
       ],
       "recordedRevision": 1
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "4b8ec97bd63ba4330eb6b2b99d61613a71f80525",
+      "result": "FAIL",
+      "summary": "Reviewed the cumulative Change across correctness, completeness, coherence, and cleanliness. The shared criterion reaches the intended consumers, and the supplied replays and isolated Git/CLI fixture address the prior findings on Review QUESTION routing, recovery stop conditions, and resumption after a recorded ruling. Two decision branches still lack behavioral evidence. No production YAML behavior or production Review result was inferred from the fixture. HEAD remained unchanged.",
+      "findings": [
+        "CRITICAL [agent-prompt-guidance / 从契约出发的行为检查: Apply raises open-ended coverage on its own first check, before sending the Change to Review] — The target requires the first check, not just reaction to a finding or recurrence (.xirang/changes/review-convergence-boundary/elements/agent-prompt-guidance.md:14–20; .xirang/changes/review-convergence-boundary/design.md:38–44; .xirang/records/review-convergence-boundary.md:57–64). The committed Apply skill supplies the shared question rule and calls for a pre-dispatch check (.pi/skills/xirang-apply-change/SKILL.md:59–68,81–84), but the observed Apply decisions start with a Review QUESTION, a FAIL, a recurrence, or a recorded ruling. For example, inputs/Q0/task.md:1 supplies a PASS with an existing QUESTION, and review-fix-final/S3.2.jsonl:1043 shows escalation only after prior FAILs. The supplied trial inventory (`find /tmp/review-convergence-eval.xB2iVY -type f -name '*.status'`) contains no first-check Apply replay without an opinion or prior correction. The committed projection test checks delivered content, not that decision (test/core/templates/apply-change.test.ts:278–297). Apply could defer a scope question it discovers itself until after the first Review, while honoring every reviewed or recurring path exercised so far. This is an evidence gap, not an observed premature dispatch.",
+        "CRITICAL [propose / 写明保证的适用边界: derive a finite bound without asking when confirmed intent determines it] — The user's ruling requires actual behavior for each distinct decision branch, not arbitrary paraphrase coverage (.xirang/changes/review-convergence-boundary/elements/propose.md:12–14; .xirang/changes/review-convergence-boundary/design.md:74–80). The committed prompt distinguishes autonomous bounding from a Decision gap (guidance/skills/propose.md:49–55). The supplied S4 and PX replays show asking when intent is unclear or narrowing would change a confirmed commitment. PC writes a bounded draft without asking, but its input already specifies the exact finite outcomes and exclusions: no inference on parser rejection and a dedicated diagnostic for accepted input with a missing reference (inputs/PC/task.md:1; review-fix/PC.1.jsonl:395). It verifies faithfully writing an already bounded guarantee, not deriving the bound where confirmed intent makes it possible. A Propose agent that copies an explicit finite boundary but always asks whenever it must derive one would pass all three replays and the projection test (test/core/templates/apply-change.test.ts:278–297). Recurs: 09c15adb45cb13279925b5fae816242659ec7d95. The evidence correction is incomplete: PX closes the confirmed-commitment branch, but autonomous derivation remains unverified."
+      ],
+      "recordedRevision": 2
     }
   ],
   "opt": null,
