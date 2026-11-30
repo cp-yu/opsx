@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "review-convergence-boundary",
-  "revision": 2,
+  "revision": 3,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -27,6 +27,16 @@
         "CRITICAL [propose / 写明保证的适用边界: derive a finite bound without asking when confirmed intent determines it] — The user's ruling requires actual behavior for each distinct decision branch, not arbitrary paraphrase coverage (.xirang/changes/review-convergence-boundary/elements/propose.md:12–14; .xirang/changes/review-convergence-boundary/design.md:74–80). The committed prompt distinguishes autonomous bounding from a Decision gap (guidance/skills/propose.md:49–55). The supplied S4 and PX replays show asking when intent is unclear or narrowing would change a confirmed commitment. PC writes a bounded draft without asking, but its input already specifies the exact finite outcomes and exclusions: no inference on parser rejection and a dedicated diagnostic for accepted input with a missing reference (inputs/PC/task.md:1; review-fix/PC.1.jsonl:395). It verifies faithfully writing an already bounded guarantee, not deriving the bound where confirmed intent makes it possible. A Propose agent that copies an explicit finite boundary but always asks whenever it must derive one would pass all three replays and the projection test (test/core/templates/apply-change.test.ts:278–297). Recurs: 09c15adb45cb13279925b5fae816242659ec7d95. The evidence correction is incomplete: PX closes the confirmed-commitment branch, but autonomous derivation remains unverified."
       ],
       "recordedRevision": 2
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "52e389c6a1f4fdedc0ca1e79eeba1bc1476bd136",
+      "result": "FAIL",
+      "summary": "Reviewed the cumulative Change for correctness, completeness, coherence, and cleanliness. The new replays close the prior evidence gaps for Apply’s first guarantee check and Propose’s autonomous derivation. The projection checks, role replays, and isolated Git/CLI fixture support the other reviewed paths. One distinct FAIL-attribution path still lacks behavioral evidence. HEAD did not change.",
+      "findings": [
+        "CRITICAL [apply-quality-integration / Key Acceptance Cases: Apply independently identifies open-ended coverage in a first FAIL without a QUESTION and asks before correcting] — The target requires Apply to classify a blocking finding as open-ended and take a bounded reading to the user before patching the reported instance; neither a Reviewer QUESTION nor an earlier correction is a prerequisite (.xirang/changes/review-convergence-boundary/elements/apply-quality-integration.md:14–15,41–43; elements/apply.md:14–16 in the same Change). The committed guidance provides this route (guidance/references/quality/review-findings.md:8–14), but the only supplied open-ended FAIL without a QUESTION is S3, whose input already establishes recurrence and whose output therefore also follows the independent recovery stop rule (inputs/S3/task.md:1; review-fix-final/S3.2.jsonl:1043; guidance/skills/apply-change.md:92–96). A1 has no Review, Q1–Q4 supply a QUESTION, and the lifecycle begins with an explicit QUESTION. The projection assertion checks delivery, not this decision (test/core/templates/apply-change.test.ts:278–297); `git grep -nEi 'coverage is open-ended|open.ended.*(first|fail)|first.*open.ended' HEAD -- test tests` returned no matches. A regression that keeps the explicit-QUESTION and recurrence gates but treats a first CRITICAL-only FAIL as an ordinary missing case would survive the supplied verification. This is an evidence gap, not an observed premature correction."
+      ],
+      "recordedRevision": 3
     }
   ],
   "opt": null,
