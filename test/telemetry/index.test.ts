@@ -37,6 +37,16 @@ async function withInteractiveTTY(callback: () => Promise<void>): Promise<void> 
   }
 }
 
+function restoreEnv(env: NodeJS.ProcessEnv): void {
+  // Restore keys one by one: assigning `process.env = {...}` as a whole object
+  // desyncs it from the C-level environ, so os.homedir() stops tracking HOME
+  // and stale temp dirs leak into os.tmpdir().
+  for (const key of Object.keys(process.env)) {
+    delete process.env[key];
+  }
+  Object.assign(process.env, env);
+}
+
 describe('telemetry/index', () => {
   let tempDir: string;
   let originalEnv: NodeJS.ProcessEnv;
@@ -68,7 +78,7 @@ describe('telemetry/index', () => {
 
   afterEach(async () => {
     // Restore original env
-    process.env = originalEnv;
+    restoreEnv(originalEnv);
 
     // Clean up temp directory
     try {

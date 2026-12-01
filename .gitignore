@@ -180,7 +180,9 @@ opencode.json
 
 # Generated LikeC4 staging workspaces
 .xirang/.cache-likec4-staging-*/
+.xirang/.cache-likec4-backup-*/
 test/fixtures/contract-browser/.xirang/.cache-likec4-staging-*/
+test/fixtures/contract-browser/.xirang/.cache-likec4-backup-*/
 
 # Xirang quality runtime records stay local (full manifests + captured outputs; can exceed git hosting limits)
 .xirang/changes/*/.quality-state.json

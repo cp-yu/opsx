@@ -8,6 +8,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: 'list',
+  globalSetup: './test/e2e/cleanup-generated-cache.ts',
   globalTeardown: './test/e2e/cleanup-generated-cache.ts',
   use: {
     baseURL: `http://localhost:${port}`,
