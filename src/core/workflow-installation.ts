@@ -54,7 +54,6 @@ export function createWorkflowArtifactPlan(
 export interface PlannedToolArtifacts {
   skillFiles: string[];
   agentFiles: string[];
-  commandFiles: string[];
 }
 
 export function getPlannedToolArtifacts(
@@ -64,7 +63,7 @@ export function getPlannedToolArtifacts(
 ): PlannedToolArtifacts {
   const tool = getAITool(toolId);
   if (!tool?.skillsDir) {
-    return { skillFiles: [], agentFiles: [], commandFiles: [] };
+    return { skillFiles: [], agentFiles: [] };
   }
 
   const skillsDir = path.join(projectPath, tool.skillsDir, 'skills');
@@ -91,5 +90,5 @@ export function getPlannedToolArtifacts(
       )
     : [];
 
-  return { skillFiles, agentFiles, commandFiles: [] };
+  return { skillFiles, agentFiles };
 }

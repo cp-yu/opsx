@@ -52,7 +52,6 @@ export interface ArtifactSyncResult {
   toolName: string;
   skillsWritten: number;
   agentsWritten: number;
-  commandsWritten: number;
   skillsRemoved: number;
   commandsRemoved: number;
   error?: Error;
@@ -62,7 +61,6 @@ export interface ArtifactSyncSummary {
   results: ArtifactSyncResult[];
   totalSkillsWritten: number;
   totalAgentsWritten: number;
-  totalCommandsWritten: number;
   totalSkillsRemoved: number;
   totalCommandsRemoved: number;
   failed: ArtifactSyncResult[];
@@ -703,7 +701,6 @@ export const ArtifactSyncEngine = {
         toolName: request.toolId,
         skillsWritten: 0,
         agentsWritten: 0,
-        commandsWritten: 0,
         skillsRemoved: 0,
         commandsRemoved: 0,
         error: new Error(`No tool profile or skillsDir for ${request.toolId}`),
@@ -729,7 +726,6 @@ export const ArtifactSyncEngine = {
         toolName: plan.toolName,
         skillsWritten,
         agentsWritten,
-        commandsWritten: 0,
         skillsRemoved,
         commandsRemoved,
       };
@@ -739,7 +735,6 @@ export const ArtifactSyncEngine = {
         toolName: plan.toolName,
         skillsWritten: 0,
         agentsWritten: 0,
-        commandsWritten: 0,
         skillsRemoved: 0,
         commandsRemoved: 0,
         error: error instanceof Error ? error : new Error(String(error ?? 'Unknown error')),
@@ -760,7 +755,6 @@ export const ArtifactSyncEngine = {
       results,
       totalSkillsWritten: results.reduce((sum, r) => sum + r.skillsWritten, 0),
       totalAgentsWritten: results.reduce((sum, r) => sum + r.agentsWritten, 0),
-      totalCommandsWritten: results.reduce((sum, r) => sum + r.commandsWritten, 0),
       totalSkillsRemoved: results.reduce((sum, r) => sum + r.skillsRemoved, 0),
       totalCommandsRemoved: results.reduce((sum, r) => sum + r.commandsRemoved, 0),
       failed: results.filter((r) => r.error),

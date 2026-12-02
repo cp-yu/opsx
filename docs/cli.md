@@ -600,7 +600,7 @@ xirang completion uninstall
 
 ## Related Documentation
 
-- [Commands](commands.md) - AI slash commands (`/xirang:propose`, `/xirang:apply`, etc.)
+- [Workflow Skills](commands.md) - Managed Agent workflows
 - [Workflows](workflows.md) - Common patterns and when to use each command
 - [Getting Started](getting-started.md) - First-time setup guide
 

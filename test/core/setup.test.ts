@@ -8,7 +8,6 @@ import { parseSemanticModel } from '../../src/core/model/parser.js';
 import { modelRoot } from '../../src/core/model/paths.js';
 import { validateSemanticModel } from '../../src/core/model/validator.js';
 import { PARTITIONS } from '../../src/core/model/types.js';
-import { getCommandSlug } from '../../src/core/shared/index.js';
 import { saveGlobalConfig, getGlobalConfig } from '../../src/core/global-config.js';
 import { runCLI } from '../helpers/run-cli.js';
 
@@ -555,31 +554,19 @@ context: |
     });
   });
 
-  describe('command generation (skills-only)', () => {
+  describe('skills-only installation', () => {
     it('should NOT generate Claude Code slash commands (skills-only)', async () => {
       const initCommand = createSetupCommand({ tools: 'claude', force: true });
       await initCommand.execute(testDir);
 
-      const cmdFile = path.join(testDir, '.claude', 'commands', 'xirang', 'explore.md');
-      expect(await fileExists(cmdFile)).toBe(false);
+      expect(await fileExists(path.join(testDir, '.claude', 'commands'))).toBe(false);
     });
 
     it('should NOT generate Cursor commands (skills-only)', async () => {
       const initCommand = createSetupCommand({ tools: 'cursor', force: true });
       await initCommand.execute(testDir);
 
-      const cmdFile = path.join(testDir, '.cursor', 'commands', 'xirang-explore.md');
-      expect(await fileExists(cmdFile)).toBe(false);
-    });
-
-    it('should NOT generate mapped bootstrap command path (skills-only)', async () => {
-      const initCommand = createSetupCommand({ tools: 'claude', force: true });
-      await initCommand.execute(testDir);
-
-      const bootstrapCmd = path.join(testDir, '.claude', 'commands', 'xirang', getCommandSlug('build') + '.md');
-      const legacyBootstrapCmd = path.join(testDir, '.claude', 'commands', 'xirang', 'build.md');
-      expect(await fileExists(bootstrapCmd)).toBe(false);
-      expect(await fileExists(legacyBootstrapCmd)).toBe(false);
+      expect(await fileExists(path.join(testDir, '.cursor', 'commands'))).toBe(false);
     });
   });
 

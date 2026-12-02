@@ -57,12 +57,12 @@ Then use the managed workflow skills installed for your agent:
 
 | Skill | Purpose |
 |---|---|
-| `/xirang:explore` | Investigate an idea and resolve ambiguous intent |
-| `/xirang:propose` | Create a complete change proposal and semantic deltas |
-| `/xirang:apply` | Implement tasks with evidence-backed TDD |
-| `/xirang:archive` | Deliver a Change, or abandon it without applying its Delta |
-| `/xirang:build` | Build or rebuild Architecture and Specs as one reviewed Candidate |
-| `/xirang:snack` | Reconcile already-written code into Xirang artifacts |
+| `xirang-explore` | Investigate an idea and resolve ambiguous intent |
+| `xirang-propose` | Create a complete change proposal and semantic deltas |
+| `xirang-apply-change` | Implement tasks with evidence-backed TDD |
+| `xirang-archive-change` | Deliver a Change, or abandon it without applying its Delta |
+| `xirang-build` | Build or rebuild Architecture and Specs as one reviewed Candidate |
+| `xirang-snack` | Reconcile already-written code into Xirang artifacts |
 
 Tool-specific invocation syntax is documented in [Supported Tools](docs/supported-tools.md).
 
@@ -96,18 +96,18 @@ There is no legacy CLI alias, previous-workspace fallback, runtime grammar fallb
 ## Change Workflow
 
 ```text
-You: /xirang:propose add-dark-mode
+You: Propose a change called add-dark-mode.
 AI:  Created .xirang/changes/add-dark-mode/
      - proposal.md
      - design.md
      - tasks.md
      - elements/, metamodel/, relationships/, views/ delta units
 
-You: /xirang:apply
+You: Implement add-dark-mode.
 AI:  Implemented each behavior through RED -> GREEN -> REFACTOR
      and marked checks only after validation passed.
 
-You: /xirang:archive
+You: Deliver and archive add-dark-mode.
 AI:  Verified and synced the semantic deltas, then moved the change to
      .xirang/changes/archive/YYYY-MM-DD-add-dark-mode/
 ```

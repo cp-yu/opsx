@@ -21,7 +21,7 @@
   - Contract: `internal-subagent-generation` / Section "Business Logic"
   - Verify: 固定输入时 Reviewer 和 Optimizer 在 Claude、Pi、OpenCode、Codex 上的八份输出逐字节不变，受管标记及模板可选元数据能力保留。
 
-- [ ] G5: 退役旧工作流命令文件生成器、空统计和过时的通用文档入口，保留实际交付与升级清理。
+- [x] G5: 退役旧工作流命令文件生成器、空统计和过时的通用文档入口，保留实际交付与升级清理。
   - Contract: `agent-workbench-projection` / Section "Business Logic"
   - Contract: `agent-workbench-projection` / Section "Edge Cases and Exception Handling"
   - Contract: `agent-tool-integration` / Section "使用显式工具表面调用语法"

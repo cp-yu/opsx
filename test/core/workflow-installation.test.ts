@@ -160,8 +160,6 @@ describe('workflow installation planning', () => {
     expect(artifacts.agentFiles).toContain(
       path.join(testDir, '.claude', 'agents', 'xirang-optimizer.md')
     );
-    // Skills-only: no command files are planned
-    expect(artifacts.commandFiles).toEqual([]);
   });
 
   it.each(['claude', 'pi', 'opencode', 'codex'])('materializes the Apply design revision reference for %s', async toolId => {
@@ -1052,21 +1050,5 @@ describe('workflow installation planning', () => {
       const skills = await fs.readdir(path.join(testDir, tool, 'skills'), { recursive: true });
       expect(skills.map(name => name.split(path.sep)).filter(parts => parts.includes('references'))).toEqual([]);
     }
-  });
-
-  it('does not write any command files (skills-only surface)', async () => {
-    const summary = await ArtifactSyncEngine.syncAll([
-      {
-        toolId: 'claude',
-        projectPath: testDir,
-        workflows: ['archive', 'explore'],
-        version: '0.0.0-test',
-      },
-    ]);
-
-    expect(summary.totalCommandsWritten).toBe(0);
-    expect(summary.totalCommandsRemoved).toBe(0);
-    // Skills should be written
-    expect(summary.totalSkillsWritten).toBeGreaterThan(0);
   });
 });

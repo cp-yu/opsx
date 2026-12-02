@@ -137,8 +137,8 @@ export class SetupCommand {
 
     await ArtifactSyncEngine.syncProjectReferences(projectPath, references);
 
-    // Generate skills and commands for each tool
-    const results = await this.generateSkillsAndCommands(projectPath, validatedTools);
+    // Sync managed artifacts for each tool
+    const results = await this.syncToolArtifacts(projectPath, validatedTools);
 
     // Create config.yaml if needed
     await this.createConfig(projectPath, proseLanguage);
@@ -448,26 +448,23 @@ export class SetupCommand {
   }
 
   // ═══════════════════════════════════════════════════════════
-  // SKILL & COMMAND GENERATION
+  // TOOL ARTIFACT SYNC
   // ═══════════════════════════════════════════════════════════
 
-  private async generateSkillsAndCommands(
+  private async syncToolArtifacts(
     projectPath: string,
     tools: Array<{ value: string; name: string; skillsDir: string; wasConfigured: boolean }>
   ): Promise<{
     createdTools: typeof tools;
     refreshedTools: typeof tools;
     failedTools: Array<{ name: string; error: Error }>;
-    commandsSkipped: string[];
     generatedSkillCount: number;
-    generatedCommandCount: number;
     removedCommandCount: number;
     removedSkillCount: number;
   }> {
     const createdTools: typeof tools = [];
     const refreshedTools: typeof tools = [];
     const failedTools: Array<{ name: string; error: Error }> = [];
-    const commandsSkipped: string[] = [];
 
     // Workflows are fixed from registry; skills-only surface.
     const allWorkflowIds = WorkflowManifestRegistry.getAllWorkflowIds() as unknown as readonly WorkflowId[];
@@ -507,9 +504,7 @@ export class SetupCommand {
       createdTools,
       refreshedTools,
       failedTools,
-      commandsSkipped,
       generatedSkillCount: summary.totalSkillsWritten,
-      generatedCommandCount: summary.totalCommandsWritten,
       removedCommandCount: summary.totalCommandsRemoved,
       removedSkillCount: summary.totalSkillsRemoved,
     };
