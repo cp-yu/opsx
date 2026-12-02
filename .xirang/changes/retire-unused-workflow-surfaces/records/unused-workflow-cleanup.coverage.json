@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "unused-workflow-cleanup.md",
-  "sourceVersion": "20e8a262d52d703a4f237ee3cc304a20c7e92dd22521299aca7f780d01c25bc1",
+  "sourceVersion": "d55037ecf5c77753de4e0ec069ef6478f92a5bd34eb3b67bc9de28b2c76661e0",
   "targetFingerprint": "174515cfe417abe0239b0552412b5a1572a4199e26ca00f716d20cce2a905e69",
-  "recordedAt": "2026-12-02T08:30:32.895Z",
+  "recordedAt": "2026-12-02T08:42:15.678Z",
   "entries": [
     {
       "identity": "one-change-six-goals",
@@ -1401,5 +1401,5 @@
       }
     }
   ],
-  "checksum": "e01cb7f16df12a726b08feef042ef051b57617de5164414c9a19969232b0e163"
+  "checksum": "05c7bebee8f8b40d4d645df976c55a9fb5f108f77deb12b49925f8d20c6a351b"
 }

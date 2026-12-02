@@ -17,6 +17,8 @@
 | G5 slash command 生成器 | `src/core/command-generation/` 的生成器、适配器、专属测试以及生成侧恒空/恒零字段 | 新装后以磁盘实际文件为证，不看“生成 0 个”。升级仍按显式名单和受管证据识别历史文件并报告实际清理，不从新的阶段名反推旧路径。保持 setup/update 的 CLI 输出行为。 |
 | G6 校验 schema | 仅测试使用的 `SectionSchema`、`AcceptanceCaseSchema` 及其孤儿引用 | 以正式 CLI 校验路径为准；保留 Section 正文的规范关键词检查以及关键验收案例的非空要求。 |
 
+G1 的“正常未知命令路径”是指：裸 `xirang feedback`、旧消息位置参数及 `--body` 提交均报未知命令并退出 `1`，不调用 `gh`。显式全局 `--help` 和 `--version` 与其他未知命令一致，分别显示根帮助和版本并退出 `0`，不暴露或执行 `feedback`；不为退役命令添加特殊分支。
+
 ### 调用提示和通用文档
 
 以 `archive` 为例，显式名称为 `xirang-archive-change`，并非从阶段名推得的 `xirang-archive`。同一残留命令文件在升级机器上可能掩盖错误，不能拿它作为 OpenCode 新安装可调用的证据。在真实 skill 生成管线按场景渲染可读的句子，而非把命令字符串机械替换成另一个字符串（避免 `run invoke ...`）。已确认的两处 OpenCode 文案：

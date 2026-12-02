@@ -102,6 +102,10 @@ entries:
     nature: informative
     decision: accepted
     content: 本 Change 的 Apply 与 Propose 交接表里，读者实际看到的动作短句是否与该行条件、授权和动作标识一致，以独立审查直接评估当前交付版本；本次审查确认正确即可，不新增动作纯文本断言、快照或语义识别测试。中性调用的传参语义继续由人工核对。现有安装入口、结构与引用、可见实参及真实 CLI 门禁验证保留；不改变目标行为，不以用户对验证方式的裁决替代实际 Review PASS。
+  - identity: feedback-unknown-command-global-options
+    nature: informative
+    decision: accepted
+    content: 确认全量审查已通过的读取方式：旧 feedback 提交与其他未知命令走同一条路径。无选项、旧消息位置参数和旧 --body 提交按未知命令失败，退出 1，不调用 gh 或提交 Issue。显式全局 --help 和 --version 沿用未知命令的一般处理，显示根帮助或版本、退出 0；不恢复 feedback 入口，也不为它加特殊分支。此项仅澄清已有正常未知命令处理，不修改验收结果或验证方向。
 structure:
   elements:
     - identity: feedback-command
