@@ -52,8 +52,19 @@ Load `.xirang/references/records/use.md` at entry. It owns record discovery, con
   {{open-ended-coverage}}
 
   Bound it in the Contract or design decision yourself; when bounding would change a confirmed commitment or the user's intent is unclear, treat it as a Decision gap.
-- **Decision gap**: when completion would change a confirmed commitment, expand scope, or settle a material business or architecture trade-off, explain the gap and alternatives, recommend with reasons, then ask one focused question and wait before writing the choice as settled. Discuss and confirm small content or approach adjustments within Propose and update the shared record under its permission rules; a design discussion or record revision alone does not require changing workflow. Return to Explore when feasibility needs experimental judgment, the direction must be reconsidered, or substantial design must be redone; resume Propose after that work. A direct-Propose request, a request not to ask questions, or a readiness override does not supply a missing decision; report the blocker instead of guessing.
+- **Decision gap**: when completion would change a confirmed commitment, expand scope, or settle a material business or architecture trade-off, explain the gap and alternatives, recommend with reasons, then ask one focused question and wait before writing the choice as settled. Discuss and confirm small content or approach adjustments within Propose and update the shared record under its permission rules; a design discussion or record revision alone does not require changing workflow. For a gap needing a stage decision, use **Stage handoff** below. A direct-Propose request, a request not to ask questions, or a readiness override does not supply a missing decision; report the blocker instead of guessing.
 - **Propagation and disclosure**: after confirmation, record the decision through the shared protocol. Once the target Change is selected, load the compilation reference if not available and bind the newly applicable Record to the selected Change before continuing, including the first Record created during drafting or review. Then reconcile the affected Delta and Plan together. Do not hide new observable behavior solely in design or tasks. Reconcile permitted minor observable details into the Contract and Plan and disclose their basis and locations, without labeling them as user confirmations; if retained for later discussion, they remain pending. Track Propose’s own additions as it drafts or revises the Change, for review disclosure; do not create a supplement ledger or add authorship/confirmation status to normative Contract text. Disclosure does not replace prior confirmation for material decisions.
+
+## Stage handoff
+
+Use this decision table for design gaps in Propose. While a material decision is unresolved, do not write dependent content. Independent user requests to change stages follow common's stage entry rule.
+
+| Design gap | `explore-not-authorized` | `explore-authorized` |
+| --- | --- | --- |
+| `isolated-gap` | `confirm-in-propose` — resolve locally. | `confirm-in-propose` — resolve locally. |
+| `feasibility-experiment-needed`, `direction-reconsideration-needed`, `substantial-redesign-needed`, `other-substantial-gap` | `recommend-explore-and-pause` — stay in Propose and wait for the user's decision. | `enter-explore` — switch with the user's authorization and apply the Explore entry rules. |
+
+Examples for the readiness summary (not new routing rules): confirm an isolated decision here or recommend [[skill:explore]] for substantial design work.
 
 ## Flow
 
@@ -67,7 +78,7 @@ Load `.xirang/references/records/use.md` at entry. It owns record discovery, con
 3. Assess semantic readiness.
    - Reuse a confirmed, still-current `Design Summary` when the conversation contains one, and state that it is being reused. Route architecture decisions to proposal Architecture Source, `design.md`, and the Declaration, Relationship, Metamodel, and View Delta units; route testing strategy to `design.md` and goal-level verification directions to `tasks.md`; Apply chooses concrete test work; route risk and trade-off decisions to `design.md`.
    - Otherwise establish the problem, intended outcome, constraints, impact scope, approach and verification method through project evidence and focused questions, without treating a supplied approach as complete intent. Resolve material gaps, including Semantic Delta decisions across Definition, Contract and structural scope. Multi-subsystem scope is evidence, not an automatic Explore requirement; report a gap only when it cannot form one coherent change scope.
-   - If readiness is incomplete, list the concrete missing items and use Documentation and gap handling: confirm an isolated decision here or recommend `/xirang:explore` for substantial design work. Apply the Readiness boundary before any Change artifact write; CLI-managed record maintenance follows the shared confirmation rules.
+   - If readiness is incomplete, list the concrete missing items and use **Stage handoff**. Apply the Readiness boundary before any Change artifact write; CLI-managed record maintenance follows the shared confirmation rules.
    - If the user explicitly overrides the readiness recommendation, continue within that authorization, but the override does not authorize guessing source decisions. Ask one focused question at a time for every unresolved material behavior or architecture decision before authoring dependent content.
    - For an existing change, assess readiness from existing artifacts, current input, the confirmed Design Summary, formal source, and implementation evidence together.
    - Keep readiness, missing-item, and override state in the conversation only; do not copy it into change artifacts.

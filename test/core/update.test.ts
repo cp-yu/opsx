@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { UpdateCommand, scanInstalledWorkflows } from '../../src/core/update.js';
-import { getCommandSlug } from '../../src/core/shared/index.js';
 import { checkProjectConfig } from '../../src/core/config-check.js';
 import { SetupCommand } from '../../src/core/setup.js';
 import { FileSystemUtils } from '../../src/utils/file-system.js';
@@ -253,6 +252,25 @@ describe('UpdateCommand', () => {
     await expect(fs.access(reference)).rejects.toMatchObject({ code: 'ENOENT' });
     expect(stderr).toHaveBeenCalledWith(expect.stringContaining('Project config migration skipped'));
     expect(stderr).not.toHaveBeenCalledWith(expect.stringContaining('Project config updated'));
+  });
+
+  it.each([
+    [['.claude', 'commands', 'xirang', 'apply.md']],
+    [['.claude', 'commands', 'xirang', 'new.md']],
+    [['.github', 'prompts', 'opsx-apply.prompt.md']],
+    [['.github', 'prompts', 'xirang-apply.prompt.md']],
+  ])('requires ownership to retire the registered legacy path %j', async (segments) => {
+    await new SetupCommand({ tools: segments[0] === '.claude' ? 'claude' : 'github-copilot' }).execute(testDir);
+    const file = path.join(testDir, ...segments);
+    const userContent = Buffer.from('A user action at the same path.\r\n');
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, userContent);
+    await updateCommand.execute(testDir);
+    await expect(fs.readFile(file)).resolves.toEqual(userContent);
+
+    await fs.writeFile(file, managedOldSkill);
+    await updateCommand.execute(testDir);
+    await expect(fs.access(file)).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
   it.each(['skill directory', 'command file'] as const)('reports successful cleanup before a permission failure on a registered %s', async kind => {

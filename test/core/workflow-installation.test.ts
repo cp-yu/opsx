@@ -5,6 +5,9 @@ import nodeFs from 'node:fs';
 import os from 'os';
 import path from 'path';
 import { randomUUID } from 'crypto';
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
+import remarkGfm from 'remark-gfm';
 import { WorkflowManifestRegistry } from '../../src/core/templates/manifest/index.js';
 import { AI_TOOLS } from '../../src/core/config.js';
 import { projectReferenceRoutes } from '../helpers/common-guidance.js';
@@ -20,6 +23,13 @@ import {
   ArtifactSyncEngine,
   collectSharedReferenceFiles,
 } from '../../src/core/templates/sync-engine.js';
+
+type MarkdownNode = { type: string; value?: string; children?: MarkdownNode[] };
+
+function* markdownNodes(node: MarkdownNode): Generator<MarkdownNode> {
+  yield node;
+  for (const child of node.children ?? []) yield* markdownNodes(child);
+}
 
 describe('workflow installation planning', () => {
   let testDir: string;
@@ -160,8 +170,6 @@ describe('workflow installation planning', () => {
     expect(artifacts.agentFiles).toContain(
       path.join(testDir, '.claude', 'agents', 'xirang-optimizer.md')
     );
-    // Skills-only: no command files are planned
-    expect(artifacts.commandFiles).toEqual([]);
   });
 
   it.each(['claude', 'pi', 'opencode', 'codex'])('materializes the Apply design revision reference for %s', async toolId => {
@@ -961,7 +969,136 @@ describe('workflow installation planning', () => {
     ).toThrow(/Duplicate skill reference file name: archive\/details\.md/);
   });
 
-  it.each(['/xirang:archive', '$xirang-archive-change', '/xirang-archive', '/xirang-archive-change', '/skill:xirang-archive-change'])(
+  it('setup and update publish only the supported workflow entry points', async () => {
+    const workspace = path.join(testDir, 'workspace');
+    const codexHome = path.join(testDir, 'codex-home');
+    await fs.mkdir(workspace);
+    await fs.mkdir(codexHome);
+    const options = { cwd: workspace, env: { XDG_CONFIG_HOME: path.join(testDir, 'config'), CODEX_HOME: codexHome } };
+    const skills = ['xirang-common', 'xirang-build', 'xirang-explore', 'xirang-propose', 'xirang-snack', 'xirang-apply-change', 'xirang-archive-change'];
+    const agents = ['xirang-experimenter', 'xirang-reviewer', 'xirang-optimizer'];
+    const expected = AI_TOOLS.flatMap(tool => [
+      ...(tool.skillsDir ? skills.map(name => `${tool.skillsDir}/skills/${name}/SKILL.md`) : []),
+      ...(tool.agentsDir && tool.agentFormat ? agents.map(name => `${tool.agentsDir}/agents/${name}.${tool.agentFormat === 'toml' ? 'toml' : 'md'}`) : []),
+    ]).sort();
+
+    for (const [label, args] of [
+      ['setup', ['setup', '--tools', 'all', '--project-definition', 'Workflow entry inventory.']],
+      ['update', ['update']],
+      ['update --force', ['update', '--force']],
+    ] as const) {
+      const result = await runCLI([...args, '--json'], options);
+      expect(result.exitCode, result.stderr).toBe(0);
+      const entries = await fs.readdir(workspace, { recursive: true, withFileTypes: true });
+      const published = entries.filter(entry => !entry.isDirectory())
+        .map(entry => path.relative(workspace, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+        .filter(name => !name.startsWith('.xirang/'));
+      expect(published.sort(), label).toEqual(expected);
+      await expect(fs.readdir(codexHome, { recursive: true }), label).resolves.toEqual([]);
+    }
+  });
+
+  describe.each([
+    ['codex', '.codex', '$'],
+    ['claude', '.claude', '/'],
+    ['pi', '.pi', '/skill:'],
+    ['opencode', '.opencode', null],
+    ['cursor', '.cursor', null],
+  ])('%s workflow invocation in installed guidance', (toolId, toolDir, prefix) => {
+    async function installSkill(workflowId: string, directory: string) {
+      const result = await ArtifactSyncEngine.syncOne({ toolId, projectPath: testDir, workflows: [workflowId, 'archive', 'explore'], version: '0.0.0-test' });
+      expect(result.error).toBeUndefined();
+      return fs.readFile(path.join(testDir, toolDir, 'skills', directory, 'SKILL.md'), 'utf8');
+    }
+
+    async function installedReference(instructions: string, name: string) {
+      await expect(fs.access(path.join(testDir, toolDir, 'skills', name, 'SKILL.md'))).resolves.toBeUndefined();
+      const nodes = [...markdownNodes(unified().use(remarkParse).parse(instructions))];
+      const references = nodes.flatMap(({ type, value }) =>
+        type === 'inlineCode' && value !== undefined && (value === name || /^(?:\$|\/(?:skill:)?)xirang[-:]/.test(value)) ? [value] : []);
+      return { nodes, references };
+    }
+
+    it('renders the installed Archive target together with its visible Change argument', async () => {
+      const instructions = await installSkill('apply', 'xirang-apply-change');
+      const name = 'xirang-archive-change';
+      const { nodes, references } = await installedReference(instructions, name);
+      expect(references).toEqual([prefix === null ? name : `${prefix}${name} <change-name>`]);
+      if (prefix === null) {
+        const invocation = nodes.find(({ type, children }) => type === 'paragraph' &&
+          children?.some(node => node.type === 'inlineCode' && node.value === name));
+        expect(invocation?.children?.filter(node => node.type === 'inlineCode').map(node => node.value))
+          .toEqual([name, '<change-name>']);
+      }
+    });
+
+    it('renders the installed Explore target rather than an obsolete command', async () => {
+      const instructions = await installSkill('propose', 'xirang-propose');
+      const name = 'xirang-explore';
+      const { references } = await installedReference(instructions, name);
+      expect(references).toEqual([(prefix ?? '') + name]);
+    });
+  });
+
+  describe('installed stage handoff protocol', () => {
+    beforeEach(async () => {
+      const result = await ArtifactSyncEngine.syncOne({ toolId: 'pi', projectPath: testDir, workflows: ['apply', 'propose'], version: '0.0.0-test' });
+      expect(result.error).toBeUndefined();
+    });
+
+    async function handoffRows(skill: string) {
+      const content = await fs.readFile(path.join(testDir, '.pi', 'skills', skill, 'SKILL.md'), 'utf8');
+      const tree = unified().use(remarkParse).use(remarkGfm).parse(content);
+      const start = tree.children.findIndex(node => node.type === 'heading' &&
+        node.children.some(child => child.type === 'text' && child.value === 'Stage handoff'));
+      expect(start, skill).toBeGreaterThanOrEqual(0);
+      const section = tree.children.slice(start + 1);
+      const end = section.findIndex(node => node.type === 'heading');
+      const tables = (end < 0 ? section : section.slice(0, end)).filter(node => node.type === 'table');
+      expect(tables).toHaveLength(1);
+      // Codes in the table are the cases and their outcomes, not a snapshot of explanatory prose.
+      const [header, ...rows] = tables[0].children.map(row => row.children.map(cell =>
+        cell.children.flatMap(node => node.type === 'inlineCode' ? [node.value] : [])));
+      return { header, rows: rows.map(row => row.map(cell => cell.sort())) };
+    }
+
+    it('decides default Archive for missing or invalid Seal and each existing authorization case', async () => {
+      const { rows } = await handoffRows('xirang-apply-change');
+      expect(rows).toHaveLength(3);
+      expect(rows).toEqual(expect.arrayContaining([
+        [['invalid-seal', 'missing-seal'], ['any-authorization'], ['stop-default-delivery']],
+        [['valid-seal'], ['apply-only'], ['offer-natural-language-or-skill']],
+        [['valid-seal'], ['archive-already-authorized-separately', 'archive-authorized-in-same-request'], ['enter-archive-without-reasking']],
+      ]));
+    });
+
+    it('routes each explicit design gap to the proper outcome with and without Explore authorization', async () => {
+      const { header, rows } = await handoffRows('xirang-propose');
+      expect(header).toEqual([[], ['explore-not-authorized'], ['explore-authorized']]);
+      expect(rows).toHaveLength(2);
+      expect(rows).toEqual(expect.arrayContaining([
+        [['isolated-gap'], ['confirm-in-propose'], ['confirm-in-propose']],
+        [['direction-reconsideration-needed', 'feasibility-experiment-needed', 'other-substantial-gap', 'substantial-redesign-needed'],
+          ['recommend-explore-and-pause'], ['enter-explore']],
+      ]));
+    });
+
+    it.each([
+      ['records', 'write.md', 'xirang-propose'],
+      ['propose', 'drafting.md', 'xirang-propose'],
+      ['artifacts', 'design.md', 'xirang-propose'],
+      ['apply', 'output.md', 'xirang-apply-change'],
+    ])('routes %s/%s to the installed %s handoff rule', async (folder, file, skill) => {
+      const reference = await fs.readFile(path.join(testDir, '.xirang', 'references', folder, file), 'utf8');
+      const nodes = [...markdownNodes(unified().use(remarkParse).parse(reference))];
+      const locators = nodes.flatMap(node =>
+        node.type === 'inlineCode' && node.value?.endsWith('#stage-handoff') ? [node.value] : []);
+      expect(locators).toEqual([`${skill}#stage-handoff`]);
+      await handoffRows(skill);
+    });
+  });
+
+  it.each(['[[skill:archive]]', '/xirang:archive', '$xirang-archive-change', '/xirang-archive', '/xirang-archive-change', '/skill:xirang-archive-change'])(
     'rejects a tool-specific invocation in shared reference files: %s', invocation => {
     expect(() =>
       collectSharedReferenceFiles([
@@ -1052,21 +1189,5 @@ describe('workflow installation planning', () => {
       const skills = await fs.readdir(path.join(testDir, tool, 'skills'), { recursive: true });
       expect(skills.map(name => name.split(path.sep)).filter(parts => parts.includes('references'))).toEqual([]);
     }
-  });
-
-  it('does not write any command files (skills-only surface)', async () => {
-    const summary = await ArtifactSyncEngine.syncAll([
-      {
-        toolId: 'claude',
-        projectPath: testDir,
-        workflows: ['archive', 'explore'],
-        version: '0.0.0-test',
-      },
-    ]);
-
-    expect(summary.totalCommandsWritten).toBe(0);
-    expect(summary.totalCommandsRemoved).toBe(0);
-    // Skills should be written
-    expect(summary.totalSkillsWritten).toBeGreaterThan(0);
   });
 });

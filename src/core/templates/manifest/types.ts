@@ -5,22 +5,13 @@
 
 import type { SkillTemplate } from '../types.js';
 
-export type WorkflowPreset = 'core' | 'flexible';
-
 export interface WorkflowPromptMeta {
-  name: string;
   description: string;
 }
 
 export interface WorkflowManifestEntry {
   workflowId: string;
-  modeMembership: readonly WorkflowPreset[];
   skillDirName: string;
-  skillName: string;
-  commandSlug: string;
   promptMeta: WorkflowPromptMeta;
   getSkillTemplate: () => SkillTemplate;
 }
-
-export type WorkflowId = string;
-export type SkillName = string;

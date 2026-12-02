@@ -14,7 +14,6 @@ export const DELTA_SECTION_GUIDANCE = 'Use .xirang/references/model/authoring.md
 // Validation messages
 export const VALIDATION_MESSAGES = {
   // Required content
-  ACCEPTANCE_CASE_EMPTY: 'Acceptance Case text cannot be empty',
   SECTION_EMPTY: 'Section text cannot be empty',
   SECTION_NO_SHALL: 'Section must contain SHALL or MUST keyword',
   CONTRACT_NO_SECTIONS: 'Element Contract must have at least one Section',

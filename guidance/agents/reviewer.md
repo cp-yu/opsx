@@ -3,10 +3,6 @@ name: xirang-reviewer
 description: Independent Reviewer for full-change, incremental, supplemental or
   partial reviews. Assesses assigned quality dimensions and returns a
   commit-bound opinion.
-metadata:
-  author: xirang
-  version: "1.0"
-  type: subagent
 mode: workspace-write
 ---
 ## Role

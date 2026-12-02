@@ -25,17 +25,11 @@ Agent 工具集成 SHALL 为每个受支持工具声明 skills 生成路径、su
 
 ### Section: 使用显式工具表面调用语法
 
-workflow 引用 SHALL 通过共享 workflow surface 元数据渲染；缺少精确工具调用语法时使用中性 skill invocation 文案，而不是回退到 command syntax。
+工作流调用提示 SHALL 只介绍全新安装后实际提供的 skill 入口。按 `workflowId` 识别已登记的阶段，从同一条目显式读取 `skillDirName`；不从阶段名拼接或猜测 skill 名称。
 
-- **各工具精确语法**
+Codex 使用 `$<skillDirName>`、Claude Code 使用 `/<skillDirName>`、Pi 使用 `/skill:<skillDirName>`。这些是工具调用 skill 的原生写法，不代表 Xirang 安装独立命令文件。没有已确认原生快捷语法时（包括 OpenCode），提示使用具名 skill，不依赖旧安装留下的 command 文件。
 
-  - guidance 需要引用另一个已注册 workflow surface
-  - 渲染结果按工具使用显式注册的 `$<skillDirName>`、`/<skillDirName>`、`/skill:<skillDirName>` 或 command-backed 形式
-
-- **无精确语法**
-
-  - 工具没有精确 skill invocation metadata
-  - 渲染结果使用中性 skill invocation 文案并包含显式 `skillDirName`
+通用工作流文档 SHALL 使用实际 skill 名称或自然语言请求；工具安装说明列出交付路径，不将旧命令目录列作安装目标。
 
 ### Section: 跨平台路径处理
 

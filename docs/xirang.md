@@ -4,16 +4,15 @@ Xirang's managed workflow surface is skills-only.
 
 ## Surface
 
-- `/xirang:propose`
-- `/xirang:explore`
-- `/xirang:apply`
-- `/xirang:archive`
-- `/xirang:build`
-- `/xirang:snack`
+- `xirang-propose`
+- `xirang-explore`
+- `xirang-apply-change`
+- `xirang-archive-change`
+- `xirang-build`
+- `xirang-snack`
 
-`/xirang:archive` checks the Quality Seal and applies the Delta in the same call that archives the Change. It also supports explicit quick delivery or abandonment without applying the Delta.
+The `xirang-archive-change` skill guides delivery through `xirang archive`, which checks the Quality Seal and applies the Delta when archiving the Change. The CLI also supports quick delivery (explicitly skipping the Seal) or abandonment without applying the Delta.
 
 ## Notes
 
-- Legacy slash command files may still exist on disk
-- Xirang no longer generates, refreshes, or removes them
+Setup and update do not generate workflow command files. Updates can remove explicitly listed legacy files when they identify them as Xirang-managed; user files are preserved.

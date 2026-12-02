@@ -4,7 +4,6 @@ import {
   getSkillTemplates,
   generateSkillContent,
 } from '../../../src/core/shared/skill-generation.js';
-import { transformWorkflowReferences } from '../../../src/utils/command-references.js';
 
 describe('skill-generation', () => {
   describe('getSkillTemplates', () => {
@@ -249,27 +248,6 @@ describe('skill-generation', () => {
 
       expect(content).toContain('Read references/details.md when needed.');
       expect(content).not.toContain('Detailed protocol');
-    });
-
-    it('should transform workflow references to precise codex skill names', () => {
-      const template = {
-        name: 'codex-transform',
-        description: 'Test codex transform',
-        instructions: 'Use /xirang:propose, then /xirang:explore, then /xirang:apply.',
-      };
-
-      const content = generateSkillContent(
-        template,
-        '0.23.0',
-        (text: string) => transformWorkflowReferences(text, 'codex')
-      );
-
-      expect(content).toContain('$xirang-propose');
-      expect(content).toContain('$xirang-explore');
-      expect(content).toContain('$xirang-apply-change');
-      expect(content).not.toContain('/xirang:propose');
-      expect(content).not.toContain('/xirang:explore');
-      expect(content).not.toContain('/xirang:apply');
     });
   });
 });

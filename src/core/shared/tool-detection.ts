@@ -11,14 +11,6 @@ import { SKILL_NAMES } from '../workflow-surface.js';
 import { COMMON_SKILL_NAME } from '../templates/workflows/common.js';
 import { generatedSkillVersion, hasRealArtifactParents } from './artifact-ownership.js';
 
-export {
-  SKILL_NAMES,
-  COMMAND_IDS,
-  WORKFLOW_TO_COMMAND_SLUG,
-  getCommandSlug,
-} from '../workflow-surface.js';
-export type { SkillName, CommandId } from '../workflow-surface.js';
-
 /**
  * Status of skill configuration for a tool.
  */

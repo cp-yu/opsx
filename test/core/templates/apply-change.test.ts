@@ -16,7 +16,6 @@ import { getXirangProposeSkillTemplate } from '../../../src/core/templates/workf
 import { getReviewerSubagentTemplate } from '../../../src/core/templates/workflows/reviewer.js';
 import { assembleGuidance } from '../../../src/core/templates/guidance-source.js';
 import { guidancePlaceholders } from '../../../src/core/templates/guidance-templates.js';
-import { runTransforms } from '../../../src/core/templates/transforms/index.js';
 
 const applyReference = (path: string) => {
   const reference = getApplyChangeSkillTemplate().referenceFiles?.find((file) => file.path === path);
@@ -822,29 +821,5 @@ describe('apply change workflow template', () => {
     expect(isolationReferences).toContain('baseCommit');
     expect(isolationReferences).toContain('immutable evidence baseline');
     expect(isolationReferences).toContain('git status --short');
-  });
-
-  it('uses canonical archive source reference for archive-ready handoff', () => {
-    const instructions = getApplyChangeSkillTemplate().instructions;
-
-    expect(instructions).toContain('Archive ready. Request Archive in natural language or run /xirang:archive <change-name> to complete the workflow.');
-    expect(instructions).not.toContain('Archive ready. Run /xirang-archive');
-  });
-
-  it('allows archive-ready handoff to be adapted per tool', () => {
-    const source = 'Archive ready. Request Archive in natural language or run /xirang:archive <change-name> to complete the workflow.';
-
-    expect(runTransforms(source, { toolId: 'codex', workflowId: 'apply', artifactType: 'skill' })).toBe(
-      'Archive ready. Request Archive in natural language or run $xirang-archive-change <change-name> to complete the workflow.'
-    );
-    expect(runTransforms(source, { toolId: 'claude', workflowId: 'apply', artifactType: 'skill' })).toBe(
-      'Archive ready. Request Archive in natural language or run /xirang-archive-change <change-name> to complete the workflow.'
-    );
-    expect(runTransforms(source, { toolId: 'pi', workflowId: 'apply', artifactType: 'skill' })).toBe(
-      'Archive ready. Request Archive in natural language or run /skill:xirang-archive-change <change-name> to complete the workflow.'
-    );
-    expect(runTransforms(source, { toolId: 'opencode', workflowId: 'apply', artifactType: 'skill' })).toBe(
-      'Archive ready. Request Archive in natural language or run /xirang-archive <change-name> to complete the workflow.'
-    );
   });
 });

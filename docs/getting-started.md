@@ -9,10 +9,10 @@ Xirang helps you and your AI coding assistant agree on what to build before any 
 **Default quick path:**
 
 ```text
-/xirang:propose ──► /xirang:apply ──► /xirang:archive
+xirang-propose ──► xirang-apply-change ──► xirang-archive-change
 ```
 
-Xirang installs a fixed managed workflow surface. `/xirang:archive` checks the Quality Seal and applies the validated Semantic Delta in the same call that archives a Change. An explicitly abandoned Change can be archived without applying its Delta.
+Xirang installs a fixed managed workflow surface. The `xirang-archive-change` skill guides delivery through `xirang archive`, which checks the Quality Seal and applies the validated Semantic Delta in the same call that archives a Change. An explicitly abandoned Change can be archived without applying its Delta.
 
 ## What Xirang Creates
 
@@ -121,7 +121,7 @@ Let's walk through adding dark mode to an application. This example assumes the 
 ### 1. Start the Change (Default)
 
 ```text
-You: /xirang:propose add-dark-mode
+You: Propose a change called add-dark-mode.
 
 AI:  Created .xirang/changes/add-dark-mode/
      ✓ proposal.md — why we're doing this, what's changing
@@ -189,7 +189,7 @@ The system SHALL allow users to choose between light and dark themes.
 ### 3. Implement
 
 ```
-You: /xirang:apply
+You: Implement add-dark-mode.
 
 AI:  Implemented the theme toggle, persistence, and the system default.
      ✓ G1: Theme Selection verification passed.
@@ -200,15 +200,15 @@ During implementation, if you discover the design needs adjustment, update the a
 ### 4. Archive
 
 ```
-You: /xirang:archive add-dark-mode
+You: Deliver and archive add-dark-mode.
 
 AI:  Archive stopped: a valid Quality Seal is required. Return to Apply.
 
-You: /xirang:apply add-dark-mode
+You: Resume implementing add-dark-mode and complete the Quality Seal.
 
 AI:  Independent Review passed and a Quality Seal was recorded.
 
-You: /xirang:archive add-dark-mode
+You: Deliver and archive add-dark-mode.
 
 AI:  Applied the Semantic Delta and archived the Change at
      .xirang/changes/archive/2025-01-24-add-dark-mode/.
@@ -238,7 +238,7 @@ xirang view
 
 ## Next Steps
 
-- [Workflows](workflows.md) - Common patterns and when to use each command
-- [Commands](commands.md) - Full reference for all slash commands
+- [Workflows](workflows.md) - Common patterns and when to use each workflow
+- [Workflow Skills](commands.md) - Installed workflow entry points
 - [Concepts](concepts.md) - Deeper understanding of Contracts, Changes, and artifacts
 - [Customization](customization.md) - Make Xirang work your way

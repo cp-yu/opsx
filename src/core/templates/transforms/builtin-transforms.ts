@@ -1,151 +1,33 @@
-/**
- * Built-in artifact transforms.
- * Registered at module load time.
- */
-
-import { getWorkflowSurfaces } from '../../workflow-surface.js';
+import { WorkflowManifestRegistry } from '../manifest/registry.js';
 import { TransformRegistry } from './runner.js';
-import type { ArtifactTransform, GenerationContext } from './types.js';
 
-// ---------------------------------------------------------------------------
-// Shared: build replacement map from workflow surfaces
-// ---------------------------------------------------------------------------
+// Inline guidance references identify a stage, not an installed command.
+// `skill` names an entry; `invoke` supplies the action and any arguments.
+const WORKFLOW_REFERENCE = /\[\[(skill|invoke):([a-z0-9-]+)(?: ([^\]\r\n]+))?\]\]/g;
+const invocationPrefixes: ReadonlyMap<string, string> = new Map([
+  ['codex', '$'],
+  ['claude', '/'],
+  ['pi', '/skill:'],
+]);
 
-const EXPLICIT_REFERENCE_TOOLS = new Set(['codex', 'opencode', 'pi', 'claude']);
-
-interface ReplacementPair {
-  source: string;
-  codexTarget: string;
-  claudeTarget: string;
-  piTarget: string;
-  opencodeTarget: string;
-  neutralTarget: string;
-}
-
-function buildReplacementPairs(): ReplacementPair[] {
-  return getWorkflowSurfaces().map((entry) => ({
-    source: `/xirang:${entry.commandSlug}`,
-    codexTarget: `$${entry.skillDirName}`,
-    claudeTarget: `/${entry.skillDirName}`,
-    piTarget: `/skill:${entry.skillDirName}`,
-    opencodeTarget: `/xirang-${entry.commandSlug}`,
-    neutralTarget: `invoke the ${entry.skillDirName} skill`,
-  }));
-}
-
-const PAIRS = buildReplacementPairs();
-
-// ---------------------------------------------------------------------------
-// Codex command reference transform
-// ---------------------------------------------------------------------------
-
-const codexCommandRefsTransform: ArtifactTransform = {
-  id: 'codex-command-refs',
-  scope: 'both',
+TransformRegistry.register({
+  id: 'workflow-skill-references',
+  scope: 'skill',
   phase: 'preAdapter',
   priority: 10,
-  applies(ctx: GenerationContext): boolean {
-    return ctx.toolId === 'codex';
+  applies: () => true,
+  transform(content, { toolId }) {
+    const prefix = invocationPrefixes.get(toolId);
+    return content.replace(WORKFLOW_REFERENCE, (source, action: string, workflowId: string, args?: string) => {
+      const workflow = WorkflowManifestRegistry.get(workflowId);
+      if (!workflow || (action === 'skill' && args !== undefined)) return source;
+      const name = workflow.skillDirName;
+      if (prefix !== undefined) {
+        const invocation = prefix + name;
+        return action === 'invoke' ? `run \`${invocation}${args ? ` ${args}` : ''}\`` : `\`${invocation}\``;
+      }
+      const skill = `the \`${name}\` skill`;
+      return action === 'invoke' ? `invoke ${skill}${args ? ` with \`${args}\`` : ''}` : skill;
+    });
   },
-  transform(content: string, _ctx: GenerationContext): string {
-    let result = content;
-    for (const pair of PAIRS) {
-      result = result.split(pair.source).join(pair.codexTarget);
-    }
-    return result;
-  },
-};
-
-// ---------------------------------------------------------------------------
-// OpenCode command reference transform
-// ---------------------------------------------------------------------------
-
-const opencodeCommandRefsTransform: ArtifactTransform = {
-  id: 'opencode-command-refs',
-  scope: 'both',
-  phase: 'preAdapter',
-  priority: 10,
-  applies(ctx: GenerationContext): boolean {
-    return ctx.toolId === 'opencode';
-  },
-  transform(content: string, _ctx: GenerationContext): string {
-    let result = content;
-    for (const pair of PAIRS) {
-      result = result.split(pair.source).join(pair.opencodeTarget);
-    }
-    return result;
-  },
-};
-
-// ---------------------------------------------------------------------------
-// Pi command reference transform
-// ---------------------------------------------------------------------------
-
-const piCommandRefsTransform: ArtifactTransform = {
-  id: 'pi-command-refs',
-  scope: 'both',
-  phase: 'preAdapter',
-  priority: 10,
-  applies(ctx: GenerationContext): boolean {
-    return ctx.toolId === 'pi';
-  },
-  transform(content: string, _ctx: GenerationContext): string {
-    let result = content;
-    for (const pair of PAIRS) {
-      result = result.split(pair.source).join(pair.piTarget);
-    }
-    return result;
-  },
-};
-
-// ---------------------------------------------------------------------------
-// Claude Code command reference transform
-// ---------------------------------------------------------------------------
-
-const claudeCommandRefsTransform: ArtifactTransform = {
-  id: 'claude-command-refs',
-  scope: 'both',
-  phase: 'preAdapter',
-  priority: 10,
-  applies(ctx: GenerationContext): boolean {
-    return ctx.toolId === 'claude';
-  },
-  transform(content: string, _ctx: GenerationContext): string {
-    let result = content;
-    for (const pair of PAIRS) {
-      result = result.split(pair.source).join(pair.claudeTarget);
-    }
-    return result;
-  },
-};
-
-// ---------------------------------------------------------------------------
-// Neutral skill invocation transform
-// ---------------------------------------------------------------------------
-
-const neutralSkillRefsTransform: ArtifactTransform = {
-  id: 'neutral-skill-refs',
-  scope: 'both',
-  phase: 'preAdapter',
-  priority: 10,
-  applies(ctx: GenerationContext): boolean {
-    return !EXPLICIT_REFERENCE_TOOLS.has(ctx.toolId);
-  },
-  transform(content: string, _ctx: GenerationContext): string {
-    let result = content;
-    for (const pair of PAIRS) {
-      result = result.split(pair.source).join(pair.neutralTarget);
-    }
-    return result;
-  },
-};
-
-// ---------------------------------------------------------------------------
-// Registration
-// ---------------------------------------------------------------------------
-
-TransformRegistry.register(codexCommandRefsTransform);
-TransformRegistry.register(opencodeCommandRefsTransform);
-TransformRegistry.register(piCommandRefsTransform);
-TransformRegistry.register(claudeCommandRefsTransform);
-TransformRegistry.register(neutralSkillRefsTransform);
+});

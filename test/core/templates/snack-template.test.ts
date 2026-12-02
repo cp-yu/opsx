@@ -1,9 +1,6 @@
 import { phaseReferenceMentions, withCommonGuidance, withPhaseGuidance, workflowReference } from '../../helpers/common-guidance.js';
 import { describe, expect, it } from 'vitest';
 
-import {
-  ARCHITECTURE_GENERATE_DELTA,
-} from '../../../src/core/templates/fragments/xirang-fragments.js';
 import { getSnackSkillTemplate } from '../../../src/core/templates/skill-templates.js';
 
 describe('snack template code-change evidence collection', () => {
@@ -186,21 +183,6 @@ describe('snack template artifact reconciliation', () => {
     expect(instructions).toContain('`## What Changes`');
     expect(instructions).toContain('`## Impact`');
     expect(instructions).not.toContain('`## Capabilities`');
-  });
-});
-
-describe('snack Semantic Delta input boundary', () => {
-  it('uses proposal scope, Design, and the formal Semantic Model for reconciliation', () => {
-    for (const token of [
-      '`Source Impact`',
-      'Semantic Delta',
-      'affected elements, refinement, Element Contracts, and relationships',
-      '`design.md` for architecture decisions',
-      'formal Xirang Semantic Model as current semantic state',
-      'scope declarations, not authoritative Semantic Delta records',
-    ]) {
-      expect(ARCHITECTURE_GENERATE_DELTA).toContain(token);
-    }
   });
 });
 

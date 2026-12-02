@@ -8,15 +8,11 @@ import {
   getArchiveChangeSkillTemplate,
   getBuildSkillTemplate,
   getExploreSkillTemplate,
-  getFeedbackSkillTemplate,
   getSnackSkillTemplate,
   getXirangProposeSkillTemplate,
 } from '../../../../src/core/templates/skill-templates.js';
 import { getInternalSubagentTemplates } from '../../../../src/core/shared/subagent-generation.js';
 import { getCommonSkillTemplate } from '../../../../src/core/templates/workflows/common.js';
-import {
-  ARCHITECTURE_GENERATE_DELTA,
-} from '../../../../src/core/templates/fragments/xirang-fragments.js';
 
 
 const authoringParts = commonReference('model/authoring').split(/^\*\*Element (?:Definition|Contract) Semantics\*\*$/m);
@@ -56,7 +52,6 @@ describe('current CLI documentation', () => {
           getXirangProposeSkillTemplate,
           getBuildSkillTemplate,
           getSnackSkillTemplate,
-          getFeedbackSkillTemplate,
         ].map((createTemplate) => {
           const template = createTemplate();
           return [
@@ -88,60 +83,6 @@ describe('quality gate shared fragments', () => {
     ]) {
       expect(fragment).toBeTypeOf('string');
       expect(fragment.length).toBeGreaterThan(0);
-    }
-  });
-});
-
-describe('Semantic Delta authoring fragment', () => {
-  it('defers definition-first ordering to the artifact instruction projection', () => {
-    expect(ARCHITECTURE_GENERATE_DELTA).toContain('Guidance');
-    expect(ARCHITECTURE_GENERATE_DELTA).toContain('query status and selected configuration only when needed');
-    expect(ARCHITECTURE_GENERATE_DELTA).not.toContain('content.includes');
-    expect(ARCHITECTURE_GENERATE_DELTA).not.toContain('content.excludes');
-  });
-
-  it('separates proposal scope, architecture decisions, and evidence', () => {
-    for (const token of [
-      '`Source Impact`',
-      'Semantic Delta',
-      'affected elements, refinement, Element Contracts, and relationships',
-      '`design.md` for architecture decisions',
-      'formal Xirang Semantic Model as current semantic state',
-      'current code only as implementation evidence',
-    ]) {
-      expect(ARCHITECTURE_GENERATE_DELTA).toContain(token);
-    }
-  });
-
-  it('writes four-partition Delta units with per-entry complete target state', () => {
-    for (const token of [
-      '.xirang/changes/<name>/{metamodel,elements,relationships,views}/',
-      '`operation`',
-      '`REMOVED` carries identity only',
-      'frontmatter is the Element Declaration Entry',
-      '## MODIFIED Sections',
-      'the frontmatter declares no `operation` and only locates the host Element',
-      '`{operation, source, kind, target}`',
-      'no `MODIFIED` and no description',
-      'Reference every semantic object by `identity`',
-      'do not invent Declaration, Relationship, Kind, or View changes from Contract changes alone',
-      'scope declarations, not authoritative Semantic Delta records',
-      'xirang arch validate --change "<name>" --json',
-    ]) {
-      expect(ARCHITECTURE_GENERATE_DELTA).toContain(token);
-    }
-  });
-
-  it('carries no retired delta carrier, path reference, or ownership notation', () => {
-    for (const token of [
-      'architecture-delta',
-      'likec4-authoring',
-      'arch validate --delta',
-      'elementId',
-      '-[invokes]->',
-      'extract the capability list',
-    ]) {
-      expect(ARCHITECTURE_GENERATE_DELTA).not.toContain(token);
     }
   });
 });
@@ -284,7 +225,6 @@ describe('Xirang shared context fragment', () => {
   });
 
   it('does not reintroduce retired public CLI or Browser forms', () => {
-    const generatedSource = [modelContext, ARCHITECTURE_GENERATE_DELTA].join('\n');
     for (const token of [
       'xirang change show',
       'xirang change list',
@@ -293,7 +233,7 @@ describe('Xirang shared context fragment', () => {
       '--type spec',
       '/__xirang/spec',
     ]) {
-      expect(generatedSource).not.toContain(token);
+      expect(modelContext).not.toContain(token);
     }
   });
 

@@ -5,12 +5,6 @@
  */
 
 export {
-  SKILL_NAMES,
-  type SkillName,
-  COMMAND_IDS,
-  type CommandId,
-  WORKFLOW_TO_COMMAND_SLUG,
-  getCommandSlug,
   type ToolSkillStatus,
   type ToolVersionStatus,
   getToolsWithSkillsDir,
@@ -21,14 +15,6 @@ export {
   getConfiguredTools,
   getAllToolVersionStatus,
 } from './tool-detection.js';
-
-export {
-  ALL_WORKFLOWS,
-  WORKFLOW_TO_SKILL_DIR,
-  getWorkflowPromptMeta,
-  normalizeWorkflowIds,
-  type WorkflowId,
-} from '../workflow-surface.js';
 
 export {
   type SkillTemplateEntry,

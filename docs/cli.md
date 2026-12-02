@@ -16,7 +16,7 @@ Use `xirang --help` or pass `--help` to the specific command or command group. A
 | **Lifecycle** | `archive` | Deliver or abandon Changes |
 | **Workflow** | `status`, `new change` | Inspect Change progress and create Change directories |
 | **Config** | `config` | View and modify settings |
-| **Utility** | `feedback`, `completion` | Feedback and shell integration |
+| **Utility** | `completion` | Shell integration |
 
 ---
 
@@ -33,7 +33,6 @@ These commands are interactive and designed for terminal use:
 | `xirang setup` | Initialize project (interactive prompts) |
 | `xirang view` | Local Semantic Model and Element Contract browser |
 | `xirang config edit` | Open config in editor |
-| `xirang feedback` | Submit feedback via GitHub |
 | `xirang completion install` | Install shell completions |
 
 ### Agent-Compatible Commands
@@ -542,37 +541,6 @@ xirang config edit
 
 ## Utility Commands
 
-### `xirang feedback`
-
-Submit feedback about Xirang. Creates a GitHub issue.
-
-```
-xirang feedback <message> [options]
-```
-
-**Arguments:**
-
-| Argument | Required | Description |
-|----------|----------|-------------|
-| `message` | Yes | Feedback message |
-
-**Options:**
-
-| Option | Description |
-|--------|-------------|
-| `--body <text>` | Detailed description |
-
-**Requirements:** GitHub CLI (`gh`) must be installed and authenticated.
-
-**Example:**
-
-```bash
-xirang feedback "Add support for custom artifact types" \
-  --body "I'd like to define my own artifact types beyond the built-in ones."
-```
-
----
-
 ### `xirang completion`
 
 Manage shell completions for the Xirang CLI.
@@ -632,7 +600,7 @@ xirang completion uninstall
 
 ## Related Documentation
 
-- [Commands](commands.md) - AI slash commands (`/xirang:propose`, `/xirang:apply`, etc.)
+- [Workflow Skills](commands.md) - Managed Agent workflows
 - [Workflows](workflows.md) - Common patterns and when to use each command
 - [Getting Started](getting-started.md) - First-time setup guide
 

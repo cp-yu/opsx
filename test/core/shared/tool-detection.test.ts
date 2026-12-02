@@ -3,11 +3,8 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import os from 'os';
 import { randomUUID } from 'crypto';
+import { SKILL_NAMES } from '../../../src/core/workflow-surface.js';
 import {
-  SKILL_NAMES,
-  COMMAND_IDS,
-  WORKFLOW_TO_COMMAND_SLUG,
-  getCommandSlug,
   getToolsWithSkillsDir,
   getToolSkillStatus,
   getToolStates,
@@ -29,31 +26,6 @@ describe('tool-detection', () => {
 
   afterEach(async () => {
     await fs.rm(testDir, { recursive: true, force: true });
-  });
-
-  describe('SKILL_NAMES', () => {
-    it('should contain all skill names matching COMMAND_IDS', () => {
-      expect(SKILL_NAMES).toHaveLength(6);
-      expect(SKILL_NAMES).toContain('xirang-explore');
-      expect(SKILL_NAMES).toContain('xirang-apply-change');
-      expect(SKILL_NAMES).toContain('xirang-archive-change');
-      expect(SKILL_NAMES).toContain('xirang-propose');
-      expect(SKILL_NAMES).toContain('xirang-build');
-      expect(SKILL_NAMES).toContain('xirang-snack');
-    });
-  });
-
-  describe('command slug mapping', () => {
-    it('should expose all command workflow ids', () => {
-      expect(COMMAND_IDS).toHaveLength(6);
-      expect(COMMAND_IDS).toContain('build');
-      expect(COMMAND_IDS).toContain('snack');
-    });
-
-    it('should map build workflow id to build command slug', () => {
-      expect(WORKFLOW_TO_COMMAND_SLUG.build).toBe('build');
-      expect(getCommandSlug('build')).toBe('build');
-    });
   });
 
   describe('getToolsWithSkillsDir', () => {

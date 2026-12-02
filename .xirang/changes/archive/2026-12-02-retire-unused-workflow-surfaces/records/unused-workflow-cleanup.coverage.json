@@ -1,0 +1,1405 @@
+{
+  "schemaVersion": 2,
+  "filename": "unused-workflow-cleanup.md",
+  "sourceVersion": "d55037ecf5c77753de4e0ec069ef6478f92a5bd34eb3b67bc9de28b2c76661e0",
+  "targetFingerprint": "174515cfe417abe0239b0552412b5a1572a4199e26ca00f716d20cce2a905e69",
+  "recordedAt": "2026-12-02T08:42:15.678Z",
+  "entries": [
+    {
+      "identity": "one-change-six-goals",
+      "result": "not-applicable",
+      "reason": "只约束本次 Change 的组织、证据与交付，不给目标产品新增六个工作流或固定 task 数。design.md 的 Goals / Non-Goals 与 tasks.md 的六个独立 Verify 承接；累计 Review 与归档仍须实际执行。"
+    },
+    {
+      "identity": "retired-templates",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "删除未交付的 Snack 片段，不删除 Delta 的实际读取入口",
+          "location": {
+            "element": "skill-generation",
+            "section": "Business Logic"
+          },
+          "quote": "读取项目根 `.xirang/references/artifacts/semantic-delta.md`"
+        },
+        {
+          "detail": "移除旧 feedback 模板、导出和专属断言，不新增已安装的 skill",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "统一固定工作面"
+          },
+          "quote": "对同一工具配置执行 setup/update，得到 common 和六个精确 skill 名称"
+        },
+        {
+          "detail": "迁移仍只识别并操作有受管依据的显式名称",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "受管新增、覆盖、替换和删除 SHALL 按显式登记名称及受管依据定位，保留用户文件"
+        },
+        {
+          "detail": "整体退役 feedback：目标 Element 的缺失由记录结构核对，现行模板不得重新生成该引用",
+          "location": {
+            "element": "command-reference-consistency",
+            "section": "Command-reference cleanup is source-backed"
+          },
+          "quote": "如果源存在，更新源使重新生成不会重新引入 stale 命令"
+        }
+      ]
+    },
+    {
+      "identity": "manifest",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "modeMembership 不参与选择，移除后同样交付六个阶段",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "统一固定工作面"
+          },
+          "quote": "对同一工具配置执行 setup/update，得到 common 和六个精确 skill 名称"
+        },
+        {
+          "detail": "移除未交付标题而保留 common 用途与阶段选择；本次的说明比较在 G2",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "common SHALL 提供 Philosophy、统一语义依据、identity 基本约束、阶段选择、加载复用、配置使用规则及 context 查询。"
+        }
+      ]
+    },
+    {
+      "identity": "invocation-rewrites",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "删除未生效的配置列表后保留实际转换管线",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "工具特有改写 SHALL 在共享管线按制品类型、适用条件、阶段和优先级确定性执行。"
+        },
+        {
+          "detail": "移除旧改写副本，不在另一生成入口平行实现",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "生成入口不独立实现隐式改写。"
+        },
+        {
+          "detail": "真实 skill 仍按工具得到匹配的调用文本",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "工具变换与用户文件"
+          },
+          "quote": "同输入及工具定义生成同内容；匹配变换不影响其他工具。"
+        },
+        {
+          "detail": "只介绍从全新安装得到的入口",
+          "location": {
+            "element": "agent-tool-integration",
+            "section": "使用显式工具表面调用语法"
+          },
+          "quote": "工作流调用提示 SHALL 只介绍全新安装后实际提供的 skill 入口。"
+        },
+        {
+          "detail": "实际获取已安装 skill 的原生语法，区分宿主调用与生成 command 文件",
+          "location": {
+            "element": "agent-tool-integration",
+            "section": "使用显式工具表面调用语法"
+          },
+          "quote": "Codex 使用 `$<skillDirName>`、Claude Code 使用 `/<skillDirName>`、Pi 使用 `/skill:<skillDirName>`。"
+        },
+        {
+          "detail": "Pi 归档示例",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "/skill:xirang-archive-change"
+        },
+        {
+          "detail": "Claude 归档示例与原生身份",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "`/xirang-archive-change`（工具原生 skill 调用）"
+        },
+        {
+          "detail": "OpenCode 和没有已确认快捷语法的工具给出实际名称，不依赖旧命令",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "中性文字明确写出 `xirang-archive-change`，不提示依赖旧命令文件的 `/xirang-archive`。"
+        },
+        {
+          "detail": "非工作流普通文本不受重写",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "只转换交付 skill 源中显式标记且阶段已登记的引用；未知阶段标记和普通文本原样保留。"
+        }
+      ]
+    },
+    {
+      "identity": "agent-source-metadata",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "只移除未交付的源值，不删除可选 metadata 能力",
+          "location": {
+            "element": "internal-subagent-generation",
+            "section": "Business Logic"
+          },
+          "quote": "可带 tools、disallowedTools、model、mode、metadata、referenceFiles 等语义字段"
+        },
+        {
+          "detail": "固定输入比较 Reviewer、Optimizer 在四种目标工具的八个输出；具体逐字节比对属于 G4 的本次验证",
+          "location": {
+            "element": "internal-subagent-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "四种工具格式"
+          },
+          "quote": "Claude/Pi/OpenCode 的三个角色为 Markdown .md；Codex 对应为 TOML .toml"
+        },
+        {
+          "detail": "受管身份标记仍用于清理",
+          "location": {
+            "element": "internal-subagent-generation",
+            "section": "Business Logic"
+          },
+          "quote": "受管清理按显式名单及文件 ownership/header 证据处理，同名不足以证明所有权。"
+        }
+      ]
+    },
+    {
+      "identity": "retired-command-writer",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "setup/update 继续交付原有 skills、角色和 references",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "setup/update SHALL 使用同一清单和共享生成流程交付 common、六个阶段 skills、适用内部 Agent 制品及 references。"
+        },
+        {
+          "detail": "移除旧 slash command 生成方及专属测试，不生成平行 command 文件",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "不生成平行 command 工作面。"
+        },
+        {
+          "detail": "保留旧文件识别与受管清理，不动用户文件",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "受管新增、覆盖、替换和删除 SHALL 按显式登记名称及受管依据定位，保留用户文件"
+        },
+        {
+          "detail": "README 和各现行通用工作流文档用真实 skill 名或自然语言",
+          "location": {
+            "element": "agent-tool-integration",
+            "section": "使用显式工具表面调用语法"
+          },
+          "quote": "通用工作流文档 SHALL 使用实际 skill 名称或自然语言请求"
+        },
+        {
+          "detail": "工具目录表去掉不再交付的 command 路径列",
+          "location": {
+            "element": "agent-tool-integration",
+            "section": "使用显式工具表面调用语法"
+          },
+          "quote": "工具安装说明列出交付路径，不将旧命令目录列作安装目标。"
+        },
+        {
+          "detail": "同名用户文件不改变",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "未登记或缺少受管依据的用户文件不得删除或覆盖；同名不构成所有权。"
+        },
+        {
+          "detail": "历史档案不因退役重写",
+          "location": {
+            "element": "command-reference-consistency",
+            "section": "Command-reference cleanup is source-backed"
+          },
+          "quote": "它们 SHALL 默认视为历史证据"
+        }
+      ]
+    },
+    {
+      "identity": "retired-validation-schemas",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "移除仅测试的 schema 不改变正式 Section 校验的正负判定",
+          "location": {
+            "element": "validation-commands",
+            "section": "Business Logic"
+          },
+          "quote": "规范正文只取 Section 自身在首个案例前的 Markdown 正文文字，其中须有独立大写单词 SHALL 或 MUST"
+        },
+        {
+          "detail": "缺少或空验收案例仍由正式入口报错；诊断前后对比属 G6",
+          "location": {
+            "element": "business-specification-standard",
+            "section": "结构门禁与语义审查"
+          },
+          "quote": "缺失、重复或正文为空的必需 Section、缺少或正文为空的 Acceptance Case、Acceptance Case 放在非专属 Section 中，均 SHALL 报错。"
+        }
+      ]
+    },
+    {
+      "identity": "feedback-model-decision",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "删除整个 Element 由 structure.removed 及有效差异核对；命令不注册后顶层帮助不列出它",
+          "location": {
+            "element": "cli",
+            "section": "命令帮助"
+          },
+          "quote": "`xirang --help` 显示顶层命令"
+        },
+        {
+          "detail": "旧命令按现有未知命令路径非零退出，不再进入 feedback 的 Issue 提交；G1 核验这一具体旧调用",
+          "location": {
+            "element": "cli",
+            "section": "命令帮助"
+          },
+          "quote": "报告未知命令，非零退出。"
+        },
+        {
+          "detail": "专属补全不再暴露退役名称",
+          "location": {
+            "element": "completion-command",
+            "section": "Completion Generation"
+          },
+          "quote": "SHALL NOT 包含退役命令名"
+        },
+        {
+          "detail": "现行文档、示例只反映在用入口",
+          "location": {
+            "element": "command-reference-consistency",
+            "section": "Active command references match the current CLI surface"
+          },
+          "quote": "active Element Contracts 中的命令示例与当前 `xirang --help` 一致。"
+        },
+        {
+          "detail": "无独立或替代 feedback skill",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "统一固定工作面"
+          },
+          "quote": "对同一工具配置执行 setup/update，得到 common 和六个精确 skill 名称"
+        },
+        {
+          "detail": "退役实现/注册/模板及其专属断言作为 G1，一般反馈讨论不作为命令引用删除",
+          "location": {
+            "element": "command-reference-consistency",
+            "section": "Command-reference cleanup is source-backed"
+          },
+          "quote": "如果源存在，更新源使重新生成不会重新引入 stale 命令"
+        },
+        {
+          "detail": "历史文件保留",
+          "location": {
+            "element": "command-reference-consistency",
+            "section": "Command-reference cleanup is source-backed"
+          },
+          "quote": "它们 SHALL 默认视为历史证据"
+        }
+      ]
+    },
+    {
+      "identity": "apply-archive-opencode-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "全部目标完成且 Seal 通过；引导但不自动归档",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Apply 完成全部任务且 Seal 通过，给出归档指引，保留自然语言入口和 Change 名，不自动归档"
+        },
+        {
+          "detail": "Apply 的已确认措辞保留自然语言、skill 名与 Change 名",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Archive ready. Request Archive in natural language or invoke the `xirang-archive-change` skill with `<change-name>` to complete the workflow."
+        },
+        {
+          "detail": "OpenCode 和没有已确认快捷语法的工具给出实际名称，不依赖旧命令",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "中性文字明确写出 `xirang-archive-change`，不提示依赖旧命令文件的 `/xirang-archive`。"
+        },
+        {
+          "detail": "Pi 归档示例",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "/skill:xirang-archive-change"
+        },
+        {
+          "detail": "Claude 归档示例与原生身份",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "`/xirang-archive-change`（工具原生 skill 调用）"
+        }
+      ]
+    },
+    {
+      "identity": "propose-explore-opencode-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "就绪检查中孤立决策留在当前阶段，涉及更多设计才建议 Explore，不自动切换",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Propose 就绪检查发现孤立决策时留在当前阶段；需要较多设计工作时建议 Explore，不自动切换"
+        },
+        {
+          "detail": "Propose 的已确认措辞保留两条分支",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "confirm an isolated decision here or recommend the `xirang-explore` skill for substantial design work."
+        }
+      ]
+    },
+    {
+      "identity": "equivalent-invocation-wording",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "README 和各现行通用工作流文档用真实 skill 名或自然语言",
+          "location": {
+            "element": "agent-tool-integration",
+            "section": "使用显式工具表面调用语法"
+          },
+          "quote": "通用工作流文档 SHALL 使用实际 skill 名称或自然语言请求"
+        },
+        {
+          "detail": "实际获取已安装 skill 的原生语法，区分宿主调用与生成 command 文件",
+          "location": {
+            "element": "agent-tool-integration",
+            "section": "使用显式工具表面调用语法"
+          },
+          "quote": "Codex 使用 `$<skillDirName>`、Claude Code 使用 `/<skillDirName>`、Pi 使用 `/skill:<skillDirName>`。"
+        },
+        {
+          "detail": "OpenCode 和没有已确认快捷语法的工具给出实际名称，不依赖旧命令",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "中性文字明确写出 `xirang-archive-change`，不提示依赖旧命令文件的 `/xirang-archive`。"
+        },
+        {
+          "detail": "保留动作、触发条件、参数和授权边界",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "整份交付指令 SHALL 对动作、触发条件和阶段切换授权保持一致，参数在 Markdown 中可见，且提示能定位实际安装的 skill。"
+        },
+        {
+          "detail": "Apply 的已确认措辞保留自然语言、skill 名与 Change 名",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Archive ready. Request Archive in natural language or invoke the `xirang-archive-change` skill with `<change-name>` to complete the workflow."
+        },
+        {
+          "detail": "Propose 的已确认措辞保留两条分支",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "confirm an isolated decision here or recommend the `xirang-explore` skill for substantial design work."
+        }
+      ]
+    },
+    {
+      "identity": "g5-command-generation-bookkeeping",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "新装验收看实际磁盘交付，不以零值断言代替；清理的内部字段及专属测试见 design G5",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "不生成平行 command 工作面。"
+        },
+        {
+          "detail": "显式名单、所有权判断，不从新名称猜旧文件",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "受管新增、覆盖、替换和删除 SHALL 按显式登记名称及受管依据定位，保留用户文件"
+        },
+        {
+          "detail": "同名用户文件不改变",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "未登记或缺少受管依据的用户文件不得删除或覆盖；同名不构成所有权。"
+        },
+        {
+          "detail": "保留对实际修改的报告及频道，不改 CLI 输出行为",
+          "location": {
+            "element": "workspace-update",
+            "section": "Business Logic"
+          },
+          "quote": "成功无必要结果时静默，实际修改、警告和必要生效提示遵循 stderr 通道。"
+        }
+      ]
+    },
+    {
+      "identity": "workflow-identity-not-command-slug",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "按唯一阶段标识而非另一份值或别名解析引用",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "系统 SHALL 按 `workflowId` 识别共享清单中已登记的阶段"
+        },
+        {
+          "detail": "只使用显式登记的 skillDirName",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "使用其显式 `skillDirName` 渲染工具 guidance 中的引用"
+        },
+        {
+          "detail": "不用其他名称保留命令标识；失去作用的查询/映射/转导出及测试按 design G2 清理",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "阶段标识和交付名称各有一个来源，不另设同义阶段标识，不拼接或猜测 skill 名。"
+        },
+        {
+          "detail": "archive 对应真实的归档名称，不能丢失 -change",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "对 `workflowId: archive`，实际交付名是 `xirang-archive-change`。"
+        },
+        {
+          "detail": "实际获取已安装 skill 的原生语法，区分宿主调用与生成 command 文件",
+          "location": {
+            "element": "agent-tool-integration",
+            "section": "使用显式工具表面调用语法"
+          },
+          "quote": "Codex 使用 `$<skillDirName>`、Claude Code 使用 `/<skillDirName>`、Pi 使用 `/skill:<skillDirName>`。"
+        },
+        {
+          "detail": "OpenCode 和没有已确认快捷语法的工具给出实际名称，不依赖旧命令",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "中性文字明确写出 `xirang-archive-change`，不提示依赖旧命令文件的 `/xirang-archive`。"
+        },
+        {
+          "detail": "显式名单、所有权判断，不从新名称猜旧文件",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "受管新增、覆盖、替换和删除 SHALL 按显式登记名称及受管依据定位，保留用户文件"
+        },
+        {
+          "detail": "历史档案不因退役重写",
+          "location": {
+            "element": "command-reference-consistency",
+            "section": "Command-reference cleanup is source-backed"
+          },
+          "quote": "它们 SHALL 默认视为历史证据"
+        },
+        {
+          "detail": "六个阶段可解析，common 的安装不变",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "统一固定工作面"
+          },
+          "quote": "对同一工具配置执行 setup/update，得到 common 和六个精确 skill 名称"
+        }
+      ]
+    },
+    {
+      "identity": "invocation-delivery-evidence-boundary",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "整份交付指令的动作、条件和转阶段授权一致",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "整份交付指令 SHALL 对动作、触发条件和阶段切换授权保持一致"
+        },
+        {
+          "detail": "实参占位符在渲染时可见",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "参数在 Markdown 中可见"
+        },
+        {
+          "detail": "提示能定位实际安装的 skill",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "提示能定位实际安装的 skill"
+        },
+        {
+          "detail": "未获得有效 Seal 时 CLI 拒绝默认归档并保持活动 Change",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "未获得有效 Seal 时，CLI 拒绝默认归档，Change 保持活动。"
+        },
+        {
+          "detail": "不把证据延伸到真实 Agent 的遵循",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "此保证不包含真实 Agent 在不同客户端、模型或会话中必然遵循。"
+        }
+      ]
+    },
+    {
+      "identity": "invocation-explicit-reference-boundary",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "只转换交付源中已登记的显式标记",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "只转换交付 skill 源中显式标记且阶段已登记的引用；未知阶段标记和普通文本原样保留。"
+        },
+        {
+          "detail": "未知阶段标记、普通文本原样保留",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "只转换交付 skill 源中显式标记且阶段已登记的引用；未知阶段标记和普通文本原样保留。"
+        },
+        {
+          "detail": "不推断任意 Markdown 上下文的转义、嵌套或字面含义",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "不为任意 Markdown 代码、转义或嵌套示例推断同形标记是否作为字面文字。"
+        }
+      ]
+    },
+    {
+      "identity": "stage-routing-decision-boundary",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "各阶段一个交接规则来源，各引用不重复",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Apply 与 Propose SHALL 各自以阶段 skill 的交接决策表为唯一规则来源，其他交付指令引用该表。"
+        },
+        {
+          "detail": "无有效 Seal 不默认交付",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Apply 无有效 Seal 时不走默认交付"
+        },
+        {
+          "detail": "仅授权 Apply 则提示，不自行归档",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "仅授权 Apply 则提示用户可请求归档，不自行执行"
+        },
+        {
+          "detail": "同一请求已授权且 Seal 有效时不再问",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "已授权归档（包括同一请求中明确授权）则按 Archive 的门禁交付，不要求再次授权。"
+        },
+        {
+          "detail": "孤立缺口留在 Propose",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Propose 的孤立决策留在本阶段"
+        },
+        {
+          "detail": "较大缺口建议 Explore，授权才切换；授权前暂停依赖起草",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "较大设计缺口只建议 Explore，未授权时停在 Propose，不写依赖缺口的内容，授权后才切换。"
+        },
+        {
+          "detail": "可见实参与交付目标；不规定普通连接词",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "参数在 Markdown 中可见，且提示能定位实际安装的 skill。"
+        },
+        {
+          "detail": "验证限交付指令一致性，不证明 Agent 遵循",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "此保证不包含真实 Agent 在不同客户端、模型或会话中必然遵循。"
+        }
+      ]
+    }
+  ],
+  "baseline": [
+    {
+      "ref": {
+        "identity": "agent-workbench-projection"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "agent-workbench-projection",
+            "kind": "capability-specification",
+            "parent": "project-tooling-configuration",
+            "title": "Agent 工作面投影与同步",
+            "definition": "Agent 工作面投影与同步是息壤按工具能力交付可用工作指导的能力。它按交付对象区分公共与阶段 skills、内部 Agent 制品和共享 references，并承担跨对象的登记、工具适配、确定性生成、受管同步与一致性验证；具体角色执行和用户语义决策由对应 Agent 承担。"
+          },
+          "sections": [
+            {
+              "name": "Scope and Non-goals",
+              "body": "Agent 工作面投影与同步 SHALL 按 tools 能力交付公共/阶段 skills、内部 Agent 制品和共享 references，并承担跨制品的登记、确定性生成、受管同步及一致性验证。具体角色执行、用户设计判断和项目实现由对应 Agent 承担。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Business Logic",
+              "body": "工作面 SHALL 从统一登记按工具能力生成各类指导，并在同步中保持内容一致性、用户边界及文件长度约束。\n\n#### 统一登记与交付\n\nsetup/update SHALL 使用同一清单和共享生成流程交付 common、六个阶段 skills、适用内部 Agent 制品及 references。阶段 ID 与 skill 名称/目录对应为 propose→xirang-propose、explore→xirang-explore、apply→xirang-apply-change、archive→xirang-archive-change、build→xirang-build、snack→xirang-snack，每个阶段登记一次。common 是公共入口，Reviewer/Optimizer/Experimenter 是内部角色，不形成额外阶段；成员不由 profile 选子集，不生成平行 command 工作面。\n\n受管新增、覆盖、替换和删除 SHALL 按显式登记名称及受管依据定位，保留用户文件，不按前缀、glob 或名称模式猜所有权。工具能力、安装路径和格式由显式元数据提供；跨平台通过路径 API 定位逻辑等价的文件。\n\n工具特有改写 SHALL 在共享管线按制品类型、适用条件、阶段和优先级确定性执行。支持 skills 的工具直接生成 skills，skill 变换不调用 command adapter；生成入口不独立实现隐式改写。\n\n#### 内容分工与一致性\n\ncommon SHALL 提供 Philosophy、统一语义依据、identity 基本约束、阶段选择、加载复用、配置使用规则及 context 查询。用户可从 common 选择阶段，也可直接进入阶段并补齐 common；保留已选阶段，不循环加载。阶段 skills 承担各自入口和推进，内部角色制品承担完整角色定义，references 承担完整专项指导。\n\n内置 references SHALL 唯一交付于项目根 `.xirang/references/<组>/<名>.md`，各工具目录不复制内容。语义写作、默认分解方法、方法编写、测试质量、配置修改、Design Record 和 Quality 指导各有唯一来源。动态数据分别通过 config project、status --change、quality status 查询；静态复用不取消模型、Record、配置、Git 或 Quality 的适用状态检查。\n\n同 Agent、同项目、当前仍有效可用的指导可复用，新 Agent、上下文丢失或指导变化时重读，不无条件预加载全部指导。配置修改 reference 为 `.xirang/references/configuration/edit.md`，common 在用户修改请求时引导加载。更新保留项目方法、用户文件及显式 decomposition 值。\n\n同一规范内容的工具投影 SHALL 行为等价，源模板与生成面同步。验证检查工作流登记、目录、导出、入口、公共依赖、读取路由、停止条件、权限和交接；普通散文或标题顺序不替代行为依据。\n\n#### 文件长度\n\n生成的每个 workflow SKILL.md SHALL 不超过 200 行，每个 reference 不超过 500 行，逐文件计算、覆盖所有已定义工具变体。超限诊断按文件与变体报告实际行数、限值和超出量，按最大行数降序；同文件同长度变体合并，不同长度分别列出。拆分/精简保持协议及可达入口，长度通过不证明行为改善。\n\n公共和阶段工作面 SHALL 从同一阶段登记交付 stageRules 的作用域与当前阶段查询入口；只查询本阶段，不把规则复制进内部角色或模型。受管生成继续按显式名称登记替换，在 Windows、macOS、Linux 上保持相同阶段规则语义。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Edge Cases and Exception Handling",
+              "body": "生成与同步 SHALL 对工具配置和能力定义不匹配给出可操作错误。未支持内部 Agent 制品的工具不生成该类型，但仍交付支持的 skills/references，Project Build 不因缺少 subagent 制品受阻。未登记或缺少受管依据的用户文件不得删除或覆盖；同名不构成所有权。不可用或失效指导不能凭已加载的历史记录替代，应重新取得所需内容。超限文件须明确报告，不能以目录总行数掩盖单文件问题。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Key Acceptance Cases",
+              "body": "以下 Acceptance Cases SHALL 验证本 Contract 的机制、边界及可观察结果。",
+              "acceptanceCases": [
+                {
+                  "name": "统一固定工作面",
+                  "body": "对同一工具配置执行 setup/update，得到 common 和六个精确 skill 名称，包括 xirang-apply-change、xirang-archive-change；支持内部 Agent 的工具另有三个角色，入口均可解析。"
+                },
+                {
+                  "name": "工具变换与用户文件",
+                  "body": "同输入及工具定义生成同内容；匹配变换不影响其他工具。目录中同名非受管用户文件保持原样，自定义 decomposition 值不变。"
+                },
+                {
+                  "name": "Reference 唯一与按需加载",
+                  "body": "普通读取配置直接使用 common；用户要求修改时加载项目根 edit reference。各工具均定位同一个可读 reference，不产生目录内副本。"
+                },
+                {
+                  "name": "独立文件限值",
+                  "body": "skill 180 行、reference 501 行，只报告 reference 超 500 行限制，不把两文件相加。"
+                },
+                {
+                  "name": "变体分组",
+                  "body": "Explore 的 default/claude/codex 均为 541 行时合并报告，超 200 行限值 341 行；Propose 的 claude/codex 为 604、default 为 580 时分别报告超 404 与超 380。"
+                },
+                {
+                  "name": "不支持内部 Agent 的工具",
+                  "body": "工具只支持 skills：仍交付公共和阶段指导，Build 可通过 Candidate 编写、校验、确认与提升推进。"
+                },
+                {
+                  "name": "跨平台阶段规则入口",
+                  "body": "Windows 与 POSIX 的工具目录分隔符不同，但生成的六个阶段均查询各自 stageRules.<阶段>；工作面按平台路径 API 定位，用户自定义未登记文件不受修改。"
+                }
+              ]
+            },
+            {
+              "name": "指导源文件与组装",
+              "body": "息壤交付的静态指导正文 SHALL 以随安装包发布的 Markdown + YAML frontmatter 源文件维护，代码只负责读取与组装，不内嵌正文。源文件位于安装包 `guidance/` 下：`skills/<skill>.md` 对应 common 与各阶段 SKILL.md，`agents/<agent>.md` 对应内部 Agent 制品，`references/<组>/<名>.md` 一一对应交付的 `.xirang/references/<组>/<名>.md`（含 `artifacts/` 下各制品写作指导），`fragments.md` 集中多处复用的短片段并按名称区分。一份交付文件对应一份源文件；只用一次的内容直接写入使用它的源文件；frontmatter 承载名称、描述等结构化信息。\n\n正文 SHALL 以单独成行的命名占位（如 `{{model-context-entry}}`）引入共享片段或程序生成内容，名称经代码中的显式清单解析为 `fragments.md` 中的片段或生成函数；不使用 HTML 注释或路径 include 表示引用。必须与代码保持一致的内容（如 Quality 命令的参数与输入形状、阶段表）SHALL 由程序生成，不另建源文件。源文件 SHALL 以 Node.js path API 相对安装包根定位，在 Windows、macOS、Linux 上一致。\n\n- 源文件引用清单中不存在的占位名：生成失败，报告源文件与占位名，不交付含未解析占位的内容。\n- 清单中某条目未被任何源文件使用：一致性验证报告该条目。\n- 交付正文引用的 `.xirang/references/` 路径不在交付集合中，或某份交付 reference 未被任何 skill、内部 Agent 制品或 reference 引用：一致性验证报告该路径或 reference。\n- 源文件缺失或不可读：报告该源文件路径，不以空内容代替。",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "skill-generation"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "skill-generation",
+            "kind": "capability-specification",
+            "parent": "agent-workbench-projection",
+            "title": "公共与阶段 Skill 交付",
+            "definition": "公共与阶段 Skill 交付是息壤工作指导面向用户 Agent 的投影契约。它独立承载 common 与六个阶段的入口、内容分工、配置和语义读取、按需指导、阶段行为及合法 frontmatter；共享生成与同步由工作面整体负责，内部角色和专项 reference 的完整内容由各自交付能力承担。"
+          },
+          "sections": [
+            {
+              "name": "Scope and Non-goals",
+              "body": "公共与阶段 Skill 交付 SHALL 提供 common 及六个用户阶段的合法 skill 制品、入口和工作指导，组织公共依赖、阶段行为及按需协议。内部角色完整定义和专项 reference 内容由对应交付能力承担；共享同步与工具适配由工作面整体负责。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Business Logic",
+              "body": "Propose、Snack 及共享差量写作入口 SHALL 以 `semantic-delta` 标识完整 Semantic Delta，读取项目根 `.xirang/references/artifacts/semantic-delta.md`，并通过 `config project --artifact semantic-delta` 取得适用规则。制品依赖及完成状态使用同一身份。\n\nSkill 交付 SHALL 联合组织公共入口、阶段动作和按需指导，使独立入口获得所需依据并保留适用工作边界。\n\n#### 入口、公共内容与复用\n\ncommon SHALL 交付英文 Philosophy，表达结构化人类意图、统一 Semantic Model、Change 的目标状态及 Plan 的辅助角色、关键语义决策完整性和 Agent 依意图落实项目。该定义片段不承载真实编译器管线、语法细则或阶段执行步骤，不受制品 proseLanguage 覆盖。\n\n用户只加载 common 并表达阶段意图时，Agent SHALL 读取相应阶段 skill；直接加载阶段时补齐缺失 common，保留已选阶段。阶段正文保留职责、动作、输入权威、停止/确认条件及输出交接，完整规则仅在负责的 common/reference 维护，入口保留触发和必要提醒。用户 SHALL 可随时以自然语言切换到任一阶段，切换不要求当前阶段完成或其产出被接受；所选阶段保留自身准备、确认、校验与授权门禁。一次请求涵盖多个阶段时依序完成，不要求用户逐个调用 skill；识别或加载阶段不授权跳过门禁或自动进入下一阶段。该规则只由 common 声明，阶段正文不重复。\n\nskill 与 reference 中读取或加载 reference 的指令，含义为具备其完整当前内容，而不是重读；各入口不重复复用限定。同 Agent、同项目且指导仍有效可用时跨阶段复用；新 Agent、必要正文丢失或指导变化时取得所需内容。独立 Reviewer/Optimizer 从各自上下文判断公共依据是否可用，保留受托角色及权限，不重新选择用户阶段。主 Agent 已读不等于子 Agent 已读。\n\n#### 配置与模型读取\n\ncommon SHALL 直接包含配置使用规则和 `xirang config project --select context --json` 入口；加载后读取项目背景，同项目当前内容未变可复用，自行修改、换项目或上下文丢失后重读。不重解 raw YAML；proseLanguage/context、canonical tokens、附加且匹配的 rules 和按需 Apply/Archive 配置依各自作用域生效。\n\n用户请求修改配置时 SHALL 按需加载项目根 `.xirang/references/configuration/edit.md`，取得授权范围、长期/本次、字段选择、内容保留、重读校验与简短报告规则；此入口不授予只读角色写权限。\n\n模型导航 SHALL 按有限 search 候选、outline 整体层级、impact 局部影响和显式 identities 的 query/query --contract 展开。读取仅涵盖当前决策需要的对象，完整 Declaration/Contract 不摘要、不截断、不从名字或代码猜测。不批量 query 全部 impact 结果；snapshot 保留给必要全局诊断，默认 onboarding 不使用它。整体理解丢失时先恢复 outline，具体语义缺失时查询其 identity。\n\nAgent 阅读优先请求范围完整且紧凑的文本，程序需精确字段时使用 JSON，不假定两者信息等价。扩大读取前说明具体问题，代码/测试先定位拥有行为的符号或用例，再读必要范围。并发只用于独立小查询，不输出过量原始嵌套 JSON。\n\n#### 分解与阶段工作\n\nBuild/Explore/Propose/Snack 仅在形成或重组 hierarchy 时，通过 `config project --select decomposition --json` 取得有效方法并完整读取；普通 Contract-only 工作不加载它。框架父子精化、同级 MECE、广度优先和用户授权纪律由 semantic-authoring 承载，项目方法决定具体分解维度；不要求每层机械等待确认。\n\n创建或修改项目方法时，common SHALL 路由到 decomposition-authoring 指导；方法是项目维护的独立 Markdown，通过 decomposition 选择。日常使用方法不预加载编写指南，不修改受管默认文件替代自定义方法。\n\nBuild SHALL 确定探索范围与权威依据，编写 build.md 和四分区 Candidate，使用 candidate validate 并经用户确认提升；不依赖内部 Agent 可用性。Apply 按目标模型、任务与当前代码实施；Propose/Apply 的 tasks 以 Goals、Contract、Verify 对齐，具体测试工作由 Apply 决定。适用工作身份按需读取测试质量和语义写作指导，复用有效内容。\n\nSnack SHALL 明确适用于已发生代码变化，可接收显式 Change 名或检测活动 Change。证据包括 conversation context、working-tree、staged、HEAD 及用户指定 commit/range；对照模型识别影响和 Contract 覆盖，按缺失、陈旧、不一致或已一致状态有条件地调和 proposal、design、Semantic Delta，不生成 tasks.md，已一致内容不重写。描述与正文均须表达此边界。\n\n#### 生成与验证\n\nskill 的 name、description、license、compatibility、metadata SHALL 写为合法 YAML 字符串，解析后保持模板值。源模板、工具投影与行为验证一致；不以自然语言全文、标题顺序或字节快照代替关键协议、门禁和禁止操作的验证。\n\n上下文优化 SHALL 先取消无必要调用和读取，再删无用回执与重复内容，再缩小范围，最后选择紧凑表示。相同任务目的和场景比较 stdout/stderr、文件读取及累计开销，未运行 tokenizer 不报告 token 节省；不把同量内容从 CLI 搬到文件当收益。行为比较控制模型和设置，覆盖重复及不同场景，检查产物、加载、暂停、返工、耗时与可得 token；必要语义或确认缺失属于回归。\n\n#### 阶段指导加载\n\nstageRules SHALL 为独立于 context 和 rules 的阶段名到字符串数组映射，仅支持 explore、propose、apply、archive、build、snack 六个键。每个阶段仅加载 stageRules.<当前阶段>，作为内置指导之外的附加要求；缺失或空数组不增加义务。离开阶段后不将其作为后续阶段规则执行，不声称清除会话记忆；规则本身不自动成为 Semantic Model 或设计制品，期间用户确认的设计决定正常交接。内部 Optimizer、Reviewer、Experimenter 不设阶段规则键，也不自动继承 stageRules.apply；协调者传入与受托任务相关的项目约束。\n\n每个阶段入口 SHALL 在选定阶段后通过 config project --select stageRules.<阶段> --json 获取有效数据，common 统一解释作用域；直接入口与 common 路由均遵守。仅因补齐 common 不重新选阶段，也不批量预读其他阶段规则。跨阶段切换重新选择当前阶段数据；同阶段、同项目且内容仍可用未变时复用，查询失败报告，不伪称已加载。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Edge Cases and Exception Handling",
+              "body": "指导 SHALL 对实际缺口采用下列边界：缺少 context 不制造要求，查询失败报告且不伪称成功，不引入监听；无法读取配置选中的分解方法时停止结构工作，不替换方法。模型缺失/无效时，只读探索可声明限制并使用部分证据，编译或写入语义的工作不得视为空完整模型。\n\n来源或目标变化、相关 drift、状态未知及上下文丢失 SHALL 触发所需当前依据重读；普通阶段复用不取消 Record、模型、配置、Git 或 Quality 检查。读取输出被截断时缩小或分批取得缺失内容，不能当作完整证据。缺少实质用户决策时停在适用确认点，已进入阶段不代表获得决定授权。生成 frontmatter 含特殊字符时必须仍可解析，不能以表面无引号文本假定正确。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Key Acceptance Cases",
+              "body": "以下 Acceptance Cases SHALL 验证本 Contract 的机制、边界及可观察结果。",
+              "acceptanceCases": [
+                {
+                  "name": "双向入口不循环",
+                  "body": "只加载 common 后说“进入 Explore”：加载 Explore。直接加载 Explore 且 common 缺失：补读 common 后继续 Explore，不重新路由或要求用户手动补调。"
+                },
+                {
+                  "name": "阶段复用与新 Agent",
+                  "body": "同项目从 Explore 到 Propose，公共指导仍有效则只补新增需求；fresh Reviewer 独立取得自己的公共依据，保持只读角色。"
+                },
+                {
+                  "name": "配置按需消费",
+                  "body": "进入 Explore 后读取 context，不无条件加载 Apply 隔离或 Archive Git；用户请求修改配置才加载 edit reference。"
+                },
+                {
+                  "name": "分解方法与缺口",
+                  "body": "Contract-only 修改不读分解方法；结构工作取得配置路径后文件不可读，则停止该工作；用户创建方法时加载编写指南并保存独立项目文件。"
+                },
+                {
+                  "name": "渐进模型读取",
+                  "body": "impact 返回多个身份时，只 query 当前判断需要的完整语义；整体上下文丢失时恢复 outline，输出截断时取得缺失内容，不用旧摘要补猜。"
+                },
+                {
+                  "name": "Snack 证据和条件调和",
+                  "body": "仅有 staged 变更时也能定位影响；制品与实现、模型一致时不重写，缺失语义时形成 Delta；任一情形都不生成 tasks.md。"
+                },
+                {
+                  "name": "合法 Frontmatter",
+                  "body": "description 含 sync:、双引号或换行，在 setup/update 交付的 YAML 中可解析，字段值与原模板语义一致。"
+                },
+                {
+                  "name": "直接入口与跨阶段隔离",
+                  "body": "直接进入 Propose 时加载 stageRules.propose；从 Explore 切换 Apply 时取得 stageRules.apply，不沿用 Explore 执行规则。common 的 context 可以复用，已确认的设计决定继续交接。内部 Reviewer/Optimizer 保持受托角色，不自动加载 stageRules.apply。"
+                },
+                {
+                  "name": "随时切换阶段",
+                  "body": "Propose 展示修订版本后用户说“开始实现”：直接进入 Apply 并执行其入口核对，不追问是否接受整份 Change。Apply 中用户说“取消应优先于重试，按这个改”：依序更新记录、由 Propose 更新 Change 与覆盖、再回到 Apply，不要求用户逐个调用阶段。用户只说“取消优先”：只记录设计确认，不自动开始实现。"
+                },
+                {
+                  "name": "读取指令不等于重读",
+                  "body": "同一 Agent 在 Explore 已读取 `records/use.md`，切换到 Build 时遇到“MUST read”该文件的指令：内容仍完整可用则直接复用；上下文丢失或文件已更新则重新读取。"
+                },
+                {
+                  "name": "Propose 渐进读取",
+                  "body": "进入 Propose 时只读取 skill 与所需公共指导；准备阶段发现影响目标的决策缺口而停止时，未读取 `propose/drafting.md` 或 `propose/closing.md`。准备通过后读取起草 reference 写制品，制品全部完成后才读取收尾 reference 执行一致性门禁与覆盖。"
+                },
+                {
+                  "name": "Build 续做只读当前阶段",
+                  "body": "新会话续做一个已写完 Candidate、尚未校验的 Build：Agent 先判断处于校验与审阅阶段，只读取 `build/review.md`，不读取 `build/authoring.md` 或 `build/promotion.md`；审阅发现问题回到编写时才读取 `build/authoring.md`。"
+                },
+                {
+                  "name": "Apply 从 Seal 续做",
+                  "body": "Apply 恢复时 Review 与 Opt 已完成：Agent 读取 skill 后从 Seal 开始，只另读 `quality/seal.md`，仍具备 skill 中 Quality Coordinator 的共用规则，无需读取 `quality/review.md`。"
+                }
+              ]
+            },
+            {
+              "name": "阶段指导渐进开放",
+              "body": "阶段指导 SHALL 按“何时需要”渐进开放，而不只看“终将读取”：只有进入该阶段即需要、且仅该阶段使用的内容并入阶段 skill 正文，避免先读 skill 再为必读正文另读一次；同一阶段内后续步骤或特定条件才需要的内容拆为 reference，skill 在该步骤或条件的触发处说明读取哪份 reference，处于前一步骤时不读取后续步骤的 reference；多个阶段共用的内容保留为 reference，不并入任何一个 skill。规则长短或是否详细本身不决定拆分，同一完整规则不在 skill 与 reference 两处维护。执行者所需的规则放在执行者实际读取的位置，不要求其翻阅其他阶段的写作指导推断自身职责；执行侧已有的规则不再复制。\n\n| 阶段 | skill 正文 | 按步骤或条件读取的 reference |\n|---|---|---|\n| Explore | 入口与边界、设计循环（Design loop）、已有 Change 的捕获 | 准备输出 Design Summary 时读 `explore/summary.md`（总结关口与交接） |\n| Propose | 准备：开头说明、Readiness boundary、入口提示片段、阶段权限表、设计输入、Documentation and gap handling，以及 Flow 第 1–4 步（确定 ID、收集证据、判断写作条件、确定 Change） | 准备通过后读 `propose/drafting.md`（Drafting and user review、Draft review risk check、第 5–9 步）；制品全部完成后读 `propose/closing.md`（第 10–12 步） |\n| Build | 准备：开头说明、设计输入、Guardrails，以及第 1–6 步（查找记录、检查已有 Candidate、选择探索范围、选择子 Agent 模型、初始化、写 build.md） | 编写读 `build/authoring.md`（第 7–10 步，含模型记法）；校验与审阅读 `build/review.md`（第 11–13 步，含复制记录到 Candidate）；用户确认后读 `build/promotion.md`（第 14–15 步） |\n| Snack | 分析：开头说明、输入与第 1–7 步（确定 Change 与模式、收集代码证据、对应到模型、判断 Contract 与结构影响） | 确定影响范围后读 `snack/reconcile.md`（第 8–14 步与 Output Hints） |\n| Apply | 准备（每次进入含续做）、实施纪律与 Contract 保证检查、Quality Coordinator | 只读所选隔离方式的一份 `apply/isolation-*.md`；提前 partial Review 条件成立时读 `apply/partial-review.md`；Review 读 `quality/review.md`；处理 QUESTION 关口或 FAIL 时读 `quality/review-findings.md`；Opt 读 `quality/optimization.md`，存在措辞裁定时读 `quality/wording-clarification.md`；Seal 读 `quality/seal.md`；输出读 `apply/output.md` |\n| Archive | 选择 Change 与模式（第 1 步）、交付（第 3–4 步）、汇总（第 7 步与输出模板）、Guardrails | 用户明确要求放弃时读 `archive/abandon.md`（第 2 步）；在 Git 仓库中且 CLI 确实完成新交付后读 `archive/git-handoff.md`（第 5–6 步），其中生成提交前按需读取 commit message 模板 |\n\nPropose 准备阶段因决策缺口停止时 SHALL NOT 读取起草或收尾 reference。Build 常跨会话续做：续做时 skill SHALL 先判断当前所处阶段，只读取该阶段的 reference；审阅发现问题回到编写，等待用户确认前不读取提升 reference。Apply 续做可直接从 Opt 或 Seal 开始，Quality Coordinator 因 Review、Opt、Seal 共用而留在 skill，使任一入口都具备这些规则。common 与 Reviewer、Optimizer、Experimenter 内部 Agent 制品保持整份，不拆分为 reference。\n\n阶段转换处 SHALL 有明确的读取指引；skill、内部 Agent 制品与 reference 中出现的每个 `.xirang/references/` 路径都指向交付集合中存在的文件，且每份交付 reference 至少被一处引用。",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "internal-subagent-generation"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "internal-subagent-generation",
+            "kind": "capability-specification",
+            "parent": "agent-workbench-projection",
+            "title": "Internal Subagent Generation",
+            "definition": "Internal Subagent Generation 是框架内部 Agent 的工具原生制品投影能力，独立承载显式注册、按工具渲染、按角色配置权限、安装更新及用户模型设置保留；覆盖 Reviewer、Optimizer 与 Experimenter，不形成用户工作流，也不承担各角色的任务执行。"
+          },
+          "sections": [
+            {
+              "name": "Scope and Non-goals",
+              "body": "内部 Agent 制品交付 SHALL 为 Reviewer、Optimizer、Experimenter 生成工具原生角色文件，维护角色内容、权限表达、安装路径及用户模型设置。内部角色不注册为用户工作流，制品生成不执行其受托任务。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Business Logic",
+              "body": "共享注册 SHALL 显式包含 xirang-reviewer、xirang-optimizer、xirang-experimenter，不按目录/glob/regex 推断成员。模板包含 name、description、prompt，可带 tools、disallowedTools、model、mode、metadata、referenceFiles 等语义字段，工具专属 frontmatter 由适配负责。Experimenter 内容承担实验设计、执行、证据及范围边界。\n\n工具元数据通过 agentsDir 与 agentFormat 声明支持：Claude、Pi、OpenCode 使用 Markdown，Codex 使用 TOML。制品位于项目根下工具 agentsDir 的 agents/<name>.<ext>，目录/文件名称显式登记，使用平台路径解析；Markdown 扩展名 .md，Codex 为 .toml，TOML 字符串正确转义。\n\nsetup/update SHALL 通过共享生成流程交付角色及 workflow skills。模板 model 仅明确且非 inherit 时输出；更新文件有用户非 inherit model 时保留并注入新生成内容，其余受管内容按模板刷新。受管清理按显式名单及文件 ownership/header 证据处理，同名不足以证明所有权。\n\nReviewer 生成面 SHALL 不设专属工具白名单、Edit/Write 否决或只读沙箱：Claude/Pi 省略限定 tools，OpenCode 允许 edit，Codex 使用与可写 Agent 相同工作区沙箱；实际操作仍受只读角色约束，不得修改项目、Change、Quality、checkpoint 或 Git history。Optimizer/Experimenter 在委托范围内可写。Pi Reviewer 指导后台运行以取得环境扩展工具并等待完整结果，Pi Optimizer 使用前台调用指导。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Edge Cases and Exception Handling",
+              "body": "未声明 agentsDir 的工具 SHALL 不生成角色制品，但不阻塞 Project Build 的 Candidate 工作。既有或模板 model 为 inherit 时不作为显式模型字段输出；首次生成未指定 model 时省略。用户同名非受管文件 SHALL 保留，不因名称匹配被清理或覆盖。跨平台定位不得依赖固定斜杠；角色工具可用不构成角色写入授权。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Key Acceptance Cases",
+              "body": "以下 Acceptance Cases SHALL 验证本 Contract 的机制、边界及可观察结果。",
+              "acceptanceCases": [
+                {
+                  "name": "四种工具格式",
+                  "body": "Claude/Pi/OpenCode 的三个角色为 Markdown .md；Codex 对应为 TOML .toml，路径均在各自项目工具 agents 目录，Windows/POSIX 定位同一逻辑目标。"
+                },
+                {
+                  "name": "保留用户模型",
+                  "body": "既有 xirang-reviewer Markdown 含用户 model，update 保留它；Codex xirang-reviewer.toml 中 model = \"gpt-5\" 更新后仍为 gpt-5，其余受管内容刷新。"
+                },
+                {
+                  "name": "inherit 与首次生成",
+                  "body": "model 为 inherit 的覆盖不保留为显式字段；首次生成模板无 model 时输出不含 model。"
+                },
+                {
+                  "name": "权限与受管边界",
+                  "body": "Reviewer 可用环境工具但指导保持只读；用户创建同名且无受管标记的文件，setup/update 保留原样。"
+                },
+                {
+                  "name": "无内部 Agent 支持",
+                  "body": "当前工具没有 agentsDir，不生成角色文件；Build 仍可通过 Candidate 编写、校验、确认与提升完成。"
+                }
+              ]
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "feedback-command"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "feedback-command",
+            "kind": "element",
+            "parent": "cli",
+            "title": "Feedback Command",
+            "definition": "Feedback Command 定义 `xirang feedback` 通过 `gh` CLI 安全创建 GitHub Issue 的行为，包括无 shell 注入的命令执行、gh 缺失/未认证时的 manual fallback、issue metadata 匿名化、错误处理、Agent feedback skill 与 shell completion。"
+          },
+          "sections": [
+            {
+              "name": "Feedback command",
+              "body": "系统 SHALL 提供 `xirang feedback` 命令，使用 `gh` CLI 在 xirang repository 中创建 GitHub Issue。系统 SHALL 使用 `execFileSync` 与 argument arrays 防止 shell injection。\n\n- **Simple feedback submission**\n\n  - user executes `xirang feedback \"Great tool!\"`\n  - the system executes `gh issue create` with title \"Feedback: Great tool!\"\n  - the issue is created in the xirang repository\n  - the issue has the `feedback` label\n  - the system displays the created issue URL\n\n- **Safe command execution**\n\n  - submitting feedback via `gh` CLI\n  - the system uses `execFileSync` with separate arguments array\n  - user input is NOT passed through a shell\n\n- **Feedback with body**\n  - 用户执行 `xirang feedback \"Title here\" --body \"Detailed description...\"`\n  - 系统以指定 title 创建 GitHub Issue\n  - issue body 包含详细描述与 metadata",
+              "acceptanceCases": []
+            },
+            {
+              "name": "GitHub CLI dependency",
+              "body": "系统 SHALL 在 `gh` 可用时用于自动提交，并在 `gh` 未安装或未认证时提供 manual submission fallback。\n\n- **Missing gh CLI with fallback**\n\n  - `gh` CLI 未安装（PATH 中找不到）\n  - 系统在 stderr 报告 gh 缺失及需要手工提交的警告\n  - stdout 返回完成手工提交所需的完整反馈内容与预填 GitHub Issue URL，不附装饰分隔符\n  - 以零码退出（成功 fallback）\n\n- **Cross-platform gh CLI detection**\n\n  - 系统检测 `gh` CLI 可用性\n  - macOS/Linux 上执行 `which gh`，Windows 上执行 `where gh`\n\n- **Unauthenticated gh CLI with fallback**\n\n  - `gh` CLI 已安装但未认证\n  - stderr 返回认证警告与具体指引，stdout 返回必要的结构化手工反馈材料\n  - 以零码退出\n\n- **Cross-platform gh CLI detection on Unix**\n  - system is running on macOS or Linux (platform is 'darwin' or 'linux')\n  - checking if `gh` CLI is installed\n  - the system executes `which gh` command\n\n- **Cross-platform gh CLI detection on Windows**\n  - system is running on Windows (platform is 'win32')\n  - checking if `gh` CLI is installed\n  - the system executes `where gh` command\n\n- **Authenticated gh CLI**\n  - user runs `xirang feedback \"message\"`\n  - `gh auth status` returns success (authenticated)\n  - the system proceeds with feedback submission",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Issue metadata",
+              "body": "系统 SHALL 在 GitHub Issue body 中包含相关元数据，且不包含敏感信息。\n\n- **Standard metadata**\n\n  - 创建 GitHub Issue\n  - issue body 包含 CLI version、platform 与 submission timestamp\n  - 不包含文件路径、项目名、环境变量或 IP 地址\n\n- **Windows platform metadata**\n  - creating a GitHub Issue for feedback on Windows\n  - the issue body includes \"Platform: win32\"\n  - all platform detection uses Node.js `os.platform()` API\n\n- **No sensitive metadata**\n  - creating a GitHub Issue for feedback\n  - the issue body does NOT include:\n  - File paths from user's system\n  - Project names or directory names\n  - Environment variables\n  - IP addresses",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Feedback always works",
+              "body": "系统 SHALL 允许 feedback 提交不受 telemetry 设置影响。\n\n- **Feedback with telemetry disabled**\n\n  - 用户通过环境变量禁用 telemetry 并运行 `xirang feedback \"message\"`\n  - feedback 仍通过 `gh` CLI 提交且不发送 telemetry events\n\n- **Feedback in CI environment**\n  - 环境设置 `CI=true` 且用户运行 `xirang feedback \"message\"`\n  - feedback 提交正常进行（若 `gh` 可用且已认证）",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Error handling",
+              "body": "系统 SHALL 优雅处理 feedback 提交错误。\n\n- **gh CLI execution failure**\n\n  - `gh issue create` 命令失败\n  - 系统在 stderr 显示 gh 的具体错误；JSON 模式使用结构化诊断\n  - 以与 `gh` 相同的 exit code 退出\n\n- **Network failure**\n  - `gh` CLI 报告网络连接问题\n  - 系统在 stderr 显示 gh 的具体错误\n  - 建议检查网络连接\n  - 以非零码退出",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Feedback skill for agents",
+              "body": "系统 SHALL 提供 feedback skill，指导 agent 收集并提交用户反馈，包括上下文富集、匿名化与用户确认。\n\n- **Agent-initiated feedback**\n\n  - 用户在 agent 会话中调用 feedback skill\n  - agent 收集对话上下文并草拟富集反馈 issue\n  - 匿名化敏感信息\n  - 向用户展示完整草稿并请求明确批准后提交\n\n- **Context enrichment**\n  - agent drafts feedback\n  - the agent includes relevant context such as:\n  - What task was being performed\n  - What worked well or poorly\n  - Specific friction points or praise\n\n- **Anonymization**\n  - agent drafts feedback\n  - the agent removes or replaces:\n  - File paths with `<path>` or generic descriptions\n  - API keys, tokens, secrets with `<redacted>`\n  - Company/organization names with `<company>`\n  - Personal names with `<user>`\n  - Specific URLs with `<url>` unless public/relevant\n\n- **User confirmation required**\n  - agent has drafted feedback\n  - the agent MUST show the complete draft to the user\n  - ask for explicit approval before submitting\n  - allow the user to request modifications\n  - only submit after user confirms",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Shell completions",
+              "body": "系统 SHALL 为 feedback 命令提供 shell completions。\n\n- **Command completion**\n\n  - user types `xirang fee<TAB>`\n  - the shell completes to `xirang feedback`\n\n- **Flag completion**\n\n  - user types `xirang feedback \"msg\" --<TAB>`\n  - the shell suggests available flags (`--body`)",
+              "acceptanceCases": []
+            },
+            {
+              "name": "交付提交结果",
+              "body": "反馈成功提交后 SHALL 返回实际 Issue URL；不得将该必要结果作为成功噪声省略，也不重复回显已提交正文或装饰成功消息。手工 fallback 的真实警告与必要材料 SHALL 保留，不能因退出码 0 将未自动提交伪装成已提交。",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "snack-workflow"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "snack-workflow",
+            "kind": "element",
+            "parent": "snack",
+            "title": "Snack Workflow",
+            "definition": "Snack Workflow 定义 snack 从已写代码反向 reconcile proposal、delta Contracts、design 与 Semantic Delta 的 code-first workflow：条件式 artifact reconcile、多源代码证据、独立判断 Behavior/Architecture Source impact、制品定义先行写作、不生成 `tasks.md` 与自检流程。"
+          },
+          "sections": [
+            {
+              "name": "Snack 条件式 reconcile artifacts",
+              "body": "Snack SHALL 默认创建新的 Change，并 SHALL 仅在用户明确要求修改当前或已有 Change 时更新已有 Change。Snack SHALL 将 `proposal.md`、`design.md`、delta Contracts 与 Semantic Delta 分类为 missing、stale、inconsistent 或 current，仅修改 missing、stale 或 inconsistent 内容。\n\n- **默认创建新 Change**\n\n  - 用户调用 Snack 且未明确要求修改当前或已有 Change\n  - Snack SHALL 从 implementation evidence 拟定新的 kebab-case Change ID\n  - SHALL 使用 `xirang list --json` 确认该 ID 未被占用\n  - SHALL 执行 `xirang new change \"<name>\"`\n  - SHALL 只创建 evidence 需要的 artifacts\n\n- **Implementation evidence 无法形成清晰 ID**\n\n  - 用户未提供 Change ID 且 implementation evidence 无法形成清晰的新 ID\n  - Snack SHALL 询问用户提供 Change ID\n  - SHALL NOT 猜测 Change ID\n\n- **明确更新已有 Change**\n\n  - 用户明确要求修改指定的已有 Change\n  - Snack SHALL 使用该 Change ID 进入更新模式\n  - SHALL 先读取已有 artifacts\n  - SHALL 保留 unrelated human-authored content\n\n- **明确更新当前 Change 但未命名**\n\n  - 用户明确要求修改当前 Change 但未提供 Change ID\n  - Snack SHALL 使用 `xirang list --json` 解析唯一 active Change\n  - active Change 为多个或不存在时 SHALL 询问目标 Change\n\n- **新建 Change ID 已存在**\n\n  - 默认新建模式拟定或接收的 Change ID 已存在且用户未明确要求更新\n  - Snack SHALL 停止并要求不同的 Change ID\n  - SHALL NOT 将已存在的 Change ID 本身解释为更新意图\n  - SHALL NOT 更新该已有 Change\n  - SHALL NOT 自动生成替代 ID",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Snack 收集多源代码证据",
+              "body": "Snack SHALL 将 conversation context、working-tree diff、staged diff、HEAD diff 与用户指定 commit/range 组成 evidence union。`git diff` MUST NOT 被视为唯一 evidence。\n\n- **自然语言 range**\n\n  - 用户用自然语言指定 commit、branch 或 range\n  - snack SHALL 将其解析为 evidence selector\n  - SHALL NOT 将其当作 CLI flag",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Snack 定位当前架构上下文",
+              "body": "Snack SHALL 使用 Formal Semantic Model 的 Project Root、stable elements、abstraction/refinement hierarchy、Element Contracts 与 semantic relationships 定位 context。CodeGraph 或 `rg`/`read` 仅提供 current implementation evidence。\n\n- **Mechanical evidence 不创建 semantic facts**\n\n  - code 出现 file、symbol、export、import 或 call change\n  - SHALL 作为 implementation evidence\n  - MUST NOT 直接创建 element、containment 或 relationship\n\n- **不确定 mapping**\n\n  - code 无法唯一映射到 stable elementId 或 Contract owner\n  - SHALL 标记 `[REVIEW NEEDED]`\n  - MUST NOT 按文件名或固定层级 pattern 猜测",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Snack 独立判断 Behavior Source impact",
+              "body": "Snack SHALL 独立判断 Element Contract impact。Element 的 Contract 由该 Element 的稳定 identity 定位（Contract 正文承载于宿主 Element 的 `elements/` 单元，一个 Element 至多一个 Contract）；optional element 没有 Contract 不构成 coverage gap。\n\n- **新 contract module**\n\n  - target element 的 contract 需要独立新 Contract\n  - SHALL 在 change `elements/` 分区为该 Element 创建或更新 delta 单元\n  - SHALL 使用该 Element 的稳定 identity 定位宿主单元\n\n- **Behavior-preserving refactor**\n\n  - code 只重构 implementation 且 Element Contract 不变\n  - SHALL NOT 创建 delta Contract\n  - later verification SHALL 对照该 formal Contract Section 给出可观察验证方向\n\n- **Required contract 缺失**\n\n  - Metamodel 要求 contract 且宿主 Element 没有 Contract\n  - SHALL 报 source completeness gap\n  - MUST NOT 在 owner 未确认时自动创建 Contract 单元",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Snack 独立判断 Architecture Source impact",
+              "body": "Snack SHALL 仅在 Metamodel、Project Root、element identity/definition、containment、semantic relationship 或 view 发生 durable change 时声明 graph scope。Implementation-only movement MUST NOT 单独产生 graph operations。\n\n- **Durable graph change**\n\n  - evidence 与 authorized decision 证明 graph fact 改变\n  - proposal SHALL 声明 affected elementIds\n  - Semantic Delta SHALL 定义 exact graph reconciliation\n\n- **Graph 不变**\n\n  - graph facts 保持不变\n  - Architecture Source SHALL 为 `None`\n  - SHALL 省略 graph delta\n\n- **未解决 impact**\n\n  - graph impact 无法确定\n  - SHALL 停止写入并询问 focused question\n  - MUST NOT 以 no-op 隐藏 uncertainty",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Snack 使用 Source Impact reconcile Proposal",
+              "body": "Snack SHALL 按需读取共享 proposal 制品定义与指导，并使用 canonical `## Source Impact` 独立记录 Behavior Source 与 Architecture Source。Behavior Source 使用 Element 稳定 identity（全局寻址 `<element identity>#<Section name>`），与 graph 使用的 identity 属于同一 identity 空间。\n\n- **Current proposal 保持不变**\n\n  - proposal 已与 evidence 和 source impact 一致\n  - snack SHALL 不修改该 artifact\n\n- **Behavior Source 驱动 Specs**\n\n  - snack reconcile proposal\n  - New/Modified Contracts SHALL 使用宿主 Element 的稳定 identity 声明\n  - 同一列表 SHALL 驱动后续 delta Contracts\n  - MUST NOT 使用 Xirang capability ID 作为 Contract 目录名",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Snack 始终生成 reconciliation result",
+              "body": "Snack SHALL 始终报告一个 Semantic Model reconciliation result：有 graph change 时生成 real Semantic Delta，只有 contract changes 时省略 graph delta，未解决 decision 时停止。\n\n- **Contract-only reconciliation**\n\n  - Architecture Source 为 `None` 且 elements/ 单元中的 Element Contracts 改变\n  - SHALL 只 reconcile proposal、design 与 Contracts\n  - SHALL NOT 创建 canonical no-op graph 单元\n\n- **Real graph delta**\n\n  - Architecture Source 声明 graph change\n  - SHALL 基于 formal model、authorized design、Contracts 与 code evidence 生成最小 graph operations",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Snack 不生成 tasks",
+              "body": "Snack SHALL NOT 生成 `tasks.md`。\n\n- **跳过 tasks**\n\n  - artifact reconciliation 完成\n  - snack SHALL NOT 创建 `tasks.md`",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Snack 执行一次自检",
+              "body": "Snack SHALL 运行 full change validation，并通过 validate --change <name> --preview 显式请求并审阅统一 effective semantic diff。出现 ERROR/WARNING 时 SHALL 修复一轮并复检一次；validation 无 ERROR 后 SHALL 审阅 effective diff。\n\n- **输出 reconciliation result**\n\n  - self-check 与 diff review 完成\n  - summary SHALL 披露 validation pass 或 remaining issues\n  - SHALL 汇总 effective Contract 与 Architecture operations\n  - SHALL 提供一条快速收束指引 `xirang archive <change> --quick`，以及继续开发选项；不把指引当作执行授权\n\n- **Unexpected effective operation**\n\n  - Diff IR 包含 evidence 与 authorized intent 无法支持的 operation\n  - Snack SHALL 修正 proposal、Contracts、design 或 Semantic Delta source\n  - SHALL NOT 通过编辑只读 preview 输出解决",
+              "acceptanceCases": []
+            },
+            {
+              "name": "仅对已授权结构 reconciliation 应用拆分指导",
+              "body": "Snack Workflow SHALL 仅当 conversation context、Formal Semantic Model 与 implementation evidence 共同证明本次已发生实现需要新增或重组 durable hierarchy 时消费 normalized `decomposition`。拆分指导 SHALL 帮助形成目标结构，SHALL NOT 将文件、symbol、import 或 call 变化直接提升为 Element 或 containment。\n\n- **已发生实现包含结构变化**\n\n  - 授权证据明确要求新增 Element 或改变 hierarchy\n  - Snack 使用配置的方法或调用配置的 skill 形成目标 sibling set\n  - 仍以 Formal Semantic Model 与用户意图确定 stable identity 和边界\n\n- **实现移动但结构语义不变**\n\n  - code 只发生文件移动、重命名、import 或调用重排且 durable graph facts 不变\n  - Snack 不调用 decomposition skill\n  - Architecture Source 保持 `None`\n\n- **拆分结果无法由证据授权**\n\n  - 方法或 skill 建议的结构超出已发生实现和用户授权\n  - Snack 不写入该结构\n  - 标记需要用户确认而不借机重排 Formal 模型\n\n- **custom skill 不可用**\n\n  - 已确认需要结构 reconciliation 但配置的 skill 找不到或调用失败\n  - Snack fail closed 并报告逻辑名称\n  - 不生成猜测性的 hierarchy Delta",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Snack 使用制品定义先行写作",
+              "body": "每个 artifact 写入前，snack SHALL 读取 resolved `definition`，按内容归属判断，遵守 write policy，再执行 `instruction` 并填充 `template`。Projection、context、rules 与 reasoning MUST NOT 被复制进 artifact。\n\n- **Design 保持 template**\n\n  - snack reconcile `design.md`\n  - SHALL 保持 Context、Goals / Non-Goals、Decisions、Risks / Trade-offs\n  - inferred content SHALL 标记 `[INFERRED FROM CODE]`",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "validation-commands"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "validation-commands",
+            "kind": "capability-specification",
+            "parent": "deterministic-operations",
+            "title": "Validation Commands",
+            "definition": "Validation Commands 是顶层 validate 的确定性校验能力。它支持活动 Change 与 Element Contracts 的单项、批量和类型选择，联合验证完整目标模型与任务结构，并按显式请求呈现共享编译器的差异预览；它只报告问题，不修改规范来源或生成持久审阅制品。"
+          },
+          "sections": [
+            {
+              "name": "Scope and Non-goals",
+              "body": "顶层 `validate` SHALL 只校验活动 Change 或 Formal Element Contract，支持单项、批量、按类型过滤和显式预览。校验成功或失败均不写 Formal、Delta 或审阅制品；不提供 `--artifacts` 或制品级校验。它不解释 HTML 标签语义，不改变 Web 渲染。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Business Logic",
+              "body": "Change 校验 SHALL 先识别四分区的记法、操作及 identity 前置条件，再在同一正式基线上物化完整目标，联合检查 Metamodel、层级、引用、Contract 与任务结构。不能将源文件作为附加模块复制。声明与 Section 可在同一单元共同生效；仅有 Contract 操作时不要求结构操作。Contract 与结构源分别诊断，合并判定。\n\nSection 输入只接受 ADDED、MODIFIED、REMOVED；按宿主与 trim 后区分大小写的标题映射。ADDED 要求该 Section 尚不存在（新 Element 可以新增 Section）；MODIFIED、REMOVED 要求它存在。映射后只检查本次 ADDED、MODIFIED 的完整目标 Section，不只检查修改行。REMOVED 没有目标正文；未改动的旧 Section 缺少关键词不阻塞本次 Change。此范围不缩小完整目标的结构与引用校验。\n\nFormal、Delta、预览、校验与交付 SHALL 按同一 Markdown 边界区分操作、Section、Acceptance Case 和示例；结构标记须出现在可承载该结构的位置。规范正文只取 Section 自身在首个案例前的 Markdown 正文文字，其中须有独立大写单词 SHALL 或 MUST；仅有 MAY 不满足。首行或后续正文行均可，包括仅有 `**Constraint**: The system MUST ...` 的情形。围栏、代码示例、原始 HTML 节点、链接地址和链接标题不提供关键词；链接标签的正文可以。围栏后的真实正文仍计入。LF、CRLF、CR 不改变判断。Markdown 认出的 HTML 块整体保留，不解释标签，也不跨节点追踪 script、template 或注释状态。用于校验的文字不替代 Formal 或归档中的 Markdown 原文。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Edge Cases and Exception Handling",
+              "body": "任一源模块失败，整体 SHALL 失败，报告出错模块和位置，其余可解析内容仍可用。显式 `--preview` 可呈现确实可计算的部分，不声称目标完整；默认只报问题。Error、warning、info 指向源文件和结构化位置；错误给出可执行的修正指引（期望结构、示例标题和适用命令）。缺必要章节给出最小规范骨架并指向共享写作 reference。缺正文或必需关键词，说明 Section 自身需要什么正文并给出合规示例。\n\n- 重复新增建议用 MODIFIED；修改不存在的 Section 报其名并建议 ADDED；宿主不存在时说明不能修改。删除不存在的 Section 报错。非法 RENAMED Sections 报 `UNSUPPORTED_OPERATION`，提示先 REMOVED 旧标题再 ADDED 新标题。\n- 显式 Change 不存在或已归档时报告 unknown active change，不校验其他 Change。引用未知 Element 时指出 Delta 路径和语义错误，不改 Formal。\n- 四分区没有 Semantic Delta 源单元时，有 `.delta-noop` 才豁免无差量错误；无标记则报告 `No deltas found` 类错误并说明允许的 Section 操作。仅含导航占位的 Element 单元须与 Formal 声明一致；该单元可通过校验但不产生语义操作，无需 `.delta-noop`。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "选择、输出与预览",
+              "body": "`validate` SHALL 在交互终端无参数时提示选择。非 TTY、`--no-interactive` 或 `XIRANG_INTERACTIVE=0` 禁止交互；无选择时打印可用命令或 flags 并退出 1。唯一名称自动匹配；重名说明两类匹配、建议 `--type change` 或 `--type contract`，退出 1 且不执行。显式类型按指定类型处理；未知名称报告 not-found、给出可用的近似建议并退出 1。\n\n`--change <name>` 选择一个活动 Change。`--all` 批量检查全部活动 Change 和有 Contract 的 Formal Elements；`--changes`、`--contracts` 分别过滤类型，不包含 archive。批量有界并发（默认约 6）。默认无问题时 stdout、stderr 均为空；问题写 stderr，JSON 以 item id、type 和具体 issue 定位，不输出通过回执、durationMs 或默认汇总。失败退出 1；非 strict 的 warning 不单独导致失败，`--strict` 将 warning 视为 error。非交互不显示进度、当前项、计数或 spinner。\n\n只有显式 `--preview` 才在 stdout 呈现来自同一编译器和 Diff IR 的实体级 summary 与按类型和稳定 identity 标识的 concise entries；`--json` 不隐式开启预览，也不返回完整 before/after。有效空差异有空 entries；只有 Contract 差异时不显示虚构的结构变化。不创建 effective-change.md 等展示制品。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "任务目标校验",
+              "body": "`tasks.md` SHALL 使用目标级布局：每个目标具有非空目标、一条或多条 Contract Section 引用、一条可观察验证方向及一个可更新的完成状态。多条引用以重复的 `- Contract: `<identity>` / Section \"<title>\"` 行表达，`- Verify:` 仍为一条。每条引用的 Element identity 与 Section 须存在于目标或 Formal Contract，任一条不存在即报错；只有一条引用的目标照常有效。不要求路径式锚点、Acceptance Case 或一对一 Check。校验不要求预列文件、命令、测试动作或证据，不从文件清单推测冲突，也不从目标排列推断用户顺序或技术依赖。用户指定的顺序由 Propose 与 Apply 对照确认来源及 Plan 审查。不符合上述目标级格式的任务内容 SHALL 报错。\n\nChange 存在 `tasks.md` 时，校验 SHALL 以本 Change Semantic Delta 的 Section 条目与全部目标引用做显式比对：\n\n- ADDED、MODIFIED 或 REMOVED Section 未被任何目标引用时，逐条报 WARNING，写明 Element identity 与 Section 标题。\n- Element Declaration 为 REMOVED、该 Element 在 Formal 模型中有 Contract，且其 Formal Section 均未被引用时，只报一条 WARNING，写明该 Element；被移除 Element 没有 Contract 时不报。Delta 同时声明移除该 Element 的 Section 时，覆盖仍按整个 Element 判断，不额外报 Section WARNING。\n- Section 匹配沿用引用校验的宿主 identity 与 trim 后区分大小写的标题。\n\n没有 `tasks.md` 时不做任务校验，也不报这些 WARNING。这些 WARNING 只提示覆盖缺口，不判断 Section 是否需要实现；按既有规则不使默认校验失败，也不阻止依赖 Change 校验的目标模型写回，仅在 `--strict` 下视为 error。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Key Acceptance Cases",
+              "body": "以下用例 SHALL 以实际目标结构、诊断、读回内容及写入前后的状态为准。",
+              "acceptanceCases": [
+                {
+                  "name": "注释不产生结构",
+                  "body": "以下有效 Element Delta 只新增 Real rule；注释中的 Section、Acceptance Case 都不进入模型结构；注释保留原文，其中的 SHALL 不能替代规范正文。\n```markdown\n## ADDED Sections\n\n### Section: Real rule\n\nRoot SHALL keep the record.\n\n<!--\n### Section: Commented example\nRoot SHALL NOT be installed.\n#### Acceptance Case: Commented case\nThis is an example.\n-->\n```\n\n预览与交付后 Formal 回读均只有 Real rule；Formal 正文与封存的 Delta 保留注释原文。"
+                },
+                {
+                  "name": "块后真实操作",
+                  "body": "以下 HTML 块里的反引号不是 Markdown 围栏；换成含反引号的 HTML 注释同理。随后的 RENAMED Sections 必须报 UNSUPPORTED_OPERATION；预览、默认交付和 --quick 都应拒绝，不写 Formal、不移动活动目录。\n````markdown\n## ADDED Sections\n\n### Section: Real rule\n\nRoot SHALL keep the record.\n\n<div>\n```\n</div>\n\n## RENAMED Sections\n\n### Section: Old rule\nRoot SHALL keep the old rule.\n````"
+                },
+                {
+                  "name": "正文按 Markdown 节点取词",
+                  "body": "```markdown\n<!-- note --> <script>\nconst example = \"MUST\";\n</script>\n```\n第一行是 Markdown 的 HTML 块，第二行是普通段落；其中的 MUST 计入，不因 HTML 的 script 含义排除。\n```markdown\n<template>\n<p>example</p>\n\n<p>Only MUST in template</p>\n</template>\n```\n此例只产生 Markdown 原始 HTML 块，没有正文关键词；依据是 Markdown 节点，不是 template 标签。如果标签之间另有 Markdown 普通段落，按普通段落处理。\n```markdown\nRead [the guide](/guide \"MUST\")\n```\n只有链接标题含 MUST，不计入。链接的可见标签可以承载规范正文。标签属性里的 `<!--` 不另外开启一段跨节点注释，也不得因此吞掉后续 Markdown 正文。\n\n`[The system MUST keep the record](/guide)` 可提供关键词；`<span title=\"<!--\">Root MUST keep the record.</span>` 中属性不吞掉后续正文。把含 MUST 的代码放入 Markdown 代码围栏则不提供关键词。仅列 MAY 或仅在验收案例中出现 MUST 均不满足。"
+                },
+                {
+                  "name": "只查本次目标正文",
+                  "body": "旧 B 缺词，只修改合法 A 时不因 B 失败。同时修改 B 则核对 B 的完整目标正文，包括未变化的行；B 若仍缺词即拒绝。删除 B 只核对操作是否合法，不查已删除的正文。"
+                },
+                {
+                  "name": "验证入口与输出保持独立",
+                  "body": "无交互且未选项时退出 1；单项重名时提示指定类型。仅有 warning 时默认不失败，严格模式失败。单独给 --json 不输出差异；显式预览才输出实际可计算的 entries。"
+                },
+                {
+                  "name": "目标格式与无差量声明",
+                  "body": "引用有效 Section 且有验证方向的目标不因没有文件或命令而失败；目标缺少验证方向时报错。四分区为空时有 .delta-noop 不报无差量，缺少该标记则报错。"
+                },
+                {
+                  "name": "一个目标引用多个 Section",
+                  "body": "G1 有两条 Contract 行，分别指向存在的 `A` / Section \"S1\" 与 `B` / Section \"S2\"，并有一条验证方向：任务校验通过。把第二条改为不存在的 `B` / Section \"Missing\"：报错并指出这条引用。只有一条有效引用的目标仍然通过。"
+                },
+                {
+                  "name": "未被引用的 Delta Section 报警告",
+                  "body": "Delta 对 `A` 新增 S1、修改 S2、移除 S3；tasks 只有 G1 引用 `A` / Section \"S1\"。默认校验退出 0，并有两条 WARNING，分别写明 `A` 的 S2 与 S3。为 G1 补引用 S2，并新增 G2 引用 S3（S3 仍在 Formal Contract 中）后，这两条 WARNING 不再出现。存在任一此类 WARNING 时，`--strict` 使校验失败。"
+                },
+                {
+                  "name": "移除整个 Element 只报一条",
+                  "body": "Delta 只有 `B` 的 Declaration REMOVED，`B` 在 Formal 模型中有 S1、S2、S3；tasks 没有引用 `B`：只报一条写明 `B` 的 WARNING，不按 S1、S2、S3 各报一条。任一目标引用 `B` / Section \"S2\" 后不再报。若 Delta 同时列出 `B` 的 S1、S3 为 REMOVED，仍只报一条写明 `B` 的 WARNING；引用未显式列出的 S2 也不再报。被移除的 `C` 在 Formal 模型中没有 Contract：不报。"
+                },
+                {
+                  "name": "没有 tasks.md 不检查覆盖",
+                  "body": "Snack 形成的 Change 没有 `tasks.md`，Delta 修改了 `A` 的 S1：校验不报未被引用的 WARNING。"
+                }
+              ]
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "tool-invocation-references"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "tool-invocation-references",
+            "kind": "element",
+            "parent": "agent-tool-integration",
+            "title": "Tool Invocation References",
+            "definition": "Tool Invocation References 定义 workflow 引用在不同工具表面上的渲染规则：通过显式工具表面元数据渲染用户可调用 workflow 引用，缺少精确语法时使用中性 skill invocation 文案，不通过字符串猜测生成引用。"
+          },
+          "sections": [
+            {
+              "name": "Workflow 引用 SHALL 通过显式工具表面元数据渲染",
+              "body": "系统 SHALL 通过共享 workflow surface 元数据渲染生成 guidance 中的用户可调用 workflow 引用。缺少精确工具调用语法时，系统 SHALL 使用中性 skill invocation 文案，而不是回退到 command syntax。\n\n- **Codex 引用使用精确的受管 skill 名称**\n\n  - 系统为 `codex` 生成 workflow skill 或基于 skill 的 getting-started guidance\n  - guidance 需要引用另一个已注册 workflow surface\n  - 渲染结果 SHALL 使用 `$<skillDirName>` 形式\n  - `skillDirName` SHALL 来自共享 workflow surface manifest 的显式值\n  - 系统 SHALL NOT 通过 commandSlug、字符串拼接或后缀猜测生成 Codex skill 名称\n\n- **Claude Code 引用使用 slash-command 格式**\n\n  - 系统为 `claude` 生成 workflow skill 或基于 skill 的 getting-started guidance\n  - guidance 需要引用另一个已注册 workflow surface\n  - 渲染结果 SHALL 使用 `/<skillDirName>` 形式（如 `/xirang-propose`）\n  - `skillDirName` SHALL 来自共享 workflow surface manifest 的显式值\n\n- **Pi 引用使用 skill 前缀格式**\n\n  - 系统为 `pi` 生成 workflow skill 或基于 skill 的 getting-started guidance\n  - guidance 需要引用另一个已注册 workflow surface\n  - 渲染结果 SHALL 使用 `/skill:<skillDirName>` 形式（如 `/skill:xirang-archive-change`）\n\n- **OpenCode 引用保持 command-backed 格式**\n\n  - 系统为 `opencode` 生成 workflow skill 或基于 skill 的 getting-started guidance\n  - guidance 需要引用另一个已注册 workflow surface\n  - 渲染结果 SHALL 使用 `/xirang-<commandSlug>` 形式（如 `/xirang-archive`）\n  - `commandSlug` SHALL 来自共享 workflow surface manifest 的显式值\n\n- **无精确语法的工具使用中性文案**\n\n  - 系统为没有精确 skill invocation metadata 的工具渲染 workflow 引用\n  - 渲染结果 SHALL 使用中性 skill invocation 文案\n  - SHALL include the explicit `skillDirName`\n  - SHALL NOT 使用 command-surface 语法\n\n- **替换范围仅限已注册 workflow surface**\n\n  - guidance 文本中同时包含 workflow 引用与普通文本\n  - 系统 SHALL 仅替换能够通过共享 workflow surface manifest 显式解析的引用\n  - 无法解析为已注册 workflow surface 的普通文本 SHALL 保持原样",
+              "acceptanceCases": []
+            },
+            {
+              "name": "公共 skill 与阶段 skill 的定位",
+              "body": "系统 SHALL 通过显式登记的 skill 名称与工具路径元数据交付 common 与阶段 skills 的加载入口。Agent SHALL 使用所在工具已发现的 skill 位置，或生成面明确给出的路径读取指导，不猜测名称、目录或调用语法。common 路由使用显式阶段到 skill 的对应关系；阶段入口以显式 common 标识补齐依赖，已选阶段保持不变。\n\n精确用户调用语法存在时 SHALL 按工具元数据呈现；缺少时使用含明确 skill 名称的中性加载文案。自然语言表达阶段意图不要求用户再输入工具调用语法。生成路径 SHALL 使用 Node.js path API；内置 reference 引用仍明确以 project root 为基准。\n\n- **跨工具入口**：同一用户意图在各工具中定位对应 skill，补 common 后继续既定阶段。\n- **Windows 路径**：Windows、macOS、Linux 上按工具目录元数据解析文件，路径分隔符不改变依赖加载结果。",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "element": "feedback-command"
+      },
+      "value": {
+        "identity": "feedback-command",
+        "kind": "element",
+        "parent": "cli",
+        "title": "Feedback Command",
+        "definition": "Feedback Command 定义 `xirang feedback` 通过 `gh` CLI 安全创建 GitHub Issue 的行为，包括无 shell 注入的命令执行、gh 缺失/未认证时的 manual fallback、issue metadata 匿名化、错误处理、Agent feedback skill 与 shell completion。"
+      }
+    },
+    {
+      "ref": {
+        "element": "skill-generation",
+        "section": "Business Logic"
+      },
+      "value": {
+        "name": "Business Logic",
+        "body": "Propose、Snack 及共享差量写作入口 SHALL 以 `semantic-delta` 标识完整 Semantic Delta，读取项目根 `.xirang/references/artifacts/semantic-delta.md`，并通过 `config project --artifact semantic-delta` 取得适用规则。制品依赖及完成状态使用同一身份。\n\nSkill 交付 SHALL 联合组织公共入口、阶段动作和按需指导，使独立入口获得所需依据并保留适用工作边界。\n\n#### 入口、公共内容与复用\n\ncommon SHALL 交付英文 Philosophy，表达结构化人类意图、统一 Semantic Model、Change 的目标状态及 Plan 的辅助角色、关键语义决策完整性和 Agent 依意图落实项目。该定义片段不承载真实编译器管线、语法细则或阶段执行步骤，不受制品 proseLanguage 覆盖。\n\n用户只加载 common 并表达阶段意图时，Agent SHALL 读取相应阶段 skill；直接加载阶段时补齐缺失 common，保留已选阶段。阶段正文保留职责、动作、输入权威、停止/确认条件及输出交接，完整规则仅在负责的 common/reference 维护，入口保留触发和必要提醒。用户 SHALL 可随时以自然语言切换到任一阶段，切换不要求当前阶段完成或其产出被接受；所选阶段保留自身准备、确认、校验与授权门禁。一次请求涵盖多个阶段时依序完成，不要求用户逐个调用 skill；识别或加载阶段不授权跳过门禁或自动进入下一阶段。该规则只由 common 声明，阶段正文不重复。\n\nskill 与 reference 中读取或加载 reference 的指令，含义为具备其完整当前内容，而不是重读；各入口不重复复用限定。同 Agent、同项目且指导仍有效可用时跨阶段复用；新 Agent、必要正文丢失或指导变化时取得所需内容。独立 Reviewer/Optimizer 从各自上下文判断公共依据是否可用，保留受托角色及权限，不重新选择用户阶段。主 Agent 已读不等于子 Agent 已读。\n\n#### 配置与模型读取\n\ncommon SHALL 直接包含配置使用规则和 `xirang config project --select context --json` 入口；加载后读取项目背景，同项目当前内容未变可复用，自行修改、换项目或上下文丢失后重读。不重解 raw YAML；proseLanguage/context、canonical tokens、附加且匹配的 rules 和按需 Apply/Archive 配置依各自作用域生效。\n\n用户请求修改配置时 SHALL 按需加载项目根 `.xirang/references/configuration/edit.md`，取得授权范围、长期/本次、字段选择、内容保留、重读校验与简短报告规则；此入口不授予只读角色写权限。\n\n模型导航 SHALL 按有限 search 候选、outline 整体层级、impact 局部影响和显式 identities 的 query/query --contract 展开。读取仅涵盖当前决策需要的对象，完整 Declaration/Contract 不摘要、不截断、不从名字或代码猜测。不批量 query 全部 impact 结果；snapshot 保留给必要全局诊断，默认 onboarding 不使用它。整体理解丢失时先恢复 outline，具体语义缺失时查询其 identity。\n\nAgent 阅读优先请求范围完整且紧凑的文本，程序需精确字段时使用 JSON，不假定两者信息等价。扩大读取前说明具体问题，代码/测试先定位拥有行为的符号或用例，再读必要范围。并发只用于独立小查询，不输出过量原始嵌套 JSON。\n\n#### 分解与阶段工作\n\nBuild/Explore/Propose/Snack 仅在形成或重组 hierarchy 时，通过 `config project --select decomposition --json` 取得有效方法并完整读取；普通 Contract-only 工作不加载它。框架父子精化、同级 MECE、广度优先和用户授权纪律由 semantic-authoring 承载，项目方法决定具体分解维度；不要求每层机械等待确认。\n\n创建或修改项目方法时，common SHALL 路由到 decomposition-authoring 指导；方法是项目维护的独立 Markdown，通过 decomposition 选择。日常使用方法不预加载编写指南，不修改受管默认文件替代自定义方法。\n\nBuild SHALL 确定探索范围与权威依据，编写 build.md 和四分区 Candidate，使用 candidate validate 并经用户确认提升；不依赖内部 Agent 可用性。Apply 按目标模型、任务与当前代码实施；Propose/Apply 的 tasks 以 Goals、Contract、Verify 对齐，具体测试工作由 Apply 决定。适用工作身份按需读取测试质量和语义写作指导，复用有效内容。\n\nSnack SHALL 明确适用于已发生代码变化，可接收显式 Change 名或检测活动 Change。证据包括 conversation context、working-tree、staged、HEAD 及用户指定 commit/range；对照模型识别影响和 Contract 覆盖，按缺失、陈旧、不一致或已一致状态有条件地调和 proposal、design、Semantic Delta，不生成 tasks.md，已一致内容不重写。描述与正文均须表达此边界。\n\n#### 生成与验证\n\nskill 的 name、description、license、compatibility、metadata SHALL 写为合法 YAML 字符串，解析后保持模板值。源模板、工具投影与行为验证一致；不以自然语言全文、标题顺序或字节快照代替关键协议、门禁和禁止操作的验证。\n\n上下文优化 SHALL 先取消无必要调用和读取，再删无用回执与重复内容，再缩小范围，最后选择紧凑表示。相同任务目的和场景比较 stdout/stderr、文件读取及累计开销，未运行 tokenizer 不报告 token 节省；不把同量内容从 CLI 搬到文件当收益。行为比较控制模型和设置，覆盖重复及不同场景，检查产物、加载、暂停、返工、耗时与可得 token；必要语义或确认缺失属于回归。\n\n#### 阶段指导加载\n\nstageRules SHALL 为独立于 context 和 rules 的阶段名到字符串数组映射，仅支持 explore、propose、apply、archive、build、snack 六个键。每个阶段仅加载 stageRules.<当前阶段>，作为内置指导之外的附加要求；缺失或空数组不增加义务。离开阶段后不将其作为后续阶段规则执行，不声称清除会话记忆；规则本身不自动成为 Semantic Model 或设计制品，期间用户确认的设计决定正常交接。内部 Optimizer、Reviewer、Experimenter 不设阶段规则键，也不自动继承 stageRules.apply；协调者传入与受托任务相关的项目约束。\n\n每个阶段入口 SHALL 在选定阶段后通过 config project --select stageRules.<阶段> --json 获取有效数据，common 统一解释作用域；直接入口与 common 路由均遵守。仅因补齐 common 不重新选阶段，也不批量预读其他阶段规则。跨阶段切换重新选择当前阶段数据；同阶段、同项目且内容仍可用未变时复用，查询失败报告，不伪称已加载。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "agent-workbench-projection",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "统一固定工作面"
+      },
+      "value": {
+        "name": "统一固定工作面",
+        "body": "对同一工具配置执行 setup/update，得到 common 和六个精确 skill 名称，包括 xirang-apply-change、xirang-archive-change；支持内部 Agent 的工具另有三个角色，入口均可解析。"
+      }
+    },
+    {
+      "ref": {
+        "element": "agent-workbench-projection",
+        "section": "Business Logic"
+      },
+      "value": {
+        "name": "Business Logic",
+        "body": "工作面 SHALL 从统一登记按工具能力生成各类指导，并在同步中保持内容一致性、用户边界及文件长度约束。\n\n#### 统一登记与交付\n\nsetup/update SHALL 使用同一清单和共享生成流程交付 common、六个阶段 skills、适用内部 Agent 制品及 references。阶段 ID 与 skill 名称/目录对应为 propose→xirang-propose、explore→xirang-explore、apply→xirang-apply-change、archive→xirang-archive-change、build→xirang-build、snack→xirang-snack，每个阶段登记一次。common 是公共入口，Reviewer/Optimizer/Experimenter 是内部角色，不形成额外阶段；成员不由 profile 选子集，不生成平行 command 工作面。\n\n受管新增、覆盖、替换和删除 SHALL 按显式登记名称及受管依据定位，保留用户文件，不按前缀、glob 或名称模式猜所有权。工具能力、安装路径和格式由显式元数据提供；跨平台通过路径 API 定位逻辑等价的文件。\n\n工具特有改写 SHALL 在共享管线按制品类型、适用条件、阶段和优先级确定性执行。支持 skills 的工具直接生成 skills，skill 变换不调用 command adapter；生成入口不独立实现隐式改写。\n\n#### 内容分工与一致性\n\ncommon SHALL 提供 Philosophy、统一语义依据、identity 基本约束、阶段选择、加载复用、配置使用规则及 context 查询。用户可从 common 选择阶段，也可直接进入阶段并补齐 common；保留已选阶段，不循环加载。阶段 skills 承担各自入口和推进，内部角色制品承担完整角色定义，references 承担完整专项指导。\n\n内置 references SHALL 唯一交付于项目根 `.xirang/references/<组>/<名>.md`，各工具目录不复制内容。语义写作、默认分解方法、方法编写、测试质量、配置修改、Design Record 和 Quality 指导各有唯一来源。动态数据分别通过 config project、status --change、quality status 查询；静态复用不取消模型、Record、配置、Git 或 Quality 的适用状态检查。\n\n同 Agent、同项目、当前仍有效可用的指导可复用，新 Agent、上下文丢失或指导变化时重读，不无条件预加载全部指导。配置修改 reference 为 `.xirang/references/configuration/edit.md`，common 在用户修改请求时引导加载。更新保留项目方法、用户文件及显式 decomposition 值。\n\n同一规范内容的工具投影 SHALL 行为等价，源模板与生成面同步。验证检查工作流登记、目录、导出、入口、公共依赖、读取路由、停止条件、权限和交接；普通散文或标题顺序不替代行为依据。\n\n#### 文件长度\n\n生成的每个 workflow SKILL.md SHALL 不超过 200 行，每个 reference 不超过 500 行，逐文件计算、覆盖所有已定义工具变体。超限诊断按文件与变体报告实际行数、限值和超出量，按最大行数降序；同文件同长度变体合并，不同长度分别列出。拆分/精简保持协议及可达入口，长度通过不证明行为改善。\n\n公共和阶段工作面 SHALL 从同一阶段登记交付 stageRules 的作用域与当前阶段查询入口；只查询本阶段，不把规则复制进内部角色或模型。受管生成继续按显式名称登记替换，在 Windows、macOS、Linux 上保持相同阶段规则语义。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "command-reference-consistency",
+        "section": "Command-reference cleanup is source-backed"
+      },
+      "value": {
+        "name": "Command-reference cleanup is source-backed",
+        "body": "息壤 SHALL 在生成 stale 命令引用的源头清理它们，而不仅在生成的副本中清理，只要生成的 surface 可以重新创建 stale 文本。\n\n- **生成文件有模板源**\n\n  - stale 命令引用出现在生成的 skill、command、prompt 或 Agent instruction 文件中\n  - 实现 SHALL 识别是否有源模板或 transform 发出该文本\n  - 如果源存在，更新源使重新生成不会重新引入 stale 命令\n  - 仅在需要时更新生成的副本以保持仓库一致\n\n- **历史归档 artifacts 不是默认清理目标**\n\n  - 在 `.xirang/changes/archive/**` 下发现 stale 命令引用\n  - 它们 SHALL 默认视为历史证据\n  - SHALL NOT 修改，除非它们被用作当前 user-facing guidance",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "agent-workbench-projection",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "工具变换与用户文件"
+      },
+      "value": {
+        "name": "工具变换与用户文件",
+        "body": "同输入及工具定义生成同内容；匹配变换不影响其他工具。目录中同名非受管用户文件保持原样，自定义 decomposition 值不变。"
+      }
+    },
+    {
+      "ref": {
+        "element": "agent-tool-integration",
+        "section": "使用显式工具表面调用语法"
+      },
+      "value": {
+        "name": "使用显式工具表面调用语法",
+        "body": "workflow 引用 SHALL 通过共享 workflow surface 元数据渲染；缺少精确工具调用语法时使用中性 skill invocation 文案，而不是回退到 command syntax。\n\n- **各工具精确语法**\n\n  - guidance 需要引用另一个已注册 workflow surface\n  - 渲染结果按工具使用显式注册的 `$<skillDirName>`、`/<skillDirName>`、`/skill:<skillDirName>` 或 command-backed 形式\n\n- **无精确语法**\n\n  - 工具没有精确 skill invocation metadata\n  - 渲染结果使用中性 skill invocation 文案并包含显式 `skillDirName`",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "tool-invocation-references",
+        "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+      },
+      "value": {
+        "name": "Workflow 引用 SHALL 通过显式工具表面元数据渲染",
+        "body": "系统 SHALL 通过共享 workflow surface 元数据渲染生成 guidance 中的用户可调用 workflow 引用。缺少精确工具调用语法时，系统 SHALL 使用中性 skill invocation 文案，而不是回退到 command syntax。\n\n- **Codex 引用使用精确的受管 skill 名称**\n\n  - 系统为 `codex` 生成 workflow skill 或基于 skill 的 getting-started guidance\n  - guidance 需要引用另一个已注册 workflow surface\n  - 渲染结果 SHALL 使用 `$<skillDirName>` 形式\n  - `skillDirName` SHALL 来自共享 workflow surface manifest 的显式值\n  - 系统 SHALL NOT 通过 commandSlug、字符串拼接或后缀猜测生成 Codex skill 名称\n\n- **Claude Code 引用使用 slash-command 格式**\n\n  - 系统为 `claude` 生成 workflow skill 或基于 skill 的 getting-started guidance\n  - guidance 需要引用另一个已注册 workflow surface\n  - 渲染结果 SHALL 使用 `/<skillDirName>` 形式（如 `/xirang-propose`）\n  - `skillDirName` SHALL 来自共享 workflow surface manifest 的显式值\n\n- **Pi 引用使用 skill 前缀格式**\n\n  - 系统为 `pi` 生成 workflow skill 或基于 skill 的 getting-started guidance\n  - guidance 需要引用另一个已注册 workflow surface\n  - 渲染结果 SHALL 使用 `/skill:<skillDirName>` 形式（如 `/skill:xirang-archive-change`）\n\n- **OpenCode 引用保持 command-backed 格式**\n\n  - 系统为 `opencode` 生成 workflow skill 或基于 skill 的 getting-started guidance\n  - guidance 需要引用另一个已注册 workflow surface\n  - 渲染结果 SHALL 使用 `/xirang-<commandSlug>` 形式（如 `/xirang-archive`）\n  - `commandSlug` SHALL 来自共享 workflow surface manifest 的显式值\n\n- **无精确语法的工具使用中性文案**\n\n  - 系统为没有精确 skill invocation metadata 的工具渲染 workflow 引用\n  - 渲染结果 SHALL 使用中性 skill invocation 文案\n  - SHALL include the explicit `skillDirName`\n  - SHALL NOT 使用 command-surface 语法\n\n- **替换范围仅限已注册 workflow surface**\n\n  - guidance 文本中同时包含 workflow 引用与普通文本\n  - 系统 SHALL 仅替换能够通过共享 workflow surface manifest 显式解析的引用\n  - 无法解析为已注册 workflow surface 的普通文本 SHALL 保持原样",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "internal-subagent-generation",
+        "section": "Business Logic"
+      },
+      "value": {
+        "name": "Business Logic",
+        "body": "共享注册 SHALL 显式包含 xirang-reviewer、xirang-optimizer、xirang-experimenter，不按目录/glob/regex 推断成员。模板包含 name、description、prompt，可带 tools、disallowedTools、model、mode、metadata、referenceFiles 等语义字段，工具专属 frontmatter 由适配负责。Experimenter 内容承担实验设计、执行、证据及范围边界。\n\n工具元数据通过 agentsDir 与 agentFormat 声明支持：Claude、Pi、OpenCode 使用 Markdown，Codex 使用 TOML。制品位于项目根下工具 agentsDir 的 agents/<name>.<ext>，目录/文件名称显式登记，使用平台路径解析；Markdown 扩展名 .md，Codex 为 .toml，TOML 字符串正确转义。\n\nsetup/update SHALL 通过共享生成流程交付角色及 workflow skills。模板 model 仅明确且非 inherit 时输出；更新文件有用户非 inherit model 时保留并注入新生成内容，其余受管内容按模板刷新。受管清理按显式名单及文件 ownership/header 证据处理，同名不足以证明所有权。\n\nReviewer 生成面 SHALL 不设专属工具白名单、Edit/Write 否决或只读沙箱：Claude/Pi 省略限定 tools，OpenCode 允许 edit，Codex 使用与可写 Agent 相同工作区沙箱；实际操作仍受只读角色约束，不得修改项目、Change、Quality、checkpoint 或 Git history。Optimizer/Experimenter 在委托范围内可写。Pi Reviewer 指导后台运行以取得环境扩展工具并等待完整结果，Pi Optimizer 使用前台调用指导。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "internal-subagent-generation",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "四种工具格式"
+      },
+      "value": {
+        "name": "四种工具格式",
+        "body": "Claude/Pi/OpenCode 的三个角色为 Markdown .md；Codex 对应为 TOML .toml，路径均在各自项目工具 agents 目录，Windows/POSIX 定位同一逻辑目标。"
+      }
+    },
+    {
+      "ref": {
+        "element": "agent-workbench-projection",
+        "section": "Edge Cases and Exception Handling"
+      },
+      "value": {
+        "name": "Edge Cases and Exception Handling",
+        "body": "生成与同步 SHALL 对工具配置和能力定义不匹配给出可操作错误。未支持内部 Agent 制品的工具不生成该类型，但仍交付支持的 skills/references，Project Build 不因缺少 subagent 制品受阻。未登记或缺少受管依据的用户文件不得删除或覆盖；同名不构成所有权。不可用或失效指导不能凭已加载的历史记录替代，应重新取得所需内容。超限文件须明确报告，不能以目录总行数掩盖单文件问题。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "validation-commands",
+        "section": "Business Logic"
+      },
+      "value": {
+        "name": "Business Logic",
+        "body": "Change 校验 SHALL 先识别四分区的记法、操作及 identity 前置条件，再在同一正式基线上物化完整目标，联合检查 Metamodel、层级、引用、Contract 与任务结构。不能将源文件作为附加模块复制。声明与 Section 可在同一单元共同生效；仅有 Contract 操作时不要求结构操作。Contract 与结构源分别诊断，合并判定。\n\nSection 输入只接受 ADDED、MODIFIED、REMOVED；按宿主与 trim 后区分大小写的标题映射。ADDED 要求该 Section 尚不存在（新 Element 可以新增 Section）；MODIFIED、REMOVED 要求它存在。映射后只检查本次 ADDED、MODIFIED 的完整目标 Section，不只检查修改行。REMOVED 没有目标正文；未改动的旧 Section 缺少关键词不阻塞本次 Change。此范围不缩小完整目标的结构与引用校验。\n\nFormal、Delta、预览、校验与交付 SHALL 按同一 Markdown 边界区分操作、Section、Acceptance Case 和示例；结构标记须出现在可承载该结构的位置。规范正文只取 Section 自身在首个案例前的 Markdown 正文文字，其中须有独立大写单词 SHALL 或 MUST；仅有 MAY 不满足。首行或后续正文行均可，包括仅有 `**Constraint**: The system MUST ...` 的情形。围栏、代码示例、原始 HTML 节点、链接地址和链接标题不提供关键词；链接标签的正文可以。围栏后的真实正文仍计入。LF、CRLF、CR 不改变判断。Markdown 认出的 HTML 块整体保留，不解释标签，也不跨节点追踪 script、template 或注释状态。用于校验的文字不替代 Formal 或归档中的 Markdown 原文。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "business-specification-standard",
+        "section": "结构门禁与语义审查"
+      },
+      "value": {
+        "name": "结构门禁与语义审查",
+        "body": "CLI SHALL 对完整 Semantic Model 执行结构校验；验证 Change 时 SHALL 检查 Expected Semantic Model，不要求每份 Delta 重复携带未变动的基础 Sections。缺失、重复或正文为空的必需 Section、缺少或正文为空的 Acceptance Case、Acceptance Case 放在非专属 Section 中，均 SHALL 报错。\n\n语义覆盖、规范正确性及 +N 是否值得独立维护 SHALL 由撰写者与审查者判断，结构通过不代表语义正确。完整标准由 `.xirang/references/model/business-specification.md` 承载。Build、Explore、Propose 与 Snack 工作面 SHALL 在探索或编写 Element Contract 前提供 business-specification Contract 的定义并要求判断；目标承诺属于该类 Contract，或宿主 Kind 已声明 `contractFormat: business-specification` 时，SHALL 读取完整标准。common 的按需加载索引 SHALL 以探索或编写 business-specification Contract 为入口，完整触发条件由共享阶段入口表达。自然语言 SHALL 使用 business-specification Contract 指代该类 Element Contract，不作为与 Contract 并列的语义对象；机器字段、文件路径及 `## Specification` 记法保持。Apply 消费 Contract 的目标语义，不加载 4+N 撰写规则。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "cli",
+        "section": "命令帮助"
+      },
+      "value": {
+        "name": "命令帮助",
+        "body": "CLI SHALL 统一通过目标命令的 `--help` 提供命令帮助：`xirang --help` 显示顶层命令，命令组的 `--help` 显示其子命令，具体命令的 `--help` 显示用法、选项与输入要求。顶层与各命令组 SHALL NOT 注册 `help` 子命令，也不提供 authoring 等专用帮助入口。\n\n命令帮助 SHALL 只说明如何调用命令及其接受的输入，包括 CLI 会校验的条件；SHALL NOT 包含 Agent 何时执行某项工作、如何处理用户裁定或失败后恢复等工作流程指导，这些由 skill 与 reference 交付。\n\n- 用户运行 `xirang help` 或 `xirang help authoring semantic-delta`：报告未知命令，非零退出。\n- 用户运行 `xirang arch --help`：列出 arch 的子命令，不含 `help` 子命令。\n- 用户运行 `xirang quality review --help`：显示用法、选项与输入 JSON 要求，不含何时发起 Review 或如何处理 QUESTION 的指导。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "completion-command",
+        "section": "Completion Generation"
+      },
+      "value": {
+        "name": "Completion Generation",
+        "body": "Completion command SHALL 为所有 supported shells 生成来自当前 Commander.js command tree 的 completion scripts，并 SHALL 反映 setup、Candidate 与 Project Build 的当前 surface。\n\n- **所有 shell 暴露当前 commands**\n  - 为 Zsh、Bash、Fish 或 PowerShell 生成 completion\n  - output SHALL 包含 `setup`\n  - SHALL 包含 `candidate` 及其 `init`、`status`、`validate`、`promote` subcommands\n  - SHALL NOT 包含退役命令名\n  - SHALL 包含每个 current command 的 flags 与 descriptions\n\n- **Generated script 保持 shell-native**\n  - 为任一 supported shell 生成 completion\n  - SHALL 保持该 shell 的 native completion primitives、escaping 和 interaction behavior\n  - SHALL 从 runtime command introspection 获取 command definitions\n\n- **Candidate subcommand completion**\n  - 用户输入 `xirang candidate <TAB>`\n  - shell SHALL 建议 `init`、`status`、`validate`、`promote`\n  - `init` SHALL complete its starting-point options\n  - `validate` SHALL complete `--json`\n  - `promote` SHALL complete `--digest`",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "command-reference-consistency",
+        "section": "Active command references match the current CLI surface"
+      },
+      "value": {
+        "name": "Active command references match the current CLI surface",
+        "body": "息壤 SHALL 保持 active user-facing documentation、generated workflow templates、Agent instructions、skills、prompts 和 active Element Contracts 中的命令示例与当前 `xirang --help` 一致。\n\n- **Project setup 与 Build references**\n\n  - active surface 描述项目 setup、Project Build、Candidate validation 或 promotion\n  - SHALL 使用 `xirang setup`、`xirang-build` 和 `xirang candidate init|status|validate|promote`\n  - SHALL NOT 引用退役命令名或 bootstrap 工作流名称\n\n- **Formal validation references**\n\n  - active surface 描述 Candidate promotion 后的 formal validation\n  - SHALL 使用 `xirang validate --all --strict`\n  - SHALL NOT 将 change quality gate 描述为 Project Build promotion gate\n\n- **Quality command references**\n\n  - active surface 描述代码质量验证与优化\n  - SHALL 使用 `xirang quality review|optimize|status|seal`\n  - SHALL NOT 引用 `xirang verify`、`--type` 或相位编号\n\n- **Historical references**\n\n  - retired references 仅位于 `.xirang/changes/archive/**` 或 `.xirang/history/**`\n  - SHALL 将其与 active stale references 分开报告\n  - SHALL NOT 修改历史证据",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "workspace-update",
+        "section": "Business Logic"
+      },
+      "value": {
+        "name": "Business Logic",
+        "body": "update SHALL 在已有工作区内维护受管工作面、演进合法版本配置，并按确认和所有权边界处理非活动内容。\n\n#### 工具工作面维护\n\nupdate SHALL 要求 .xirang workspace，根据全局工具设置、显式元数据和已生成 skills 识别配置工具，为其刷新 common、固定六阶段及适用角色/references。精确 skill 集合为 xirang-propose、xirang-explore、xirang-apply-change、xirang-archive-change、xirang-build、xirang-snack，不使用全局 workflow-selection 设置选择子集。\n\n工作面 SHALL 由共享生成流程按当前模板同步；不属于固定集合的受管技能仅按明确清理名单及所有权依据处理，保留用户 skills。全局 profile、workflows、delivery 输入按明确名单清理保存，stderr 报告实际字段。项目配置的正常迁移与全局字段清理不承担缺失/损坏项目文件恢复。\n\n工具已有 command 文件但无 skills 时，不据此认定已配置，不刷新或删除那些 command 文件。发现支持的工具目录但无受管 skills 时，报告并引导 setup，不静默安装。\n\n无精确 invocation 元数据的工具使用中性 skill 文案并标明 skillDirName；Codex 引导使用精确的 $xirang-propose、$xirang-explore、$xirang-apply-change、$xirang-archive-change、$xirang-build、$xirang-snack。必要重启提示说明 skills/workflow files 的生效，不使用 slash-command 语义。成功无必要结果时静默，实际修改、警告和必要生效提示遵循 stderr 通道。\n\n#### 项目配置迁移\n\nupdate SHALL 选择原有 .yaml 优先、.yml 回退的活动文件，只对可解析、具有合法 configVersion 的配置迁移，不新建第二份文件。配置版本独立软件发布，CLI 只保留最近 10 次迁移操作；先完整验证版本、所需链和窗口，再执行所有步骤及最终结果校验。已是目标版本不重复迁移。\n\n迁移 SHALL 按明确字段与受管说明清单补必要结构/说明、删除陈旧内容，不按模式猜用户内容；保留仍适用值、context、rules、decomposition、自定义文件、注释和排版。默认分解指导迁入子目录后，configVersion 1 → 2 步骤 SHALL 仅当 decomposition 的值恰好等于 `xirang-semantic-refinement.md` 时将其改写为 `.xirang/references/model/decomposition.md`，其他值（如 c4、自定义裸名称或项目根相对路径）及缺失字段保持不变；旧值不作为兼容别名继续生效，而由迁移改写。全部成功后内容与版本一次原子写回；报告实际修改，重复执行不重复插入或报告。Windows、macOS、Linux 的定位与迁移语义一致。\n\n所需早期操作不在窗口时，诊断 SHALL 给出当前版本、目标版本、最低支持起始版本，提示用户先安装合适旧 CLI 中转再用最新版；跨多个窗口可分段继续，不自动安装旧 CLI，不跳过缺失步骤。\n\n#### 非活动工作区\n\n对明确支持迁移的非活动 workspace，setup/update SHALL 在用户确认后完整移动到 .xirang/history/legacy-<timestamp>/，manifest 记录原始相对路径；运行时使用当前活动目录。物理定位使用平台路径 API，不按目录名模式猜测清理对象。",
+        "acceptanceCases": []
+      }
+    }
+  ],
+  "checksum": "05c7bebee8f8b40d4d645df976c55a9fb5f108f77deb12b49925f8d20c6a351b"
+}

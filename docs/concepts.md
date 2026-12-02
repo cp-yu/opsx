@@ -464,27 +464,27 @@ After archive:
 │                              Xirang FLOW                                   │
 │                                                                              │
 │   ┌────────────────┐                                                         │
-│   │  1. START      │  /xirang:propose                                           │
+│   │  1. START      │  xirang-propose                                           │
 │   │     CHANGE     │                                                         │
 │   └───────┬────────┘                                                         │
 │           │                                                                  │
 │           ▼                                                                  │
 │   ┌────────────────┐                                                         │
-│   │  2. CREATE     │  /xirang:propose                                           │
+│   │  2. CREATE     │  xirang-propose                                           │
 │   │     ARTIFACTS  │  Creates proposal → delta → design → tasks                 │
 │   │                │  (based on schema dependencies)                            │
 │   └───────┬────────┘                                                         │
 │           │                                                                  │
 │           ▼                                                                  │
 │   ┌────────────────┐                                                         │
-│   │  3. IMPLEMENT  │  /xirang:apply                                            │
+│   │  3. IMPLEMENT  │  xirang-apply-change                                     │
 │   │     TASKS      │  Work through tasks, checking them off                  │
 │   │                │◄──── Update artifacts as you learn                      │
 │   └───────┬────────┘                                                         │
 │           │                                                                  │
 │           ▼                                                                  │
 │   ┌────────────────┐                                                         │
-│   │  4. VERIFY     │  embedded in /xirang:apply                                │
+│   │  4. VERIFY     │  embedded in xirang-apply-change                         │
 │   │     WORK       │  Review implementation and record the Quality Seal        │
 │   └───────┬────────┘                                                         │
 │           │                                                                  │
