@@ -94,6 +94,10 @@ entries:
     nature: normative
     decision: accepted
     content: 只转换交付 skill 源中显式标记且阶段已登记的引用；未知阶段标记和普通文本原样保留。本 Change 不承诺为任意 Markdown 语法组合（代码、转义、嵌套示例等）推断同形标记是否作为字面文字出现。
+  - identity: stage-routing-decision-boundary
+    nature: normative
+    decision: accepted
+    content: 采用方案 2，Apply 与 Propose 的阶段交接规则各有一个权威来源，其他交付指令引用它，不另外制定阶段规则。使用有限决策表核对：孤立决策留在 Propose；较大设计缺口仅建议 Explore，用户授权才切换；没有有效 Seal 不走默认交付；仅授权 Apply 时不自行归档；同一请求已授权归档且 Seal 有效时不要求再次授权。实际交付测试核对已安装目标及可见实参，不把普通连接词当协议。指令整体的一致性仍由人工核对，不扩大到任意自然语言或 Agent 实际遵循。
 structure:
   elements:
     - identity: feedback-command

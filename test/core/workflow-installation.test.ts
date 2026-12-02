@@ -7,6 +7,7 @@ import path from 'path';
 import { randomUUID } from 'crypto';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
+import remarkGfm from 'remark-gfm';
 import { WorkflowManifestRegistry } from '../../src/core/templates/manifest/index.js';
 import { AI_TOOLS } from '../../src/core/config.js';
 import { projectReferenceRoutes } from '../helpers/common-guidance.js';
@@ -995,17 +996,10 @@ describe('workflow installation planning', () => {
       const { nodes, references } = await installedReference(instructions, name);
       expect(references).toEqual([prefix === null ? name : `${prefix}${name} <change-name>`]);
       if (prefix === null) {
-        let linked = false;
-        for (const { type, children } of nodes) {
-          if (type !== 'paragraph' || !children) continue;
-          const i = children.findIndex(node => node.type === 'inlineCode' && node.value === name);
-          if (i < 0) continue;
-          const separator = children[i + 1];
-          const argument = children[i + 2];
-          if (separator?.type === 'text' && /^\s+skill\s+(?:with|passing|using)\s*$/i.test(separator.value ?? '') &&
-              argument?.type === 'inlineCode' && argument.value === '<change-name>') linked = true;
-        }
-        expect(linked, 'neutral Archive reference must pass a visible Change argument').toBe(true);
+        const invocation = nodes.find(({ type, children }) => type === 'paragraph' &&
+          children?.some(node => node.type === 'inlineCode' && node.value === name));
+        expect(invocation?.children?.filter(node => node.type === 'inlineCode').map(node => node.value))
+          .toEqual([name, '<change-name>']);
       }
     });
 
@@ -1014,6 +1008,54 @@ describe('workflow installation planning', () => {
       const name = 'xirang-explore';
       const { references } = await installedReference(instructions, name);
       expect(references).toEqual([(prefix ?? '') + name]);
+    });
+  });
+
+  describe('installed stage handoff protocol', () => {
+    beforeEach(async () => {
+      const result = await ArtifactSyncEngine.syncOne({ toolId: 'pi', projectPath: testDir, workflows: ['apply', 'propose'], version: '0.0.0-test' });
+      expect(result.error).toBeUndefined();
+    });
+
+    async function handoffRows(skill: string) {
+      const content = await fs.readFile(path.join(testDir, '.pi', 'skills', skill, 'SKILL.md'), 'utf8');
+      const tree = unified().use(remarkParse).use(remarkGfm).parse(content);
+      const start = tree.children.findIndex(node => node.type === 'heading' &&
+        node.children.some(child => child.type === 'text' && child.value === 'Stage handoff'));
+      expect(start, skill).toBeGreaterThanOrEqual(0);
+      const section = tree.children.slice(start + 1);
+      const end = section.findIndex(node => node.type === 'heading');
+      const tables = (end < 0 ? section : section.slice(0, end)).filter(node => node.type === 'table');
+      expect(tables).toHaveLength(1);
+      // Only the table's condition and action identifiers are protocol; explanation is prose.
+      return tables[0].children.slice(1).map(row => row.children.map(cell =>
+        cell.children.flatMap(node => node.type === 'inlineCode' ? [node.value] : [])));
+    }
+
+    it('decides default Archive from valid Seal and existing delivery authorization', async () => {
+      expect(await handoffRows('xirang-apply-change')).toEqual([
+        [['invalid-or-missing-seal'], ['any-authorization'], ['stop-default-delivery']],
+        [['valid-seal'], ['apply-only'], ['offer-natural-language-or-skill']],
+        [['valid-seal'], ['archive-authorized'], ['enter-archive-without-reasking']],
+      ]);
+    });
+
+    it('keeps local decisions in Propose and waits for authorization on larger gaps', async () => {
+      expect(await handoffRows('xirang-propose')).toEqual([
+        [['isolated-gap'], ['any-authorization'], ['confirm-in-propose']],
+        [['substantial-gap'], ['explore-not-authorized'], ['recommend-explore-and-pause']],
+        [['substantial-gap'], ['explore-authorized'], ['enter-explore']],
+      ]);
+    });
+
+    it.each([
+      ['records', 'write.md', 'xirang-propose'],
+      ['propose', 'drafting.md', 'xirang-propose'],
+      ['artifacts', 'design.md', 'xirang-propose'],
+      ['apply', 'output.md', 'xirang-apply-change'],
+    ])('routes %s/%s to the installed %s handoff rule', async (folder, file, skill) => {
+      const reference = await fs.readFile(path.join(testDir, '.xirang', 'references', folder, file), 'utf8');
+      expect(reference).toMatch(new RegExp('(?:Stage handoff[^.\\n]+`' + skill + '`|`' + skill + '`[^.\\n]+Stage handoff)', 'i'));
     });
   });
 

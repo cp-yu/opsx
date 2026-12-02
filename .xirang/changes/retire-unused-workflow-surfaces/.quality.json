@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "retire-unused-workflow-surfaces",
-  "revision": 1,
+  "revision": 2,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -18,6 +18,19 @@
         "QUESTION [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: 只转换可解析的工作流引用，未登记的普通文本保持原样] 有界读法是交付 skill 源中显式登记的单行引用及相邻未知引用；更宽读法还要区分任意 Markdown 引用、代码、转义和嵌套示例中的字面文本，涉及外部格式组合。按有界读法，当前两处已登记引用可解析，未知阶段和普通旧拼法保持原样（src/core/templates/transforms/builtin-transforms.ts:4–30；test/core/templates/transforms.test.ts:8–13）；未把任意 Markdown 上下文纳入已验证范围。"
       ],
       "recordedRevision": 1
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "561bc0feada79b8f380c974df33a54f0f1f4d724",
+      "result": "FAIL",
+      "summary": "独立审查了 G1–G6 的累计实现、目标模型一致性和验证证据；HEAD 未变。Linux/WSL 上重跑 802 个相关测试，并从提交构建的 CLI 核对了 feedback 退役、24 种工具的新装和更新、八份内部 Agent 制品的字节等价，以及正式校验的基线对照。安装后的 skill 目标和 Markdown 参数正确；真实 CLI 拒绝未 Seal 的默认归档并保留活动 Change。阻断项在 G3：完整交付指令的授权边界仍不一致，持久测试也未保护该边界。未验证原生 Windows/macOS、工具客户端运行或 Agent 实际遵循。",
+      "findings": [
+        "CRITICAL [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: Propose 只建议 Explore，未获授权不切换] — 全新安装的 Propose 正文已正确区分孤立决策、较大设计工作以及用户主动授权切换（guidance/skills/propose.md:43–55、67–73），但它在写入或修订记录前要求读取的 reference 仍直接命令 `Return to Explore`，覆盖可行性实验、需重审方向及较大重设计（guidance/references/records/write.md:51–53）。起草入口也要求读取制品指导，其中仍说较大重设计直接返回 Explore（guidance/references/propose/drafting.md:29–34；guidance/references/artifacts/design.md:15–19）。我在实际安装的共享 references 中复现了两条指令；它们不因工具调用语法不同而消失。孤立决策留在 Propose、用户明确同意后切换这两个邻例未见同一冲突。问题是交付文本相互冲突，不是观察到 Agent 越权。Recurs: 489fac014b78e941dd0502123686774a643697b9；正文已修正，但同一授权保证在两个交付 reference 中未修完。",
+        "CRITICAL [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: Apply 保留既有的 Archive 授权边界] — common 明确允许同一个请求授权连续多个阶段（guidance/skills/common.md:46–48；.xirang/model/elements/skill-generation.md:22–28）。用户明确请求「实现此 Change，Seal 通过后交付归档」时，现有授权应有效，而不应再要求一次请求。Apply 新增的无条件 `delivery requires a separate user request`（guidance/skills/apply-change.md:98–100；.pi/skills/xirang-apply-change/SKILL.md:88–90）给这条已获授权的路径加了额外门槛，且由共享模板投影到全部工具。仅请求 Apply 时不自行归档、Seal 缺失时不宣告默认归档就绪，这两个邻例在正文正确；实际 CLI 的 Seal 门禁也仍有效。Recurs: 489fac014b78e941dd0502123686774a643697b9；同一授权保证出现了新的反向回归，原缺口是证据不足，本次是交付文本收紧授权。",
+        "CRITICAL [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: 持久验证保护动作、触发条件和阶段切换授权] — 安装测试现在能检出错误目标和丢失的实参，但只判断安装路径和 Markdown token，不判断 token 周围允许或禁止的动作（test/core/workflow-installation.test.ts:978–1017）；Pi 字节对照只保证跟踪副本与生成结果一致（test/core/templates/skill-templates-parity.test.ts:50–62）。在两个独立临时副本中，分别改成「Seal 失败或缺失时立即归档、不需用户授权、取消自然语言入口」和「孤立决策也自动切换 Explore、不需授权」，同时保持调用 token 并同步 Pi 副本；两组各 368 个相关测试仍全过。反向对照中，删去 Archive 实参或把 Explore 目标改成 Build，会使五个工具变体的对应安装测试失败。缺的是区分默认/已授权动作、正负条件和就绪分支的证据，不是要求证明真实 Agent 会遵循。Recurs: 489fac014b78e941dd0502123686774a643697b9；目标和参数的检查已加强，动作与条件的证据仍未补上。",
+        "CRITICAL [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: 实参绑定的持久验证接受等义表述] — 当前 OpenCode 和其他中性变体正确地将可见的 `<change-name>` 绑定到真实 skill（src/core/templates/transforms/builtin-transforms.ts:19–30）。但测试把两个代码节点之间的普通散文限制为 `skill with|passing|using`（test/core/workflow-installation.test.ts:997–1008）。在临时副本中仅改为 `invoke the … skill and pass <change-name> as the argument`，目标、可见实参和绑定关系均不变，OpenCode 与 Cursor 两例仍失败，另外 366 个测试通过。协议 token 可以精确断言；此断言还把非协议连接词当成行为。Recurs: 489fac014b78e941dd0502123686774a643697b9；上一轮也确认持久验证会拒绝等义改写，本轮问题缩小到了中性实参连接词。"
+      ],
+      "recordedRevision": 2
     }
   ],
   "opt": null,

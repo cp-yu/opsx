@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "unused-workflow-cleanup.md",
-  "sourceVersion": "df57765469f27846ee46d4469d1717aa35167b397391fa1701e6849dc23bb6e8",
-  "targetFingerprint": "32c2acb8512483ad789e015f81eefe2c2f474b7bd5706f273acea11362026fe9",
-  "recordedAt": "2026-12-02T07:17:40.147Z",
+  "sourceVersion": "d4923dff25795fd0a2787f0bbfb86a473c1d5fcf3189c4673e568b6b230f635a",
+  "targetFingerprint": "174515cfe417abe0239b0552412b5a1572a4199e26ca00f716d20cce2a905e69",
+  "recordedAt": "2026-12-02T07:43:10.908Z",
   "entries": [
     {
       "identity": "one-change-six-goals",
@@ -641,6 +641,76 @@
             "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
           },
           "quote": "不为任意 Markdown 代码、转义或嵌套示例推断同形标记是否作为字面文字。"
+        }
+      ]
+    },
+    {
+      "identity": "stage-routing-decision-boundary",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "各阶段一个交接规则来源，各引用不重复",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Apply 与 Propose SHALL 各自以阶段 skill 的交接决策表为唯一规则来源，其他交付指令引用该表。"
+        },
+        {
+          "detail": "无有效 Seal 不默认交付",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Apply 无有效 Seal 时不走默认交付"
+        },
+        {
+          "detail": "仅授权 Apply 则提示，不自行归档",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "仅授权 Apply 则提示用户可请求归档，不自行执行"
+        },
+        {
+          "detail": "同一请求已授权且 Seal 有效时不再问",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "已授权归档（包括同一请求中明确授权）则按 Archive 的门禁交付，不要求再次授权。"
+        },
+        {
+          "detail": "孤立缺口留在 Propose",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Propose 的孤立决策留在本阶段"
+        },
+        {
+          "detail": "较大缺口建议 Explore，授权才切换；授权前暂停依赖起草",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "较大设计缺口只建议 Explore，未授权时停在 Propose，不写依赖缺口的内容，授权后才切换。"
+        },
+        {
+          "detail": "可见实参与交付目标；不规定普通连接词",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "参数在 Markdown 中可见，且提示能定位实际安装的 skill。"
+        },
+        {
+          "detail": "验证限交付指令一致性，不证明 Agent 遵循",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "此保证不包含真实 Agent 在不同客户端、模型或会话中必然遵循。"
         }
       ]
     }
@@ -1331,5 +1401,5 @@
       }
     }
   ],
-  "checksum": "a94abc0741ea542129cc418dc60950878b5115e580d65e79fb7a9bd8a5befe68"
+  "checksum": "088ba98cd5007f30290e1bc810ebf0fe1fbfd1f188bd22eafe83f248246d91e9"
 }

@@ -28,6 +28,8 @@
 
 G3 按交付制品验证：比较整个相关 skill 和引用指令的同一入口条件、动作、实参及授权，不用一处匹配推断全文一致。通过实际安装路径和 Markdown 渲染确认入口与可见参数，另从真实 CLI 验证未 Seal 的默认归档门禁。不以这些检查推断 Agent 是否实际遵循。转换仅解析交付 skill 源中的显式引用，不做通用 Markdown 上下文解释。
 
+阶段交接按有限决策表验证：Apply 与 Propose 的阶段 skill 各维护一份交接规则，按需 references 指回相应阶段，不复写条件。保护决策表中的条件与动作、已安装目标及可见实参，不固定普通连接词；人工核对同一入口整份指导的一致性，包括调用用语是否仍表达传参。不引入任意文本推理、Agent 实际遵循测试或新的归档权限。
+
 ### 生成侧统计与迁移边界
 
 G5 删除 `commandFiles`、`commandsSkipped`、`commandsWritten` 及只传递生成数的 `totalCommandsWritten`、`generatedCommandCount`。删除只证明这些字段为空或为零的断言。不要把 `commandsRemoved` 等实际迁移计数当作同类残留：配置了相应工具并有明确受管依据的旧文件才清理；同名用户文件保持原字节。只有旧 command 文件、没有受管 skills 的目录不据此认定已配置。

@@ -85,6 +85,14 @@ Raise open-ended coverage as a scope question for the user with a bounded readin
 
   After the correction, recheck with the same counterexample and one neighboring case not used to design it. When existing evidence verifies only the wording of generated instructions, say so. The number of failures alone is not a reason to ask the user; ask only when resolving the issue requires a decision about intent or scope, including the decision above.
 
-After a successful Seal, offer this handoff. Without a valid Seal, do not announce Archive readiness; delivery requires a separate user request.
+## Stage handoff
+
+Use this decision table for default delivery. `archive-authorized` includes explicit authorization in the same request as Apply. Archive still runs its own entry checks. Quick delivery and abandonment are not implied by any row.
+
+| Seal | User authorization | Action |
+| --- | --- | --- |
+| `invalid-or-missing-seal` | `any-authorization` | `stop-default-delivery` — do not announce readiness or start default Archive. |
+| `valid-seal` | `apply-only` | `offer-natural-language-or-skill` — give the handoff below without starting Archive. |
+| `valid-seal` | `archive-authorized` | `enter-archive-without-reasking` — proceed to Archive under the existing authorization. |
 
 > Archive ready. Request Archive in natural language or run `/skill:xirang-archive-change <change-name>` to complete the workflow.

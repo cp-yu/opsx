@@ -38,3 +38,6 @@
 - [x] [code_fix] Apply 与 Propose 的完整交付指令保留 Seal 条件和用户切换授权。
 - [x] [code_fix] CLI 帮助和四种 shell 的生成及安装补全均不再暴露 feedback。
 - [x] [code_fix] 两条升级清理路径都保留名单内的非受管文件，仍清理受管邻例。
+- [x] [code_fix] Propose 正文与按需引用共用交接规则：孤立决策留在 Propose，较大缺口获授权才切换。
+- [x] [code_fix] Apply 保留有效 Seal 和归档授权门禁，认可同一请求中已经给出的交付授权。
+- [x] [code_fix] 有限决策表保护条件与动作，调用测试验证交付目标和参数而不固定等义连接词。
