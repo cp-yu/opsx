@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "retire-unused-workflow-surfaces",
-  "revision": 4,
+  "revision": 8,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -54,8 +54,49 @@
         "WARNING [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: 中性归档提示把 Change 名作为实参传递] — The current neutral renderer correctly emits `invoke the xirang-archive-change skill with <change-name>`, with the skill name and argument as visible Markdown code spans (src/core/templates/transforms/builtin-transforms.ts:19–30). I verified this on the fresh installations. The persistent test checks that the installed skill name and argument appear in the same paragraph, not that the instruction says to pass the argument (test/core/workflow-installation.test.ts:1014–1032). Changing only `with` to `without` in a disposable copy left all 11 targeted argument and handoff tests passing; the native Codex, Claude, and Pi variants instead assert the combined invocation and argument. Design explicitly leaves the semantic reading of equivalent invocation wording to manual review (.xirang/changes/retire-unused-workflow-surfaces/design.md:29–31), so the current manual evidence is credible and this is not a separate blocker. Recurs: 489fac014b78e941dd0502123686774a643697b9; visibility was corrected, but the current bounded verification still relies on manual inspection for semantic binding."
       ],
       "recordedRevision": 4
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "31708e4f04a9920928a853f205e517ab6adb0069",
+      "result": "PASS",
+      "summary": "Independently reviewed all six goals and the required corrections. Direct inspection of freshly installed guidance confirmed that every Apply and Propose handoff row gives the action its conditions and authorization require, and that neutral Archive wording tells the reader to pass the visible Change name to the installed skill (guidance/skills/apply-change.md:98–108; guidance/skills/propose.md:58–67; src/core/templates/transforms/builtin-transforms.ts:19–30). The built CLI rejected default Archive with a missing or invalid Seal and left the Change active. Linux verification passed 938 tests across 22 files, including feedback retirement and all four completion outputs, installed entry points, both legacy cleanup paths, and validation. All eight fixed-input Reviewer and Optimizer outputs matched the base commit byte-for-byte; representative valid and invalid Contract and Change inputs retained their exit statuses and diagnostics. HEAD did not move. No live Agent compliance or native macOS/Windows execution was verified.",
+      "findings": [
+        "QUESTION [feedback-command / Feedback command: \"旧调用按未知命令失败\"] — Does the nonzero exit requirement apply to old feedback submissions under normal unknown-command handling, or also to explicit global help and version requests? Under the narrower reading supported by design.md:13, bare feedback and the former message and --body forms all exit 1 as unknown commands and never call gh. `xirang feedback --help` and `xirang feedback --version` exit 0 with root help and the version, exactly like an arbitrary unknown command with those flags; neither exposes a feedback entry. This passes under normal Commander handling (src/cli/index.ts:53–59, 335–355; test/commands/retired-guidance-cli.test.ts:27–39). Requiring those global-option forms to fail would be a broader exit-status guarantee."
+      ],
+      "recordedRevision": 5
+    },
+    {
+      "reviewKind": "clarification",
+      "commit": "805c55f41de00a3c83448aef56d4de58bab0008f",
+      "basedOn": "31708e4f04a9920928a853f205e517ab6adb0069",
+      "result": "PASS",
+      "summary": "用户确认沿用独立审查已通过的普通未知命令语义：旧 feedback 提交失败；全局帮助和版本照常处理。仅更新设计说明、绑定记录和覆盖；实际 CLI 对照与现有退役入口测试均通过，未改变实现、验证方向或目标语义。",
+      "findings": [],
+      "recordedRevision": 6
     }
   ],
-  "opt": null,
-  "seal": null
+  "opt": {
+    "disposition": "delivered",
+    "opinions": [
+      {
+        "opinionId": "inspection-1",
+        "baseCommit": "805c55f41de00a3c83448aef56d4de58bab0008f",
+        "resultCommit": "805c55f41de00a3c83448aef56d4de58bab0008f",
+        "summary": "独立只读检查覆盖累计六项目标，没有发现需修复的正确性问题；未授权优化实现，交付不改代码。",
+        "findings": [
+          "update 的模板准备重复读取；暂不修改启动管线和内部 API，本次没有阻塞交付的性能问题。",
+          "setup 私有同步结果中三项计数调用方不读取；收益仅为局部清理，本次不扩大范围，保留真实迁移计数与诊断。",
+          "Optimizer 报告类型检查、活动 Change 校验及 diff 检查通过，未重跑行为测试。"
+        ],
+        "recordedRevision": 7
+      }
+    ]
+  },
+  "seal": {
+    "commit": "805c55f41de00a3c83448aef56d4de58bab0008f",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "Linux: 全套 2,835 通过、2 跳过（澄清不改变被测实现）；独立全量审查 938 项通过；澄清后退役 CLI 套件 18 项通过，另复测旧提交、全局帮助/版本对照及 gh 未调用；严格 Change 校验、架构校验、绑定记录覆盖通过。",
+    "assessment": "全量独立审查通过；用户确认已审阅的普通未知命令行为，澄清仅更新说明和记录。只读 Opt 无改动，不新增审查义务。证据适用于此提交；不声称验证真实 Agent 执行或原生 Windows/macOS 客户端。"
+  }
 }
