@@ -34,6 +34,7 @@ import {
 } from '../workflow-surface.js';
 import { ToolProfileRegistry } from './tool-profile/index.js';
 import { getCommonSkillTemplate } from './workflows/common.js';
+import type { SkillReferenceFile } from './types.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -82,7 +83,10 @@ interface SubagentWriteEntry {
 }
 
 interface SharedReferenceSource {
-  template: { referenceFiles?: readonly { path: string; content: string }[] };
+  template: {
+    referenceFiles?: readonly SkillReferenceFile[];
+    referenceDependencies?: readonly SkillReferenceFile[];
+  };
   workflowId: string;
 }
 
@@ -145,8 +149,8 @@ function buildPlan(request: ArtifactSyncRequest): ToolSyncPlan | null {
 }
 
 const REFERENCE_GROUPS = new Set([
-  'apply', 'archive', 'artifacts', 'build', 'configuration', 'explore',
-  'model', 'propose', 'quality', 'records', 'snack', 'testing',
+  'apply', 'archive', 'artifacts', 'build', 'configuration', 'debugging', 'explore',
+  'implementation', 'model', 'propose', 'quality', 'records', 'snack', 'testing',
 ]);
 
 function toSharedReferenceFileName(referencePath: string): string {
@@ -168,30 +172,32 @@ function assertToolNeutralReference(referencePath: string, content: string): voi
 export function collectSharedReferenceFiles(
   sources: readonly SharedReferenceSource[]
 ): SharedReferenceFile[] {
-  const byFileName = new Map<string, string>();
-  const references: SharedReferenceFile[] = [];
+  const byFileName = new Map<string, { workflowId: string; reference: SharedReferenceFile }>();
 
-  for (const source of sources) {
-    for (const referenceFile of source.template.referenceFiles ?? []) {
-      const fileName = toSharedReferenceFileName(referenceFile.path);
-      const previousSource = byFileName.get(fileName);
-      if (previousSource) {
-        throw new Error(
-          `Duplicate skill reference file name: ${fileName} from ${previousSource} and ${source.workflowId}`
-        );
-      }
-
-      assertToolNeutralReference(referenceFile.path, referenceFile.content);
-      byFileName.set(fileName, source.workflowId);
-      references.push({
-        fileName,
-        sourcePath: referenceFile.path,
-        content: referenceFile.content,
-      });
+  function add(source: SharedReferenceSource, file: SkillReferenceFile, dependency = false): void {
+    const fileName = toSharedReferenceFileName(file.path);
+    const previous = byFileName.get(fileName);
+    if (previous) {
+      // A dependency reuses the canonical file; two owners still conflict.
+      if (dependency && previous.reference.content === file.content) return;
+      throw new Error(
+        `Duplicate skill reference file name: ${fileName} from ${previous.workflowId} and ${source.workflowId}`
+      );
     }
+    assertToolNeutralReference(file.path, file.content);
+    byFileName.set(fileName, {
+      workflowId: source.workflowId,
+      reference: { fileName, sourcePath: file.path, content: file.content },
+    });
   }
 
-  return references;
+  for (const source of sources) {
+    for (const file of source.template.referenceFiles ?? []) add(source, file);
+  }
+  for (const source of sources) {
+    for (const file of source.template.referenceDependencies ?? []) add(source, file, true);
+  }
+  return [...byFileName.values()].map(({ reference }) => reference);
 }
 
 const STALE_SHARED_REFERENCE_FILES = [

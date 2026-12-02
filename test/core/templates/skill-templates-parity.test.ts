@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -13,6 +15,9 @@ import {
 } from '../../../src/core/templates/skill-templates.js';
 import { generateSkillContent } from '../../../src/core/shared/skill-generation.js';
 import { runTransforms } from '../../../src/core/templates/transforms/index.js';
+import { ArtifactSyncEngine, collectSharedReferenceFiles } from '../../../src/core/templates/sync-engine.js';
+import { generateSubagentContent } from '../../../src/core/shared/subagent-generation.js';
+import { getReviewerSubagentTemplate } from '../../../src/core/templates/workflows/reviewer.js';
 
 describe('skill templates split parity', () => {
   it('projects apply workflow stages and references from the canonical template', () => {
@@ -28,8 +33,10 @@ describe('skill templates split parity', () => {
     expect(rendered).toContain('Step 5: Seal');
     expect(rendered).toContain('## Apply Step 1: Preparation');
     expect(rendered).toContain('.xirang/references/quality/review.md');
-    expect(template.referenceFiles).toHaveLength(14);
+    expect(template.referenceFiles).toHaveLength(16);
     expect(template.referenceFiles?.map((file) => file.path)).toEqual(expect.arrayContaining([
+      'references/debugging/diagnosis.md',
+      'references/implementation/code-retirement.md',
       'references/apply/isolation-branch.md',
       'references/apply/isolation-worktree.md',
       'references/apply/isolation-current-branch.md',
@@ -59,6 +66,25 @@ describe('skill templates split parity', () => {
       runTransforms(instructions, { toolId: 'pi', workflowId, artifactType: 'skill' })
     );
     expect(readFileSync(path.resolve('.pi/skills', dirName, 'SKILL.md'), 'utf-8')).toBe(rendered);
+  });
+
+  it('keeps the tracked Pi Reviewer and its shared references equal to a fresh projection', async () => {
+    const projectPath = await mkdtemp(path.join(tmpdir(), 'xirang-guidance-parity-'));
+    try {
+      const version = JSON.parse(readFileSync(path.resolve('package.json'), 'utf-8')).version as string;
+      const reviewer = getReviewerSubagentTemplate();
+      expect(await readFile('.pi/agents/xirang-reviewer.md', 'utf-8')).toBe(generateSubagentContent(reviewer, 'pi', version));
+      const references = collectSharedReferenceFiles([{ template: reviewer, workflowId: reviewer.name }]);
+      expect(references.map(reference => reference.fileName)).toEqual(['debugging/diagnosis.md', 'implementation/code-retirement.md']);
+      await ArtifactSyncEngine.syncProjectReferences(projectPath, references);
+      for (const { fileName } of references) {
+        const relativePath = path.join('.xirang', 'references', fileName);
+        const projected = await readFile(path.join(projectPath, relativePath), 'utf-8');
+        expect(await readFile(relativePath, 'utf-8'), relativePath).toBe(projected);
+      }
+    } finally {
+      await rm(projectPath, { recursive: true, force: true });
+    }
   });
 
   it('renders every tracked workflow surface with canonical Semantic Model guidance', () => {

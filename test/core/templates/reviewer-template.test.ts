@@ -3,6 +3,7 @@ import { markdownCodeBlocks, markdownDecision } from '../../helpers/markdown-scr
 
 import { generateSubagentContent } from '../../../src/core/shared/subagent-generation.js';
 import { getReviewerSubagentTemplate } from '../../../src/core/templates/workflows/reviewer.js';
+import { getApplyChangeSkillTemplate } from '../../../src/core/templates/workflows/apply-change.js';
 
 describe('reviewer subagent template', () => {
   it('includes Xirang philosophy and shared semantic navigation context', () => {
@@ -13,6 +14,14 @@ describe('reviewer subagent template', () => {
     expect(prompt).toContain('testing/test-quality.md');
     expect(prompt).not.toMatch(/arch query[^\n]*(--relations|--depth)/);
     expect(prompt).toContain('semantic relationships');
+  });
+
+  it('shares the same projected reference dependencies as Apply', () => {
+    const reviewerRefs = getReviewerSubagentTemplate().referenceDependencies;
+    const applyRefs = getApplyChangeSkillTemplate().referenceFiles;
+    const sharedPaths = ['references/debugging/diagnosis.md', 'references/implementation/code-retirement.md'];
+    expect(reviewerRefs?.map(file => file.path)).toEqual(sharedPaths);
+    expect(reviewerRefs).toEqual(applyRefs?.filter(file => sharedPaths.includes(file.path)));
   });
 
   it('judges coverage by observable behavior evidence, not one test per Acceptance Case', () => {

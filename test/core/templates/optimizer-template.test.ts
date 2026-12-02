@@ -25,6 +25,6 @@ describe('optimizer subagent template', () => {
     expect(template.tools).toEqual(['read', 'grep', 'find', 'bash', 'write', 'edit']);
     expect(template.mode).toBe('workspace-write');
     expect(template.disallowedTools ?? []).toEqual([]);
-    expect(template.referenceFiles ?? []).toEqual([]);
+    expect(template.referenceDependencies ?? []).toEqual([]);
   });
 });

@@ -22,7 +22,7 @@ export interface SubagentTemplate {
   model?: string;
   mode?: string;
   metadata?: Record<string, string>;
-  referenceFiles?: readonly SkillReferenceFile[];
+  referenceDependencies?: readonly SkillReferenceFile[];
 }
 
 export function getInternalSubagentTemplates(): readonly SubagentTemplate[] {

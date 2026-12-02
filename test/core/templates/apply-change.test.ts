@@ -66,7 +66,7 @@ describe('apply change workflow template', () => {
 
   it('keeps the generated apply reference set complete', () => {
     const references = getApplyChangeSkillTemplate().referenceFiles ?? [];
-    expect(references).toHaveLength(14);
+    expect(references).toHaveLength(16);
     for (const reference of references) {
       expect(reference.content.length).toBeGreaterThan(0);
     }
@@ -173,6 +173,8 @@ describe('apply change workflow template', () => {
       'references/quality/seal.md',
       'references/quality/cli.md',
       'references/quality/recovery.md',
+      'references/debugging/diagnosis.md',
+      'references/implementation/code-retirement.md',
     ]);
 
     for (const reference of template.referenceFiles?.filter((file) => !file.path.includes('apply-step-2-')) ?? []) {

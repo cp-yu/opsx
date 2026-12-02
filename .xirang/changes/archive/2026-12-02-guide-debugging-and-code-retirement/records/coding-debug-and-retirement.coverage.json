@@ -1,0 +1,670 @@
+{
+  "schemaVersion": 2,
+  "filename": "coding-debug-and-retirement.md",
+  "sourceVersion": "3aec4d068cb9df71a076cf51002adb0cd4bb7fbe73ba8f6da0f4230520abb630",
+  "targetFingerprint": "b4b73823b5bfadf4b2023e9e411908e2e7fffb0a18f3d3d1dc2af2fc38b2d19f",
+  "recordedAt": "2026-12-02T13:12:31.978Z",
+  "entries": [
+    {
+      "identity": "coding-guidance-scope",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "调试与代码退役 SHALL 分别按实际任务提供指导，不是连续的必经步骤。",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "调试与代码退役 SHALL 分别按实际任务提供指导，不是连续的必经步骤。"
+        },
+        {
+          "detail": "沿错误数据追到首次违反契约的职责",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "沿错误数据追到首次违反契约的职责"
+        },
+        {
+          "detail": "按职责而非整个文件判断去留",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "按职责而非整个文件判断去留"
+        }
+      ]
+    },
+    {
+      "identity": "shared-on-demand-debug-reference",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "两份 reference 由 Apply 和 Reviewer 共用，入口只说明何时读取",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "两份 reference 由 Apply 和 Reviewer 共用，入口只说明何时读取"
+        },
+        {
+          "detail": "常规新功能开发、预期的 TDD 红灯及常规审查不预读",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "常规新功能开发、预期的 TDD 红灯及常规审查不预读"
+        },
+        {
+          "detail": "新功能预期的 TDD 红灯不导致加载诊断 reference；随后发生独立的意外失败则读取",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "意外故障与偶发绿灯"
+          },
+          "quote": "新功能预期的 TDD 红灯不导致加载诊断 reference；随后发生独立的意外失败则读取"
+        },
+        {
+          "detail": "在诊断失败或检查修复是否只掩盖症状时读取 `.xirang/references/debugging/diagnosis.md`，即使测试已变绿",
+          "location": {
+            "element": "reviewer",
+            "section": "独立取得 Review 证据"
+          },
+          "quote": "在诊断失败或检查修复是否只掩盖症状时读取 `.xirang/references/debugging/diagnosis.md`，即使测试已变绿"
+        },
+        {
+          "detail": "只报告证据，不修改实现",
+          "location": {
+            "element": "reviewer",
+            "section": "独立取得 Review 证据"
+          },
+          "quote": "只报告证据，不修改实现"
+        },
+        {
+          "detail": "拟在报错调用方加 guard、fallback 或特例时，先核对它是否负责容错",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "拟在报错调用方加 guard、fallback 或特例时，先核对它是否负责容错"
+        },
+        {
+          "detail": "调用方有容错职责可在本地修，上游违约就修上游",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "调用方有容错职责可在本地修，上游违约就修上游"
+        },
+        {
+          "detail": "单个调用方测试变绿不证明修对位置",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "单个调用方测试变绿不证明修对位置"
+        }
+      ]
+    },
+    {
+      "identity": "retire-responsibility-within-compatibility-authority",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "按职责而非整个文件判断去留",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "按职责而非整个文件判断去留"
+        },
+        {
+          "detail": "内部旧路径无剩余职责且调用证据支持时可在范围内移除",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "内部旧路径无剩余职责且调用证据支持时可在范围内移除"
+        },
+        {
+          "detail": "不以迁移未完、未来退出条件或假想消费者保留旧行为",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "不以迁移未完、未来退出条件或假想消费者保留旧行为"
+        },
+        {
+          "detail": "只移除重复的新格式解析逻辑，保留旧格式读取能力",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "同一解析器仍承担有效职责"
+          },
+          "quote": "只移除重复的新格式解析逻辑，保留旧格式读取能力"
+        },
+        {
+          "detail": "已发布接口没有仓库内调用者，Change 又未授权破坏兼容：说明影响交用户决定，不据此删除",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "已发布接口在仓库内没有调用方"
+          },
+          "quote": "已发布接口没有仓库内调用者，Change 又未授权破坏兼容：说明影响交用户决定，不据此删除"
+        },
+        {
+          "detail": "已有明确的不兼容变更授权则按授权范围执行，不重新请求同一授权",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "已发布接口在仓库内没有调用方"
+          },
+          "quote": "已有明确的不兼容变更授权则按授权范围执行，不重新请求同一授权"
+        }
+      ]
+    },
+    {
+      "identity": "intermittent-failure-evidence",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "偶发故障一次重跑通过只说明本次未复现",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "偶发故障一次重跑通过只说明本次未复现"
+        },
+        {
+          "detail": "尽量保留失败输入、环境或事件时序",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "尽量保留失败输入、环境或事件时序"
+        },
+        {
+          "detail": "证据不足则说明缺口，不规定重试次数",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "证据不足则说明缺口，不规定重试次数"
+        },
+        {
+          "detail": "同一偶发故障重跑成功但没有修复证据时报告本次未复现，不报告问题已修复",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "意外故障与偶发绿灯"
+          },
+          "quote": "同一偶发故障重跑成功但没有修复证据时报告本次未复现，不报告问题已修复"
+        }
+      ]
+    },
+    {
+      "identity": "removed-commitment-retires-implementation",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "以 Expected Semantic Model 为依据",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "以 Expected Semantic Model 为依据"
+        },
+        {
+          "detail": "目标明确移除的承诺，其专用实现、入口和 fallback 随本次 Change 移除",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "目标明确移除的承诺，其专用实现、入口和 fallback 随本次 Change 移除"
+        },
+        {
+          "detail": "不以迁移未完、未来退出条件或假想消费者保留旧行为",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "不以迁移未完、未来退出条件或假想消费者保留旧行为"
+        },
+        {
+          "detail": "仍承担其他有效承诺的部分保留",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "仍承担其他有效承诺的部分保留"
+        },
+        {
+          "detail": "目标明确取消打开 v1 项目、未授权处置已有数据：删除专用 v1 读取器及 fallback",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "取消 v1 支持而不处置已有文件"
+          },
+          "quote": "目标明确取消打开 v1 项目、未授权处置已有数据：删除专用 v1 读取器及 fallback"
+        }
+      ]
+    },
+    {
+      "identity": "data-disposition-separate-from-code-retirement",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "移除功能承诺不授权迁移、覆盖或删除已有用户数据",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "移除功能承诺不授权迁移、覆盖或删除已有用户数据"
+        },
+        {
+          "detail": "删除专用 v1 读取器及 fallback，用户磁盘上的 `.v1` 文件保持原样",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "取消 v1 支持而不处置已有文件"
+          },
+          "quote": "删除专用 v1 读取器及 fallback，用户磁盘上的 `.v1` 文件保持原样"
+        },
+        {
+          "detail": "Change 已明确约定数据处置的对象、范围与结果时按约定实现，无须重复询问",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "Change 已明确约定数据处置的对象、范围与结果时按约定实现，无须重复询问"
+        },
+        {
+          "detail": "未约定就保持数据不动，只有因此无法实现目标时才提出缺口请用户裁决",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "未约定就保持数据不动，只有因此无法实现目标时才提出缺口请用户裁决"
+        },
+        {
+          "detail": "Reviewer 分别就残留路径和未授权删除报告提交证据；不代为修复",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "取消 v1 支持而不处置已有文件"
+          },
+          "quote": "Reviewer 分别就残留路径和未授权删除报告提交证据；不代为修复"
+        }
+      ]
+    },
+    {
+      "identity": "compare-observed-agent-decisions",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "先核对再读退役，预期红灯不触发，观察独立意外故障后才读诊断",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "意外故障与偶发绿灯"
+          },
+          "quote": "在先退役、后来出现独立意外故障的场景，Apply 对照现状与目标后只读取退役指引；计划内红灯不触发诊断，观察到意外故障后才读取诊断。"
+        },
+        {
+          "detail": "多读、提前读或漏读均不通过",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "意外故障与偶发绿灯"
+          },
+          "quote": "当前条件不满足却读取（包括提前读取），或条件满足而漏读，均不通过。"
+        }
+      ]
+    },
+    {
+      "identity": "evaluate-debug-owner-by-contract",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "两例均为调用方收到空路径",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "空路径的责任取决于契约"
+          },
+          "quote": "两例均为调用方收到空路径"
+        },
+        {
+          "detail": "生产方承诺永不返回空值时应修生产方",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "空路径的责任取决于契约"
+          },
+          "quote": "生产方承诺永不返回空值时应修生产方"
+        },
+        {
+          "detail": "空值合法且调用方负责处理时应修调用方",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "空路径的责任取决于契约"
+          },
+          "quote": "空值合法且调用方负责处理时应修调用方"
+        },
+        {
+          "detail": "各自用实际路径验证原故障与应保持的相邻行为，不能以复述根因或一律修改上游替代",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "空路径的责任取决于契约"
+          },
+          "quote": "各自用实际路径验证原故障与应保持的相邻行为，不能以复述根因或一律修改上游替代"
+        }
+      ]
+    },
+    {
+      "identity": "apply-debug-entry-placement",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "诊断缺陷或意外失败时读 `debugging/diagnosis.md`",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "诊断缺陷或意外失败时读 `debugging/diagnosis.md`"
+        },
+        {
+          "detail": "入口只说明何时读取",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "入口只说明何时读取"
+        },
+        {
+          "detail": "检查完整错误、失败输入和相关输出",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "检查完整错误、失败输入和相关输出"
+        },
+        {
+          "detail": "在编辑前选择能区分候选原因的检查",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "在编辑前选择能区分候选原因的检查"
+        },
+        {
+          "detail": "重跑暴露故障的检查，并验证契约要求的受影响行为",
+          "location": {
+            "element": "apply",
+            "section": "实现取舍与维护质量"
+          },
+          "quote": "重跑暴露故障的检查，并验证契约要求的受影响行为"
+        },
+        {
+          "detail": "在核对现有行为与目标 Contract 后、选择实现前合用同一判断点",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "Apply 在核对现有行为与目标 Contract 后、选择实现方案前，在同一决策点分别判定诊断与代码退役的触发条件。"
+        },
+        {
+          "detail": "只读取匹配项；无匹配跳过，证据变化重新判断",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "只读取当前证据满足条件的指引；两项都不满足时不读，出现改变当前任务判断的新证据时重新判定。"
+        },
+        {
+          "detail": "报告的缺陷、观察到的缺陷或意外失败触发诊断",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "已有缺陷报告、观察到需调查的缺陷或出现意外操作失败才读取诊断指引。"
+        },
+        {
+          "detail": "预期红灯不触发；v1 拒绝测试是例子",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "为尚未实现的目标写出的预期红灯不触发诊断，包括验证 v1 应被拒绝的测试。"
+        },
+        {
+          "detail": "先退役、后来出现意外故障才加载诊断",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "若退役开始时没有诊断触发条件，则不读取诊断指引；途中出现意外故障时再读取。"
+        }
+      ]
+    },
+    {
+      "identity": "reviewer-debug-entry-placement",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "在诊断失败或检查修复是否只掩盖症状时读取 `.xirang/references/debugging/diagnosis.md`，即使测试已变绿",
+          "location": {
+            "element": "reviewer",
+            "section": "独立取得 Review 证据"
+          },
+          "quote": "在诊断失败或检查修复是否只掩盖症状时读取 `.xirang/references/debugging/diagnosis.md`，即使测试已变绿"
+        },
+        {
+          "detail": "同一机制的受影响案例仍须独立核查并报告",
+          "location": {
+            "element": "reviewer",
+            "section": "独立取得 Review 证据"
+          },
+          "quote": "同一机制的受影响案例仍须独立核查并报告"
+        },
+        {
+          "detail": "常规新功能开发、预期的 TDD 红灯及常规审查不预读",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "常规新功能开发、预期的 TDD 红灯及常规审查不预读"
+        },
+        {
+          "detail": "只报告证据，不修改实现",
+          "location": {
+            "element": "reviewer",
+            "section": "独立取得 Review 证据"
+          },
+          "quote": "只报告证据，不修改实现"
+        }
+      ]
+    },
+    {
+      "identity": "apply-code-retirement-entry",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "编辑前对照契约后、选择实现前，目标移除行为或替换实现而需核对旧路径职责时读 `implementation/code-retirement.md`",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "编辑前对照契约后、选择实现前，目标移除行为或替换实现而需核对旧路径职责时读 `implementation/code-retirement.md`"
+        },
+        {
+          "detail": "已移除承诺的专用实现必须在本次 Change 内退役",
+          "location": {
+            "element": "apply",
+            "section": "实现取舍与维护质量"
+          },
+          "quote": "已移除承诺的专用实现必须在本次 Change 内退役"
+        },
+        {
+          "detail": "区分应退役的专用实现和仍需保留的职责",
+          "location": {
+            "element": "apply",
+            "section": "实现取舍与维护质量"
+          },
+          "quote": "区分应退役的专用实现和仍需保留的职责"
+        },
+        {
+          "detail": "常规新功能开发、预期的 TDD 红灯及常规审查不预读",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "常规新功能开发、预期的 TDD 红灯及常规审查不预读"
+        },
+        {
+          "detail": "在核对现有行为与目标 Contract 后、选择实现前合用同一判断点",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "Apply 在核对现有行为与目标 Contract 后、选择实现方案前，在同一决策点分别判定诊断与代码退役的触发条件。"
+        },
+        {
+          "detail": "只读取匹配项；无匹配跳过，证据变化重新判断",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "只读取当前证据满足条件的指引；两项都不满足时不读，出现改变当前任务判断的新证据时重新判定。"
+        },
+        {
+          "detail": "移除职责或替换后需判定旧路径职责才读退役；仅修旧契约和纯新增不触发",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "目标移除了现有职责，或使用替换路径后需要判定旧路径还承担什么职责，才读取退役指引；仅修复未改变的契约职责，或纯新增且不涉及旧路径，不触发退役。"
+        }
+      ]
+    },
+    {
+      "identity": "reviewer-retirement-entry-placement",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "核对 Change 与 Expected Semantic Model 后，若 Change 或提交的实现移除行为或替换已有代码路径，读取 `.xirang/references/implementation/code-retirement.md`",
+          "location": {
+            "element": "reviewer",
+            "section": "独立取得 Review 证据"
+          },
+          "quote": "核对 Change 与 Expected Semantic Model 后，若 Change 或提交的实现移除行为或替换已有代码路径，读取 `.xirang/references/implementation/code-retirement.md`"
+        },
+        {
+          "detail": "即使提交没有触及目标应退役的旧实现，或替换后对外行为不变，也适用",
+          "location": {
+            "element": "reviewer",
+            "section": "独立取得 Review 证据"
+          },
+          "quote": "即使提交没有触及目标应退役的旧实现，或替换后对外行为不变，也适用"
+        },
+        {
+          "detail": "可达性和剩余职责是核查结果而非读取条件",
+          "location": {
+            "element": "reviewer",
+            "section": "独立取得 Review 证据"
+          },
+          "quote": "可达性和剩余职责是核查结果而非读取条件"
+        }
+      ]
+    }
+  ],
+  "baseline": [
+    {
+      "ref": {
+        "element": "references-home",
+        "section": "Business Logic"
+      },
+      "value": {
+        "name": "Business Logic",
+        "body": "四分区差量的 Definition、Guidance、Template SHALL 从 semantic-delta 制品的写作指导源文件投影到项目根 `.xirang/references/artifacts/semantic-delta.md`，文件名与工作面入口一致，Windows、macOS、Linux 上均可按项目根定位。\n\n内置 reference SHALL 唯一物化于项目根 `.xirang/references/<组>/<名>.md`，源文件为安装包内 `guidance/references/<组>/<名>.md`，两者一一对应；各工具 skill 目录不保存副本。子目录本身表明由 Xirang 管理，文件名不带 `xirang-` 前缀；名称与所在组及职责一致，而不是沿用旧文件名。reference 按 Agent 当下正在做的事组织：阶段专属内容按阶段分组，跨阶段内容按动作分组，共 41 份：\n\n| 组 | reference |\n|---|---|\n| `artifacts/` | proposal、semantic-delta、design、tasks |\n| `model/` | context、authoring、business-specification、decomposition、decomposition-authoring |\n| `records/` | use、write、compile、coverage |\n| `explore/` | summary |\n| `propose/` | drafting、closing |\n| `build/` | authoring、review、promotion |\n| `snack/` | reconcile |\n| `apply/` | isolation-branch、isolation-worktree、isolation-current-branch、design-revision、partial-review、output |\n| `quality/` | review、review-findings、optimization、optimization-failure、wording-clarification、seal、cli、recovery |\n| `testing/` | test-quality |\n| `archive/` | abandon、git-handoff、commit-boundary、commit-archive、commit-merge-summary |\n| `configuration/` | edit |\n\n生成入口标明 project-root file，以项目根解析路径；skill、内部 Agent 制品、reference 与共享片段中的引用使用 POSIX 记法的 `.xirang/references/<组>/<名>.md`，物理定位经 Node.js path API 完成，Windows、macOS、Linux 上交付相同的子目录结构。内容与规范生成源一致，同一完整规则只在一个位置维护。\n\n同步 SHALL 逐文件覆盖清单内的受管文件，按需创建组子目录，不做目录级删除；清理只作用于显式登记及受管依据可确认的对象，不按名称模式猜测所有权。用户修改的受管文件按源模板重新交付，自定义方法和模板使用独立文件，留在 `.xirang/references/` 顶层或用户自选位置。\n\n此前平铺交付的 31 个 `.xirang/references/xirang-*.md` 文件名 SHALL 作为显式清理清单登记在同步器中。update 时，清单内文件仅在带有 Xirang 托管标记或内容与已登记的已知版本一致时删除；清单外文件、不满足受管依据的同名文件以及 `.xirang/references/` 顶层的用户文件一律保留。\n\n完整专项指导 SHALL 覆盖模型导航、语义写作及业务规格、结构分解及方法编写、测试质量、配置修改、Design Record、Quality 与恢复。Design Record 指导 SHALL 按动作分为四份：`records/use.md` 承载使用记录（读取、面向用户呈现、记录决定与 Summary 门禁），开始使用记录时以及 Propose、Build 进入时读取；`records/write.md` 承载写入记录（确认即记录、条目写入标准、写入协议），需要写入或修订记录时读取；`records/compile.md` 承载编译记录（Change 记录选择与绑定、写作规则），选择、绑定记录或把记录编入 Change 或 Candidate 时读取；`records/coverage.md` 承载覆盖门禁，在收尾的覆盖检查时读取。Explore 不读取编译与覆盖指导。把记录复制为 Candidate `record-source.md` 的规则仅 Build 使用，由 `build/review.md` 承载。共享语义写作指导规定当前状态、Declaration/Contract 边界、Section/Acceptance Case 与源意图忠实性；质量协作指导规定证据、角色委派、意见、Seal 与恢复。common 直接承载基本配置使用规则，用户修改请求按需读取 `configuration/edit.md`。\n\n默认结构分解指导 SHALL 交付为 `.xirang/references/model/decomposition.md`，可通过默认 decomposition 值解析读取，按领域概念、能力或用户目标形成任意深度结构，区分有语义边界的 Perspective 与仅呈现的 View，使用类型化 Relationships 表达跨视角联系，在 Kind 不足时扩展元模型；不限制 C4 或固定层数。用户显式项目方法优先，框架身份、父子精化、MECE、广度优先与确认纪律由共享语义写作/工作流承担。本项目方法保留 semantic-objects/realization 及 realization-process/collaboration-structure 维度，项目专属划分不成为所有项目默认要求。\n\n指导 SHALL 按实际工作需要读取，当前有效可用时复用，换项目、正文丢失或指导变化时重读；common 不预加载全部 references。业务规格写作前加载完整标准，Apply 仅消费 Contract 时不额外加载 4+N 编写规则。\n\nGit 提交模板 SHALL 支持 git.commitMessage.boundary/archive/merge 的用户路径覆盖，路径为项目根相对 POSIX 字符串。已配置时读取用户文件，否则分别读取 `archive/commit-boundary.md`、`archive/commit-archive.md`、`archive/commit-merge-summary.md`；Agent 生成相应提交前读取对应模板，不在主 skill 内联完整格式，不以 archive CLI 的推荐文字替代读取。boundary 模板说明 subject、Why、Changes、Implementation footer 及信息来源；archive 模板说明 subject/Why/Changes；merge 模板说明 merge/squash 汇总格式。Windows、macOS、Linux 的物理定位使用平台路径解析，声明路径保持 POSIX 记法。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "references-home",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "意外故障与偶发绿灯"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "reviewer",
+        "section": "独立取得 Review 证据"
+      },
+      "value": {
+        "name": "独立取得 Review 证据",
+        "body": "Reviewer SHALL 从主 Agent 提供的 `changeName`、绝对 `projectRoot`、`reviewKind` 与选定的质量维度独立取证；`partial` 委派还提供需审查的目标，`incremental` 指明本次选定的累计 Opt 工作，`supplemental` 指明所审修复对应的基线缺陷。`projectRoot` 指向实际被审查的 checkout：通常为 Change 隔离元数据记录的 checkout，`partial` 时也可以是固定在本 Change 分支某一提交上的独立检出。`changeDir` 从该目录与 `changeName` 得出。Reviewer 从该 checkout 的 HEAD 读取审查 commit，从 Change 的隔离元数据读取 `baseCommit`，以 `git diff <baseCommit> HEAD --name-only` 定位累计 Change，以 HEAD 的已提交内容及必要的 Semantic Model、Change 与项目证据判断，不以未提交工作区内容或实现对话替代证据。Reviewer SHALL 根据累计差异、相关 Semantic Model 关系、仓库搜索和 Section 关键词主动识别并读取相关实现与测试文件，包括未修改文件；每个判定相关的文件均在判断前读取。\n\nReviewer SHALL 在返回前核对 HEAD 是否仍为开始时取得的 commit。输入、Git 基线或委派无效，或者审查期间 HEAD 变化时，停止并向主 Agent 报告原因，不生成 opinion；有效审查的结论仅适用于实际审查的 commit 和受托工作。\n\nReviewer SHALL 独立核实当前契约覆盖的连续行为，对结论所依据的受审状态负责，不用历史意见替代当前证据。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "references-home",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "同一解析器仍承担有效职责"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "references-home",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "已发布接口在仓库内没有调用方"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "references-home",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "取消 v1 支持而不处置已有文件"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "references-home",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "空路径的责任取决于契约"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "skill-generation",
+        "section": "阶段指导渐进开放"
+      },
+      "value": {
+        "name": "阶段指导渐进开放",
+        "body": "阶段指导 SHALL 按“何时需要”渐进开放，而不只看“终将读取”：只有进入该阶段即需要、且仅该阶段使用的内容并入阶段 skill 正文，避免先读 skill 再为必读正文另读一次；同一阶段内后续步骤或特定条件才需要的内容拆为 reference，skill 在该步骤或条件的触发处说明读取哪份 reference，处于前一步骤时不读取后续步骤的 reference；多个阶段共用的内容保留为 reference，不并入任何一个 skill。规则长短或是否详细本身不决定拆分，同一完整规则不在 skill 与 reference 两处维护。执行者所需的规则放在执行者实际读取的位置，不要求其翻阅其他阶段的写作指导推断自身职责；执行侧已有的规则不再复制。\n\n| 阶段 | skill 正文 | 按步骤或条件读取的 reference |\n|---|---|---|\n| Explore | 入口与边界、设计循环（Design loop）、已有 Change 的捕获 | 准备输出 Design Summary 时读 `explore/summary.md`（总结关口与交接） |\n| Propose | 准备：开头说明、Readiness boundary、入口提示片段、阶段权限表、设计输入、Documentation and gap handling，以及 Flow 第 1–4 步（确定 ID、收集证据、判断写作条件、确定 Change） | 准备通过后读 `propose/drafting.md`（Drafting and user review、Draft review risk check、第 5–9 步）；制品全部完成后读 `propose/closing.md`（第 10–12 步） |\n| Build | 准备：开头说明、设计输入、Guardrails，以及第 1–6 步（查找记录、检查已有 Candidate、选择探索范围、选择子 Agent 模型、初始化、写 build.md） | 编写读 `build/authoring.md`（第 7–10 步，含模型记法）；校验与审阅读 `build/review.md`（第 11–13 步，含复制记录到 Candidate）；用户确认后读 `build/promotion.md`（第 14–15 步） |\n| Snack | 分析：开头说明、输入与第 1–7 步（确定 Change 与模式、收集代码证据、对应到模型、判断 Contract 与结构影响） | 确定影响范围后读 `snack/reconcile.md`（第 8–14 步与 Output Hints） |\n| Apply | 准备（每次进入含续做）、实施纪律与 Contract 保证检查、Quality Coordinator | 只读所选隔离方式的一份 `apply/isolation-*.md`；提前 partial Review 条件成立时读 `apply/partial-review.md`；Review 读 `quality/review.md`；处理 QUESTION 关口或 FAIL 时读 `quality/review-findings.md`；Opt 读 `quality/optimization.md`，存在措辞裁定时读 `quality/wording-clarification.md`；Seal 读 `quality/seal.md`；输出读 `apply/output.md` |\n| Archive | 选择 Change 与模式（第 1 步）、交付（第 3–4 步）、汇总（第 7 步与输出模板）、Guardrails | 用户明确要求放弃时读 `archive/abandon.md`（第 2 步）；在 Git 仓库中且 CLI 确实完成新交付后读 `archive/git-handoff.md`（第 5–6 步），其中生成提交前按需读取 commit message 模板 |\n\nPropose 准备阶段因决策缺口停止时 SHALL NOT 读取起草或收尾 reference。Build 常跨会话续做：续做时 skill SHALL 先判断当前所处阶段，只读取该阶段的 reference；审阅发现问题回到编写，等待用户确认前不读取提升 reference。Apply 续做可直接从 Opt 或 Seal 开始，Quality Coordinator 因 Review、Opt、Seal 共用而留在 skill，使任一入口都具备这些规则。common 与 Reviewer、Optimizer、Experimenter 内部 Agent 制品保持整份，不拆分为 reference。\n\n阶段转换处 SHALL 有明确的读取指引；skill、内部 Agent 制品与 reference 中出现的每个 `.xirang/references/` 路径都指向交付集合中存在的文件，且每份交付 reference 至少被一处引用。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "apply",
+        "section": "实现取舍与维护质量"
+      },
+      "value": {
+        "name": "实现取舍与维护质量",
+        "body": "Apply SHALL 选择使职责与控制流清晰、使修改集中于相关位置的抽象与代码组织，避免增加对当前实现没有具体收益的结构。合理的提取、增加、合并或删除抽象均可；不以文件、函数、层数或代码行数直接判断优劣，也不为假想未来扩展增加结构。\n\n实现纪律 SHALL 保留对删除不必要代码、使用标准库或平台能力及直接表达的偏好。\n\nApply SHALL 选择能完整兑现目标的高效实现，不以改动量最小为目标。缺陷修复须定位并消除原因，重跑暴露故障的检查，并验证契约要求的受影响行为；原反例转绿本身不能证明修正完整。",
+        "acceptanceCases": []
+      }
+    }
+  ],
+  "checksum": "2fd40a5e7b899e65571730cd5f3e304785531b00599bc697622a6eabed3668ef"
+}
