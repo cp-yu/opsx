@@ -1,0 +1,28 @@
+---
+entity: element-declaration
+identity: tool-invocation-references
+kind: element
+parent: agent-tool-integration
+title: Tool Invocation References
+definition: Tool Invocation References 定义 workflow 引用在不同工具表面上的渲染规则：通过显式工具表面元数据渲染用户可调用 workflow 引用，缺少精确语法时使用中性 skill invocation 文案，不通过字符串猜测生成引用。
+---
+
+## MODIFIED Sections
+
+### Section: Workflow 引用 SHALL 通过显式工具表面元数据渲染
+
+系统 SHALL 按 `workflowId` 识别共享清单中已登记的阶段，使用其显式 `skillDirName` 渲染工具 guidance 中的引用。阶段标识和交付名称各有一个来源，不另设同义阶段标识，不拼接或猜测 skill 名。只转换可解析的工作流引用，未登记的普通文本保持原样。
+
+对 `workflowId: archive`，实际交付名是 `xirang-archive-change`。下列提示以全新安装实际提供的入口为准，不依赖用户目录中可能残留的旧命令：
+
+| 工具 | 归档阶段的调用提示 |
+|---|---|
+| Codex | `$xirang-archive-change` |
+| Claude Code | `/xirang-archive-change`（工具原生 skill 调用） |
+| Pi | `/skill:xirang-archive-change` |
+| OpenCode 或其他没有已确认原生快捷语法的工具 | 中性文字明确写出 `xirang-archive-change`，不提示依赖旧命令文件的 `/xirang-archive`。 |
+
+调用提示 SHALL 保留原有动作、触发条件、参数及阶段切换和授权边界。以 OpenCode 的两个入口为例：
+
+- Apply 完成全部任务且 Seal 通过，给出归档指引，保留自然语言入口和 Change 名，不自动归档：Archive ready. Request Archive in natural language or invoke the `xirang-archive-change` skill with `<change-name>` to complete the workflow.
+- Propose 就绪检查发现孤立决策时留在当前阶段；需要较多设计工作时建议 Explore，不自动切换：confirm an isolated decision here or recommend the `xirang-explore` skill for substantial design work.
