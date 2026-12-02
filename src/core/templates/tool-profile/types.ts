@@ -10,5 +10,4 @@ export interface ToolProfile {
   skillsDir?: string;
   agentsDir?: string;
   agentFormat?: 'markdown' | 'toml';
-  transforms: string[];
 }

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -15,41 +14,7 @@ import {
 import { generateSkillContent } from '../../../src/core/shared/skill-generation.js';
 import { runTransforms } from '../../../src/core/templates/transforms/index.js';
 
-const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
-};
-
-function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map(stableStringify).join(',')}]`;
-  }
-
-  if (value && typeof value === 'object') {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, item]) => `${JSON.stringify(key)}:${stableStringify(item)}`);
-
-    return `{${entries.join(',')}}`;
-  }
-
-  return JSON.stringify(value);
-}
-
-function hash(value: string): string {
-  return createHash('sha256').update(value).digest('hex');
-}
-
 describe('skill templates split parity', () => {
-  it('preserves untouched template function payloads exactly', () => {
-    const functionFactories: Record<string, () => unknown> = {
-    };
-
-    const actualHashes = Object.fromEntries(
-      Object.entries(functionFactories).map(([name, fn]) => [name, hash(stableStringify(fn()))])
-    );
-
-    expect(actualHashes).toEqual(EXPECTED_FUNCTION_HASHES);
-  });
-
   it('projects apply workflow stages and references from the canonical template', () => {
     const template = getApplyChangeSkillTemplate();
     const rendered = generateSkillContent(template, 'PARITY-BASELINE');
@@ -83,6 +48,7 @@ describe('skill templates split parity', () => {
   });
 
   it.each([
+    ['apply', 'xirang-apply-change', getApplyChangeSkillTemplate],
     ['build', 'xirang-build', getBuildSkillTemplate],
     ['explore', 'xirang-explore', getExploreSkillTemplate],
     ['propose', 'xirang-propose', getXirangProposeSkillTemplate],
@@ -102,7 +68,7 @@ describe('skill templates split parity', () => {
       ['explore', getExploreSkillTemplate],
       ['apply', getApplyChangeSkillTemplate],
       ['archive', getArchiveChangeSkillTemplate],
-      ['build', getBuildSkillTemplate],
+    ['build', getBuildSkillTemplate],
       ['snack', getSnackSkillTemplate],
     ];
 

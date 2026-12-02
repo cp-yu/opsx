@@ -8,30 +8,6 @@
 import { AI_TOOLS } from '../../config.js';
 import type { ToolProfile } from './types.js';
 
-// ---------------------------------------------------------------------------
-// Transform ID constants
-// ---------------------------------------------------------------------------
-
-export const TRANSFORM_IDS = {
-  CODEX_COMMAND_REFS: 'codex-command-refs',
-  OPENCODE_COMMAND_REFS: 'opencode-command-refs',
-  PI_COMMAND_REFS: 'pi-command-refs',
-  CLAUDE_COMMAND_REFS: 'claude-command-refs',
-} as const;
-
-// ---------------------------------------------------------------------------
-// Build profiles from AI_TOOLS
-// ---------------------------------------------------------------------------
-
-function resolveTransforms(toolId: string): string[] {
-  const transforms: string[] = [];
-  if (toolId === 'codex') transforms.push(TRANSFORM_IDS.CODEX_COMMAND_REFS);
-  if (toolId === 'opencode') transforms.push(TRANSFORM_IDS.OPENCODE_COMMAND_REFS);
-  if (toolId === 'pi') transforms.push(TRANSFORM_IDS.PI_COMMAND_REFS);
-  if (toolId === 'claude') transforms.push(TRANSFORM_IDS.CLAUDE_COMMAND_REFS);
-  return transforms;
-}
-
 function buildProfiles(): ToolProfile[] {
   return AI_TOOLS
     .filter((t) => t.available)
@@ -41,7 +17,6 @@ function buildProfiles(): ToolProfile[] {
       skillsDir: t.skillsDir,
       ...(t.agentsDir ? { agentsDir: t.agentsDir } : {}),
       ...(t.agentFormat ? { agentFormat: t.agentFormat } : {}),
-      transforms: resolveTransforms(t.value),
     }));
 }
 

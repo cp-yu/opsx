@@ -11,7 +11,7 @@
   - Contract: `agent-workbench-projection` / Section "Business Logic"
   - Verify: 六个阶段的身份和实际安装名一一对应，归档阶段仍交付 xirang-archive-change；冗余命令标识、标题和标签不再维护，common 中的阶段用途说明不变。
 
-- [ ] G3: 让工作流调用提示指向真实 skill，消除无效配置及重复改写实现。
+- [x] G3: 让工作流调用提示指向真实 skill，消除无效配置及重复改写实现。
   - Contract: `agent-workbench-projection` / Section "Business Logic"
   - Contract: `agent-tool-integration` / Section "使用显式工具表面调用语法"
   - Contract: `tool-invocation-references` / Section "Workflow 引用 SHALL 通过显式工具表面元数据渲染"

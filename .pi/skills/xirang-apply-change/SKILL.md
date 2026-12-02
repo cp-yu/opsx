@@ -85,4 +85,6 @@ Raise open-ended coverage as a scope question for the user with a bounded readin
 
   After the correction, recheck with the same counterexample and one neighboring case not used to design it. When existing evidence verifies only the wording of generated instructions, say so. The number of failures alone is not a reason to ask the user; ask only when resolving the issue requires a decision about intent or scope, including the decision above.
 
-When the seal passes, end with an explicit call-to-action: `Archive ready. Request Archive in natural language or run /skill:xirang-archive-change <change-name> to complete the workflow.`
+When the seal passes, end with an explicit call-to-action:
+
+> Archive ready. Request Archive in natural language or run `/skill:xirang-archive-change <change-name>` to complete the workflow.

@@ -160,7 +160,7 @@ function toSharedReferenceFileName(referencePath: string): string {
 }
 
 function assertToolNeutralReference(referencePath: string, content: string): void {
-  if (/\/xirang:|\$xirang-|(?:^|[^\w./-])\/(?:skill:)?xirang-/m.test(content)) {
+  if (/\[\[(?:skill|invoke):|\/xirang:|\$xirang-|(?:^|[^\w./-])\/(?:skill:)?xirang-/m.test(content)) {
     throw new Error(`Tool-specific syntax in skill reference file: ${referencePath}`);
   }
 }

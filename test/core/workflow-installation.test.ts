@@ -959,7 +959,43 @@ describe('workflow installation planning', () => {
     ).toThrow(/Duplicate skill reference file name: archive\/details\.md/);
   });
 
-  it.each(['/xirang:archive', '$xirang-archive-change', '/xirang-archive', '/xirang-archive-change', '/skill:xirang-archive-change'])(
+  describe.each([
+    ['codex', '.codex', '$'],
+    ['claude', '.claude', '/'],
+    ['pi', '.pi', '/skill:'],
+    ['opencode', '.opencode', null],
+    ['cursor', '.cursor', null],
+  ])('%s workflow invocation in installed guidance', (toolId, toolDir, prefix) => {
+    async function installSkill(workflowId: string, directory: string) {
+      const result = await ArtifactSyncEngine.syncOne({ toolId, projectPath: testDir, workflows: [workflowId, 'archive', 'explore'], version: '0.0.0-test' });
+      expect(result.error).toBeUndefined();
+      return fs.readFile(path.join(testDir, toolDir, 'skills', directory, 'SKILL.md'), 'utf8');
+    }
+
+    async function expectTarget(text: string, name: string) {
+      await expect(fs.access(path.join(testDir, toolDir, 'skills', name, 'SKILL.md'))).resolves.toBeUndefined();
+      expect(text.match(/(?:\$|\/(?:skill:)?)xirang-[a-z-]+/g) ?? []).toEqual(prefix === null ? [] : [prefix + name]);
+      if (prefix === null) expect(text).toContain('`' + name + '`');
+    }
+
+    it('offers the installed Archive entry only after Seal and passes the Change name', async () => {
+      const instructions = await installSkill('apply', 'xirang-apply-change');
+      const handoff = instructions.match(/^(?:When|If|Once) the seal (?:passes|succeeds|is valid)[^\n]*(?:\r?\n\s*[^\n]*Archive ready[^\n]*)?/im)?.[0] ?? '';
+      expect(handoff).toMatch(/(?:request|ask for) Archive in natural language/i);
+      expect(handoff).toMatch(/\bor\s+(?:run|invoke|use|call)\b[^.]*<change-name>/i);
+      await expectTarget(handoff, 'xirang-archive-change');
+    });
+
+    it('recommends the installed Explore entry for substantial design work', async () => {
+      const instructions = await installSkill('propose', 'xirang-propose');
+      const readiness = instructions.split(/\r?\n/).find(line => /readiness is incomplete/i.test(line)) ?? '';
+      expect(readiness).toMatch(/(?:confirm|resolve) an isolated decision here/i);
+      const suggestion = readiness.match(/\bor (?:recommend|suggest) [^.]+ for substantial design work/i)?.[0] ?? '';
+      await expectTarget(suggestion, 'xirang-explore');
+    });
+  });
+
+  it.each(['[[skill:archive]]', '/xirang:archive', '$xirang-archive-change', '/xirang-archive', '/xirang-archive-change', '/skill:xirang-archive-change'])(
     'rejects a tool-specific invocation in shared reference files: %s', invocation => {
     expect(() =>
       collectSharedReferenceFiles([
