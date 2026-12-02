@@ -27,7 +27,7 @@
   - Contract: `agent-tool-integration` / Section "使用显式工具表面调用语法"
   - Verify: 新装和更新的磁盘结果均无新建的独立工作流命令文件，skills、agents 和 references 仍交付；通用文档不再发布旧调用或旧安装路径。空生成统计不再存在；旧受管文件按名单清理，保留实际清理报告及 CLI 输出行为，同名用户文件不动，Windows 与 POSIX 定位同一逻辑目标。
 
-- [ ] G6: 移除不参与正式校验的 Section 和 Acceptance Case schema。
+- [x] G6: 移除不参与正式校验的 Section 和 Acceptance Case schema。
   - Contract: `validation-commands` / Section "Business Logic"
   - Contract: `business-specification-standard` / Section "结构门禁与语义审查"
   - Verify: 正式入口对代表性合法输入、缺少规范关键词的 Section 及正文为空的关键验收案例，接受、拒绝和诊断结果不变。
