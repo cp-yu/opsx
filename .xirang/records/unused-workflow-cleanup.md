@@ -86,6 +86,14 @@ entries:
     decision: accepted
     content: |
       G2/G3 一并移除工作流清单中的 commandSlug 概念和名称，不把同一份冗余值换名保留。内部识别已登记的阶段引用使用 workflowId（例如 archive）；输出面向用户的 skill 名称使用清单显式登记的 skillDirName（例如 xirang-archive-change），而非由 workflowId 拼接或猜测，以免丢失 -change。同步清理失去生产用途的 commandSlug 查询、映射、转导出及其专属测试，现行规格和文档不用旧字段解释调用规则。升级识别旧受管文件继续使用现有显式迁移名单，不从当前名称反推。六个阶段均能正确登记并从生成文本定位真实 skill，已确认的调用方式不变。不扩大到改写历史记录或移除迁移所需的旧文件名；不增加第七个 task。
+  - identity: invocation-delivery-evidence-boundary
+    nature: normative
+    decision: accepted
+    content: 调用提示的保证限于交付制品：整份交付指令对动作、阶段切换授权和触发条件应一致；传递的 Change 名占位符应在 Markdown 中可见；提示能定位已安装的 skill。另验证适用的真实 CLI 门禁，包括未获得有效 Seal 时默认归档被拒绝并保持活动 Change。不承诺真实 Agent 在不同客户端、模型或会话中必然按指令行动；不以文本证据冒称执行或遵循结果。
+  - identity: invocation-explicit-reference-boundary
+    nature: normative
+    decision: accepted
+    content: 只转换交付 skill 源中显式标记且阶段已登记的引用；未知阶段标记和普通文本原样保留。本 Change 不承诺为任意 Markdown 语法组合（代码、转义、嵌套示例等）推断同形标记是否作为字面文字出现。
 structure:
   elements:
     - identity: feedback-command

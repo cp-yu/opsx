@@ -254,6 +254,25 @@ describe('UpdateCommand', () => {
     expect(stderr).not.toHaveBeenCalledWith(expect.stringContaining('Project config updated'));
   });
 
+  it.each([
+    [['.claude', 'commands', 'xirang', 'apply.md']],
+    [['.claude', 'commands', 'xirang', 'new.md']],
+    [['.github', 'prompts', 'opsx-apply.prompt.md']],
+    [['.github', 'prompts', 'xirang-apply.prompt.md']],
+  ])('requires ownership to retire the registered legacy path %j', async (segments) => {
+    await new SetupCommand({ tools: segments[0] === '.claude' ? 'claude' : 'github-copilot' }).execute(testDir);
+    const file = path.join(testDir, ...segments);
+    const userContent = Buffer.from('A user action at the same path.\r\n');
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, userContent);
+    await updateCommand.execute(testDir);
+    await expect(fs.readFile(file)).resolves.toEqual(userContent);
+
+    await fs.writeFile(file, managedOldSkill);
+    await updateCommand.execute(testDir);
+    await expect(fs.access(file)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   it.each(['skill directory', 'command file'] as const)('reports successful cleanup before a permission failure on a registered %s', async kind => {
     await new SetupCommand({ tools: 'claude' }).execute(testDir);
     const skillDir = path.join(testDir, '.claude', 'skills', 'opsx-new-change');

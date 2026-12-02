@@ -31,3 +31,10 @@
   - Contract: `validation-commands` / Section "Business Logic"
   - Contract: `business-specification-standard` / Section "结构门禁与语义审查"
   - Verify: 正式入口对代表性合法输入、缺少规范关键词的 Section 及正文为空的关键验收案例，接受、拒绝和诊断结果不变。
+
+## Required Corrections
+
+- [x] [code_fix] 归档调用实参在渲染后可见且与调用绑定。
+- [x] [code_fix] Apply 与 Propose 的完整交付指令保留 Seal 条件和用户切换授权。
+- [x] [code_fix] CLI 帮助和四种 shell 的生成及安装补全均不再暴露 feedback。
+- [x] [code_fix] 两条升级清理路径都保留名单内的非受管文件，仍清理受管邻例。

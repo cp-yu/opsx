@@ -5,6 +5,8 @@ import nodeFs from 'node:fs';
 import os from 'os';
 import path from 'path';
 import { randomUUID } from 'crypto';
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
 import { WorkflowManifestRegistry } from '../../src/core/templates/manifest/index.js';
 import { AI_TOOLS } from '../../src/core/config.js';
 import { projectReferenceRoutes } from '../helpers/common-guidance.js';
@@ -20,6 +22,13 @@ import {
   ArtifactSyncEngine,
   collectSharedReferenceFiles,
 } from '../../src/core/templates/sync-engine.js';
+
+type MarkdownNode = { type: string; value?: string; children?: MarkdownNode[] };
+
+function* markdownNodes(node: MarkdownNode): Generator<MarkdownNode> {
+  yield node;
+  for (const child of node.children ?? []) yield* markdownNodes(child);
+}
 
 describe('workflow installation planning', () => {
   let testDir: string;
@@ -972,26 +981,39 @@ describe('workflow installation planning', () => {
       return fs.readFile(path.join(testDir, toolDir, 'skills', directory, 'SKILL.md'), 'utf8');
     }
 
-    async function expectTarget(text: string, name: string) {
+    async function installedReference(instructions: string, name: string) {
       await expect(fs.access(path.join(testDir, toolDir, 'skills', name, 'SKILL.md'))).resolves.toBeUndefined();
-      expect(text.match(/(?:\$|\/(?:skill:)?)xirang-[a-z-]+/g) ?? []).toEqual(prefix === null ? [] : [prefix + name]);
-      if (prefix === null) expect(text).toContain('`' + name + '`');
+      const nodes = [...markdownNodes(unified().use(remarkParse).parse(instructions))];
+      const references = nodes.flatMap(({ type, value }) =>
+        type === 'inlineCode' && value !== undefined && (value === name || /^(?:\$|\/(?:skill:)?)xirang[-:]/.test(value)) ? [value] : []);
+      return { nodes, references };
     }
 
-    it('offers the installed Archive entry only after Seal and passes the Change name', async () => {
+    it('renders the installed Archive target together with its visible Change argument', async () => {
       const instructions = await installSkill('apply', 'xirang-apply-change');
-      const handoff = instructions.match(/^(?:When|If|Once) the seal (?:passes|succeeds|is valid)[^\n]*(?:\r?\n\s*[^\n]*Archive ready[^\n]*)?/im)?.[0] ?? '';
-      expect(handoff).toMatch(/(?:request|ask for) Archive in natural language/i);
-      expect(handoff).toMatch(/\bor\s+(?:run|invoke|use|call)\b[^.]*<change-name>/i);
-      await expectTarget(handoff, 'xirang-archive-change');
+      const name = 'xirang-archive-change';
+      const { nodes, references } = await installedReference(instructions, name);
+      expect(references).toEqual([prefix === null ? name : `${prefix}${name} <change-name>`]);
+      if (prefix === null) {
+        let linked = false;
+        for (const { type, children } of nodes) {
+          if (type !== 'paragraph' || !children) continue;
+          const i = children.findIndex(node => node.type === 'inlineCode' && node.value === name);
+          if (i < 0) continue;
+          const separator = children[i + 1];
+          const argument = children[i + 2];
+          if (separator?.type === 'text' && /^\s+skill\s+(?:with|passing|using)\s*$/i.test(separator.value ?? '') &&
+              argument?.type === 'inlineCode' && argument.value === '<change-name>') linked = true;
+        }
+        expect(linked, 'neutral Archive reference must pass a visible Change argument').toBe(true);
+      }
     });
 
-    it('recommends the installed Explore entry for substantial design work', async () => {
+    it('renders the installed Explore target rather than an obsolete command', async () => {
       const instructions = await installSkill('propose', 'xirang-propose');
-      const readiness = instructions.split(/\r?\n/).find(line => /readiness is incomplete/i.test(line)) ?? '';
-      expect(readiness).toMatch(/(?:confirm|resolve) an isolated decision here/i);
-      const suggestion = readiness.match(/\bor (?:recommend|suggest) [^.]+ for substantial design work/i)?.[0] ?? '';
-      await expectTarget(suggestion, 'xirang-explore');
+      const name = 'xirang-explore';
+      const { references } = await installedReference(instructions, name);
+      expect(references).toEqual([(prefix ?? '') + name]);
     });
   });
 

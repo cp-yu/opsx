@@ -27,7 +27,7 @@ TransformRegistry.register({
         return action === 'invoke' ? `run \`${invocation}${args ? ` ${args}` : ''}\`` : `\`${invocation}\``;
       }
       const skill = `the \`${name}\` skill`;
-      return action === 'invoke' ? `invoke ${skill}${args ? ` with ${args}` : ''}` : skill;
+      return action === 'invoke' ? `invoke ${skill}${args ? ` with \`${args}\`` : ''}` : skill;
     });
   },
 });

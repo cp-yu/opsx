@@ -24,6 +24,13 @@ describe('command help entry points', () => {
   );
 });
 
+it('does not advertise feedback in root help', async () => {
+  const help = await runCLI(['--help']);
+  expect(help.exitCode).toBe(0);
+  expect(help.stdout).toMatch(/\bcompletion\b/);
+  expect(help.stdout).not.toMatch(/\bfeedback\b/i);
+});
+
 it.each(['help authoring', 'schema which', 'schema validate', 'schemas', 'templates', 'feedback'])(
   'rejects the retired %s command', async command => {
     const result = await runCLI(command.split(' '));

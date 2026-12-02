@@ -15,6 +15,21 @@ describe('real completion installer output', () => {
     await fs.rm(home, { recursive: true, force: true });
   });
 
+  it.each(['bash', 'zsh', 'fish', 'powershell'])('does not expose feedback in generated or installed %s completions', async shell => {
+    const profile = path.join(home, 'profile.ps1');
+    const env = { ZSH: '', PROFILE: profile, XDG_CONFIG_HOME: home, XIRANG_NO_AUTO_CONFIG: '' };
+    for (const name of ['.bashrc', '.zshrc', 'profile.ps1']) await fs.writeFile(path.join(home, name), '# User configuration\n');
+    const generated = await runCLI(['completion', 'generate', shell], { env });
+    expect(generated.exitCode, generated.stderr).toBe(0);
+    expect(generated.stdout).toMatch(/\bcompletion\b/);
+    expect(generated.stdout).not.toMatch(/\bfeedback\b/i);
+    const installed = await runCLI(['completion', 'install', shell, '--verbose', '--json'], { env });
+    expect(installed.exitCode, installed.stderr).toBe(0);
+    const script = await fs.readFile(JSON.parse(installed.stdout).installedPath, 'utf8');
+    expect(script).toMatch(/\bcompletion\b/);
+    expect(script).not.toMatch(/\bfeedback\b/i);
+  });
+
   it.each(['bash', 'zsh', 'fish', 'powershell'])('keeps %s first/repeated installs and uninstall within the output contract', async shell => {
     const profile = path.join(home, 'profile.ps1');
     const env = { ZSH: '', PROFILE: profile, XDG_CONFIG_HOME: home, XIRANG_NO_AUTO_CONFIG: '' };

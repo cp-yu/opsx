@@ -95,6 +95,6 @@ Use Step 3 for delegation, consolidation and required independent Review gates; 
 
   After the correction, recheck with the same counterexample and one neighboring case not used to design it. When existing evidence verifies only the wording of generated instructions, say so. The number of failures alone is not a reason to ask the user; ask only when resolving the issue requires a decision about intent or scope, including the decision above.
 
-When the seal passes, end with an explicit call-to-action:
+After a successful Seal, offer this handoff. Without a valid Seal, do not announce Archive readiness; delivery requires a separate user request.
 
 > Archive ready. Request Archive in natural language or [[invoke:archive <change-name>]] to complete the workflow.

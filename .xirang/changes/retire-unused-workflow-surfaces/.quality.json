@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 5,
+  "changeId": "retire-unused-workflow-surfaces",
+  "revision": 1,
+  "reviews": [
+    {
+      "reviewKind": "full-change",
+      "commit": "489fac014b78e941dd0502123686774a643697b9",
+      "result": "FAIL",
+      "summary": "独立审查了 G1–G6 的累计实现、目标模型与验证证据，审查期间 HEAD 未变。Linux 上复验了 24 种工具的安装与更新、八份内部 Agent 制品的字节等价，以及正式校验的基线对照。阻断项是两处交付指令与目标不一致，以及三处持久验证不能检出明确的行为回归。",
+      "findings": [
+        "CRITICAL [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: 归档提示保留 Change 名] — 确认记录要求在 OpenCode 归档提示中把 `<change-name>` 作为可读的实参占位符（.xirang/records/unused-workflow-cleanup.md:62–67）。`src/core/templates/transforms/builtin-transforms.ts:24–30` 为中性提示直接拼接裸参数；用仓库的 Markdown 解析器检查新装结果时，OpenCode 和 Cursor 的 `<change-name>` 均为 HTML 节点，而不是可见文字或代码，标准 Markdown 渲染不会显示该占位符。所有中性工具共用这条分支；Codex、Claude 和 Pi 把完整调用放在代码段内，邻例均保留占位符。未验证 OpenCode 自身界面如何呈现或 Agent 如何转述。当前测试只要求动词后任意位置出现 `<change-name>`（test/core/workflow-installation.test.ts:975–987）；把提示改成「不传 Change 名」，只在旁边保留示例 token，10 个定向用例仍全过。",
+        "CRITICAL [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: Propose 仅建议 Explore，不自动切换] — `guidance/skills/propose.md:67–73` 正确区分孤立决策与较大设计工作，却同时要求遵循第 55 行的 `Return to Explore …; resume Propose after that work`。同一就绪场景下，这条未以用户授权为前提的行动指令与「仅建议」冲突（.xirang/changes/retire-unused-workflow-surfaces/elements/tool-invocation-references.md:25–28；guidance/skills/common.md:38–48）。该段随同一模板投影到四个主要工具及其他中性工具，不因目标名称正确而消失。孤立决策留在当前阶段、用户主动请求切换的邻例没有此冲突。这是已交付指令层的冲突，不是对真实 Agent 已经越权的断言。",
+        "CRITICAL [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: 保留 Seal 门禁及阶段切换授权] — 已提交测试只截取 Apply 的归档句和 Propose 的就绪句（test/core/workflow-installation.test.ts:981–995），能证明目标文件存在、工具 token 正确，不能证明整份指令保持条件与授权。在临时快照中保留被匹配的句子，再分别追加「Seal 失败也立即归档」和「未就绪时自动切至 Explore」，10 个用例仍全过；仅把条件等义改写成 `After a successful Seal` 和 `If the Change is not ready`，10 个用例反而全失败。真实 `xirang archive` 对未 Seal 的临时 Change 确实拒绝且保留活动目录（src/cli/index.ts:178–192），但 CLI 拒绝不能证明 Agent 不会擅自尝试，也不能保护 Propose 的切换建议。",
+        "CRITICAL [design G1: help 与补全不再发布 feedback 入口] — 当前真实 CLI 的根帮助和 Bash、Zsh、Fish、PowerShell 生成脚本均不含 feedback；旧带参数调用走未知命令路径，未触发临时 PATH 中的 `gh` 哨兵。持久验证只检查未知命令，根帮助用例只排除 `help` 子命令（test/commands/retired-guidance-cli.test.ts:14–33）；`git grep -nE 'feedback' HEAD -- test/commands test/core/completions test/integration/completion-output.test.ts` 仅返回未知命令用例。分别在根帮助附回旧说明、在生成和安装补全的输入附回旧条目，仍不恢复命令注册（src/cli/index.ts:53–59、238–264；src/commands/completion.ts:119–143）；相关 47 个用例全过。现有一次性观察证明当前交付正确，但持久测试守不住两个独立的发现入口。",
+        "CRITICAL [design G5: 已配置工具的同名用户命令保持原字节] — 当前两条迁移路径都会检查受管证据（src/core/templates/sync-engine.ts:410–423、592–607；src/core/update.ts:209–257）。临时项目对照确认：名单内的受管文件被清理，同位置的非受管文件、未配置工具及链接目标保留，重跑不重复报告。现有测试在名单路径放的是受管文件；用户命令放在名单外，另有未配置工具用例（test/core/templates/sync-engine.test.ts:341–359；test/core/workflow-installation.test.ts:445–492、531–555；test/core/update.test.ts:807–817）。因此它们不能区分「名单加受管证据」和「仅凭名单删除」；在临时快照中仅对这两条命令路径绕过 ownership 检查，覆盖 setup、update 与同步的 311 个用例仍全过。",
+        "QUESTION [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: 调用提示 SHALL 保留原有动作、触发条件、参数及阶段切换和授权边界] 这可以指新装制品给出一致指令、已声明的工具入口可解析，也可以指真实 Agent 在不同模型、会话和客户端中都实际遵循。后者需要组合覆盖自然语言、上下文、工具版本与模型行为。按前一种有界解释评审：两处交付指令仍有上述问题。实际工具证据限于 Linux 上 Codex 发现项目本地 skills、Pi 原生加载并传入 Archive 参数，以及 Xirang CLI 拒绝未 Seal 的归档；这些均不证明第三层的 Agent 实际遵循。",
+        "QUESTION [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: 只转换可解析的工作流引用，未登记的普通文本保持原样] 有界读法是交付 skill 源中显式登记的单行引用及相邻未知引用；更宽读法还要区分任意 Markdown 引用、代码、转义和嵌套示例中的字面文本，涉及外部格式组合。按有界读法，当前两处已登记引用可解析，未知阶段和普通旧拼法保持原样（src/core/templates/transforms/builtin-transforms.ts:4–30；test/core/templates/transforms.test.ts:8–13）；未把任意 Markdown 上下文纳入已验证范围。"
+      ],
+      "recordedRevision": 1
+    }
+  ],
+  "opt": null,
+  "seal": null
+}
