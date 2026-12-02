@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "guide-debugging-and-code-retirement",
-  "revision": 1,
+  "revision": 2,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -16,6 +16,18 @@
         "QUESTION [references-home / Business Logic: “指导 SHALL 按实际工作需要读取”] — A literal guarantee about Agent actions over arbitrary prompts and implementations would require combinations of natural-language defect reports, descriptions of intended removals, and changing evidence; finite tests cannot exhaust that space. I judged the projected instructions and the finite recognizable situations named in the Delta and D3: routine work, expected red, reported or observed defects, subsequent unexpected failure, retirement or replacement, and the stated compatibility and data decisions. The findings above are within that reading; they do not imply universal or cross-model Agent conformance."
       ],
       "recordedRevision": 1
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "a027b282bf77d8282805e0ed031fa9294378021c",
+      "result": "FAIL",
+      "summary": "Reviewed completeness, correctness, coherence, and cleanliness. The bounded D3 model-behavior evidence is sufficient: the new trace shows the expected red test, comparison of the Contract and current code, retirement guidance, an independent missing-directory failure, and only then diagnosis guidance. The final probes confirmed v1 rejection, preserved v2 behavior, and byte-identical saved files. Reused traces support the two repair owners, expected red, intermittent retry, and both independent Reviewer findings. The prior formal prompt-behavior blockers do not recur under the confirmed scope. All 347 focused tests passed; direct Linux probes confirmed setup and ordinary update delivery with and without Reviewer support. The remaining blockers concern deterministic verification. HEAD did not move; no project or Quality files were changed.",
+      "findings": [
+        "CRITICAL [references-home / Key Acceptance Cases: ordinary update restores both shared references even when no tool needs a refresh] — The current implementation works: disposable Pi and Cursor workspaces restored a missing diagnosis file and an edited retirement file without refreshing tool artifacts, preserved the user file, and converged on repeat. However, the distinct project-level update path at src/core/update.ts:76–84 runs even when per-tool writes at src/core/templates/sync-engine.ts:716–725 are skipped. The 43-file test exercises fresh syncOne at test/core/workflow-installation.test.ts:1138–1166; the no-refresh repair tests at lines 400–431 and 727–755 exercise quality/review.md and apply/design-revision.md. `git grep -nE 'diagnosis\\.md|code-retirement\\.md' HEAD -- test/core/{setup,update}.test.ts` returned no matches. Omitting either new group only from the project-level update plan would leave that reference missing or stale while those tests still pass. Extend the existing ordinary-update test to exercise both new paths.",
+        "CRITICAL [design D4: keep the tracked managed projections consistent with their canonical sources] — The committed Pi Reviewer and both committed project references match the current generator byte for byte, as verified independently. The persistent parity test at test/core/templates/skill-templates-parity.test.ts:52–64 compares tracked skills only, while test/skills/semantic-model-consistency.test.ts:41–68 checks shared vocabulary rather than Reviewer parity. The fresh-install inventory at test/core/workflow-installation.test.ts:1138–1166 does not read the tracked project copies. A stale .pi/agents/xirang-reviewer.md or stale body in either .xirang/references/debugging/diagnosis.md or .xirang/references/implementation/code-retirement.md could therefore pass while this checkout uses different guidance from a fresh install. Extend the existing parity check to the three affected projections; no prompt-wording or timing assertion is needed.",
+        "CRITICAL [agent-workbench-projection / Business Logic: only the applicable role registers the new shared dependencies] — The current Optimizer does not declare the dependencies, but the type rename at src/core/shared/subagent-generation.ts:16–26 and loader at src/core/templates/guidance-templates.ts:81–88 leave test/core/templates/optimizer-template.test.ts:23–28 inspecting the removed referenceFiles property. The assertion now falls back to [] even if Optimizer acquires a referenceDependencies entry; a duplicate of a Reviewer dependency could also be coalesced without changing the installed inventory. Targeted TypeScript checking reports TS2339 at line 28 even though Vitest passes. Update the existing assertion to check the current dependency field."
+      ],
+      "recordedRevision": 2
     }
   ],
   "opt": null,
