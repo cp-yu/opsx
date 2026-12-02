@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "retire-unused-workflow-surfaces",
-  "revision": 2,
+  "revision": 3,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -31,6 +31,18 @@
         "CRITICAL [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: 实参绑定的持久验证接受等义表述] — 当前 OpenCode 和其他中性变体正确地将可见的 `<change-name>` 绑定到真实 skill（src/core/templates/transforms/builtin-transforms.ts:19–30）。但测试把两个代码节点之间的普通散文限制为 `skill with|passing|using`（test/core/workflow-installation.test.ts:997–1008）。在临时副本中仅改为 `invoke the … skill and pass <change-name> as the argument`，目标、可见实参和绑定关系均不变，OpenCode 与 Cursor 两例仍失败，另外 366 个测试通过。协议 token 可以精确断言；此断言还把非协议连接词当成行为。Recurs: 489fac014b78e941dd0502123686774a643697b9；上一轮也确认持久验证会拒绝等义改写，本轮问题缩小到了中性实参连接词。"
       ],
       "recordedRevision": 2
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "7e387f735e2f28805330e45d109c20d5f2d83213",
+      "result": "FAIL",
+      "summary": "独立审查了 G1–G6 的累计实现、目标模型与验证证据；审查期间 HEAD 未变。目标模型删除了 feedback-command 及其全部 Sections，并修改了两处调用指导 Contract。Linux 上从提交构建的 CLI 验证了 24 种工具的新装与更新、两条升级清理路径、八份内部 Agent 制品的字节等价，以及三类正式校验输入的基线对照；835 个相关测试通过。当前交付物和 CLI 检查未复现先前的实现缺陷，但三项持久验证不足阻断通过。未实测原生 Windows/macOS、工具客户端或 Agent 实际遵循。",
+      "findings": [
+        "CRITICAL [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: 有限交接决策覆盖同一请求授权及明确列出的设计缺口] — 当前 Apply 正确接受同一请求中的归档授权；Propose 正确将可行性实验、方向重审及较大重设计归入较大缺口（guidance/skills/apply-change.md:98–108；guidance/skills/propose.md:58–68）。但持久测试只读表格内的行 token，不验证这些有限输入如何归入行（test/core/workflow-installation.test.ts:1014–1048；绑定依据 .xirang/records/unused-workflow-cleanup.md:97–100）。在临时副本中，保留行 token，改为同一请求的归档授权只能走 apply-only，并把实验和方向重审归入孤立缺口；同步 Pi 副本后，225 个相关测试仍全过。现有测试能保护已分类条件的动作，且删除归档实参会使五种工具变体的调用测试全部失败；缺的是对这些明确、有限的输入分类的验证，不是任意散文矛盾检测或 Agent 执行测试。Recurs: 561bc0feada79b8f380c974df33a54f0f1f4d724；当前交付指令已修正，但有限交接条件的持久覆盖仍不完整。",
+        "CRITICAL [design G1/G5: setup/update 不交付退役 feedback skill 或平行工作流命令] — 当前从提交构建的 CLI 在 24 种工具的新装中只交付公共及六个阶段 skills、适用的 Agents 和共享 references，更新未发现新增命令。持久测试检查部分历史命令路径，或只检查预期文件存在及指引中的目标可读（test/core/setup.test.ts:307–319、557–570、622–665；test/core/update.test.ts:536–582、632–691；test/core/workflow-installation.test.ts:972–1011、1094–1123）。`git grep -n -i feedback HEAD -- test` 除 CLI 帮助、调用及补全断言外，没有退役 skill 的磁盘断言；`git grep -n 'xirang-archive\\.md' HEAD -- test` 没有 OpenCode 文件断言。在共用同步路径（src/core/templates/sync-engine.ts:710–722）的临时副本中，仅加回 OpenCode 的 `.opencode/commands/xirang-archive.md` 和 `xirang-feedback/SKILL.md`，真实 setup 和强制 update 都写出了这两个文件，326 个相关测试仍全过。已有 CLI、补全、迁移所有权及相邻工具的验证不覆盖这种额外安装；应从实际文件清单检出新增入口。",
+        "CRITICAL [design G3: 共享 reference 的等义改写不应改变交接验证结果] — 当前四份共享 references 均指向对应阶段的唯一交接表。四个路由用例却用 `[ ^.\\n]` 式的同句限制匹配 `Stage handoff` 和 skill 名称，把句号和换行当成协议（test/core/workflow-installation.test.ts:1051–1059）。在临时副本中，只把 Design reference 的路由改成两句：先定位 `xirang-propose`，再遵循其 **Stage handoff**，阶段、目标、条件与规则来源均未改变，但对应安装测试失败（guidance/references/artifacts/design.md:18）。同一断言也用于 Propose drafting、Record write 和 Apply output。Recurs: 561bc0feada79b8f380c974df33a54f0f1f4d724；此前中性调用的连接词限制已修正，本次发现相同问题留在共享 reference 的路由检查中。"
+      ],
+      "recordedRevision": 3
     }
   ],
   "opt": null,

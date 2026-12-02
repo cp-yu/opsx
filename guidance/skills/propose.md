@@ -57,13 +57,12 @@ Load `.xirang/references/records/use.md` at entry. It owns record discovery, con
 
 ## Stage handoff
 
-Use this decision table for design gaps in Propose. Feasibility experiments, a direction that needs reconsideration, and substantial redesign are `substantial-gap`. While a material decision is unresolved, do not write dependent content. Independent user requests to change stages follow common's stage entry rule.
+Use this decision table for design gaps in Propose. While a material decision is unresolved, do not write dependent content. Independent user requests to change stages follow common's stage entry rule.
 
-| Design gap | Explore authorization | Action |
+| Design gap | `explore-not-authorized` | `explore-authorized` |
 | --- | --- | --- |
-| `isolated-gap` | `any-authorization` | `confirm-in-propose` — resolve the gap in the current stage. |
-| `substantial-gap` | `explore-not-authorized` | `recommend-explore-and-pause` — stay in Propose and wait for the user's decision. |
-| `substantial-gap` | `explore-authorized` | `enter-explore` — switch with the user's authorization and apply the Explore entry rules. |
+| `isolated-gap` | `confirm-in-propose` — resolve locally. | `confirm-in-propose` — resolve locally. |
+| `feasibility-experiment-needed`, `direction-reconsideration-needed`, `substantial-redesign-needed`, `other-substantial-gap` | `recommend-explore-and-pause` — stay in Propose and wait for the user's decision. | `enter-explore` — switch with the user's authorization and apply the Explore entry rules. |
 
 Examples for the readiness summary (not new routing rules): confirm an isolated decision here or recommend [[skill:explore]] for substantial design work.
 

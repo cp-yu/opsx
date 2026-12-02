@@ -48,7 +48,7 @@ Use `context: build` for a separate Build instance, including before Candidate i
 
 ## Write protocol
 
-Build, Explore, and Propose share this record maintenance protocol. Create or update pending content proactively; accepted/excluded decisions and substantive revisions to confirmed content require the user's permission as above. For a design gap in Propose, apply **Stage handoff** in `xirang-propose`. Record maintenance never authorizes formal model, implementation, or unrelated project writes.
+Build, Explore, and Propose share this record maintenance protocol. Create or update pending content proactively; accepted/excluded decisions and substantive revisions to confirmed content require the user's permission as above. For a design gap in Propose, follow `xirang-propose#stage-handoff`. Record maintenance never authorizes formal model, implementation, or unrelated project writes.
 
 1. Create with the complete first content on stdin: `xirang record create <filename> --json`.
 2. Update with only this write's changes on stdin: `xirang record update <filename> --json`. The patch holds `entries.upsert` / `entries.remove`, `structure.upsert.<type>` (fields merge; list fields to drop under `clear`), `structure.withdraw.<type>` (object returns to unconfirmed; distinct from `removed: true`), and `relatedIdentities.add` / `remove`. Each upsert supplies the complete entry target, including `identity`, `nature`, `decision`, and `content`; removals use identity. Unmentioned entries and objects stay unchanged. `parent: null` sets Project Root, not a cleared field.

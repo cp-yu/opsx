@@ -969,6 +969,35 @@ describe('workflow installation planning', () => {
     ).toThrow(/Duplicate skill reference file name: archive\/details\.md/);
   });
 
+  it('setup and update publish only the supported workflow entry points', async () => {
+    const workspace = path.join(testDir, 'workspace');
+    const codexHome = path.join(testDir, 'codex-home');
+    await fs.mkdir(workspace);
+    await fs.mkdir(codexHome);
+    const options = { cwd: workspace, env: { XDG_CONFIG_HOME: path.join(testDir, 'config'), CODEX_HOME: codexHome } };
+    const skills = ['xirang-common', 'xirang-build', 'xirang-explore', 'xirang-propose', 'xirang-snack', 'xirang-apply-change', 'xirang-archive-change'];
+    const agents = ['xirang-experimenter', 'xirang-reviewer', 'xirang-optimizer'];
+    const expected = AI_TOOLS.flatMap(tool => [
+      ...(tool.skillsDir ? skills.map(name => `${tool.skillsDir}/skills/${name}/SKILL.md`) : []),
+      ...(tool.agentsDir && tool.agentFormat ? agents.map(name => `${tool.agentsDir}/agents/${name}.${tool.agentFormat === 'toml' ? 'toml' : 'md'}`) : []),
+    ]).sort();
+
+    for (const [label, args] of [
+      ['setup', ['setup', '--tools', 'all', '--project-definition', 'Workflow entry inventory.']],
+      ['update', ['update']],
+      ['update --force', ['update', '--force']],
+    ] as const) {
+      const result = await runCLI([...args, '--json'], options);
+      expect(result.exitCode, result.stderr).toBe(0);
+      const entries = await fs.readdir(workspace, { recursive: true, withFileTypes: true });
+      const published = entries.filter(entry => !entry.isDirectory())
+        .map(entry => path.relative(workspace, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+        .filter(name => !name.startsWith('.xirang/'));
+      expect(published.sort(), label).toEqual(expected);
+      await expect(fs.readdir(codexHome, { recursive: true }), label).resolves.toEqual([]);
+    }
+  });
+
   describe.each([
     ['codex', '.codex', '$'],
     ['claude', '.claude', '/'],
@@ -1027,25 +1056,31 @@ describe('workflow installation planning', () => {
       const end = section.findIndex(node => node.type === 'heading');
       const tables = (end < 0 ? section : section.slice(0, end)).filter(node => node.type === 'table');
       expect(tables).toHaveLength(1);
-      // Only the table's condition and action identifiers are protocol; explanation is prose.
-      return tables[0].children.slice(1).map(row => row.children.map(cell =>
+      // Codes in the table are the cases and their outcomes, not a snapshot of explanatory prose.
+      const [header, ...rows] = tables[0].children.map(row => row.children.map(cell =>
         cell.children.flatMap(node => node.type === 'inlineCode' ? [node.value] : [])));
+      return { header, rows: rows.map(row => row.map(cell => cell.sort())) };
     }
 
-    it('decides default Archive from valid Seal and existing delivery authorization', async () => {
-      expect(await handoffRows('xirang-apply-change')).toEqual([
-        [['invalid-or-missing-seal'], ['any-authorization'], ['stop-default-delivery']],
+    it('decides default Archive for missing or invalid Seal and each existing authorization case', async () => {
+      const { rows } = await handoffRows('xirang-apply-change');
+      expect(rows).toHaveLength(3);
+      expect(rows).toEqual(expect.arrayContaining([
+        [['invalid-seal', 'missing-seal'], ['any-authorization'], ['stop-default-delivery']],
         [['valid-seal'], ['apply-only'], ['offer-natural-language-or-skill']],
-        [['valid-seal'], ['archive-authorized'], ['enter-archive-without-reasking']],
-      ]);
+        [['valid-seal'], ['archive-already-authorized-separately', 'archive-authorized-in-same-request'], ['enter-archive-without-reasking']],
+      ]));
     });
 
-    it('keeps local decisions in Propose and waits for authorization on larger gaps', async () => {
-      expect(await handoffRows('xirang-propose')).toEqual([
-        [['isolated-gap'], ['any-authorization'], ['confirm-in-propose']],
-        [['substantial-gap'], ['explore-not-authorized'], ['recommend-explore-and-pause']],
-        [['substantial-gap'], ['explore-authorized'], ['enter-explore']],
-      ]);
+    it('routes each explicit design gap to the proper outcome with and without Explore authorization', async () => {
+      const { header, rows } = await handoffRows('xirang-propose');
+      expect(header).toEqual([[], ['explore-not-authorized'], ['explore-authorized']]);
+      expect(rows).toHaveLength(2);
+      expect(rows).toEqual(expect.arrayContaining([
+        [['isolated-gap'], ['confirm-in-propose'], ['confirm-in-propose']],
+        [['direction-reconsideration-needed', 'feasibility-experiment-needed', 'other-substantial-gap', 'substantial-redesign-needed'],
+          ['recommend-explore-and-pause'], ['enter-explore']],
+      ]));
     });
 
     it.each([
@@ -1055,7 +1090,11 @@ describe('workflow installation planning', () => {
       ['apply', 'output.md', 'xirang-apply-change'],
     ])('routes %s/%s to the installed %s handoff rule', async (folder, file, skill) => {
       const reference = await fs.readFile(path.join(testDir, '.xirang', 'references', folder, file), 'utf8');
-      expect(reference).toMatch(new RegExp('(?:Stage handoff[^.\\n]+`' + skill + '`|`' + skill + '`[^.\\n]+Stage handoff)', 'i'));
+      const nodes = [...markdownNodes(unified().use(remarkParse).parse(reference))];
+      const locators = nodes.flatMap(node =>
+        node.type === 'inlineCode' && node.value?.endsWith('#stage-handoff') ? [node.value] : []);
+      expect(locators).toEqual([`${skill}#stage-handoff`]);
+      await handoffRows(skill);
     });
   });
 

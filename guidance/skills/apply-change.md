@@ -97,12 +97,12 @@ Use Step 3 for delegation, consolidation and required independent Review gates; 
 
 ## Stage handoff
 
-Use this decision table for default delivery. `archive-authorized` includes explicit authorization in the same request as Apply. Archive still runs its own entry checks. Quick delivery and abandonment are not implied by any row.
+Use this decision table for default delivery. Archive still runs its own entry checks. Quick delivery and abandonment are not implied by any row.
 
 | Seal | User authorization | Action |
 | --- | --- | --- |
-| `invalid-or-missing-seal` | `any-authorization` | `stop-default-delivery` — do not announce readiness or start default Archive. |
+| `missing-seal`, `invalid-seal` | `any-authorization` | `stop-default-delivery` — do not announce readiness or start default Archive. |
 | `valid-seal` | `apply-only` | `offer-natural-language-or-skill` — give the handoff below without starting Archive. |
-| `valid-seal` | `archive-authorized` | `enter-archive-without-reasking` — proceed to Archive under the existing authorization. |
+| `valid-seal` | `archive-authorized-in-same-request`, `archive-already-authorized-separately` | `enter-archive-without-reasking` — proceed to Archive under the existing authorization. |
 
 > Archive ready. Request Archive in natural language or [[invoke:archive <change-name>]] to complete the workflow.
