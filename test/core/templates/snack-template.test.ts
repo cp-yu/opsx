@@ -225,10 +225,3 @@ describe('snack template output hints', () => {
     expect(instructions).toContain('2. **Continue development**');
   });
 });
-
-describe('snack template length boundary', () => {
-  it('keeps generated instructions within the 200-line limit', () => {
-    const lineCount = getSnackSkillTemplate().instructions.split('\n').length;
-    expect(lineCount).toBeLessThanOrEqual(200);
-  });
-});

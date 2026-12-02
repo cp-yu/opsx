@@ -6,6 +6,7 @@ import { parse as parseYaml } from 'yaml';
 
 import { SetupCommand } from '../../src/core/setup.js';
 import { UpdateCommand } from '../../src/core/update.js';
+import { characterCount, MAX_SKILL_CHARACTERS } from '../helpers/guidance-length.js';
 
 const { confirmMock, inputMock, showWelcomeScreenMock, searchableMultiSelectMock } = vi.hoisted(() => ({
   confirmMock: vi.fn(),
@@ -108,8 +109,7 @@ describe('snack workflow integration', () => {
     expect(snackSkill).toContain('Supplying an existing change ID does not by itself select update mode');
     expect(snackSkill).not.toContain('If omitted, run `xirang list --json` and reuse');
     expect(reconcile).toContain('Do NOT generate `tasks.md`');
-    // instructions portion (after YAML frontmatter) must stay <= 200 lines
-    expect(instructionLineCount(snackSkill)).toBeLessThanOrEqual(200);
+    expect(characterCount(snackSkill)).toBeLessThanOrEqual(MAX_SKILL_CHARACTERS);
 
     // C4: installed/generated snack skill exposes artifact reconciliation guidance
     // (key behavior phrases, not full-file snapshots)
@@ -154,7 +154,7 @@ describe('snack workflow integration', () => {
     expect(refreshed).toContain('explicitly asks to update the current or an existing change');
     expect(refreshed).toContain('Supplying an existing change ID does not by itself select update mode');
     expect(refreshed).not.toContain('If omitted, run `xirang list --json` and reuse');
-    expect(instructionLineCount(refreshed)).toBeLessThanOrEqual(200);
+    expect(characterCount(refreshed)).toBeLessThanOrEqual(MAX_SKILL_CHARACTERS);
   });
 });
 
@@ -165,13 +165,6 @@ async function fileExists(filePath: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-// Count lines of the instructions body, i.e. everything after the YAML frontmatter.
-function instructionLineCount(skillContent: string): number {
-  const match = skillContent.match(/^---\n[\s\S]*?\n---\n/);
-  const body = match ? skillContent.slice(match[0].length) : skillContent;
-  return body.split('\n').length;
 }
 
 function readSkillFrontmatter(skillContent: string): unknown {

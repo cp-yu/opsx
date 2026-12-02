@@ -7,130 +7,122 @@ import {
 } from '../../src/core/shared/skill-generation.js';
 import { runTransforms } from '../../src/core/templates/transforms/index.js';
 
-const MAX_SKILL_LINES = 200;
-const MAX_REFERENCE_LINES = 500;
-const REFERENCE_URL = 'https://github.com/mattpocock/skills/blob/main/skills/productivity/write-a-skill/SKILL.md';
+import { characterCount, MAX_REFERENCE_CHARACTERS, MAX_SKILL_CHARACTERS } from '../helpers/guidance-length.js';
+
 const VARIANTS = [
   { label: 'default', toolId: undefined },
   { label: 'claude', toolId: 'claude' },
   { label: 'codex', toolId: 'codex' },
 ] as const;
 
-interface SkillFileLength {
+interface SkillFile {
   dirName: string;
   variant: string;
   filePath: string;
-  lines: number;
+  content: string;
   limit: number;
 }
 
-function collectSkillFileLengths(): SkillFileLength[] {
+function collectSkillFiles(): SkillFile[] {
   return VARIANTS.flatMap(({ label, toolId }) =>
     getInstallableSkillTemplates().flatMap(({ dirName, template, workflowId }: SkillTemplateEntry) => [
       {
         dirName,
         variant: label,
         filePath: 'SKILL.md',
-        lines: generateSkillContent(template, 'TEST', toolId ? (instructions) =>
-          runTransforms(instructions, { toolId, workflowId, artifactType: 'skill' }) : undefined).split('\n').length,
-        limit: MAX_SKILL_LINES,
+        content: generateSkillContent(template, 'TEST', toolId ? (instructions) =>
+          runTransforms(instructions, { toolId, workflowId, artifactType: 'skill' }) : undefined),
+        limit: MAX_SKILL_CHARACTERS,
       },
       ...(template.referenceFiles ?? []).map((referenceFile) => ({
         dirName,
         variant: label,
         filePath: referenceFile.path,
-        lines: referenceFile.content.split('\n').length,
-        limit: MAX_REFERENCE_LINES,
+        content: referenceFile.content,
+        limit: MAX_REFERENCE_CHARACTERS,
       })),
     ])
   );
 }
 
-function formatOverLimitReport(lengths: SkillFileLength[]): string | undefined {
-  const overLimit = lengths.filter(({ lines, limit }) => lines > limit);
+function formatOverLimitReport(files: SkillFile[]): string | undefined {
+  const overLimit = files
+    .map(({ content, ...file }) => ({ ...file, characters: characterCount(content) }))
+    .filter(({ characters, limit }) => characters > limit);
   if (overLimit.length === 0) {
     return undefined;
   }
 
-  const byFile = new Map<string, Map<string, { lines: number; limit: number; variants: string[] }>>();
-  for (const { dirName, variant, filePath, lines, limit } of overLimit) {
+  const byFile = new Map<string, Map<string, { characters: number; limit: number; variants: string[] }>>();
+  for (const { dirName, variant, filePath, characters, limit } of overLimit) {
     const key = `${dirName}/${filePath}`;
-    const byLines = byFile.get(key) ?? new Map<string, { lines: number; limit: number; variants: string[] }>();
-    const lineKey = `${lines}:${limit}`;
-    const existing = byLines.get(lineKey) ?? { lines, limit, variants: [] };
-    byLines.set(lineKey, { ...existing, variants: [...existing.variants, variant] });
-    byFile.set(key, byLines);
+    const byLength = byFile.get(key) ?? new Map<string, { characters: number; limit: number; variants: string[] }>();
+    const lengthKey = `${characters}:${limit}`;
+    const existing = byLength.get(lengthKey) ?? { characters, limit, variants: [] };
+    byLength.set(lengthKey, { ...existing, variants: [...existing.variants, variant] });
+    byFile.set(key, byLength);
   }
 
   const rows = [...byFile.entries()]
-    .flatMap(([fileName, byLines]) =>
-      [...byLines.values()].map(({ lines, limit, variants }) => ({
+    .flatMap(([fileName, byLength]) =>
+      [...byLength.values()].map(({ characters, limit, variants }) => ({
         fileName,
-        lines,
+        characters,
         limit,
         variants,
       }))
     )
-    .sort((left, right) => right.lines - left.lines || left.fileName.localeCompare(right.fileName))
+    .sort((left, right) => right.characters - left.characters || left.fileName.localeCompare(right.fileName))
     .map(
-      ({ fileName, lines, limit, variants }) =>
-        `• ${fileName} (${variants.join(', ')}): ${lines} lines (+${lines - limit}, limit ${limit})`
+      ({ fileName, characters, limit, variants }) =>
+        `• ${fileName} (${variants.join(', ')}): ${characters} characters (+${characters - limit}, limit ${limit})`
     );
 
   return [
-    `${overLimit.length} skill template file variant(s) exceed configured line limits.`,
+    `${overLimit.length} skill template file variant(s) exceed configured character limits.`,
     '',
     ...rows,
-    '',
-    `Reference: ${REFERENCE_URL}`,
   ].join('\n');
 }
 
 describe('skill template length validation', () => {
-  it('keeps every generated skill file within the line limit', () => {
-    const report = formatOverLimitReport(collectSkillFileLengths());
+  it('keeps every generated skill file within the character limit', () => {
+    const report = formatOverLimitReport(collectSkillFiles());
 
     if (report) {
       throw new Error(report);
     }
   });
 
-  it('groups over-limit file variants by path and identical line count', () => {
-    const report = formatOverLimitReport([
-      { dirName: 'xirang-explore', variant: 'default', filePath: 'SKILL.md', lines: 541, limit: MAX_SKILL_LINES },
-      { dirName: 'xirang-explore', variant: 'claude', filePath: 'SKILL.md', lines: 541, limit: MAX_SKILL_LINES },
-      { dirName: 'xirang-explore', variant: 'codex', filePath: 'SKILL.md', lines: 541, limit: MAX_SKILL_LINES },
-    ]);
-
-    expect(report).toContain('3 skill template file variant(s) exceed configured line limits.');
-    expect(report).toContain('• xirang-explore/SKILL.md (default, claude, codex): 541 lines (+341, limit 200)');
-    expect(report).toContain(REFERENCE_URL);
+  const skill = (variant: string, content: string, dirName = 'xirang-explore'): SkillFile => ({
+    dirName, variant, filePath: 'SKILL.md', content, limit: MAX_SKILL_CHARACTERS,
+  });
+  const reference = (content: string): SkillFile => ({
+    dirName: 'xirang-explore', variant: 'default', filePath: 'references/example.md', content,
+    limit: MAX_REFERENCE_CHARACTERS,
   });
 
-  it('splits one file into separate rows when variant line counts differ', () => {
-    const report = formatOverLimitReport([
-      { dirName: 'xirang-verify', variant: 'default', filePath: 'SKILL.md', lines: 580, limit: MAX_SKILL_LINES },
-      { dirName: 'xirang-verify', variant: 'claude', filePath: 'SKILL.md', lines: 604, limit: MAX_SKILL_LINES },
-      { dirName: 'xirang-verify', variant: 'codex', filePath: 'SKILL.md', lines: 604, limit: MAX_SKILL_LINES },
-    ]);
+  it('counts Unicode code points per file and rejects even a single overlong line', () => {
+    const skillAtLimit = '🐛'.repeat(MAX_SKILL_CHARACTERS);
+    const referenceAtLimit = '文'.repeat(MAX_REFERENCE_CHARACTERS);
+    expect(formatOverLimitReport([skill('default', skillAtLimit), reference(referenceAtLimit)])).toBeUndefined();
 
-    expect(report).toContain('• xirang-verify/SKILL.md (claude, codex): 604 lines (+404, limit 200)');
-    expect(report).toContain('• xirang-verify/SKILL.md (default): 580 lines (+380, limit 200)');
+    const report = formatOverLimitReport([skill('default', skillAtLimit), reference(referenceAtLimit + '🐛')]);
+    expect(report).not.toContain('SKILL.md');
+    expect(report).toContain('references/example.md (default): 12501 characters (+1, limit 12500)');
   });
 
-  it('reports reference files independently instead of summing a skill directory', () => {
-    const report = formatOverLimitReport([
-      { dirName: 'xirang-optimizer', variant: 'default', filePath: 'SKILL.md', lines: 180, limit: MAX_SKILL_LINES },
-      {
-        dirName: 'xirang-optimizer',
-        variant: 'default',
-        filePath: 'references/output-protocol.md',
-        lines: 501,
-        limit: MAX_REFERENCE_LINES,
-      },
+  it('groups only identical lengths of the same file and reports the longest first', () => {
+    const files = ['default', 'claude', 'codex'].flatMap(variant => [
+      skill(variant, 'x'.repeat(20_341)),
+      skill(variant, 'x'.repeat(variant === 'default' ? 20_380 : 20_404), 'xirang-propose'),
     ]);
-
-    expect(report).not.toContain('xirang-optimizer/SKILL.md');
-    expect(report).toContain('• xirang-optimizer/references/output-protocol.md (default): 501 lines (+1, limit 500)');
+    expect(formatOverLimitReport(files)?.split('\n')).toEqual([
+      '6 skill template file variant(s) exceed configured character limits.',
+      '',
+      '• xirang-propose/SKILL.md (claude, codex): 20404 characters (+404, limit 20000)',
+      '• xirang-propose/SKILL.md (default): 20380 characters (+380, limit 20000)',
+      '• xirang-explore/SKILL.md (default, claude, codex): 20341 characters (+341, limit 20000)',
+    ]);
   });
 });
