@@ -6,11 +6,8 @@ import { COMMON_SKILL_NAME, getCommonSkillTemplate } from '../templates/workflow
  */
 
 import type { SkillTemplate } from '../templates/skill-templates.js';
-import {
-  ALL_WORKFLOWS,
-  WORKFLOW_TO_SKILL_DIR,
-  getWorkflowSurfaces,
-} from '../workflow-surface.js';
+import { WorkflowManifestRegistry } from '../templates/manifest/registry.js';
+import { SKILL_NAMES } from '../workflow-surface.js';
 
 export const MANAGED_STALE_INTERNAL_SKILL_DIR_NAMES = [
   'opsx-implementer',
@@ -25,7 +22,7 @@ export const MANAGED_STALE_INTERNAL_SKILL_DIR_NAMES = [
 export function getManagedSkillDirNames(): string[] {
   return [
     COMMON_SKILL_NAME,
-    ...ALL_WORKFLOWS.map((workflowId) => WORKFLOW_TO_SKILL_DIR[workflowId]),
+    ...SKILL_NAMES,
     ...MANAGED_STALE_INTERNAL_SKILL_DIR_NAMES,
   ];
 }
@@ -45,7 +42,7 @@ export interface SkillTemplateEntry {
  * @param workflowFilter - If provided, only return templates whose workflowId is in this array
  */
 export function getSkillTemplates(workflowFilter?: readonly string[]): SkillTemplateEntry[] {
-  return getWorkflowSurfaces(workflowFilter).map((entry) => ({
+  return WorkflowManifestRegistry.filterByWorkflowIds(workflowFilter).map((entry) => ({
     template: entry.getSkillTemplate(),
     dirName: entry.skillDirName,
     workflowId: entry.workflowId,

@@ -6,17 +6,18 @@
  * receive a neutral skill invocation phrase rather than command syntax.
  */
 
-import { getWorkflowSurfaces, type WorkflowId } from '../core/workflow-surface.js';
+import { WorkflowManifestRegistry } from '../core/templates/manifest/registry.js';
+import type { WorkflowId } from '../core/workflow-surface.js';
 
 interface RegisteredWorkflowReference {
   workflowId: WorkflowId;
   source: string;
 }
 
-const REGISTERED_WORKFLOW_REFERENCES: readonly RegisteredWorkflowReference[] = getWorkflowSurfaces().map(
+const REGISTERED_WORKFLOW_REFERENCES: readonly RegisteredWorkflowReference[] = WorkflowManifestRegistry.entries.map(
   (entry) => ({
     workflowId: entry.workflowId,
-    source: `/xirang:${entry.commandSlug}`,
+    source: `/xirang:${entry.workflowId}`,
   })
 );
 
@@ -26,11 +27,11 @@ const REGISTERED_WORKFLOW_REFERENCES: readonly RegisteredWorkflowReference[] = g
  * - Codex uses `$<skillDirName>` (precise skill invocation metadata).
  * - Claude uses `/<skillDirName>`.
  * - Pi uses `/skill:<skillDirName>`.
- * - OpenCode uses `/xirang-<commandSlug>`.
+ * - OpenCode uses `/xirang-<workflowId>`.
  * - Other tools use a neutral skill invocation phrase.
  */
 export function renderWorkflowInvocation(toolId: string, workflowId: WorkflowId): string {
-  const workflow = getWorkflowSurfaces([workflowId])[0];
+  const workflow = WorkflowManifestRegistry.get(workflowId)!;
 
   if (toolId === 'codex') {
     return `$${workflow.skillDirName}`;
@@ -42,7 +43,7 @@ export function renderWorkflowInvocation(toolId: string, workflowId: WorkflowId)
     return `/skill:${workflow.skillDirName}`;
   }
   if (toolId === 'opencode') {
-    return `/xirang-${workflow.commandSlug}`;
+    return `/xirang-${workflow.workflowId}`;
   }
 
   return `invoke the ${workflow.skillDirName} skill`;

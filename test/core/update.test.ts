@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { UpdateCommand, scanInstalledWorkflows } from '../../src/core/update.js';
-import { getCommandSlug } from '../../src/core/shared/index.js';
 import { checkProjectConfig } from '../../src/core/config-check.js';
 import { SetupCommand } from '../../src/core/setup.js';
 import { FileSystemUtils } from '../../src/utils/file-system.js';

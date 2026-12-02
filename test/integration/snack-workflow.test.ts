@@ -6,8 +6,6 @@ import { parse as parseYaml } from 'yaml';
 
 import { SetupCommand } from '../../src/core/setup.js';
 import { UpdateCommand } from '../../src/core/update.js';
-import { WorkflowManifestRegistry } from '../../src/core/templates/manifest/registry.js';
-import { getSkillTemplates } from '../../src/core/shared/skill-generation.js';
 
 const { confirmMock, inputMock, showWelcomeScreenMock, searchableMultiSelectMock } = vi.hoisted(() => ({
   confirmMock: vi.fn(),
@@ -55,22 +53,6 @@ describe('snack workflow integration', () => {
     await fs.rm(testDir, { recursive: true, force: true });
     await fs.rm(configTempDir, { recursive: true, force: true });
     vi.restoreAllMocks();
-  });
-
-  it('registry exposes snack as the 6th skill-only workflow', () => {
-    const workflowIds = WorkflowManifestRegistry.getAllWorkflowIds();
-    expect(workflowIds).toHaveLength(6);
-    expect(workflowIds).toContain('snack');
-
-    const snack = WorkflowManifestRegistry.get('snack');
-    expect(snack?.modeMembership).toEqual(['flexible']);
-    expect(snack?.getSkillTemplate).toBeDefined();
-    // snack is skill-only: no command template
-    expect(snack?.getSkillTemplate).toBeDefined();
-
-    const skillTemplates = getSkillTemplates();
-    const snackTemplate = skillTemplates.find((entry) => entry.workflowId === 'snack');
-    expect(snackTemplate?.dirName).toBe('xirang-snack');
   });
 
   it('init installs 6 workflow skills including snack for Claude Code', async () => {

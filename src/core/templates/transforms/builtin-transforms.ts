@@ -3,7 +3,7 @@
  * Registered at module load time.
  */
 
-import { getWorkflowSurfaces } from '../../workflow-surface.js';
+import { WorkflowManifestRegistry } from '../manifest/registry.js';
 import { TransformRegistry } from './runner.js';
 import type { ArtifactTransform, GenerationContext } from './types.js';
 
@@ -23,12 +23,12 @@ interface ReplacementPair {
 }
 
 function buildReplacementPairs(): ReplacementPair[] {
-  return getWorkflowSurfaces().map((entry) => ({
-    source: `/xirang:${entry.commandSlug}`,
+  return WorkflowManifestRegistry.entries.map((entry) => ({
+    source: `/xirang:${entry.workflowId}`,
     codexTarget: `$${entry.skillDirName}`,
     claudeTarget: `/${entry.skillDirName}`,
     piTarget: `/skill:${entry.skillDirName}`,
-    opencodeTarget: `/xirang-${entry.commandSlug}`,
+    opencodeTarget: `/xirang-${entry.workflowId}`,
     neutralTarget: `invoke the ${entry.skillDirName} skill`,
   }));
 }

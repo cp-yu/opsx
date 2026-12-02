@@ -10,7 +10,6 @@ import {
   type WorkflowId,
 } from './workflow-surface.js';
 
-export { WORKFLOW_TO_SKILL_DIR } from './workflow-surface.js';
 
 function toKnownWorkflows(workflows: readonly string[]): WorkflowId[] {
   return normalizeWorkflowIds(workflows);

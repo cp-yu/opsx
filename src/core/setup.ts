@@ -26,7 +26,6 @@ import {
   getToolStates,
   type ToolSkillStatus,
 } from './shared/index.js';
-import { type WorkflowId } from './workflow-surface.js';
 import { WorkflowManifestRegistry } from './templates/manifest/index.js';
 import { getAvailableTools } from './available-tools.js';
 import {
@@ -467,7 +466,7 @@ export class SetupCommand {
     const failedTools: Array<{ name: string; error: Error }> = [];
 
     // Workflows are fixed from registry; skills-only surface.
-    const allWorkflowIds = WorkflowManifestRegistry.getAllWorkflowIds() as unknown as readonly WorkflowId[];
+    const allWorkflowIds = WorkflowManifestRegistry.getAllWorkflowIds();
     const workflows = createWorkflowArtifactPlan(
       allWorkflowIds,
       projectPath

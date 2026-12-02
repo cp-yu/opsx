@@ -7,7 +7,7 @@
   - Contract: `skill-generation` / Section "Business Logic"
   - Verify: 旧调用按未知命令失败，不提交 Issue；帮助、补全和现行文档不再介绍该命令，无反馈 skill 或替代入口。其余安装清单和 Snack 实际读取的指导不变。
 
-- [ ] G2: 收敛阶段登记，仅保留用来识别阶段、交付 skill 和说明用途的有效信息。
+- [x] G2: 收敛阶段登记，仅保留用来识别阶段、交付 skill 和说明用途的有效信息。
   - Contract: `agent-workbench-projection` / Section "Business Logic"
   - Verify: 六个阶段的身份和实际安装名一一对应，归档阶段仍交付 xirang-archive-change；冗余命令标识、标题和标签不再维护，common 中的阶段用途说明不变。
 

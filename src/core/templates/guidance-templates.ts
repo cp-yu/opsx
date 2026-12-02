@@ -29,7 +29,7 @@ export const guidancePlaceholders = {
   'open-ended-coverage': fragment('open-ended-coverage'),
   'artifact-doc-language-contract': fragment('artifact-doc-language-contract'),
   'workflow-stages': () => WorkflowManifestRegistry.entries.map(entry =>
-    `| ${entry.workflowId} | ${entry.skillName} | ${entry.promptMeta.description} |`
+    `| ${entry.workflowId} | ${entry.skillDirName} | ${entry.promptMeta.description} |`
   ).join('\n'),
   'quality-commands': renderQualityCommands,
   'quality-review-usage': () => renderQualityUsage('review'),

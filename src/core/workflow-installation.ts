@@ -2,7 +2,6 @@ import path from 'path';
 import { getAITool, XIRANG_DIR_NAME } from './config.js';
 import {
   ALL_WORKFLOWS,
-  getCommandSlug,
   normalizeWorkflowIds,
   type WorkflowId,
 } from './workflow-surface.js';
