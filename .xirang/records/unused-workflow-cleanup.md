@@ -98,6 +98,10 @@ entries:
     nature: normative
     decision: accepted
     content: 采用方案 2，Apply 与 Propose 的阶段交接规则各有一个权威来源，其他交付指令引用它，不另外制定阶段规则。使用有限决策表核对：孤立决策留在 Propose；较大设计缺口仅建议 Explore，用户授权才切换；没有有效 Seal 不走默认交付；仅授权 Apply 时不自行归档；同一请求已授权归档且 Seal 有效时不要求再次授权。实际交付测试核对已安装目标及可见实参，不把普通连接词当协议。指令整体的一致性仍由人工核对，不扩大到任意自然语言或 Agent 实际遵循。
+  - identity: handoff-action-manual-review
+    nature: informative
+    decision: accepted
+    content: 本 Change 的 Apply 与 Propose 交接表里，读者实际看到的动作短句是否与该行条件、授权和动作标识一致，以独立审查直接评估当前交付版本；本次审查确认正确即可，不新增动作纯文本断言、快照或语义识别测试。中性调用的传参语义继续由人工核对。现有安装入口、结构与引用、可见实参及真实 CLI 门禁验证保留；不改变目标行为，不以用户对验证方式的裁决替代实际 Review PASS。
 structure:
   elements:
     - identity: feedback-command

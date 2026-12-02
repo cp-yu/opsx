@@ -15,7 +15,7 @@
   - Contract: `agent-workbench-projection` / Section "Business Logic"
   - Contract: `agent-tool-integration` / Section "使用显式工具表面调用语法"
   - Contract: `tool-invocation-references` / Section "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
-  - Verify: 从新装交付的 skill 看，OpenCode 的归档提示保留 Change 名和 Seal 条件，Propose 只建议 Explore，两者不引向旧命令；Codex、Claude 和 Pi 的原生语法仍可定位目标，未知引用不被当成阶段替换。
+  - Verify: 从新装交付的 skill 看，OpenCode 的归档提示保留 Change 名和 Seal 条件，Propose 只建议 Explore，两者不引向旧命令；Codex、Claude 和 Pi 的原生语法仍可定位目标，未知引用不被当成阶段替换。交接表实际指令的动作语义及中性调用的传参语义由本次独立审查直接核对，不新增纯文本测试。
 
 - [x] G4: 精简内部角色源元数据而不改变工具制品。
   - Contract: `internal-subagent-generation` / Section "Business Logic"
@@ -40,7 +40,7 @@
 - [x] [code_fix] 两条升级清理路径都保留名单内的非受管文件，仍清理受管邻例。
 - [x] [code_fix] Propose 正文与按需引用共用交接规则：孤立决策留在 Propose，较大缺口获授权才切换。
 - [x] [code_fix] Apply 保留有效 Seal 和归档授权门禁，认可同一请求中已经给出的交付授权。
-- [x] [code_fix] 有限决策表保护条件与动作，调用测试验证交付目标和参数而不固定等义连接词。
+- [x] [code_fix] 有限决策表测试保护条件与动作标识，调用测试验证交付目标和参数而不固定等义连接词。
 - [x] [code_fix] 在交接表内覆盖同一请求的归档授权和明确列出的较大设计缺口。
 - [x] [code_fix] 引用定位到已安装阶段的交接表，周围等义改写不影响验证。
 - [x] [code_fix] 新装与更新从磁盘核对受支持入口，排除退役 feedback skill 和平行命令。

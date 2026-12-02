@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "retire-unused-workflow-surfaces",
-  "revision": 3,
+  "revision": 4,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -43,6 +43,17 @@
         "CRITICAL [design G3: 共享 reference 的等义改写不应改变交接验证结果] — 当前四份共享 references 均指向对应阶段的唯一交接表。四个路由用例却用 `[ ^.\\n]` 式的同句限制匹配 `Stage handoff` 和 skill 名称，把句号和换行当成协议（test/core/workflow-installation.test.ts:1051–1059）。在临时副本中，只把 Design reference 的路由改成两句：先定位 `xirang-propose`，再遵循其 **Stage handoff**，阶段、目标、条件与规则来源均未改变，但对应安装测试失败（guidance/references/artifacts/design.md:18）。同一断言也用于 Propose drafting、Record write 和 Apply output。Recurs: 561bc0feada79b8f380c974df33a54f0f1f4d724；此前中性调用的连接词限制已修正，本次发现相同问题留在共享 reference 的路由检查中。"
       ],
       "recordedRevision": 3
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "3aa929aea4928fda3eebd5ad5fdbd270f13ecf3f",
+      "result": "FAIL",
+      "summary": "Reviewed cumulative G1–G6 correctness and verification. HEAD and the index were unchanged. On Linux, 552 targeted tests passed. Independent checks verified both handoff targets across all 24 tool installations, replacement of legacy completions for all four shells, default Archive rejection with missing or malformed Quality while retaining the active Change, byte equality for all eight affected Agent outputs, and matching baseline/HEAD CLI validation results for valid input, a missing normative keyword, and an empty Acceptance Case. The committed handoff instructions are correct in the cases inspected, but the persistent tests miss reversals of their explicit decision-table actions. Native Windows/macOS and Agent adherence were not exercised.",
+      "findings": [
+        "CRITICAL [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: 有限交接表保护条件对应的实际动作] — The delivered tables currently give the correct outcomes: Apply stops default delivery for a missing or invalid Seal, offers a handoff for Apply-only authorization, and honors existing Archive authorization whether given separately or in the same request; Propose handles isolated gaps locally and waits for authorization before switching to Explore for the listed substantial gaps (§30 of the Delta; guidance/skills/apply-change.md:98–108; guidance/skills/propose.md:58–67). However, the persistent test projects each table cell to inline-code labels and discards its user-facing action (test/core/workflow-installation.test.ts:1049–1084). In a disposable copy, I kept every label but reversed the instructions in the action cells: start default Archive without a valid Seal or on Apply-only authorization; ask again despite existing authorization; switch to Explore for isolated or unauthorized substantial gaps; and stay in Propose after authorization. After synchronizing the tracked Pi copies, all 21 targeted installation, handoff, and parity tests passed. The tests protect the finite condition labels and their placement, but not what the corresponding cells tell the reader to do. The separate CLI Seal check does stop delivery; it does not protect the shipped instruction against telling the Agent to attempt it. Recurs: 7e387f735e2f28805330e45d109c20d5f2d83213; the correction now protects the previously missed condition labels, but leaves their paired actions unverified.",
+        "WARNING [tool-invocation-references / Workflow 引用 SHALL 通过显式工具表面元数据渲染: 中性归档提示把 Change 名作为实参传递] — The current neutral renderer correctly emits `invoke the xirang-archive-change skill with <change-name>`, with the skill name and argument as visible Markdown code spans (src/core/templates/transforms/builtin-transforms.ts:19–30). I verified this on the fresh installations. The persistent test checks that the installed skill name and argument appear in the same paragraph, not that the instruction says to pass the argument (test/core/workflow-installation.test.ts:1014–1032). Changing only `with` to `without` in a disposable copy left all 11 targeted argument and handoff tests passing; the native Codex, Claude, and Pi variants instead assert the combined invocation and argument. Design explicitly leaves the semantic reading of equivalent invocation wording to manual review (.xirang/changes/retire-unused-workflow-surfaces/design.md:29–31), so the current manual evidence is credible and this is not a separate blocker. Recurs: 489fac014b78e941dd0502123686774a643697b9; visibility was corrected, but the current bounded verification still relies on manual inspection for semantic binding."
+      ],
+      "recordedRevision": 4
     }
   ],
   "opt": null,
