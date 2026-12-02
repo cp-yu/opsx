@@ -3,6 +3,7 @@ import { markdownCodeBlocks, markdownDecision } from '../../helpers/markdown-scr
 
 import { generateSubagentContent } from '../../../src/core/shared/subagent-generation.js';
 import { getReviewerSubagentTemplate } from '../../../src/core/templates/workflows/reviewer.js';
+import { getApplyChangeSkillTemplate } from '../../../src/core/templates/workflows/apply-change.js';
 
 describe('reviewer subagent template', () => {
   it('includes Xirang philosophy and shared semantic navigation context', () => {
@@ -13,6 +14,20 @@ describe('reviewer subagent template', () => {
     expect(prompt).toContain('testing/test-quality.md');
     expect(prompt).not.toMatch(/arch query[^\n]*(--relations|--depth)/);
     expect(prompt).toContain('semantic relationships');
+  });
+
+  it('routes diagnostic and retirement guidance only when the reviewed change needs it', () => {
+    const prompt = getReviewerSubagentTemplate().prompt;
+    expect(prompt).toMatch(/When diagnosing a failure or checking whether a fix merely masks its symptom, read `\.xirang\/references\/debugging\/diagnosis\.md`/);
+    expect(prompt).toMatch(/When the Change or the submitted implementation removes a behavior or replaces an existing code path, read `\.xirang\/references\/implementation\/code-retirement\.md`/);
+    expect(prompt).toContain('Do not modify project files');
+    expect(prompt).toContain('When a case breaks, identify the mechanism');
+
+    const reviewerRefs = getReviewerSubagentTemplate().referenceDependencies;
+    const applyRefs = getApplyChangeSkillTemplate().referenceFiles;
+    const sharedPaths = ['references/debugging/diagnosis.md', 'references/implementation/code-retirement.md'];
+    expect(reviewerRefs?.map(file => file.path)).toEqual(sharedPaths);
+    expect(reviewerRefs).toEqual(applyRefs?.filter(file => sharedPaths.includes(file.path)));
   });
 
   it('judges coverage by observable behavior evidence, not one test per Acceptance Case', () => {

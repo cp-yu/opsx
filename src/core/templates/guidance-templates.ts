@@ -59,6 +59,7 @@ const agentMetadata = z.strictObject({
   disallowedTools: z.array(z.string()).optional(),
   model: z.string().optional(),
   mode: z.string().optional(),
+  referenceDependencies: z.array(z.string()).optional(),
 });
 
 function readMetadata<T>(source: ReturnType<typeof readGuidanceSource>, schema: z.ZodType<T>): T {
@@ -79,7 +80,12 @@ export function loadSkillGuidance(name: string): SkillTemplate {
 
 export function loadAgentGuidance(name: string): SubagentTemplate {
   const source = readGuidanceSource(path.join('agents', `${name}.md`));
-  return { ...readMetadata(source, agentMetadata), prompt: assembleGuidance(source, guidancePlaceholders) };
+  const { referenceDependencies, ...fields } = readMetadata(source, agentMetadata);
+  return {
+    ...fields,
+    prompt: assembleGuidance(source, guidancePlaceholders),
+    ...(referenceDependencies ? { referenceDependencies: referenceDependencies.map(loadReferenceGuidance) } : {}),
+  };
 }
 
 function loadReferenceGuidance(relativePath: string): SkillReferenceFile {

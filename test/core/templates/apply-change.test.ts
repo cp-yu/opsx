@@ -64,9 +64,22 @@ describe('apply change workflow template', () => {
     }
   });
 
+  it('keeps both shared reference paths out of Apply preparation and in implementation', () => {
+    const { instructions } = getApplyChangeSkillTemplate();
+    const [preparation, implementation] = instructions.split('## Implementation Discipline');
+    const sharedPaths = [
+      '.xirang/references/debugging/diagnosis.md',
+      '.xirang/references/implementation/code-retirement.md',
+    ];
+    for (const sharedPath of sharedPaths) {
+      expect(projectReferenceRoutes(preparation)).not.toContain(sharedPath);
+      expect(projectReferenceRoutes(implementation).filter(route => route === sharedPath)).toHaveLength(1);
+    }
+  });
+
   it('keeps the generated apply reference set complete', () => {
     const references = getApplyChangeSkillTemplate().referenceFiles ?? [];
-    expect(references).toHaveLength(14);
+    expect(references).toHaveLength(16);
     for (const reference of references) {
       expect(reference.content.length).toBeGreaterThan(0);
     }
@@ -173,6 +186,8 @@ describe('apply change workflow template', () => {
       'references/quality/seal.md',
       'references/quality/cli.md',
       'references/quality/recovery.md',
+      'references/debugging/diagnosis.md',
+      'references/implementation/code-retirement.md',
     ]);
 
     for (const reference of template.referenceFiles?.filter((file) => !file.path.includes('apply-step-2-')) ?? []) {

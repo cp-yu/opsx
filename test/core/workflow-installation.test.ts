@@ -891,7 +891,7 @@ describe('workflow installation planning', () => {
     await expect(fs.stat(path.join(testDir, '.claude', 'agents', 'xirang-reviewer.md'))).resolves.toBeDefined();
   });
 
-  it('projects Archive references without installing Apply or its references', async () => {
+  it('projects Archive and Reviewer references without installing Apply or its exclusive references', async () => {
     const result = await ArtifactSyncEngine.syncOne({
       toolId: 'claude',
       projectPath: testDir,
@@ -921,8 +921,13 @@ describe('workflow installation planning', () => {
     );
     for (const reference of applyReferences) {
       const referencePath = path.join(testDir, '.xirang', 'references', reference.path.slice('references/'.length));
-      expect.soft(planned.skillFiles).not.toContain(referencePath);
-      await expect.soft(fs.stat(referencePath)).rejects.toMatchObject({ code: 'ENOENT' });
+      if (['references/debugging/diagnosis.md', 'references/implementation/code-retirement.md'].includes(reference.path)) {
+        expect.soft(planned.skillFiles).toContain(referencePath);
+        await expect.soft(fs.readFile(referencePath, 'utf8')).resolves.toContain(reference.content.trim());
+      } else {
+        expect.soft(planned.skillFiles).not.toContain(referencePath);
+        await expect.soft(fs.stat(referencePath)).rejects.toMatchObject({ code: 'ENOENT' });
+      }
     }
     await expect(fs.stat(path.join(testDir, '.claude', 'skills', 'xirang-apply-change'))).rejects.toThrow();
   });
@@ -962,7 +967,7 @@ describe('workflow installation planning', () => {
         {
           workflowId: 'two',
           template: {
-            referenceFiles: [{ path: 'references/archive/details.md', content: 'two' }],
+            referenceFiles: [{ path: 'references/archive/details.md', content: 'one' }],
           },
         },
       ])
@@ -1141,7 +1146,7 @@ describe('workflow installation planning', () => {
       const names = references.filter(entry => entry.isFile()).map(entry =>
         path.relative(testDir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'),
       );
-      expect(names).toHaveLength(41);
+      expect(names).toHaveLength(43);
       for (const name of names) expect(name).toMatch(/^\.xirang\/references\/[a-z-]+\/[a-z0-9-]+\.md$/);
 
       // A fresh tool workbench never receives a local copy, even in the grouped layout.
