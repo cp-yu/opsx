@@ -34,7 +34,6 @@ rules:
     - If we generate artifacts, specify deletion/modification by explicit list
       lookup, not pattern matching
   tasks:
-    - Include cross-platform testing considerations
     - For generated workflow prompts, preserve exact-text tests only for
       protocol tokens, fail-closed gates, prohibited operations, and explicitly
       retired tokens
@@ -54,6 +53,8 @@ stageRules:
       改后只加粗新增或替换的内容，纯删除时则在原文中加粗被删内容。
       将确认的主体措辞和行为意图记入设计记录，由 Propose 带入 design.md，供 Apply 复用。
       Apply 可按实现调整措辞、补齐新发现的关联位置；改变已确认的行为或扩大变更目标时，才需再次确认。
+  propose:
+    - tasks 的验证安排不得包含 Windows CI 或其他 CI 操作（运行、触发、推送以触发 CI、等待 CI 结果作为证据）；认为需要 CI 验证时，先说明理由询问用户，经确认后才能写入。
   apply:
     - 当本次改动需要验证 Agent 的实际行为时，读取并使用项目的 `.pi/skills/harness-optimization-methodology/SKILL.md`。
     - 为 Agent 指令编写或修改持久测试时，各试一处有代表性的改写：改变行为的改写须使测试失败，保持行为的等义改写须通过；精确措辞断言只留给本身就是协议的内容（如 `partial`、`Recurs:`）。为 Agent 指令判断证据时，区分三层：指令文本、指令中的命令在真实环境中的结果、Agent 实际遵循指令；报告测试通过时说明覆盖到哪一层。委派 Reviewer 审查此类测试时，在委派中传入本规则。
