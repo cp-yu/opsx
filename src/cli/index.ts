@@ -12,7 +12,6 @@ import { ViewCommand } from '../core/view.js';
 import { ValidateCommand } from '../commands/validate.js';
 import { ShowCommand } from '../commands/show.js';
 import { CompletionCommand } from '../commands/completion.js';
-import { FeedbackCommand } from '../commands/feedback.js';
 import { registerConfigCommand } from '../commands/config.js';
 import { registerQualityCommand } from '../commands/quality.js';
 import { registerArchCommand } from '../commands/arch/index.js';
@@ -230,21 +229,6 @@ program
     try {
       const showCommand = new ShowCommand();
       await showCommand.execute(itemName, options ?? {});
-    } catch (error) {
-      diagnostic((error as Error).message);
-      process.exit(1);
-    }
-  });
-
-// Feedback command
-program
-  .command('feedback <message>')
-  .description('Submit feedback about Xirang')
-  .option('--body <text>', 'Detailed description for the feedback')
-  .action(async (message: string, options?: { body?: string }) => {
-    try {
-      const feedbackCommand = new FeedbackCommand();
-      await feedbackCommand.execute(message, options);
     } catch (error) {
       diagnostic((error as Error).message);
       process.exit(1);

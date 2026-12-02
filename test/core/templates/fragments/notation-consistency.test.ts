@@ -4,9 +4,6 @@ import { loadChangeArtifactsDefinition } from '../../../../src/core/artifact-gra
 import { artifactReferences } from '../../../../src/core/templates/fragments/artifact-references.js';
 import { getBuildSkillTemplate } from '../../../../src/core/templates/workflows/build.js';
 import { PARTITIONS } from '../../../../src/core/model/types.js';
-import {
-  ARCHITECTURE_GENERATE_DELTA,
-} from '../../../../src/core/templates/fragments/xirang-fragments.js';
 
 const FIELD_ROWS = [
   'element-declaration: identity, kind, parent, title, definition',
@@ -39,7 +36,6 @@ describe('Semantic Model notation consistency', () => {
     const reference = artifactReferences().find(item => item.path === 'references/artifacts/semantic-delta.md')!;
     const surfaces = [
       workflowReference(getBuildSkillTemplate(), 'build/authoring').split(/^7\. /m)[0],
-      ARCHITECTURE_GENERATE_DELTA,
       reference.content,
     ];
 

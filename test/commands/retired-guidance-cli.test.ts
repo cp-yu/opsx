@@ -24,7 +24,7 @@ describe('command help entry points', () => {
   );
 });
 
-it.each(['help authoring', 'schema which', 'schema validate', 'schemas', 'templates'])(
+it.each(['help authoring', 'schema which', 'schema validate', 'schemas', 'templates', 'feedback'])(
   'rejects the retired %s command', async command => {
     const result = await runCLI(command.split(' '));
     expect(result.exitCode).not.toBe(0);

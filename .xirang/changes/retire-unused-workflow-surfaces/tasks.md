@@ -1,6 +1,6 @@
 ## Goals
 
-- [ ] G1: 退役 feedback 的全部用户入口，移除未交付的模板并保持 Snack 的 Delta 指导可达。
+- [x] G1: 退役 feedback 的全部用户入口，移除未交付的模板并保持 Snack 的 Delta 指导可达。
   - Contract: `feedback-command` / Section "Feedback command"
   - Contract: `feedback-command` / Section "Feedback skill for agents"
   - Contract: `feedback-command` / Section "Shell completions"

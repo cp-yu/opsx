@@ -8,7 +8,6 @@ import {
   getApplyChangeSkillTemplate,
   getArchiveChangeSkillTemplate,
   getExploreSkillTemplate,
-  getFeedbackSkillTemplate,
   getXirangProposeSkillTemplate,
   getBuildSkillTemplate,
   getSnackSkillTemplate,
@@ -17,7 +16,6 @@ import { generateSkillContent } from '../../../src/core/shared/skill-generation.
 import { runTransforms } from '../../../src/core/templates/transforms/index.js';
 
 const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
-  getFeedbackSkillTemplate: 'a75ff723b3b24ba2c61aee4243d2db6cfc5ee71e3adc2309ab30e7ce1503fbca',
 };
 
 function stableStringify(value: unknown): string {
@@ -43,7 +41,6 @@ function hash(value: string): string {
 describe('skill templates split parity', () => {
   it('preserves untouched template function payloads exactly', () => {
     const functionFactories: Record<string, () => unknown> = {
-      getFeedbackSkillTemplate,
     };
 
     const actualHashes = Object.fromEntries(
