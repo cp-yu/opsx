@@ -17,7 +17,7 @@
   - Contract: `tool-invocation-references` / Section "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
   - Verify: 从新装交付的 skill 看，OpenCode 的归档提示保留 Change 名和 Seal 条件，Propose 只建议 Explore，两者不引向旧命令；Codex、Claude 和 Pi 的原生语法仍可定位目标，未知引用不被当成阶段替换。
 
-- [ ] G4: 精简内部角色源元数据而不改变工具制品。
+- [x] G4: 精简内部角色源元数据而不改变工具制品。
   - Contract: `internal-subagent-generation` / Section "Business Logic"
   - Verify: 固定输入时 Reviewer 和 Optimizer 在 Claude、Pi、OpenCode、Codex 上的八份输出逐字节不变，受管标记及模板可选元数据能力保留。
 

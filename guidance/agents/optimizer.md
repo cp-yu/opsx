@@ -11,10 +11,6 @@ tools:
   - write
   - edit
 mode: workspace-write
-metadata:
-  author: xirang
-  version: "1.0"
-  type: subagent
 ---
 ## Role
 
