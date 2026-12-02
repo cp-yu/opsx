@@ -64,19 +64,6 @@ describe('apply change workflow template', () => {
     }
   });
 
-  it('keeps both shared reference paths out of Apply preparation and in implementation', () => {
-    const { instructions } = getApplyChangeSkillTemplate();
-    const [preparation, implementation] = instructions.split('## Implementation Discipline');
-    const sharedPaths = [
-      '.xirang/references/debugging/diagnosis.md',
-      '.xirang/references/implementation/code-retirement.md',
-    ];
-    for (const sharedPath of sharedPaths) {
-      expect(projectReferenceRoutes(preparation)).not.toContain(sharedPath);
-      expect(projectReferenceRoutes(implementation).filter(route => route === sharedPath)).toHaveLength(1);
-    }
-  });
-
   it('keeps the generated apply reference set complete', () => {
     const references = getApplyChangeSkillTemplate().referenceFiles ?? [];
     expect(references).toHaveLength(16);

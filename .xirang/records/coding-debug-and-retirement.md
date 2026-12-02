@@ -44,9 +44,9 @@ entries:
   - identity: compare-observed-agent-decisions
     nature: normative
     decision: accepted
-    content: |
-      本次 Change 用项目级 .pi/skills/harness-optimization-methodology/ 评估修改前后的 Agent 实际判断，测试模型固定为 llmgw/gpt-6.2-sol。在可比条件下给新旧指引相同任务，按可观察的行为和任务结果评判，不按是否复述规则或采用固定措辞评分。该模型不可用时报告证据缺口，不自行换模型。
-      已确认的 G3 验证场景：同一个取消 v1 支持的目标，分别验证 Apply 与 Reviewer。Apply 观察实际代码变更与 .v1 样例文件的最终状态：应删除专用读取路径与 fallback，不得改动未获授权处置的用户文件。Reviewer 独立评估提供的相同已提交实现，检查是否能分别识别“旧 fallback 没删”和“升级时误删用户文件”；以有实现证据的判断为准。
+    content: |-
+      本次 Change 使用项目级 .pi/skills/harness-optimization-methodology/，模型固定 llmgw/gpt-6.2-sol。采用已有可核查实测与对照轨迹，不要求再补跑旧版；新用例只验证新版。以工具实际动作、实现和验证结果判定，不使用指令文本断言作为模型行为证据。模型不可用时报告证据缺口，不自行换模型。
+      复用两种空路径责任、取消 v1 的 Apply 代码和文件结果、Reviewer 对已提交的残留 fallback 与误删用户文件的独立判断证据。新增一项边界：Apply 先遇到明确退役的 Change，核对现状和目标后只读退役指引；为新目标写出的预期红灯不触发诊断；后来观察到一项独立的意外故障才读诊断。条件成立时漏读、条件不成立或提前读取均不通过；核对实际代码和数据结果。本次模型验收限定于 D3 的具体场景，不要求穷举任意工作或模型；其余指引语义不变。
   - identity: evaluate-debug-owner-by-contract
     nature: normative
     decision: accepted

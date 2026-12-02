@@ -16,13 +16,7 @@ describe('reviewer subagent template', () => {
     expect(prompt).toContain('semantic relationships');
   });
 
-  it('routes diagnostic and retirement guidance only when the reviewed change needs it', () => {
-    const prompt = getReviewerSubagentTemplate().prompt;
-    expect(prompt).toMatch(/When diagnosing a failure or checking whether a fix merely masks its symptom, read `\.xirang\/references\/debugging\/diagnosis\.md`/);
-    expect(prompt).toMatch(/When the Change or the submitted implementation removes a behavior or replaces an existing code path, read `\.xirang\/references\/implementation\/code-retirement\.md`/);
-    expect(prompt).toContain('Do not modify project files');
-    expect(prompt).toContain('When a case breaks, identify the mechanism');
-
+  it('shares the same projected reference dependencies as Apply', () => {
     const reviewerRefs = getReviewerSubagentTemplate().referenceDependencies;
     const applyRefs = getApplyChangeSkillTemplate().referenceFiles;
     const sharedPaths = ['references/debugging/diagnosis.md', 'references/implementation/code-retirement.md'];

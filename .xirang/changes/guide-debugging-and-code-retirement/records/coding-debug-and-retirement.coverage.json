@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "coding-debug-and-retirement.md",
-  "sourceVersion": "1236ff5cef3326f9346af4bb3928915e74568277c73c1263755096dd6b3d2200",
-  "targetFingerprint": "70749308dc9e2b8af29dbd1596c1652d5ab8383788211d515772e167b579ede5",
-  "recordedAt": "2026-12-02T12:43:59.100Z",
+  "sourceVersion": "3aec4d068cb9df71a076cf51002adb0cd4bb7fbe73ba8f6da0f4230520abb630",
+  "targetFingerprint": "b4b73823b5bfadf4b2023e9e411908e2e7fffb0a18f3d3d1dc2af2fc38b2d19f",
+  "recordedAt": "2026-12-02T13:12:31.978Z",
   "entries": [
     {
       "identity": "coding-guidance-scope",
@@ -299,8 +299,27 @@
     },
     {
       "identity": "compare-observed-agent-decisions",
-      "result": "not-applicable",
-      "reason": "本条规定本次 Change 的评估方法、模型、对照条件、观察与不可换模型，不是交付给下游项目的持久模型承诺。design.md D3 与 tasks.md G1/G2 必须执行该评估；其中 v1 的产品行为已在 references-home / Key Acceptance Cases「取消 v1 支持而不处置已有文件」、apply、reviewer 具体落定。此分类不豁免评估。"
+      "result": "covered",
+      "details": [
+        {
+          "detail": "先核对再读退役，预期红灯不触发，观察独立意外故障后才读诊断",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "意外故障与偶发绿灯"
+          },
+          "quote": "在先退役、后来出现独立意外故障的场景，Apply 对照现状与目标后只读取退役指引；计划内红灯不触发诊断，观察到意外故障后才读取诊断。"
+        },
+        {
+          "detail": "多读、提前读或漏读均不通过",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "意外故障与偶发绿灯"
+          },
+          "quote": "当前条件不满足却读取（包括提前读取），或条件满足而漏读，均不通过。"
+        }
+      ]
     },
     {
       "identity": "evaluate-debug-owner-by-contract",
@@ -647,5 +666,5 @@
       }
     }
   ],
-  "checksum": "8b7ad71eeb021354f30f2bd3563769a94fac25907a82952e849370e0a3b34f56"
+  "checksum": "2fd40a5e7b899e65571730cd5f3e304785531b00599bc697622a6eabed3668ef"
 }
