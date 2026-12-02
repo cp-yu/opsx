@@ -1,7 +1,7 @@
 {
   "schemaVersion": 5,
   "changeId": "guide-debugging-and-code-retirement",
-  "revision": 2,
+  "revision": 5,
   "reviews": [
     {
       "reviewKind": "full-change",
@@ -28,8 +28,27 @@
         "CRITICAL [agent-workbench-projection / Business Logic: only the applicable role registers the new shared dependencies] — The current Optimizer does not declare the dependencies, but the type rename at src/core/shared/subagent-generation.ts:16–26 and loader at src/core/templates/guidance-templates.ts:81–88 leave test/core/templates/optimizer-template.test.ts:23–28 inspecting the removed referenceFiles property. The assertion now falls back to [] even if Optimizer acquires a referenceDependencies entry; a duplicate of a Reviewer dependency could also be coalesced without changing the installed inventory. Targeted TypeScript checking reports TS2339 at line 28 even though Vitest passes. Update the existing assertion to check the current dependency field."
       ],
       "recordedRevision": 2
+    },
+    {
+      "reviewKind": "full-change",
+      "commit": "c89907ff43ab0a5f1a58d415f46f19bd3539bf40",
+      "result": "PASS",
+      "summary": "Reviewed Completeness, Correctness, Coherence, and Cleanliness across the cumulative Change at the stated HEAD. The committed guidance and Apply/Reviewer entry points match the bounded D3 scope. The supplied traces support the specified repair-owner, retirement, intermittent-failure, Reviewer, and conditional-reading decisions. The full suite and lint passed; the delivery and projection corrections now have deterministic checks. Windows verification was excluded as directed. HEAD remained unchanged.",
+      "findings": [
+        "QUESTION [references-home / Business Logic: “指导 SHALL 按实际工作需要读取”] — Reading this as a guarantee over arbitrary prompts, tasks, and models would require combinatorial behavioral coverage; D3 explicitly limits this Change’s evidence to its named scenarios. I judged the finite bounded cases in D3: opposite contract-based repair owners, expected red versus unexpected failure, intermittent retry, Apply retirement with data preservation, Reviewer findings, and the retirement-to-unexpected-failure transition. The supplied traces support those cases; no claim is made about untested tasks or models."
+      ],
+      "recordedRevision": 3
     }
   ],
-  "opt": null,
-  "seal": null
+  "opt": {
+    "disposition": "not_performed",
+    "reason": "本次只需完成已审查的共享指导与交付；没有已识别的收益足以支持额外优化和复审。"
+  },
+  "seal": {
+    "commit": "c89907ff43ab0a5f1a58d415f46f19bd3539bf40",
+    "canRun": true,
+    "testsExpectedToPass": true,
+    "testScope": "全量 Vitest 2,835 通过、2 跳过；lint、相关测试文件的严格 TypeScript 检查、Change 校验、D3 既有与新版边界模型轨迹、交付反例检查。按裁定不要求 Windows 实测或 CI。",
+    "assessment": "绑定经过独立 full-change PASS 的实现提交。D3 已明确行为验收范围，没有未决 QUESTION；未执行可选 Opt，无审后实现改动。"
+  }
 }

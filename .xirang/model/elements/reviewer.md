@@ -17,6 +17,8 @@ Reviewer SHALL 在返回前核对 HEAD 是否仍为开始时取得的 commit。�
 
 Reviewer SHALL 独立核实当前契约覆盖的连续行为，对结论所依据的受审状态负责，不用历史意见替代当前证据。
 
+Reviewer SHALL 在诊断失败或检查修复是否只掩盖症状时读取 `.xirang/references/debugging/diagnosis.md`，即使测试已变绿；同一机制的受影响案例仍须独立核查并报告。核对 Change 与 Expected Semantic Model 后，若 Change 或提交的实现移除行为或替换已有代码路径，读取 `.xirang/references/implementation/code-retirement.md`。即使提交没有触及目标应退役的旧实现，或替换后对外行为不变，也适用。可达性和剩余职责是核查结果而非读取条件。Reviewer 独立核查旧职责是否退役、数据处置是否越权；只报告证据，不修改实现。
+
 ### Section: 交付结构化 Review 结论
 
 Reviewer SHALL 向主 Agent 交付包含 `reviewKind`、所审查 HEAD 的 `commit`、`result`、自然语言 `summary` 与 `findings` 的 Review opinion。`full-change` 在受托质量维度内审查完整累计 Change；`incremental` 审查主 Agent 指定的累计 Opt 改动及受影响行为；`supplemental` 审查完整 Change Review 漏掉的原有 Change 缺陷修复及影响；`partial` 审查指定目标及其影响的行为，意见只作提示。多个质量维度由主 Agent 汇总为一条意见；Reviewer 不把自身或 Opt 的测试结果当作其他维度已审查的证明。阻塞问题和证据缺口交由主 Agent 处理。
