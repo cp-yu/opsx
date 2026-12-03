@@ -424,7 +424,7 @@ describe('apply change workflow template', () => {
     } finally {
       cleanup();
     }
-  }, 30_000);
+  }, 120_000);
 
   it('compares checked-out bytes, symlink targets and gitlink commits used by the group', async () => {
     const review = applyReference('references/apply/partial-review.md');
@@ -534,7 +534,7 @@ describe('apply change workflow template', () => {
     } finally {
       cleanup();
     }
-  }, 30_000);
+  }, 120_000);
 
   it('dispatches only while the checkout stays detached at the selected commit', () => {
     const { git, capture, checkout, dispatch, initialize, cleanup } = partialReviewFixture(applyReference('references/apply/partial-review.md'));

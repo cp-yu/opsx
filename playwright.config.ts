@@ -8,8 +8,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: 'list',
-  globalSetup: './test/e2e/cleanup-generated-cache.ts',
-  globalTeardown: './test/e2e/cleanup-generated-cache.ts',
+  globalTeardown: './test/e2e/cleanup-generated-cache.mjs',
   use: {
     baseURL: `http://localhost:${port}`,
     colorScheme: 'light',
@@ -28,7 +27,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `node ../../../bin/xirang.js view --port ${port}`,
+    // Playwright starts webServer before globalSetup; clean before LikeC4 can open the cache.
+    command: `node ../../e2e/cleanup-generated-cache.mjs && node ../../../bin/xirang.js view --port ${port}`,
     cwd: './test/fixtures/contract-browser',
     port,
     reuseExistingServer: false,
