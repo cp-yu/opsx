@@ -1,6 +1,7 @@
 import { phaseReferenceMentions, projectReferenceRoutes, workflowReference } from '../../helpers/common-guidance.js';
 import { chmodSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
@@ -361,7 +362,9 @@ describe('apply change workflow template', () => {
     }
   });
 
-  it('allows partial review only when the selected commit reproduces the group inputs', () => {
+  it('allows partial review only when the selected commit reproduces the group inputs', async () => {
+    // Let Vitest handle pending IPC replies before the next batch of synchronous Git calls.
+    await delay(0);
     const review = applyReference('references/apply/partial-review.md');
     const { cwd, git, capture, checkout, dispatch, decide, files, changeDir, evidencePaths, initialize, cleanup } = partialReviewFixture(review);
     try {
@@ -427,6 +430,7 @@ describe('apply change workflow template', () => {
   }, 120_000);
 
   it('compares checked-out bytes, symlink targets and gitlink commits used by the group', async () => {
+    await delay(0);
     const review = applyReference('references/apply/partial-review.md');
     const { cwd, git, capture, checkout, dispatch, decide, changeDir, evidencePaths, initialize, cleanup } = partialReviewFixture(review);
     try {
