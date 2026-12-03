@@ -1,0 +1,1340 @@
+{
+  "schemaVersion": 2,
+  "filename": "workflow-continuation-and-opt-disclosure.md",
+  "sourceVersion": "d8c9cb6fc5a08e92952283fc296a88af2625eb908a3667a538413f73ab3f36d1",
+  "targetFingerprint": "7d639de772be4e63a7a0e529607fcfd11c48222a9d1d7dbab811e10216630028",
+  "recordedAt": "2026-12-03T04:42:26.290Z",
+  "entries": [
+    {
+      "identity": "explore-continue-after-record",
+      "result": "not-applicable",
+      "reason": "第一批已按用户裁定不经 Change、不改模型直接交付（d4885e6e）；本 Change 只调整 Apply 指导的放置，不涉及 Explore。"
+    },
+    {
+      "identity": "apply-continue-through-flow",
+      "result": "not-applicable",
+      "reason": "续跑规则的行为已按用户裁定不改模型直接交付（d4885e6e）；本 Change 只移动其位置且措辞逐字保留，位置由 apply-continue-rule-location 覆盖。"
+    },
+    {
+      "identity": "output-unimplemented-opportunities",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "列出 Optimizer 已报告但未实施的机会",
+          "location": {
+            "element": "optimization-execution",
+            "section": "失败尝试与正确性缺陷分流"
+          },
+          "quote": "收尾汇报 SHALL 一并列出已报告但未实施的机会及其预期收益与不实施理由；未执行 Opt 时说明原因。"
+        },
+        {
+          "detail": "附预期收益与不实施理由，未保留改动时同样列出",
+          "location": {
+            "element": "optimization-execution",
+            "section": "失败尝试与正确性缺陷分流"
+          },
+          "quote": "收尾汇报 SHALL 一并列出已报告但未实施的机会及其预期收益与不实施理由"
+        },
+        {
+          "detail": "未执行 Opt 时说明原因",
+          "location": {
+            "element": "optimization-execution",
+            "section": "失败尝试与正确性缺陷分流"
+          },
+          "quote": "未执行 Opt 时说明原因。"
+        }
+      ]
+    },
+    {
+      "identity": "opt-skip-reason-independent-of-inspection",
+      "result": "not-applicable",
+      "reason": "第一批已按用户裁定直接交付到 optimization.md（d4885e6e），用户确认模型已有默认委托 inspection 的承诺、不需新增模型语义；本 Change 不改动该规则。"
+    },
+    {
+      "identity": "apply-skill-dedup-quality-coordinator",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Quality Coordinator 只保留 Review/Opt/Seal 共用的职责边界与等待子代理规则",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "Quality Coordinator（Review、Opt、Seal 共用的职责边界与等待完整子代理响应的规则；各步骤流程只在其 reference 中维护）"
+        },
+        {
+          "detail": "与 Step 3–5 references 重复的流程删除，只在对应 reference 维护",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "各步骤流程只在其 reference 中维护"
+        },
+        {
+          "detail": "同一完整规则不在 skill 与 reference 两处维护",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "同一完整规则不在 skill 与 reference 两处维护"
+        },
+        {
+          "detail": "从 Seal 续做仍具备 Quality Coordinator 共用规则",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "仍具备 skill 中 Quality Coordinator 的共用规则与授权后推进至输出步骤的规则"
+        }
+      ]
+    },
+    {
+      "identity": "apply-skill-on-demand-repeated-failure",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "再次失守处理改为按需读取的独立 reference",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "同一保证在修正后再次失守时，再次编辑前读 `apply/repeated-failure.md`"
+        },
+        {
+          "detail": "未出现再次失守的实施不读取",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 实施前读取实施指导"
+          },
+          "quote": "未出现再次失守的实施不读取该文件"
+        },
+        {
+          "detail": "交付于 apply 组",
+          "location": {
+            "element": "references-home",
+            "section": "Business Logic"
+          },
+          "quote": "partial-review、implementation、repeated-failure、output"
+        }
+      ]
+    },
+    {
+      "identity": "skill-placement-rule",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "进入阶段即需要的内容放 skill 正文",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "只有进入该阶段即需要、且仅该阶段使用的内容并入阶段 skill 正文"
+        },
+        {
+          "detail": "后续步骤即使每次必经也拆为 reference",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "同一阶段内后续步骤（包括每次必经的固定线性步骤）或特定条件才需要的内容拆为 reference"
+        },
+        {
+          "detail": "不读入当前步骤用不到的规则（注意力）",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "进入阶段时不读入当前步骤用不到的规则"
+        },
+        {
+          "detail": "不按长度拆分",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "规则长短或是否详细本身不决定拆分"
+        },
+        {
+          "detail": "长度上限 20,000 字符",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "生成的每个 workflow SKILL.md SHALL 不超过 20,000 个字符"
+        }
+      ]
+    },
+    {
+      "identity": "apply-implementation-reference",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "实施纪律与保证检查移入 apply/implementation.md",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "实施循环首次编辑或修正前、送审前保证检查时读 `apply/implementation.md`（实施纪律与 Contract 保证检查）"
+        },
+        {
+          "detail": "Skill 正文保留准备与 Quality Coordinator",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "准备（每次进入含续做，含获得实施授权后推进至输出步骤的规则）"
+        },
+        {
+          "detail": "实施纪律不留在 skill 正文",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "实施纪律只在实施循环与送审前保证检查时需要，不留在 skill 正文。"
+        },
+        {
+          "detail": "从 Review/Opt/Seal 续做不读取",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "不读取 `quality/review.md` 或 `apply/implementation.md`"
+        },
+        {
+          "detail": "保证检查片段仍在 Implementation Discipline 之前取得",
+          "location": {
+            "element": "agent-prompt-guidance",
+            "section": "从契约出发的行为检查"
+          },
+          "quote": "Apply 在 Implementation Discipline 前取得它"
+        },
+        {
+          "detail": "实施纪律由实施循环读取的 reference 提供",
+          "location": {
+            "element": "task-decomposition",
+            "section": "Apply Phase 0 SHALL 依据 task-level TDD 处理 pending task"
+          },
+          "quote": "首次编辑或修正前读取的 `.xirang/references/apply/implementation.md` SHALL 用 `Implementation Discipline` 提供不绑定执行主体、调度方式或临时材料的指导"
+        },
+        {
+          "detail": "交接决策表移入 output.md",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "输出读 `apply/output.md`（含 Archive 交接决策表）"
+        },
+        {
+          "detail": "交付清单加入两份文件、43 变 45",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "按组子目录交付"
+          },
+          "quote": "全部 45 份分组 reference（含 `.xirang/references/debugging/diagnosis.md`、`.xirang/references/implementation/code-retirement.md`、`.xirang/references/apply/implementation.md` 与 `.xirang/references/apply/repeated-failure.md`）"
+        }
+      ]
+    },
+    {
+      "identity": "apply-implementation-trigger-flow-outline",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "首次编辑或修正前读取",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "实施循环首次编辑或修正前"
+        },
+        {
+          "detail": "同一会话后续修正复用不重复读",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 实施前读取实施指导"
+          },
+          "quote": "同一会话中后续修正复用已读内容，不重复读取"
+        },
+        {
+          "detail": "完成准备后、首次编辑前读取",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 实施前读取实施指导"
+          },
+          "quote": "Agent 完成准备后、首次编辑前读取 `apply/implementation.md`"
+        }
+      ]
+    },
+    {
+      "identity": "apply-continue-rule-location",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "续跑规则留在每次进入都执行的准备中",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "准备（每次进入含续做，含获得实施授权后推进至输出步骤的规则）"
+        },
+        {
+          "detail": "续跑规则因 Review/Opt/Seal 共用留在正文",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "Quality Coordinator 与授权后推进至输出步骤的规则因 Review、Opt、Seal 共用而留在 skill 正文"
+        },
+        {
+          "detail": "从 Seal 续做仍具备续跑规则",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "授权后推进至输出步骤的规则"
+        }
+      ]
+    },
+    {
+      "identity": "review-guarantee-check-pointer",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "送审前保证检查读取 apply/implementation.md",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "送审前保证检查时读 `apply/implementation.md`"
+        }
+      ]
+    },
+    {
+      "identity": "repeated-failure-trigger",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "自查或 Review 发现同一保证修正后再次失守时触发",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "同一保证在修正后再次失守时"
+        },
+        {
+          "detail": "再次编辑前读取",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "再次编辑前读 `apply/repeated-failure.md`"
+        },
+        {
+          "detail": "自查发现再次失守后、再次编辑前读取",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 实施前读取实施指导"
+          },
+          "quote": "实施中自查发现同一保证在修正后再次失守时，Agent 在再次编辑前读取 `apply/repeated-failure.md`"
+        },
+        {
+          "detail": "修正前先重建清单（原规则顺序，edit 措辞保持语义）",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "同一保证再次失守时重新列出完整清单"
+          },
+          "quote": "主 Agent 修正前为这项保证重新列出覆盖、复制、校验、提升四个入口及路径每一级目录"
+        }
+      ]
+    },
+    {
+      "identity": "change-wording-disambiguation",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "review-findings \"a later edit broke it\" 语义不变（后来的改动）",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Edge Cases and Exception Handling"
+          },
+          "quote": "后来的改动破坏"
+        },
+        {
+          "detail": "optimizer \"Structural signals alone do not justify an edit\" 语义不变（是否实施由证据判断）",
+          "location": {
+            "element": "optimizer-smells"
+          },
+          "quote": "是否值得实施由当前证据、收益、成本风险及授权范围共同判断。"
+        },
+        {
+          "detail": "optimization \"even if an edit reverted earlier work\" 语义不变（不同提交产生 Review 义务）",
+          "location": {
+            "element": "optimization-execution",
+            "section": "最优性检验执行"
+          },
+          "quote": "不同提交表示新的交付状态，产生后续 Review 义务；不通过内容等价比较免除此义务。"
+        },
+        {
+          "detail": "\"before editing again\" 语义不变（修正前重建清单）",
+          "location": {
+            "element": "apply-quality-integration",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "同一保证再次失守时重新列出完整清单"
+          },
+          "quote": "主 Agent 修正前为这项保证重新列出覆盖、复制、校验、提升四个入口及路径每一级目录"
+        }
+      ]
+    },
+    {
+      "identity": "placement-batch-verification",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "新进入实施时首次编辑前读取 implementation.md",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 实施前读取实施指导"
+          },
+          "quote": "Agent 完成准备后、首次编辑前读取 `apply/implementation.md`"
+        },
+        {
+          "detail": "从 Seal 续做不读取 implementation.md",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "不读取 `quality/review.md` 或 `apply/implementation.md`"
+        },
+        {
+          "detail": "长度上限 20,000",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "生成的每个 workflow SKILL.md SHALL 不超过 20,000 个字符"
+        },
+        {
+          "detail": "配置工具时交付 45 份",
+          "location": {
+            "element": "references-home",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "按组子目录交付"
+          },
+          "quote": "全部 45 份分组 reference"
+        }
+      ]
+    },
+    {
+      "identity": "apply-handoff-table-in-output",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Apply 以 apply/output.md 中的交接决策表为唯一规则来源",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Apply SHALL 以其输出步骤 reference `.xirang/references/apply/output.md` 中的交接决策表为唯一规则来源"
+        },
+        {
+          "detail": "Propose 仍以阶段 skill 的表为唯一来源",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Propose SHALL 以其阶段 skill 的交接决策表为唯一规则来源"
+        },
+        {
+          "detail": "决策表各行规则不变",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Apply 无有效 Seal 时不走默认交付；Seal 有效时，仅授权 Apply 则提示用户可请求归档，不自行执行；已授权归档（包括同一请求中明确授权）则按 Archive 的门禁交付，不要求再次授权。"
+        },
+        {
+          "detail": "输出步骤读取含决策表的 output.md",
+          "location": {
+            "element": "skill-generation",
+            "section": "阶段指导渐进开放"
+          },
+          "quote": "输出读 `apply/output.md`（含 Archive 交接决策表）"
+        }
+      ]
+    }
+  ],
+  "baseline": [
+    {
+      "ref": {
+        "identity": "explore-brainstorming"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "explore-brainstorming",
+            "kind": "element",
+            "parent": "design-exploration",
+            "title": "Explore Brainstorming",
+            "definition": "Explore Brainstorming 定义 Explore 的设计澄清流程：通过项目证据、一次一问、方案比较和分段确认完善中间设计，委托必要的可行性实验并维护设计记录，交付 Design Summary。它不承担完整 Change 成文或正式项目实现。"
+          },
+          "sections": [
+            {
+              "name": "Explore 必须执行 brainstorming checklist",
+              "body": "Explore 阶段 SHALL 按当前问题和有效上下文组织 brainstorming checklist，覆盖适用的设计职责：探索项目上下文（evidence-first）、提供 visual companion（如果需要）、一次一问澄清需求、提出 2-3 个方案并对比权衡、分段呈现设计并逐段确认、生成 Design Summary。\n\n- **完整 brainstorming 流程**\n\n  - 用户调用 explore workflow\n  - 系统按当前缺口推进适用设计工作，复用已有理解和确认，不重复执行固定问卷\n  - 关于现有代码、架构或技术决策的所有声明必须基于项目证据，不得用通用知识替代项目事实\n\n- **跳过 visual companion**\n\n  - 用户的需求不涉及视觉内容\n  - 系统跳过 visual companion 步骤，直接进入一次一问",
+              "acceptanceCases": []
+            },
+            {
+              "name": "一次一问的提问纪律",
+              "body": "系统 SHALL 主动发现用户尚未考虑的决策点，包括适用的失败结果、事件竞争和时间起点或容差；SHALL 解释备选方案的可观察后果并给出有理由的推荐，每次只问一个问题，等待用户回答后再继续。推荐本身不构成确认。\n\n- **单个问题等待**\n\n  - 系统需要澄清多个方面\n  - 系统先问第一个问题，等待用户回答后再问第二个问题\n\n- **优先多选题**\n\n  - 问题有明确的几个选项\n  - 系统以多选题形式提问，而非开放式问题\n\nAgent SHALL 区分用户意图、实现方案与技术事实，允许用户只表达意图、只提出路线或混合表达；在确定方案前主动理解现状、问题、期望结果与约束，区分候选路线和明确要求。影响问题定义、方案选择或结果判断的缺口 SHALL 通过项目取证和针对性提问澄清；提问时说明当前理解和疑点，一次一问，复用已明确内容，不采用固定问卷。\n\n- **只表达意图**：用户说“我想更快地找到问题。”时，理解当前困难、使用情境与希望改善的结果，帮助探索路径，不猜定用户已选择方案。\n- **只提出路线**：用户说“加一个缓存。”时，理解要解决的问题及为何想到缓存，辨别它是候选建议还是明确约束。\n- **混合表达**：用户同时表达目标与路线时，辨别需保留的目标和可调整的路径。\n- **信息已充分**：已有背景、目标与证据足以继续时，复用它们推进，不重复询问或强制实验。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "2-3 方案对比",
+              "body": "存在需要选择的关键方案时，系统 SHALL 提出 2-3 个可行方案并对比权衡；每个方案包含方案描述、优势、劣势、适用场景，并推荐其中一个方案且说明理由。\n\n- **方案对比呈现**\n\n  - 系统理解了需求且存在尚未确定的关键方案选择\n  - 系统提出 2-3 个方案并对比权衡\n  - 系统推荐其中一个方案并说明理由\n\n- **用户选择方案**\n\n  - 用户选择了某个方案或提出修改\n  - 系统基于选定方案继续设计\n\n- **方案对比时加入 ponytail 视角**\n\n  - 系统呈现 2-3 个技术方案，且 ponytail ladder 判断某方案存在不必要的抽象、新依赖或已有平台能力可覆盖的实现\n  - 系统 SHALL 用一行指出 ponytailladder 建议（如：「ponytail 说：这个抽象现在不需要，直接调 stdlib 够用。要换成这个吗？」）\n  - 系统 SHALL 等待用户确认后才调整方案\n  - 若无 ponytailladder 可简化项，系统 SHALL 自然跳过\n\n已确定的选择 SHALL 复用，不为满足数量制造替代方案。\n\nAgent SHALL 在推荐或采纳方案前，独立判断方案的可行性及能否在约束下达成预期结果，对用户与自身提出的方案同等评估，并向用户表达自己的判断和关键理由。SHALL 区分事实、推导与关键假设，寻找可能推翻方案的约束或反例。方案采纳不证明技术可行；方案失败本身不证明意图理解错误或目标不可实现。发现问题时先复核方案及假设；证据确实暴露意图歧义或约束冲突时，再澄清对应部分。明确路线要求与目标冲突时，说明冲突及选项，由用户决定调整方向，不擅自改变目标或路线约束。修订后复核依赖结论。\n\n- **用户路线遇到反证**：依据问题重新比较可行路径，不因某条路线失败直接否定用户目标。\n- **Agent 路线失败**：先检查自身方案和技术假设，不无依据重开意图确认。\n- **明确约束冲突**：用户明确要求的路线无法同时满足目标时，呈现冲突及可调整选项，等待用户选择。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "分段设计呈现",
+              "body": "系统 SHALL 分段呈现并确认适用于当前问题的设计内容。设计确认 SHALL 包含行为、职责边界与关键条件下的可观察验收结果，不只确认技术方案或测试工具。复杂变更还覆盖适用的 architecture、core components、data flow、technology stack、testing strategy 与 risks/trade-offs；窄修改 MAY 省略明显不适用的章节，但 MUST 至少确认 problem、impact scope、approach 与 verification method。Testing Strategy SHALL 先应用共享测试品质（可重复隔离、锁行为不锁结构、单一失败原因，以及难测先改设计），再决定 reuse、modify、add、delete 或 one-time；SHALL NOT 按 Acceptance Case 条数机械规划持久化测试。\n\n- **逐段确认**\n\n  - 系统准备呈现完整设计\n  - 系统依次呈现并确认适用的业务行为、边界、关键验收结果、架构方案、核心组件、数据流、技术栈、测试策略、风险和权衡\n  - 不要求 Explore 写完 Contract 的四个 Section、全部 Acceptance Cases 或任务清单\n\n- **窄修改压缩设计确认**\n\n  - 当前问题不需要独立的组件、数据流或技术栈决策\n  - 系统 MAY 省略这些不适用章节\n  - SHALL 仍分别确认 problem、impact scope、approach 与 verification method\n  - verification method SHALL 仍应用共享测试品质\n\n- **Testing Strategy 应用测试品质**\n\n  - Testing Strategy 阶段呈现验证计划\n  - 系统 SHALL 先说明要防止的可观察行为回归与现有覆盖\n  - SHALL 只在现有测试无法保护该行为时规划新增持久化测试\n  - SHALL 为每个新增边界说明它能捕获、现有测试捕获不到的缺陷\n\n- **Testing Strategy 按行为而非 Acceptance Case 规划**\n\n  - 一个 Section 含多个描述同一行为与同一失败原因的 Acceptance Case\n  - Testing Strategy SHALL 将它们规划为一条持久化测试或一个验证项\n  - SHALL NOT 为每个 Acceptance Case 各规划一个测试文件\n\n- **Testing Strategy 阶段识别过时测试**\n\n  - 设计涉及架构变更、API 重构、数据布局调整或行为删除\n  - 系统 SHALL 读取相关测试并识别假设冲突、重复保护、结构耦合或弱断言测试\n  - 系统 SHALL 将它们分类为更新、删除或保留\n  - 若项目存在多个测试目录，系统 SHALL 确定权威测试套件\n\n- **Testing Strategy 阶段分类 persistent 与 one-time verification**\n\n  - Testing Strategy 阶段呈现测试项\n  - 系统 SHALL 将每个验证项分类为 persistent 或 one-time verification\n  - 对 one-time verification 项，系统 SHALL 不规划 persistent 测试文件\n  - 当存在 one-time verification 项时，系统 SHALL 在 Design Summary 的 Testing Strategy 下输出 `One-time Verification` 子节\n  - typecheck、build、一次性 grep 与纯制品文本核对 SHALL 归入 one-time，除非它们本身就是该行为的唯一可观察证据\n\n- **用户要求修改**\n\n  - 用户在某一段提出修改意见\n  - 系统修改该段内容并复核依赖它的设计结论\n  - 重新呈现受影响内容，等待确认\n  - 确认后继续下一段\n\n- **Test Maintenance 子节格式**\n\n  - 现有测试需要更新、删除或被新测试替代\n  - Testing Strategy SHALL 列出 reuse、modify、delete、add 与 one-time 项及原因\n  - SHALL 标注 authoritative suite\n\n- **单方案中发现过度规格化**\n\n  - 系统在讨论单个设计决策（如数据模型、API 设计、组件层次），且 ponytailladder 发现该设计引入了不必要的抽象、新依赖或已有平台能力可覆盖的实现\n  - 系统 SHALL 用一行指出简化方式\n  - 系统在 ponytailladder 无特别发现时自然跳过，不强制输出",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Design Summary 生成",
+              "body": "Explore SHALL 在设计确认和机制自查后生成 conversation-only Design Summary。自查 SHALL 用适用的边界或竞争事件序列检验不变量、时序与失败行为；能依据已确认设计修正的表达或推导错误由 Agent 修正，需要新决策时询问用户。Summary SHALL 保留决策的条件、数值、例外、时序与关键验收结果，区分确认、推荐、未决与用户明确排除的范围；当前目标依赖的未决决策不得以 Agent 自行延期方式放行。复杂语义模型变更 SHALL 明确记录适用的 decisions；窄修改 SHALL 至少汇总 problem、impact scope、approach 与 verification method；natural-language prose SHALL 跟随用户语言，canonical tokens、paths 与 commands SHALL 保持 canonical。 存在已确认设计记录时，输出前 SHALL 完整重载并完成冲突裁决、受影响结论重查；未决冲突与过期检查不能放行 Summary。\n\n- **Semantic Model Design Summary**\n\n  - 讨论涉及 Semantic Model structure\n  - summary SHALL 使用 stable canonical terminology\n  - SHALL 区分 authored semantic content、derived views 与 implementation evidence\n  - MUST NOT 发明独立持久化 IR\n\n- **Design Summary 存储**\n\n  - summary 完成\n  - SHALL 保留在 conversation\n  - SHALL 由用户显式触发 propose\n\n- **复杂变更的 Design Summary 格式**\n\n  - complex change 的适用设计段落已确认\n  - summary SHALL 包含 architecture、components、data flow、technology、testing 与 risks 中适用部分\n\n- **Design Summary 输出语言**\n\n  - 用户主要使用非 English language\n  - natural-language prose SHALL 跟随用户语言\n  - canonical tokens、paths 与 commands SHALL 保持 canonical\n\n- **窄修改的 Design Summary 格式**\n\n  - narrow change 不需要独立 components、data flow 或 technology decisions\n  - SHALL 至少汇总 problem、impact scope、approach 与 verification method",
+              "acceptanceCases": []
+            },
+            {
+              "name": "范围检查和拆解建议",
+              "body": "系统 SHALL 在 explore 阶段检查范围，如果过大则建议拆分。\n\n- **范围过大提示**\n\n  - 用户描述的需求涉及多个独立子系统\n  - 系统在探索项目上下文后提示\"这个需求涉及多个独立子系统，建议拆分为多个变更\"\n  - 系统帮助用户识别独立子系统并建议实现顺序\n\n- **拆分后继续**\n\n  - 用户同意拆分并选择先实现某个子系统\n  - 系统针对该子系统继续 brainstorming 流程",
+              "acceptanceCases": []
+            },
+            {
+              "name": "设计确认不是写入授权",
+              "body": "用户选择方案或确认设计段落 SHALL 授权记录相应决定，并据此继续 Explore。该确认不自动授权落实正式项目、修改正式模型或编写完整 Change。pending 信息可按共享协议主动保存；实验委托与执行遵循实验角色职责，不因用户尚未采纳方案而禁止实践求证。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Explore 捕获边界保持 Contract 为可观察行为",
+              "body": "Explore 在已有 change 上发现 insight 时 SHALL 以 Semantic Model 分类 future capture target：Element Contract 变化进入宿主 Element 的 Contract，graph facts 进入 Semantic Delta，implementation decisions 进入 scaffolding；Explore 不直接编写这些最终制品。当前设计经 CLI 进入中间设计记录，显式区分 pending、accepted、excluded；这只是中间依据，不改变最终 capture target，也不授权直接写 Contract 或 Change。\n\n- **Contract decision 进入宿主 Contract**\n\n  - Explore 发现 element 的可验证 intent、guarantee、constraint、Section 或 Acceptance Case 变化\n  - SHALL 将 future capture target 分类为该 element 对应的 Contract\n  - SHALL 在 Design Summary 中记录稳定 identity 与 contract scope\n\n- **Graph decision 进入 Semantic Delta**\n\n  - Explore 发现 Metamodel、element identity、containment、relationship 或 view 变化\n  - SHALL 分类到 Semantic Delta\n  - SHALL 使用 abstraction/refinement 与 semantic relationship terminology\n\n- **Scaffolding decision 保持分离**\n\n  - insight 是 motivation、scope、lowering decision、task 或 verification work\n  - SHALL 分别路由到 proposal、design 或 tasks\n  - MUST NOT 将其写成 Element Contract\n\n- **重构和实现决策进入 design**\n\n  - Explore 形成 refactor rationale、rejected path 或 implementation strategy\n  - SHALL 路由到 `design.md`\n  - MUST NOT 写入 Element Contract\n\n- **Explore 不写入模型**\n\n  - future capture target 已确定\n  - 不直接写入目标模型或 Change；在对话 Summary 中标明目标，并经 CLI 记录用户已确认的内容\n  - 后续规范制品仍由 Propose 或其他获授权 workflow 生成\n\n- **Contract decision 进入 owner Contract**\n\n  - Explore 发现 element 的可验证 intent、guarantee、constraint、Section 或 Acceptance Case 变化\n  - SHALL 将 future capture target 记录为该 element 的 Contract scope（全局寻址 `<element identity>#<Section name>`，由 propose 写入 change `elements/` delta 单元）\n  - SHALL 在 Design Summary 中记录 stable `identity` 与 contract scope\n\n- **其他 insight 路由到对应制品**\n\n  - Explore 发现 scope、work、verification 或 graph intent change\n  - SHALL 分别路由到 proposal、tasks 或 `Semantic Delta`\n  - Explore SHALL 不直接写入这些最终制品\n\n- **可观察行为进入 Contract**\n\n  - Explore 发现 observable behavior contract 变化\n  - SHALL 路由到 owner element 的 Contract（宿主 Element 单元）\n  - SHALL 记录 stable identity\n\n- **过时测试的 future capture target**\n\n  - architecture 或 contract change 使 existing tests 过时\n  - concrete updates/removals SHALL 路由到 tasks\n  - rationale SHALL 路由到 design",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Explore 使用 todo 跟踪流程",
+              "body": "`xirang-explore` 的 skill 正文 SHALL 在 todo 工具可用时要求：读取项目 context 前创建唯一的 brainstorming checklist，覆盖 context、适用的 visual decision、一次一问、方案比较、分段确认、自查、Summary 审查与交接，并在每个适用阶段完成时更新。该 checklist 只表示对话流程进度，不授权 main explore agent 创建、编辑或删除项目文件。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "仅在结构设计中应用项目拆分指导",
+              "body": "Explore Brainstorming SHALL 在需求涉及新增或重组 Element hierarchy 时消费 normalized `decomposition`，并将其用于结构方案比较与 Design Summary；行为、实现或 Contract-only 讨论 SHALL NOT 因该配置被扩展为结构重组。对 `skill` 的调用仍属于结构设计辅助，SHALL NOT 放宽 Explore workflow stage 边界。\n\n- **探索结构变化**\n\n  - 用户意图会新增 Element、改变 parent 或重组 sibling set\n  - Explore 在比较结构方案前使用配置的方法或调用配置的 skill\n  - 在 Design Summary 记录已确认的结构方向而不写入 Change artifacts\n\n- **探索 Contract-only 变化**\n\n  - 用户意图只改变既有 Element Contract 或实现方式\n  - Explore 不调用自定义拆分 skill\n  - 不因默认拆分方法 产生额外 Architecture Source\n\n- **custom skill 请求写入**\n\n  - decomposition skill 的指令要求越过 Explore 的记录、实验与正式实现边界\n  - 主 Explore Agent 忽略冲突指令，不直接编写正式模型或完整 Change\n  - 设计状态通过 Xirang-owned Design Record protocol 管理，结构目标仍只纳入用户确认字段",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Explore 主代理维护设计与实验边界",
+              "body": "Explore main agent SHALL 可检查证据、运行查询、提问、比较方案、通过 CLI 维护中间设计记录，并委托 Experimenter 设计与执行必要可行性实验。记录遵守 pending 自主维护及用户独占确认权；实验不形成正式项目实现。主 Agent 不直接编写完整 Change，不修改正式模型或普通生成工作面。不得保留阻止实验的统一只读能力限制。\n\n获取影响面时 SHALL 先用 arch search 选择 focus identities，再用 identity-only arch impact 获取 refinement、Relationships 与 canonical paths，最后 batch arch query 读取判断所需的完整 Definitions 与 Contracts。实现证据由代码工具获取，不能从 Relationship adjacency 自动推断必须修改，也不能从 identity、title 或残余上下文猜测未读语义。\n\n生成的 Explore skill SHALL 明确记录维护、实验委托和正式实现之间的权限边界；需要完整 Change 时交 Propose。\n\n可行性判断 SHALL 使用相关证据与推理，主动获取缺失证据并检查其可靠性与适用性，不限定证据来源，不要求每次新增测试。已有依据不足以解决影响决策的可行性问题时，SHALL 在确认依赖设计前委托 Experimenter 设计并执行最小判别实验。局部证据 SHALL 用于支持已验证部分，不扩大为整个方案已证实，也不因其覆盖有限而忽略其价值。执行受阻或结果不明确时，说明剩余疑点及其对决策的影响，不把运行过实验当作疑点已解决。\n\n- **局部实验成功**：仅某接口能力得到验证时，使用该事实判断相关部分，不宣称整套方案已通过验证。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Explore 设计循环与总结关口的指导分配",
+              "body": "`xirang-explore` SHALL 在 skill 正文中承载设计循环（Design loop：理解问题、主动澄清缺口、分段确认适用机制或设计部分、评估可行性、按测试质量指导设计验证）以及已有 Change 的捕获规则，进入 Explore 即可使用，不另读设计指南。总结关口与交接由项目根 `.xirang/references/explore/summary.md` 承载，Agent 准备输出 Design Summary 时读取；讨论中途或中途切换阶段时不读取。\n\nExplore 指导 SHALL NOT 暗示 Explore 可直接编写完整 Change 或落实正式项目；需要完整 Change 时以 `xirang-propose` 逻辑名称路由，记录维护与委托实验按各自角色协议执行。\n\n- **讨论中途不读取总结关口**\n  - Explore 正在逐段确认设计，尚未准备输出 Design Summary\n  - Agent 仅依据 skill 正文推进，不读取 `explore/summary.md`\n\n- **准备总结时读取总结关口**\n  - 适用设计已逐段确认，Agent 准备输出 Design Summary\n  - Agent 读取 `explore/summary.md` 并按其总结关口检查后再呈现 Summary\n\n提示词 SHALL 在组合后的上下文中保持精简；在适用位置表达关键判断与边界，复用已有规则，不将同一原则在各阶段重复展开，也不把每个例子或推论都变成独立指令。",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "design-exploration"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "design-exploration",
+            "kind": "element",
+            "parent": "explore",
+            "title": "Design Exploration",
+            "definition": "Design Exploration 是 Explore 中澄清和确认设计的阶段。它基于 Semantic Model 与项目证据，通过一次一问和方案比较推进设计；复杂变更分段确认适用的行为、Element Contracts、Authored Views、implementation approach、data flow、technology、testing 与 risks，窄变更至少确认 problem、impact scope、approach 与 verification method，最终形成不持久化的 Design Summary。"
+          },
+          "sections": [
+            {
+              "name": "处理确定性影响",
+              "body": "Design Exploration SHALL 将 CLI 返回的格式、版本与显式上下文变化纳入设计复核；CLI 可提供确定性影响线索，但不能据此断言自然语言设计无冲突或完整。\n\n- **上下文变化后复核设计**\n\n  - 记录关联的正式模型上下文发生变化\n  - 重查相关设计和授权，区分预期模型演进与未解决矛盾，而非直接丢弃记录或接受新状态。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "确认适用设计",
+              "body": "Agent SHALL 区分用户意图、实现方案与技术事实，允许用户只表达意图、只提出路线或混合表达；在确定方案前主动理解现状、问题、期望结果与约束，区分候选路线和明确要求。影响问题定义、方案选择或结果判断的缺口 SHALL 通过项目取证和针对性提问澄清；提问时说明当前理解和疑点，一次一问，复用已明确内容，不采用固定问卷。\n\nDesign Exploration SHALL 主动发现需要用户选择的决策点，通过一次一问、方案比较与适用 section confirmation，确认行为、Element Contracts、Authored Views、implementation approach、data flow、technology、testing、risks 及其他必要设计维度。Agent SHALL 解释适用的异常结果、竞争事件与时间起点或容差，给出推荐及理由并等待用户确认；推荐与未选方案不得当作已确认决定。关键条件、动作与可观察验收结果 SHALL 随设计确认，不能仅确认测试工具或技术方案名称；完整 Sections、Acceptance Cases 与 tasks 留给 Propose 文档化。\n\n- **多个实现方案符合目标语义**\n\n  - 多个方案具有不同权衡\n  - Design Exploration 比较方案并请求用户选择\n\n需要实践求证的可行性问题 SHALL 交 Experimenter 设计并执行实验，在 Explore 内取得结果再确认相关方案；实验事实与用户决策分开记录。\n\nAgent SHALL 在推荐或采纳方案前，独立判断方案的可行性及能否在约束下达成预期结果，对用户与自身提出的方案同等评估，并向用户表达自己的判断和关键理由。SHALL 区分事实、推导与关键假设，寻找可能推翻方案的约束或反例。方案采纳不证明技术可行；方案失败本身不证明意图理解错误或目标不可实现。发现问题时先复核方案及假设；证据确实暴露意图歧义或约束冲突时，再澄清对应部分。明确路线要求与目标冲突时，说明冲突及选项，由用户决定调整方向，不擅自改变目标或路线约束。修订后复核依赖结论。\n\n可行性判断 SHALL 使用相关证据与推理，主动获取缺失证据并检查其可靠性与适用性，不限定证据来源，不要求每次新增测试。已有依据不足以解决影响决策的可行性问题时，SHALL 在确认依赖设计前委托 Experimenter 设计并执行最小判别实验。局部证据 SHALL 用于支持已验证部分，不扩大为整个方案已证实，也不因其覆盖有限而忽略其价值。执行受阻或结果不明确时，说明剩余疑点及其对决策的影响，不把运行过实验当作疑点已解决。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "形成不持久化的 Design Summary",
+              "body": "适用设计已确认、必要可行性实验完成后，Design Exploration SHALL 形成 conversation-only Design Summary 供 Propose 使用。存在记录时先完整重载当前设计及状态，检查内部冲突、与拟议设计的冲突及影响当前目标的 pending 问题，先由用户裁决。用户确认即授权相应记录更新，无需额外写入授权；保存后核对差异与受影响设计。\n\n- 冲突或影响当前目标的未决决策未解决：不输出可交接 Summary。\n- 用户裁决修订后：按裁决更新，重查受影响结论再输出。\n- Summary 后记录变化：相关结论失效，重查后才能交接。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "设计自查与忠实交接",
+              "body": "Design Exploration SHALL 在交接前用适用的边界或竞争事件序列检查机制、不变量、时序和失败行为。已确认设计能确定答案的表达或推导错误 SHALL 由 Agent 修正；需要新增或改变决策时 SHALL 询问用户。影响当前目标的未决决策 SHALL 阻塞可交接声明；延后或排除范围 SHALL 经用户确认，不能把当前必需行为静默推给 Propose。\n\nDesign Summary SHALL 保留已确认行为、范围、决策及理由，包含适用条件、数值、例外、时序和关键验收结果；推荐、未选方案、未决事项与用户明确排除的范围 SHALL 保持可区分。有记录时引用当前文件名，不重复记录全文，不携带内容指纹。记录内容变化时重新读取当前依据并复核受影响的设计。Summary 保持会话内，不新增永久决策台账。Propose 仍可在文档化时发现新缺口。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "使用完整当前确认记录",
+              "body": "Design Exploration SHALL 在开始、恢复和准备输出 Summary 时读取存在的完整当前记录，联合 Semantic Model、项目证据与实验结果使用当前设计，区分 pending、accepted 与 excluded；只将已采纳规范内容作为确认依据，不得仅依赖最近对话或记录摘要。无记录时 SHALL 直接按通常流程探索。\n\n- **恢复已有记录的探索**\n\n  - 已有记录而对话中仅剩部分上下文\n  - 通过 CLI 读取完整当前记录后继续，保留未出现在最近对话中的确认。\n\n- **没有记录时正常继续**\n\n  - 记录不存在\n  - 基于模型与项目证据自审设计，不要求建立空记录。",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "apply-workflow"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "apply-workflow",
+            "kind": "element",
+            "parent": "apply",
+            "title": "Apply Workflow",
+            "definition": "Apply Workflow 定义 `xirang-apply-change` 如何处理 Apply 的任务执行状态、task-level TDD 与 Quality 阶段门禁。它包含 pending Checks 的证据处理、`needs_review` 与 `needs_optimize` 状态分支，以及全部任务完成后的 clean-context 验证入口；它不定义 Phase 0 的执行主体、任务编排方式或临时实现材料。"
+          },
+          "sections": [
+            {
+              "name": "Apply 模板 SHALL 处理中间验证状态",
+              "body": "`xirang-apply-change` 技能模板 SHALL 对 `needs_review` 和 `needs_optimize` 状态提供正确分支，无缝进入相应 Quality 阶段。\n\n- **needs_review 状态进入 Review**\n\n  - `status --change <name>` 返回 `state: 'needs_review'`\n  - 模板 SHALL 指示 Agent 委托 clean-context Reviewer，并保存 commit-bound opinion\n  - SHALL NOT 中断流程或要求用户手动触发\n\n- **needs_optimize 状态进入 Opt 处置与 Seal**\n\n  - `status --change <name>` 返回 `state: 'needs_optimize'`\n  - 协调者 SHALL 默认委托独立只读 Opt 发现机会，再决定授权实施或停止，记录真实交付并在满足累计独立 Review 后完成 Seal\n  - SHALL NOT 强制 Opt 产生改动，也 SHALL NOT 中断流程或要求用户手动触发\n\n- **Dashboard 分类标签不声称完成**\n\n  - Dashboard 展示 task 全部完成的 change\n  - 分类标签 SHALL 显示为 \"Tasks Done\" 而非 \"Completed Changes\"",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Apply Phase 0 SHALL 执行 pending Checks",
+              "body": "每个目标或 Required Correction 均 SHALL 先对照适用 Contract 检查当前行为和已有测试，再依据目标级验证方向、代码和现有证据选择具体动作。行为或代码改变时，适用时在修改前取得行为未满足的可信证据，实施后重跑同一行为检查，不制造假 RED（如语法错误、错误路径或损坏 fixture）。修正缺陷时，除重跑触发检查，还须按契约验证受影响行为。只通过原检查不能作为完成依据。\n\n工作流按行为风险选择复用、修改、增加、删除或一次性验证。非运行时制品需要最终状态证据，不人为制造失败；配置、schema、生成模板、工作流和 Agent 指令模板默认有行为消费者，除非已有无消费者证据。适用验证通过后才更新目标或 Required Correction 的 checkbox，不把文件清单、命令和执行输出写回任务。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Apply 完成时输出 archive 指引",
+              "body": "Apply 阶段在所有 task 完成且 Seal 通过后，SHALL 显式输出下一步操作指引，引导用户进入归档。Seal 返回有效且绑定 commit 对象存在时，apply SHALL 在汇总输出末尾给出 archive-ready call-to-action；指引 SHALL 引用 archive workflow 的工具适配 invocation，不在 workflow 模板 source text 中硬编码特定工具的 archive 调用语法。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Apply 完成全部 Tasks 后统一进入 Change 级 Review",
+              "body": "`xirang-apply-change` workflow SHALL 将每个目标作为实施与验证闭环；单个目标完成 SHALL NOT 触发 Change-level Review、Optimization 或 workflow handoff。一组已完成目标满足提前部分审查条件时，主 Agent 可发起可选的 `partial` Review；它不是 Change-level Review，不切换阶段、不写入 Quality，也不替代全部完成后的 Change-level Review。全部未完成目标与 Required Corrections 完成后 SHALL 进入 Change-level Review；普通实现与基线 Review 产生的修正 SHALL 在 recovery 完成后重新接受 Change-level Review；Optimization 的累计保留改动 SHALL 在 Seal 前独立 Review，按影响选择全量或增量，允许累计多批后审查；Seal 证据缺口须补齐，基线缺陷修复必须针对性独立 Review，不强制每项优化重做整 Change Review。\n\n- **普通目标完成不提前切换阶段**\n  - 一个目标的实际验证已通过并勾选\n  - Apply SHALL 保持 Phase 0，直到全部目标与 Required Corrections 完成\n\n- **提前部分审查不改变阶段**\n  - 一组高风险目标完成并提交，主 Agent 在独立检出上发起 partial Review\n  - Apply SHALL 继续其余目标并保持 Phase 0；partial 意见不进入 Quality\n\n- **全部完成后统一 Review**\n  - 所有目标与 Required Corrections 已完成\n  - Apply SHALL 进入一次 Change-level Review\n\n- **修正后重新 Review**\n  - 普通实现的 Review 或 Seal 失败产生 Required Corrections\n  - recovery 完成\n  - 修改后的 Change 状态 SHALL 重新接受 Change-level Review",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Apply 准备阶段按覆盖状态分流",
+              "body": "`xirang-apply-change` 的准备步骤 SHALL 在每次进入时（含恢复）从 `xirang status --change \"<name>\" --json` 读取每份绑定记录的覆盖状态，并在任何实现编辑前分流：覆盖为 missing 或 stale 时停止并返回 Propose；报告相关 drift 时停止并先与用户解决设计；全部为 current 且无相关 drift 时继续。模板 SHALL 指示用户在 Apply 中要求或裁定的设计修改先更新记录；改动局限于其点名的 Section 时，按 `.xirang/references/apply/design-revision.md` reference 完成定点修订后继续 Apply，否则由 Propose 更新 Change 与覆盖，然后重新进入 Apply。模板 SHALL NOT 在入口核对中自行重做覆盖检查，也 SHALL NOT 在交给 Review 前追加该核对；定点修订按 Propose 职责重新保存覆盖，不属于入口核对。\n\n- **恢复时覆盖过期**\n\n  - 恢复 Apply，status 报告某绑定记录为 stale\n  - 模板停止在实现前，指示回到 Propose\n\n- **覆盖均为当前**\n\n  - status 报告全部绑定记录为 current 且无相关 drift\n  - 模板继续既有准备与实现流程\n\n- **局部裁定走定点修订**\n\n  - Apply 中用户对一个 QUESTION 裁定采用较窄读法，修改只涉及一个 Section\n  - 模板记录裁定，按定点修订 reference 改写该 Section 并重新保存覆盖，随后继续 Apply，不进入 Propose 整份流程",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Worktree 隔离保留绑定记录",
+              "body": "首次选择 Worktree 隔离时，SHALL 将源工作区 status 列出的每份绑定 Record 纳入 Change 传递集合，不依赖 Git 是否将其列为变更或忽略。只复制属于目标 Change 的活动 Records。SHA-256 与状态验证 SHALL 覆盖这些文件；清理源工作区或开始实现前，重新查询源与 Worktree，逐项比较与源快照中的绑定文件名、覆盖及 drift 状态。不同则停止；目标没有 `records` 字段只表示空集合，不等于已验证。根据 Git 识别基准提交或源暂存区已跟踪、目前不存在的旧路径时，SHALL 优先用源暂存区对应条目的绑定判定归属，仅在没有该暂存条目时回查基准提交。确认为本 Change 的旧路径删除 SHALL 纳入传递与校验；可能相关但无法确立归属时先向用户询问。适用的 Record 路径变更 SHALL 在清理源或开始实施前提交至 Worktree，并确认旧路径已从提交树移除、参与提交的 Record 的暂存及提交 blob 和分别按待提交树与实际提交树属性得到的检出字节均与已核验来源一致，不使用当前工作区属性替代，提交后重新核对 Worktree 绑定集合、覆盖及 drift。若 Git 过滤使已跟踪路径没有暂存差异，仍以现有 HEAD blob 核对原始和检出字节；即使不需新提交也执行上述状态核对。不符时保留源工作区，不继续实施。`baseCommit` 保持原值；只在确认有可提交的 Record 路径变更时提交，排除在源工作区被忽略的未跟踪 Record 和无关改动；即使目标工作区未忽略这些 Record，也只复制并核对工作区字节，不暂存、不提交。按源基准、暂存条目、工作区字节及忽略状态建立快照，清理前再次核对。验证完成后，将本次已安全传递且在源基准或暂存区跟踪的路径在源暂存区与工作区恢复到源 HEAD（只在源暂存区的新增也须清理，目标已无的路径不必在 Worktree 重复暂存删除）。与源 HEAD 已一致的条目不修改；源基准和暂存区均无条目的文件，只删除已安全传递且未变的工作区副本。\n\n- **仅传递 Change 制品而漏传 Record**\n\n  - 源有一份已绑定且 current 的 Record，Worktree 只有 Change 制品及其覆盖凭据\n  - 两边的绑定集合不同，停止，不清理源也不开始实现；复制该 Record 后重新检查。\n\n\n- **隔离前已改名的跟踪 Record**\n\n  - 源 HEAD 跟踪绑定的 `old.md`，隔离前用户改为 `new.md` 并重新记录覆盖\n  - Worktree 传递 `new.md` 与 `old.md` 的删除，验证绑定集合后在源清理前提交路径变化。归档并合并后两个名称均不出现在活动目录，归档保存 `new.md` 的完整文本。\n\n- **隔离前改名、原绑定仅存在于暂存区**\n\n  - 源 HEAD 跟踪未绑定的 `old.md`；用户暂存 C 的绑定后将其改为 `new.md` 并重新记录覆盖\n  - Worktree 根据源暂存区的绑定确定旧路径归属，即使绑定状态差异不能暴露残留的 `old.md`，也传递并提交它的删除；源清理恢复其暂存区与工作区到原 HEAD，归档并合并后两个名称均不活动。\n\n- **源暂存区中的新增 Record**\n\n  - 源 HEAD 不含 `r.md`，源暂存区及工作区都有该绑定 Record\n  - Worktree 提交并核对 `r.md` 后，源暂存区和工作区中的 `r.md` 均被移除；归档与合并后没有活动副本。\n\n- **仅源工作区忽略的 Record**\n\n  - 绑定 Record 被源 `.gitignore` 的未提交改动忽略，Worktree 的基准并不忽略它\n  - 原始字节仍传递并核对，但任何实施提交都不暂存该 Record，也不携带无关的 `.gitignore` 改动。",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "optimization-execution"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "optimization-execution",
+            "kind": "element",
+            "parent": "quality",
+            "title": "Optimization Execution",
+            "definition": "Optimization Execution 是 Quality 的 Opt 检查、授权实施、交付与验证收口执行协议，独立承载基线、批次推进、Git 恢复及 Seal 衔接。它允许组内连续实施与局部验证，由协调者提交结果并安排累计独立审查；Quality 不保存执行进度或代码 checkpoint。报告内容由 Optimizer Findings 定义，机械关联由 Quality CLI Gate 定义。"
+          },
+          "sections": [
+            {
+              "name": "最优性检验执行",
+              "body": "通过基线 full-change Review 后，协调 Agent SHALL 默认委托干净上下文的 Optimizer 执行一次只读 inspection，再依据证据、项目目标、约束、预期收益、成本和风险授权一组相关改进或说明停止理由；无需先找到具体改法才委托检查。每批 implementation 交付后，协调者核对实际改动与验证证据，决定继续当前 Opt、请求新的干净上下文 inspection 或停止；后续实施保持明确授权范围，以实际进展和预期价值判断继续，不强制每轮重启或固定轮数。\n\n每批交付后，协调 Agent SHALL 核对并提交保留改动，再用真实 baseCommit/resultCommit 记录 Opt opinion；不要求每次编辑提交。Optimizer 负责受托修改、验证与报告，结果提交由协调者负责。没有保留改动时复用原提交，不创建空提交；baseCommit == resultCommit 仅表示未交付新的实现状态，不证明过程只读，尝试后完全撤销也可复用原提交并如实报告。不同提交表示新的交付状态，产生后续 Review 义务；不通过内容等价比较免除此义务。\n\n实际完成的只读检查或无改动工作 SHALL 使用 delivered，not_performed 仅表示 Opt 确实未运行，并记录简短理由。没有值得实施的机会，与发现机会但协调者选择不实施须区分；后一情况保留发现与实际取舍理由，不能写成未发现机会。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Checkpoint 与回滚",
+              "body": "优化前 SHALL 保存可恢复基线；Opt 按需保存中间状态，主 Agent 所需验证通过后保存最终 successful checkpoint；不强制每方向提交或 Review。优化引入的问题 SHALL 依据实际证据局部修正或撤销并验证，保留其他可靠优化，不因测试或 Review 失败固定整批回滚。合并后无法直接定位时 MAY 拆分、二分或采用更合适方法；各部分单测通过但组合失败时 SHALL 检查组合影响。无法确认局部恢复可靠时 SHALL 恢复到可确认基线；仍无法确认时停止并交回主 Agent，不以未解决状态完成。\n\n既有代码、commits/checkpoints、质量记录和历史 SHALL 保留。恢复不可靠时停止，不能将本来已有的当前 Change 缺陷当可选优化撤销后遗留。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "优化结果持久化",
+              "body": "开始修改前 SHALL 保存委托起点（范围、起始代码状态、基线 Review、恢复位置）；放弃已尝试优化时 SHALL 立即保存事项、原因与处理结果；交付、主动暂停或交回主 Agent 时 SHALL 保存进度、实际测试结果及遗留问题；完成时 SHALL 保存主 Agent 最终验证结论。其余进度按实际恢复和交接需要保存，例如工作较长、较大调整前或上下文将耗尽时，不要求每个小动作登记或每次保存 commit。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "模型判断继续与停止",
+              "body": "Opt 与主 Agent SHALL 按收益、成本、风险、实际进展及明确委托约束判断继续、放弃或停止，无固定方向数量、失败次数或收益分级门槛。没有新证据或实质进展的重复尝试 SHALL 停止；已完成或放弃的尝试及处理结果在交付时写入 Opt opinion。是否继续 Opt 由主 Agent 决定，CLI 不选择下一项工作。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "核对现场继续原委托",
+              "body": "中断后主 Agent SHALL 先确认旧 Opt 停止；原 Opt 或接手者读取原委托、最近进度和磁盘差异，检查未记录、未验证或证据过期的改动，再继续、修正或撤销。更换执行者不新建委托，主 Agent 主动新探索才建立新委托；意外中断不得假设退出前必有完整报告。\n\n- **A 已完成、B 未记录**：记录显示 A 已完成，磁盘另有改到一半的 B；接手者检查 B 后决定处理，不把 B 当完成，也不自动丢弃 A 和 B。无法辨明归属或恢复可靠时交回主 Agent。\n- **中断本身**：不固定整批回滚、再执行 Review 或重新发现全部候选，根据实际证据判断恢复和验证。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "失败尝试与正确性缺陷分流",
+              "body": "Opt SHALL 区分优化引入的问题、优化前已存在且被基线 Review 漏掉的当前 Change 正确性缺陷、无关历史问题及需求契约冲突。优化问题可修正或撤销；基线缺陷的证据 SHALL 交给主 Agent 判断并安排修复，可继续委托 Opt 或由主 Agent 处理，确认缺陷解决并完成针对问题及影响的独立 Review 前不得收尾，不得把真实缺陷作为可放弃优化。无关历史问题记录并告知，不自动扩大范围；需求契约冲突交给主 Agent 澄清，需要用户决策时询问用户，不擅改目标语义。可修复缺陷不造成永久 unsafe 锁定或要求用户手工重启。\n\n可选优化无法修好时 MAY 放弃；Opt SHALL 撤销问题改动、保留可靠结果，并交付原因和恢复后的测试证据。放弃记录当时保存，最终告知用户，未完成优化不阻塞正确且满足验证要求的 Change。收尾汇报 SHALL 一并列出已报告但未实施的机会及其预期收益与不实施理由；未执行 Opt 时说明原因。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "主 Agent 决定最终验证",
+              "body": "Seal 前，所有保留且尚未独立审查的累计优化改动 SHALL 通过 full-change 或 incremental Review；协调者按累计影响选择范围，风险决定审查范围而非是否审查。允许多批后累计审查或提前审查；通过后继续修改，新增改动及其影响须再次独立审查。无变更交付不新增义务，也不取消先前未完成的审查或已确认缺陷修复义务。\n\n协调者 SHALL 判断适用测试范围、运行所需验证，处理已确认缺陷与 supplemental Review；Opt 局部验证不能替代独立审查。只有基线与适用后续 Review、真实 Opt 处置和 commit 关联均满足时才记录 Seal 的 canRun、testsExpectedToPass、testScope 与 assessment；CLI 不执行测试或评分自然语言依据。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Git 管理优化代码状态与恢复",
+              "body": "代码修改、提交历史与恢复 SHALL 由 Git 承载，Quality 不保存 baseline/intermediate/successful checkpoint、代码 manifest 或恢复位置。协调者 SHALL 核对并提交保留的交付结果；按恢复需要保存中间状态，不要求每个方向 commit。失败优化 SHALL 依据 Git 中的实际代码状态局部修正或撤销并验证，保留可靠工作；合并问题无法定位时 MAY 拆分或使用更合适方法。恢复无法确认时停止并交回主 Agent，不以未解决状态完成。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "仅持久化已交付意见",
+              "body": "Quality SHALL 只持久化 Review opinions、Opt opinions/明确不做 Opt 的处置及当前 Seal，不保存 Opt 开始、进度、暂停、恢复或完整测试输出。Opt opinion SHALL 在完成交付时写入，并关联起始与结果 commit；被中断且未交付的 Opt 不视为已完成 opinion。后续恢复依据 Git history 与工作区状态，由主 Agent 负责编排。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "中断后依据 Git 继续",
+              "body": "Opt 中断后，主 Agent SHALL 先确认旧写入者及 pending writes 已停止，再检查 Git history、工作区差异和现存文件；不得将未交付状态推断为完整 Opt opinion。记录与磁盘存在差异时，依据 Git 证据检查、继续、修正或撤销，保留可信工作；归属或恢复可靠性不明时停止并交回主 Agent。",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "apply"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "apply",
+            "kind": "element",
+            "parent": "change-implementation",
+            "title": "Apply",
+            "definition": "Apply 是 Change Implementation 中落实 Change 项目改动的活动，独立承载按 Expected Semantic Model、Change Plan 与当前状态实施普通项目工作及处理相应修正。存在 tasks.md 时按执行与验证安排推进，并将结果交给 Verify；优化阶段集成受托 Opt 的实施与主 Agent 的最终验证编排，不承担逐方向选择协议或模型同步归档。"
+          },
+          "sections": [
+            {
+              "name": "以 Expected Semantic Model 为目标",
+              "body": "Apply SHALL 以 Expected Semantic Model 为项目目标状态。\n\n- **开始 Change Implementation**\n  - 当前模型与 Delta 可推导 Expected Model\n  - Apply 依据该目标判断实现工作\n\nApply SHALL 从首次实现和首次修正起，按完整用户承诺而非已有实现或测试确定预期。从用户起点追到可观察结果；对契约要求不同结果的入口，分别核对区分条件及其结果。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "落实全部项目改动",
+              "body": "Apply SHALL 结合 Change Plan 与当前项目状态落实 Change 要求的全部项目改动。\n\n- **Change 含多个影响面**\n  - 实现尚未覆盖全部目标语义\n  - Apply 继续直到完整落实",
+              "acceptanceCases": []
+            },
+            {
+              "name": "遵循现有 Tasks 安排",
+              "body": "当 `tasks.md` 存在时，Apply SHALL 以其中与用户对齐的目标和验证方向推进，遵守用户明确要求的先后次序；对未指定顺序的目标 SHALL 根据当前代码与测试现状安排实施顺序、文件、测试动作、层级、命令和具体操作。Apply SHALL 不以这些现场判断修改已确认的目标语义或业务时序。\n\n- **Change 具有目标任务**\n  - Apply 开始执行\n  - 先读取目标 Contract 与 Plan，再确定实际实施与验证方法\n\n- **用户指定目标顺序**\n  - 任务排列及 Plan 明确目标 A 须先于 B\n  - Apply SHALL 在 A 完成后推进 B",
+              "acceptanceCases": []
+            },
+            {
+              "name": "处理 Required Corrections",
+              "body": "收到任一 Review 意见时，Apply SHALL 先把该轮全部未裁定的范围问题（QUESTION）一次交用户裁定，说明各读法、后果与推荐，不自行定夺；恢复时若当前上下文不含完整意见，则从 Quality 历史还原其 findings，结合已确认裁定和修订结果核对，未完成前不开始修正、Opt 或 Seal；裁定作为设计变更处理，采用较宽读法时新增的承诺情况并入 Required Corrections。\n\n收到 Required Corrections 时，Apply SHALL 把 findings 当作证据而非处方：对每条 finding 写出受影响的用户可观察结果，在该保证的覆盖范围内找出其他条件成立时单独出错仍导致错误结果的条件，以这些反例核对送审前的保证清单与现有证据，再确定修正范围；并说明该保证为何没守住：清单未列出该情况、列出的证据没有测出、后来的改动破坏了它、需求本身变化，或该保证的覆盖范围无边界；属于覆盖范围无边界时，先按共享保证检查把范围问题连同有界读法交用户裁定，再确定修正。与 finding 归因不同时，须证明新的归因能解释原故障。修正范围由契约和已证实的原因界定，而非以 findings 清单为限。完成修正后，对修正影响的每项保证重新自查，形成新提交，才交付完整独立 Review。同一保证再次失守时按恢复纪律处理；仅需裁决意图或范围时才交回用户。目标和修正进度由主 Agent 按需更新，Reviewer 与 Quality CLI 不自动修改任务文件。Opt 引入的问题按证据修正或撤销；基线漏掉的本 Change 缺陷经修复后须独立针对性审查。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "产出可独立评估的项目状态",
+              "body": "Apply SHALL 产出可交由 Verify 独立评估的项目状态。\n\n- **一轮 Apply 完成**\n  - 当前修改已完成\n  - 项目状态可供 clean-context Review",
+              "acceptanceCases": []
+            },
+            {
+              "name": "提供可复现证据",
+              "body": "Apply SHALL 为当前项目状态提供可复现证据。\n\n- **状态交给 Verify**\n  - Apply 声明当前实现可评估\n  - Verify 可取得证明目标行为的证据",
+              "acceptanceCases": []
+            },
+            {
+              "name": "集成受托优化执行",
+              "body": "通过基线 full-change Review 后，协调 Agent SHALL 默认委托干净上下文的 Optimizer 执行一次只读 inspection，再依据证据、项目目标、约束、预期收益、成本和风险授权一组相关改进或说明停止理由；无需先找到具体改法才委托检查。每批 implementation 交付后，协调者核对实际改动与验证证据，决定继续当前 Opt、请求新的干净上下文 inspection 或停止；后续实施保持明确授权范围，以实际进展和预期价值判断继续，不强制每轮重启或固定轮数。\n\n每批交付后，协调 Agent SHALL 核对并提交保留改动，再用真实 baseCommit/resultCommit 记录 Opt opinion；不要求每次编辑提交。Optimizer 负责受托修改、验证与报告，结果提交由协调者负责。没有保留改动时复用原提交，不创建空提交；baseCommit == resultCommit 仅表示未交付新的实现状态，不证明过程只读，尝试后完全撤销也可复用原提交并如实报告。不同提交表示新的交付状态，产生后续 Review 义务；不通过内容等价比较免除此义务。\n\nSeal 前，所有保留且尚未独立审查的累计优化改动 SHALL 通过 full-change 或 incremental Review；协调者按累计影响选择范围，风险决定审查范围而非是否审查。允许多批后累计审查或提前审查；通过后继续修改，新增改动及其影响须再次独立审查。无变更交付不新增义务，也不取消先前未完成的审查或已确认缺陷修复义务。\n\n实际完成的只读检查或无改动工作 SHALL 使用 delivered，not_performed 仅表示 Opt 确实未运行，并记录简短理由。没有值得实施的机会，与发现机会但协调者选择不实施须区分；后一情况保留发现与实际取舍理由，不能写成未发现机会。\n\n优化修改不自动重复普通 Apply 任务循环；代码历史和恢复由 Git 承载，Quality SHALL NOT 创建代码 checkpoint。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "实现取舍与维护质量",
+              "body": "Apply SHALL 选择使职责与控制流清晰、使修改集中于相关位置的抽象与代码组织，避免增加对当前实现没有具体收益的结构。合理的提取、增加、合并或删除抽象均可；不以文件、函数、层数或代码行数直接判断优劣，也不为假想未来扩展增加结构。\n\n实现纪律 SHALL 保留对删除不必要代码、使用标准库或平台能力及直接表达的偏好。\n\nApply SHALL 选择能完整兑现目标的高效实现，不以改动量最小为目标。缺陷修复须定位并消除原因，重跑暴露故障的检查，并验证契约要求的受影响行为；原反例转绿本身不能证明修正完整。\n\nApply SHALL 在诊断缺陷或意外失败时核对契约、区分故障暴露处与应修复处；偶发失败的单次成功重跑不作为已修复的结论。目标移除行为或替换实现而需检查旧路径职责时，在选择方案前区分应退役的专用实现和仍需保留的职责。已移除承诺的专用实现必须在本次 Change 内退役；既有用户数据未获明确处置授权时保持不动。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "进入前确认绑定记录已落实",
+              "body": "Apply SHALL 以整个 Change 为单位开工：Change 中仍有影响目标的未决决策时不开始实现，不支持先实现已就绪的局部目标而其余目标继续设计。每次进入 Apply，包括首次开始与中途暂停后恢复，SHALL 读取 CLI 报告的每份绑定记录覆盖状态，不重做覆盖检查。覆盖缺失或过期时 SHALL 在实现前停止并返回 Propose；相关范围发生 drift 时 SHALL 停止并先与用户解决设计；全部为当前且无相关 drift 时才继续实现。实现后、交给 Review 前不再重复该核对。Apply 中用户要求或裁定设计修改时，SHALL 先更新记录；改动局限于其点名的 Section 时，以 Propose 职责完成定点修订后直接继续 Apply，否则由 Propose 更新 Change 与覆盖后再重新进入 Apply。\n\n- **记录在暂停期间被修订**\n\n  - Apply 暂停后用户在 Explore 修订了绑定记录 r1，恢复 Apply\n  - status 报告 r1 过期，Apply 不继续实现，先回 Propose 更新 Change 并重新记录覆盖。\n\n- **无关归档不阻塞**\n\n  - 暂停期间另一个 Change 归档，只修改了与 r1 相关范围无关的 Element\n  - 恢复时 r1 仍为当前，Apply 继续。\n\n- **相关范围被修改**\n\n  - 暂停期间另一个 Change 归档修改了 r1 覆盖位置所在的 Section\n  - Apply 停止并先与用户确认设计前提是否仍成立。\n\n- **没有绑定记录**\n\n  - Change 没有绑定记录\n  - 入口核对不阻塞，按既有准备流程继续。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "送审前按保证自查",
+              "body": "首次进场时，Apply SHALL 从目标 Contract 及其 Acceptance Cases 独立列出本次 Change 的承诺，包括未被 Goal 或修正项点名的承诺。每项写明条件、入口及预期可观察结果；实现可满足一个结果却违反另一个时分别列出。主题名可用于分组，但不能充当承诺。恢复时对照当前目标核对同一清单，只补遗漏或更新已变化的项。关联已有证据；缺证据时写明应检查的入口与结果，不据此断言缺陷。\n\n动手前独立识别可能遗漏的情况；修后用原先暴露问题的案例验证修复，并检查原行为应保持的相邻情况。追踪依赖同一承诺的其他入口、调用方和工作流；不同实现路径分别验证，已有证据只有覆盖同一路径和结果才可复用。分别说明发现的问题与已验证的修复。交审前回看目标 Contract 查漏，再按清单核对累计实现。\n\n每次请求 Review（包括可选的提前部分审查）前，Apply SHALL 按共享的保证检查标准分析实现机制，在对话中展示受审工作建立或影响的每项保证、Contract、design 决定和项目声明的支持环境所覆盖的失败情况及其证据；每项证据应能检出该情况失守，范围外情况不列、不要求逐项说明理由。清单只出现在对话中，不写入 `tasks.md`、`design.md` 或其他文件；不规定表格等呈现格式。自查发现确有问题的情况时，Apply SHALL 先自行修补并再次自查，直到自己看不到问题才送审，不依赖 Reviewer 逐轮发现。\n\n- **自查发现问题先修补**\n  - 清单中“受管祖先目录是符号链接”这一情况没有能失败的证据，补测后确认实现会经过该链接\n  - Apply 修复并重新自查，验证范围内的情况均有能检出失守的证据才送审",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "skill-generation"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "skill-generation",
+            "kind": "capability-specification",
+            "parent": "agent-workbench-projection",
+            "title": "公共与阶段 Skill 交付",
+            "definition": "公共与阶段 Skill 交付是息壤工作指导面向用户 Agent 的投影契约。它独立承载 common 与六个阶段的入口、内容分工、配置和语义读取、按需指导、阶段行为及合法 frontmatter；共享生成与同步由工作面整体负责，内部角色和专项 reference 的完整内容由各自交付能力承担。"
+          },
+          "sections": [
+            {
+              "name": "Scope and Non-goals",
+              "body": "公共与阶段 Skill 交付 SHALL 提供 common 及六个用户阶段的合法 skill 制品、入口和工作指导，组织公共依赖、阶段行为及按需协议。内部角色完整定义和专项 reference 内容由对应交付能力承担；共享同步与工具适配由工作面整体负责。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Business Logic",
+              "body": "Propose、Snack 及共享差量写作入口 SHALL 以 `semantic-delta` 标识完整 Semantic Delta，读取项目根 `.xirang/references/artifacts/semantic-delta.md`，并通过 `config project --artifact semantic-delta` 取得适用规则。制品依赖及完成状态使用同一身份。\n\nSkill 交付 SHALL 联合组织公共入口、阶段动作和按需指导，使独立入口获得所需依据并保留适用工作边界。\n\n#### 入口、公共内容与复用\n\ncommon SHALL 交付英文 Philosophy，表达结构化人类意图、统一 Semantic Model、Change 的目标状态及 Plan 的辅助角色、关键语义决策完整性和 Agent 依意图落实项目。该定义片段不承载真实编译器管线、语法细则或阶段执行步骤，不受制品 proseLanguage 覆盖。\n\n用户只加载 common 并表达阶段意图时，Agent SHALL 读取相应阶段 skill；直接加载阶段时补齐缺失 common，保留已选阶段。阶段正文保留职责、动作、输入权威、停止/确认条件及输出交接，完整规则仅在负责的 common/reference 维护，入口保留触发和必要提醒。用户 SHALL 可随时以自然语言切换到任一阶段，切换不要求当前阶段完成或其产出被接受；所选阶段保留自身准备、确认、校验与授权门禁。一次请求涵盖多个阶段时依序完成，不要求用户逐个调用 skill；识别或加载阶段不授权跳过门禁或自动进入下一阶段。该规则只由 common 声明，阶段正文不重复。\n\nskill 与 reference 中读取或加载 reference 的指令，含义为具备其完整当前内容，而不是重读；各入口不重复复用限定。同 Agent、同项目且指导仍有效可用时跨阶段复用；新 Agent、必要正文丢失或指导变化时取得所需内容。独立 Reviewer/Optimizer 从各自上下文判断公共依据是否可用，保留受托角色及权限，不重新选择用户阶段。主 Agent 已读不等于子 Agent 已读。\n\n#### 配置与模型读取\n\ncommon SHALL 直接包含配置使用规则和 `xirang config project --select context --json` 入口；加载后读取项目背景，同项目当前内容未变可复用，自行修改、换项目或上下文丢失后重读。不重解 raw YAML；proseLanguage/context、canonical tokens、附加且匹配的 rules 和按需 Apply/Archive 配置依各自作用域生效。\n\n用户请求修改配置时 SHALL 按需加载项目根 `.xirang/references/configuration/edit.md`，取得授权范围、长期/本次、字段选择、内容保留、重读校验与简短报告规则；此入口不授予只读角色写权限。\n\n模型导航 SHALL 按有限 search 候选、outline 整体层级、impact 局部影响和显式 identities 的 query/query --contract 展开。读取仅涵盖当前决策需要的对象，完整 Declaration/Contract 不摘要、不截断、不从名字或代码猜测。不批量 query 全部 impact 结果；snapshot 保留给必要全局诊断，默认 onboarding 不使用它。整体理解丢失时先恢复 outline，具体语义缺失时查询其 identity。\n\nAgent 阅读优先请求范围完整且紧凑的文本，程序需精确字段时使用 JSON，不假定两者信息等价。扩大读取前说明具体问题，代码/测试先定位拥有行为的符号或用例，再读必要范围。并发只用于独立小查询，不输出过量原始嵌套 JSON。\n\n#### 分解与阶段工作\n\nBuild/Explore/Propose/Snack 仅在形成或重组 hierarchy 时，通过 `config project --select decomposition --json` 取得有效方法并完整读取；普通 Contract-only 工作不加载它。框架父子精化、同级 MECE、广度优先和用户授权纪律由 semantic-authoring 承载，项目方法决定具体分解维度；不要求每层机械等待确认。\n\n创建或修改项目方法时，common SHALL 路由到 decomposition-authoring 指导；方法是项目维护的独立 Markdown，通过 decomposition 选择。日常使用方法不预加载编写指南，不修改受管默认文件替代自定义方法。\n\nBuild SHALL 确定探索范围与权威依据，编写 build.md 和四分区 Candidate，使用 candidate validate 并经用户确认提升；不依赖内部 Agent 可用性。Apply 按目标模型、任务与当前代码实施；Propose/Apply 的 tasks 以 Goals、Contract、Verify 对齐，具体测试工作由 Apply 决定。适用工作身份按需读取测试质量和语义写作指导，复用有效内容。\n\nSnack SHALL 明确适用于已发生代码变化，可接收显式 Change 名或检测活动 Change。证据包括 conversation context、working-tree、staged、HEAD 及用户指定 commit/range；对照模型识别影响和 Contract 覆盖，按缺失、陈旧、不一致或已一致状态有条件地调和 proposal、design、Semantic Delta，不生成 tasks.md，已一致内容不重写。描述与正文均须表达此边界。\n\n#### 生成与验证\n\nskill 的 name、description、license、compatibility、metadata SHALL 写为合法 YAML 字符串，解析后保持模板值。源模板、工具投影与行为验证一致；不以自然语言全文、标题顺序或字节快照代替关键协议、门禁和禁止操作的验证。\n\n上下文优化 SHALL 先取消无必要调用和读取，再删无用回执与重复内容，再缩小范围，最后选择紧凑表示。相同任务目的和场景比较 stdout/stderr、文件读取及累计开销，未运行 tokenizer 不报告 token 节省；不把同量内容从 CLI 搬到文件当收益。行为比较控制模型和设置，覆盖重复及不同场景，检查产物、加载、暂停、返工、耗时与可得 token；必要语义或确认缺失属于回归。\n\n#### 阶段指导加载\n\nstageRules SHALL 为独立于 context 和 rules 的阶段名到字符串数组映射，仅支持 explore、propose、apply、archive、build、snack 六个键。每个阶段仅加载 stageRules.<当前阶段>，作为内置指导之外的附加要求；缺失或空数组不增加义务。离开阶段后不将其作为后续阶段规则执行，不声称清除会话记忆；规则本身不自动成为 Semantic Model 或设计制品，期间用户确认的设计决定正常交接。内部 Optimizer、Reviewer、Experimenter 不设阶段规则键，也不自动继承 stageRules.apply；协调者传入与受托任务相关的项目约束。\n\n每个阶段入口 SHALL 在选定阶段后通过 config project --select stageRules.<阶段> --json 获取有效数据，common 统一解释作用域；直接入口与 common 路由均遵守。仅因补齐 common 不重新选阶段，也不批量预读其他阶段规则。跨阶段切换重新选择当前阶段数据；同阶段、同项目且内容仍可用未变时复用，查询失败报告，不伪称已加载。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Edge Cases and Exception Handling",
+              "body": "指导 SHALL 对实际缺口采用下列边界：缺少 context 不制造要求，查询失败报告且不伪称成功，不引入监听；无法读取配置选中的分解方法时停止结构工作，不替换方法。模型缺失/无效时，只读探索可声明限制并使用部分证据，编译或写入语义的工作不得视为空完整模型。\n\n来源或目标变化、相关 drift、状态未知及上下文丢失 SHALL 触发所需当前依据重读；普通阶段复用不取消 Record、模型、配置、Git 或 Quality 检查。读取输出被截断时缩小或分批取得缺失内容，不能当作完整证据。缺少实质用户决策时停在适用确认点，已进入阶段不代表获得决定授权。生成 frontmatter 含特殊字符时必须仍可解析，不能以表面无引号文本假定正确。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Key Acceptance Cases",
+              "body": "以下 Acceptance Cases SHALL 验证本 Contract 的机制、边界及可观察结果。",
+              "acceptanceCases": [
+                {
+                  "name": "双向入口不循环",
+                  "body": "只加载 common 后说“进入 Explore”：加载 Explore。直接加载 Explore 且 common 缺失：补读 common 后继续 Explore，不重新路由或要求用户手动补调。"
+                },
+                {
+                  "name": "阶段复用与新 Agent",
+                  "body": "同项目从 Explore 到 Propose，公共指导仍有效则只补新增需求；fresh Reviewer 独立取得自己的公共依据，保持只读角色。"
+                },
+                {
+                  "name": "配置按需消费",
+                  "body": "进入 Explore 后读取 context，不无条件加载 Apply 隔离或 Archive Git；用户请求修改配置才加载 edit reference。"
+                },
+                {
+                  "name": "分解方法与缺口",
+                  "body": "Contract-only 修改不读分解方法；结构工作取得配置路径后文件不可读，则停止该工作；用户创建方法时加载编写指南并保存独立项目文件。"
+                },
+                {
+                  "name": "渐进模型读取",
+                  "body": "impact 返回多个身份时，只 query 当前判断需要的完整语义；整体上下文丢失时恢复 outline，输出截断时取得缺失内容，不用旧摘要补猜。"
+                },
+                {
+                  "name": "Snack 证据和条件调和",
+                  "body": "仅有 staged 变更时也能定位影响；制品与实现、模型一致时不重写，缺失语义时形成 Delta；任一情形都不生成 tasks.md。"
+                },
+                {
+                  "name": "合法 Frontmatter",
+                  "body": "description 含 sync:、双引号或换行，在 setup/update 交付的 YAML 中可解析，字段值与原模板语义一致。"
+                },
+                {
+                  "name": "直接入口与跨阶段隔离",
+                  "body": "直接进入 Propose 时加载 stageRules.propose；从 Explore 切换 Apply 时取得 stageRules.apply，不沿用 Explore 执行规则。common 的 context 可以复用，已确认的设计决定继续交接。内部 Reviewer/Optimizer 保持受托角色，不自动加载 stageRules.apply。"
+                },
+                {
+                  "name": "随时切换阶段",
+                  "body": "Propose 展示修订版本后用户说“开始实现”：直接进入 Apply 并执行其入口核对，不追问是否接受整份 Change。Apply 中用户说“取消应优先于重试，按这个改”：依序更新记录、由 Propose 更新 Change 与覆盖、再回到 Apply，不要求用户逐个调用阶段。用户只说“取消优先”：只记录设计确认，不自动开始实现。"
+                },
+                {
+                  "name": "读取指令不等于重读",
+                  "body": "同一 Agent 在 Explore 已读取 `records/use.md`，切换到 Build 时遇到“MUST read”该文件的指令：内容仍完整可用则直接复用；上下文丢失或文件已更新则重新读取。"
+                },
+                {
+                  "name": "Propose 渐进读取",
+                  "body": "进入 Propose 时只读取 skill 与所需公共指导；准备阶段发现影响目标的决策缺口而停止时，未读取 `propose/drafting.md` 或 `propose/closing.md`。准备通过后读取起草 reference 写制品，制品全部完成后才读取收尾 reference 执行一致性门禁与覆盖。"
+                },
+                {
+                  "name": "Build 续做只读当前阶段",
+                  "body": "新会话续做一个已写完 Candidate、尚未校验的 Build：Agent 先判断处于校验与审阅阶段，只读取 `build/review.md`，不读取 `build/authoring.md` 或 `build/promotion.md`；审阅发现问题回到编写时才读取 `build/authoring.md`。"
+                },
+                {
+                  "name": "Apply 从 Seal 续做",
+                  "body": "Apply 恢复时 Review 与 Opt 已完成：Agent 读取 skill 后从 Seal 开始，只另读 `quality/seal.md`，仍具备 skill 中 Quality Coordinator 的共用规则，无需读取 `quality/review.md`。"
+                }
+              ]
+            },
+            {
+              "name": "阶段指导渐进开放",
+              "body": "阶段指导 SHALL 按“何时需要”渐进开放，而不只看“终将读取”：只有进入该阶段即需要、且仅该阶段使用的内容并入阶段 skill 正文，避免先读 skill 再为必读正文另读一次；同一阶段内后续步骤或特定条件才需要的内容拆为 reference，skill 在该步骤或条件的触发处说明读取哪份 reference，处于前一步骤时不读取后续步骤的 reference；多个阶段共用的内容保留为 reference，不并入任何一个 skill。规则长短或是否详细本身不决定拆分，同一完整规则不在 skill 与 reference 两处维护。执行者所需的规则放在执行者实际读取的位置，不要求其翻阅其他阶段的写作指导推断自身职责；执行侧已有的规则不再复制。\n\n| 阶段 | skill 正文 | 按步骤或条件读取的 reference |\n|---|---|---|\n| Explore | 入口与边界、设计循环（Design loop）、已有 Change 的捕获 | 准备输出 Design Summary 时读 `explore/summary.md`（总结关口与交接） |\n| Propose | 准备：开头说明、Readiness boundary、入口提示片段、阶段权限表、设计输入、Documentation and gap handling，以及 Flow 第 1–4 步（确定 ID、收集证据、判断写作条件、确定 Change） | 准备通过后读 `propose/drafting.md`（Drafting and user review、Draft review risk check、第 5–9 步）；制品全部完成后读 `propose/closing.md`（第 10–12 步） |\n| Build | 准备：开头说明、设计输入、Guardrails，以及第 1–6 步（查找记录、检查已有 Candidate、选择探索范围、选择子 Agent 模型、初始化、写 build.md） | 编写读 `build/authoring.md`（第 7–10 步，含模型记法）；校验与审阅读 `build/review.md`（第 11–13 步，含复制记录到 Candidate）；用户确认后读 `build/promotion.md`（第 14–15 步） |\n| Snack | 分析：开头说明、输入与第 1–7 步（确定 Change 与模式、收集代码证据、对应到模型、判断 Contract 与结构影响） | 确定影响范围后读 `snack/reconcile.md`（第 8–14 步与 Output Hints） |\n| Apply | 准备（每次进入含续做）、实施纪律与 Contract 保证检查、Quality Coordinator | 只读所选隔离方式的一份 `apply/isolation-*.md`；诊断缺陷或意外失败时读 `debugging/diagnosis.md`；编辑前对照契约后、选择实现前，目标移除行为或替换实现而需核对旧路径职责时读 `implementation/code-retirement.md`；提前 partial Review 条件成立时读 `apply/partial-review.md`；Review 读 `quality/review.md`；处理 QUESTION 关口或 FAIL 时读 `quality/review-findings.md`；Opt 读 `quality/optimization.md`，存在措辞裁定时读 `quality/wording-clarification.md`；Seal 读 `quality/seal.md`；输出读 `apply/output.md` |\n| Archive | 选择 Change 与模式（第 1 步）、交付（第 3–4 步）、汇总（第 7 步与输出模板）、Guardrails | 用户明确要求放弃时读 `archive/abandon.md`（第 2 步）；在 Git 仓库中且 CLI 确实完成新交付后读 `archive/git-handoff.md`（第 5–6 步），其中生成提交前按需读取 commit message 模板 |\n\nPropose 准备阶段因决策缺口停止时 SHALL NOT 读取起草或收尾 reference。Build 常跨会话续做：续做时 skill SHALL 先判断当前所处阶段，只读取该阶段的 reference；审阅发现问题回到编写，等待用户确认前不读取提升 reference。Apply 续做可直接从 Opt 或 Seal 开始，Quality Coordinator 因 Review、Opt、Seal 共用而留在 skill，使任一入口都具备这些规则。common 与 Reviewer、Optimizer、Experimenter 内部 Agent 制品保持整份，不拆分为 reference。\n\nApply 在核对现有行为与目标 Contract 后、选择实现方案前，在同一决策点分别判定诊断与代码退役的触发条件。只读取当前证据满足条件的指引；两项都不满足时不读，出现改变当前任务判断的新证据时重新判定。\n\n已有缺陷报告、观察到需调查的缺陷或出现意外操作失败才读取诊断指引。为尚未实现的目标写出的预期红灯不触发诊断，包括验证 v1 应被拒绝的测试。若退役开始时没有诊断触发条件，则不读取诊断指引；途中出现意外故障时再读取。\n\n目标移除了现有职责，或使用替换路径后需要判定旧路径还承担什么职责，才读取退役指引；仅修复未改变的契约职责，或纯新增且不涉及旧路径，不触发退役。\n\n阶段转换处 SHALL 有明确的读取指引；skill、内部 Agent 制品与 reference 中出现的每个 `.xirang/references/` 路径都指向交付集合中存在的文件，且每份交付 reference 至少被一处引用。",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "task-decomposition"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "task-decomposition",
+            "kind": "element",
+            "parent": "apply",
+            "title": "Task Decomposition",
+            "definition": "Task Decomposition 定义 Apply Phase 0 如何依据 `tasks.md` 中已形成的 task-level TDD 闭环执行实现工作、收集证据、更新进度并处理失败恢复。它不定义执行主体、任务调度方式或具体实现方法。"
+          },
+          "sections": [
+            {
+              "name": "Apply Phase 0 SHALL 依据 task-level TDD 处理 pending task",
+              "body": "Apply Phase 0 SHALL 读取 `tasks.md` 中的未完成目标及验证方向，以目标 Semantic Model、Change Plan、项目约束和当前实现证据动态确定实施步骤、代码范围、测试动作与顺序。选择下一个目标时，对用户明确要求的目标顺序 SHALL 遵守；没有明确要求时，按当前代码与测试证据决定顺序，`tasks.md` 中目标的列出顺序本身不构成要求的顺序；通常的技术依赖由 Apply 根据现场决定，不以额外编排规则替代 Contract。每个目标 SHALL 形成适用的实现和验证闭环，只有验证证据充分才更新该目标完成状态。\n\n- **处理未完成目标**\n  - tasks.md 含待实现目标\n  - Apply SHALL 读取目标与验证方向，确定具体实现与验证方式并取得证据\n\n- **实现纪律保持中性**\n  - apply skill 被加载\n  - skill SHALL 用 `Implementation Discipline` 提供不绑定执行主体、调度方式或临时材料的指导\n\n- **目标列出顺序不构成要求**\n  - tasks.md 按 G1、G2、G3 列出目标，用户未要求先后，当前代码显示 G3 是 G1 的前置\n  - Apply MAY 先实施 G3；用户明确要求先完成 G1 时 SHALL 先完成 G1\n\n- **准备在 skill 正文，后续步骤指向 reference**\n  - Apply 进入或续做时直接按 skill 正文完成准备\n  - 执行 Review、Optimization、Seal 或输出时 SHALL 读取 `.xirang/references/quality/` 或 `.xirang/references/apply/` 下对应 reference，skill 正文只保留触发条件与路径\n\n- **隔离方法只读取一个 reference**\n  - 已选择 branch、worktree 或 current-branch\n  - Apply SHALL 只读取所选的一份 `apply/isolation-*.md`，不读另两个互斥方法",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Checks 是任务进度源",
+              "body": "系统 SHALL 使用 `tasks.md` 的目标级 checkbox 和 Required Corrections 记录 Apply Phase 0 进度与恢复工作。目标的实现与适用验证证据均成立时 SHALL 勾选目标；证据不足时 SHALL 保持未完成，不把具体文件、命令、测试结果或执行日志回填 tasks。现有 `.quality.json` SHALL 仅用于保存 commit-bound Review 意见、Opt 处置和 Seal 的验证范围/判断摘要，不作为测试输出日志；本流程 SHALL NOT 新增持久化的逐项目标测试日志。Reviewer SHALL 从当前项目与可复现证据独立判断，而不是信任 checkbox 或摘要。\n\n- **完成目标后勾选**\n  - 实施已完成且适用验证实际通过\n  - 系统 SHALL 勾选该目标；无证据时不得勾选\n\n- **Required Corrections 优先**\n  - tasks 包含未完成的 `## Required Corrections` 项\n  - 系统优先处理相关 `[code_fix]` 或 `[artifact_fix]`，证据通过后勾选\n\n- **跨平台命令兼容**\n  - 系统执行或生成涉及路径的命令\n  - SHALL 使用 Node.js path 模块，不硬编码平台路径分隔符",
+              "acceptanceCases": []
+            },
+            {
+              "name": "任务执行失败处理",
+              "body": "目标验证失败时，Apply SHALL 保持该目标未完成，补齐证据后按恢复协议处理；恢复后只有适用验证通过才更新其完成状态。\n\n补充上下文时，Apply SHALL 使用 Change artifacts、formal Contracts、Semantic Model navigation 与当前 code evidence；MUST NOT 读取或要求 code-map，也 MUST NOT 使用已移除的 query navigation options。\n\n- **目标或验证方向不明确**\n  - Apply 发现目标含糊\n  - SHALL 先读取 proposal、design、Delta Contracts、formal Contracts 与项目代码；使用 `xirang arch impact` 和针对性 `xirang arch query --contract` 查明语义，不因首次模糊立即询问用户\n\n- **项目上下文不足**\n  - Apply 无法找到相关现有代码或测试\n  - SHALL 使用 CodeGraph 或 `rg`/`read` 获取实现证据，将探索转为当前目标的可验证步骤，不从模型猜 code paths",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "agent-prompt-guidance"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "agent-prompt-guidance",
+            "kind": "element",
+            "parent": "references-home",
+            "title": "质量协作指导",
+            "definition": "质量协作指导是 Apply、Quality 与 Archive 共用的工作协议表达。它独立承载基于证据的角色委派、Review/Opt/Seal 交付、诊断消费及 Git 恢复指引，使主 Agent 和内部角色按各自职责协作；角色完整定义由内部 Agent 制品承担，CLI 记录格式由确定性操作约束。"
+          },
+          "sections": [
+            {
+              "name": "共享 quality gate 指引片段",
+              "body": "质量协作指导 SHALL 从统一协议源交付 Review、Opt 与 Seal 的 schema、委派及持久化边界。通过基线 full-change Review 后，协调 Agent SHALL 默认委托干净上下文的 Optimizer 执行一次只读 inspection，再依据证据、项目目标、约束、预期收益、成本和风险授权一组相关改进或说明停止理由；无需先找到具体改法才委托检查。每批 implementation 交付后，协调者核对实际改动与验证证据，决定继续当前 Opt、请求新的干净上下文 inspection 或停止；后续实施保持明确授权范围，以实际进展和预期价值判断继续，不强制每轮重启或固定轮数。\n\n实际完成的只读检查或无改动工作 SHALL 使用 delivered，not_performed 仅表示 Opt 确实未运行，并记录简短理由。没有值得实施的机会，与发现机会但协调者选择不实施须区分；后一情况保留发现与实际取舍理由，不能写成未发现机会。\n\nSeal 前，所有保留且尚未独立审查的累计优化改动 SHALL 通过 full-change 或 incremental Review；协调者按累计影响选择范围，风险决定审查范围而非是否审查。允许多批后累计审查或提前审查；通过后继续修改，新增改动及其影响须再次独立审查。无变更交付不新增义务，也不取消先前未完成的审查或已确认缺陷修复义务。\n\nReviewer、Optimizer 的完整角色与判断标准由内部 Agent 制品承担。Apply 进行质量委派时 SHALL 委派独立角色、提供真实依据并等待完整结果，不以内联或主 Agent 自评代替独立委派。工具 API 语法由适配承担；示例与实际 schema 一致。\n\n- 用户不执行 Opt：如实记录未运行理由，仍满足基线、适用后续 Review、验证与 Seal 门禁；默认流程不得以实现者自评省略独立发现。\n- 交付仍有未解决问题：协调者处理修正或恢复，不推断已完成。\n- 默认交付的 Archive 只确认有效 Quality 记录中 Seal commit 对象存在；其他归档门禁独立。明确 quick 时不伪造证据，放弃时不进入此质量流程。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Archive 模板未收口恢复路径",
+              "body": "普通归档缺少 Seal 或其 commit 不可解析时，Archive SHALL 给出具体诊断并指引主 Agent 返回 Apply，不能代做质量审查或推断中断的 Opt 已完成。显式 quick 或放弃不以缺少 Seal 阻塞，结果不得声称 Quality 通过。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Quality 模板 CLI 错误恢复指南",
+              "body": "提示词 SHALL 根据 CLI code 与诊断修正输入或补齐真实 Review/Opt opinion 与 Seal commit，不伪造意见或删除历史。Reviewer 从实际 checkout 的 HEAD 确定审查 commit；CLI 写入时 commit identity 无效不得猜测另一提交替代已评估状态，应交回重新委派。v4 及更旧 `.quality.json` 与旧质量格式不迁移或重写，文件原样保留并明确报不支持；Seal commit 存在不表示当前 HEAD/工作区与之相同。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "提供可选失败诊断 reference",
+              "body": "系统 SHALL 提供共享的优化失败诊断 reference，供主 Agent 与 Opt 依据 Git history 和实际证据定位问题。局部原因明确时可修正或撤销并验证；合并问题无法定位时可拆分或采用更合适方法；恢复不可靠时停止并交回主 Agent。Reference 不要求 Quality checkpoint、整批 reset/clean 或持久化方向队列，并经显式生成清单管理。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "从契约出发的行为检查",
+              "body": "Apply 与 Reviewer SHALL 从首次实现、首次修正和首次审查起使用同一套保证检查标准：\n\n- 以每项契约保证从用户起点出发的可观察结果为准；契约对不同情况要求不同结果时，分别核对各自的区分条件与结果。\n- 分析实现实际采用的机制，在 Contract、design 决定与项目声明的支持环境所覆盖的范围内，逐项列出可能使该保证失败的情况，覆盖四个维度：依赖该保证的每个入口；所接受输入的每种来源与形式；中断、部分完成或重复执行的操作可能留下的每种状态；每个受支持的运行环境。覆盖范围外的情况不要求证据，也不逐条写排除理由；design 中只有设计决定是情况来源，实现策略、背景、否决方案与风险说明不是。\n- 覆盖某项保证需要对外部格式或自然语言的特性做组合枚举、而不能落到有限的入口、输入形式、状态与环境上时，其覆盖范围无边界，无法被完整处理：不逐例枚举，而是提出有界读法作为范围问题交用户裁定，裁定前按有界读法判定。入口多、环境多不构成无边界，仍须逐项列全。\n- 措辞存在多种合理读法时，按其明确承诺的读法判定，较宽读法作为范围问题交用户裁定，不自行取最严读法。\n- 纳入的每种情况都须有证据，且该证据在这种情况被破坏时会失败。只验证顺利路径、只验证触发本次检查的路径，或以各步骤分别通过代替连续结果，都不满足本标准。\n\n同一提示词片段 SHALL 仅供 Apply 和 Reviewer 使用。Apply 在 Implementation Discipline 前取得它，Reviewer 在输入与 HEAD 检查后、独立审查前取得它。片段只给出上述维度、覆盖范围与完成标准，不列举具体领域示例，避免把检查限定在示例类别内。两个工作面按预期行为、区分条件和可观察结果判断是否满足契约，不以提示词是否逐字相同判定。\n\n无边界覆盖的判据 SHALL 另作一个共享片段，由上述保证检查片段引用，并同时供 Propose 约束其写出的保证范围；Apply、Reviewer 与 Propose 使用同一判据，各自只追加本处的处理动作。该判据片段同样不列举具体领域示例。\n\n- **默认配置须连续可用**\n  - 新项目生成默认配置，配置检查也单独通过\n  - 只有把实际生成的配置作为配置检查的输入并通过，才证明该保证成立；两个孤立成功不满足标准\n\n- **共享同一保证的入口一起核对**\n  - 保证为“来源路径不经过符号链接”，覆盖、复制、校验与提升四个入口都依赖它\n  - 清单列出四个入口及路径的每一级目录；只修复快照路径上的符号链接、未核对祖先目录，不满足标准\n\n- **未声明的环境不是必查情况**\n  - 保证为“partial 独立检出可复现自查依据”，项目上下文只声明 macOS、Linux、Windows 三个平台\n  - `core.filemode=false`、`.git/info/attributes` 覆盖与 POSIX 非 UTF-8 文件名不在 Contract、design 决定或声明的支持环境中，不是必查情况；“可复现”是否包含它们若存在多种合理读法，作为范围问题交用户，而不是判为缺陷\n\n- **无边界覆盖**\n  - 保证要求从任意损坏的 YAML 中诊断仍可确定的旧引用，或要求静态测试拦住提示词的任意同义改写\n  - 覆盖需要组合锚点、别名、合并与标签等 YAML 特性，或组合自然语言的表达方式，无法列完；检查提出有界读法（如“损坏时只报告 `CONFIG_UNREADABLE`”）交用户裁定并据此判定，不逐个枚举组合反例\n\n- **有界覆盖照常列全**\n  - 保证为合法的 v1 配置升级到 v2、损坏时只报告 `CONFIG_UNREADABLE`，或 `update` 刷新全部 24 种已配置工具的受管工作面\n  - 输入形式与入口有限，即使数量多也逐项列出每种情况，不作为无边界覆盖交用户",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "tool-invocation-references"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "tool-invocation-references",
+            "kind": "element",
+            "parent": "agent-tool-integration",
+            "title": "Tool Invocation References",
+            "definition": "Tool Invocation References 定义 workflow 引用在不同工具表面上的渲染规则：通过显式工具表面元数据渲染用户可调用 workflow 引用，缺少精确语法时使用中性 skill invocation 文案，不通过字符串猜测生成引用。"
+          },
+          "sections": [
+            {
+              "name": "Workflow 引用 SHALL 通过显式工具表面元数据渲染",
+              "body": "系统 SHALL 按 `workflowId` 识别共享清单中已登记的阶段，使用其显式 `skillDirName` 渲染工具 guidance 中的引用。阶段标识和交付名称各有一个来源，不另设同义阶段标识，不拼接或猜测 skill 名。只转换交付 skill 源中显式标记且阶段已登记的引用；未知阶段标记和普通文本原样保留。不为任意 Markdown 代码、转义或嵌套示例推断同形标记是否作为字面文字。\n\n对 `workflowId: archive`，实际交付名是 `xirang-archive-change`。下列提示以全新安装实际提供的入口为准，不依赖用户目录中可能残留的旧命令：\n\n| 工具 | 归档阶段的调用提示 |\n|---|---|\n| Codex | `$xirang-archive-change` |\n| Claude Code | `/xirang-archive-change`（工具原生 skill 调用） |\n| Pi | `/skill:xirang-archive-change` |\n| OpenCode 或其他没有已确认原生快捷语法的工具 | 中性文字明确写出 `xirang-archive-change`，不提示依赖旧命令文件的 `/xirang-archive`。 |\n\n整份交付指令 SHALL 对动作、触发条件和阶段切换授权保持一致，参数在 Markdown 中可见，且提示能定位实际安装的 skill。未获得有效 Seal 时，CLI 拒绝默认归档，Change 保持活动。此保证不包含真实 Agent 在不同客户端、模型或会话中必然遵循。以 OpenCode 的两个入口为例：\n\n- Apply 完成全部任务且 Seal 通过，给出归档指引，保留自然语言入口和 Change 名，不自动归档：Archive ready. Request Archive in natural language or invoke the `xirang-archive-change` skill with `<change-name>` to complete the workflow.\n- Propose 就绪检查发现孤立决策时留在当前阶段；需要较多设计工作时建议 Explore，不自动切换：confirm an isolated decision here or recommend the `xirang-explore` skill for substantial design work.\n\nApply 与 Propose SHALL 各自以阶段 skill 的交接决策表为唯一规则来源，其他交付指令引用该表。Apply 无有效 Seal 时不走默认交付；Seal 有效时，仅授权 Apply 则提示用户可请求归档，不自行执行；已授权归档（包括同一请求中明确授权）则按 Archive 的门禁交付，不要求再次授权。Propose 的孤立决策留在本阶段；较大设计缺口只建议 Explore，未授权时停在 Propose，不写依赖缺口的内容，授权后才切换。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "公共 skill 与阶段 skill 的定位",
+              "body": "系统 SHALL 通过显式登记的 skill 名称与工具路径元数据交付 common 与阶段 skills 的加载入口。Agent SHALL 使用所在工具已发现的 skill 位置，或生成面明确给出的路径读取指导，不猜测名称、目录或调用语法。common 路由使用显式阶段到 skill 的对应关系；阶段入口以显式 common 标识补齐依赖，已选阶段保持不变。\n\n精确用户调用语法存在时 SHALL 按工具元数据呈现；缺少时使用含明确 skill 名称的中性加载文案。自然语言表达阶段意图不要求用户再输入工具调用语法。生成路径 SHALL 使用 Node.js path API；内置 reference 引用仍明确以 project root 为基准。\n\n- **跨工具入口**：同一用户意图在各工具中定位对应 skill，补 common 后继续既定阶段。\n- **Windows 路径**：Windows、macOS、Linux 上按工具目录元数据解析文件，路径分隔符不改变依赖加载结果。",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "references-home"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "references-home",
+            "kind": "capability-specification",
+            "parent": "agent-workbench-projection",
+            "title": "共享 Reference 交付",
+            "definition": "共享 Reference 交付是息壤完整专项指导的项目级交付契约。它按 Agent 正在做的事分组组织唯一内容来源，承载语义写作与质量协作等独立指导，维护项目根引用、文件唯一性、工具中立、按需加载和用户模板路由；公共基础与阶段流程由 skills 承担，物理同步由工作面整体执行。"
+          },
+          "sections": [
+            {
+              "name": "Scope and Non-goals",
+              "body": "共享 Reference 交付 SHALL 在项目级提供工具中立、按主题唯一维护的完整专项指导，并支持按需读取和用户模板路由。公共基础与阶段流程由 skills 承担，实际角色执行由 Agent 承担。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Business Logic",
+              "body": "四分区差量的 Definition、Guidance、Template SHALL 从 semantic-delta 制品的写作指导源文件投影到项目根 `.xirang/references/artifacts/semantic-delta.md`，文件名与工作面入口一致，Windows、macOS、Linux 上均可按项目根定位。\n\n内置 reference SHALL 唯一物化于项目根 `.xirang/references/<组>/<名>.md`，源文件为安装包内 `guidance/references/<组>/<名>.md`，两者一一对应；各工具 skill 目录不保存副本。子目录本身表明由 Xirang 管理，文件名不带 `xirang-` 前缀；名称与所在组及职责一致，而不是沿用旧文件名。reference 按 Agent 当下正在做的事组织：阶段专属内容按阶段分组，跨阶段内容按动作分组，共 43 份：\n\n| 组 | reference |\n|---|---|\n| `artifacts/` | proposal、semantic-delta、design、tasks |\n| `model/` | context、authoring、business-specification、decomposition、decomposition-authoring |\n| `records/` | use、write、compile、coverage |\n| `explore/` | summary |\n| `propose/` | drafting、closing |\n| `build/` | authoring、review、promotion |\n| `snack/` | reconcile |\n| `apply/` | isolation-branch、isolation-worktree、isolation-current-branch、design-revision、partial-review、output |\n| `quality/` | review、review-findings、optimization、optimization-failure、wording-clarification、seal、cli、recovery |\n| `testing/` | test-quality |\n| `debugging/` | diagnosis |\n| `implementation/` | code-retirement |\n| `archive/` | abandon、git-handoff、commit-boundary、commit-archive、commit-merge-summary |\n| `configuration/` | edit |\n\n生成入口标明 project-root file，以项目根解析路径；skill、内部 Agent 制品、reference 与共享片段中的引用使用 POSIX 记法的 `.xirang/references/<组>/<名>.md`，物理定位经 Node.js path API 完成，Windows、macOS、Linux 上交付相同的子目录结构。内容与规范生成源一致，同一完整规则只在一个位置维护。\n\n同步 SHALL 逐文件覆盖清单内的受管文件，按需创建组子目录，不做目录级删除；清理只作用于显式登记及受管依据可确认的对象，不按名称模式猜测所有权。用户修改的受管文件按源模板重新交付，自定义方法和模板使用独立文件，留在 `.xirang/references/` 顶层或用户自选位置。\n\n此前平铺交付的 31 个 `.xirang/references/xirang-*.md` 文件名 SHALL 作为显式清理清单登记在同步器中。update 时，清单内文件仅在带有 Xirang 托管标记或内容与已登记的已知版本一致时删除；清单外文件、不满足受管依据的同名文件以及 `.xirang/references/` 顶层的用户文件一律保留。\n\n完整专项指导 SHALL 覆盖模型导航、语义写作及业务规格、结构分解及方法编写、测试质量、配置修改、Design Record、Quality 与恢复。Design Record 指导 SHALL 按动作分为四份：`records/use.md` 承载使用记录（读取、面向用户呈现、记录决定与 Summary 门禁），开始使用记录时以及 Propose、Build 进入时读取；`records/write.md` 承载写入记录（确认即记录、条目写入标准、写入协议），需要写入或修订记录时读取；`records/compile.md` 承载编译记录（Change 记录选择与绑定、写作规则），选择、绑定记录或把记录编入 Change 或 Candidate 时读取；`records/coverage.md` 承载覆盖门禁，在收尾的覆盖检查时读取。Explore 不读取编译与覆盖指导。把记录复制为 Candidate `record-source.md` 的规则仅 Build 使用，由 `build/review.md` 承载。共享语义写作指导规定当前状态、Declaration/Contract 边界、Section/Acceptance Case 与源意图忠实性；质量协作指导规定证据、角色委派、意见、Seal 与恢复。common 直接承载基本配置使用规则，用户修改请求按需读取 `configuration/edit.md`。\n\n默认结构分解指导 SHALL 交付为 `.xirang/references/model/decomposition.md`，可通过默认 decomposition 值解析读取，按领域概念、能力或用户目标形成任意深度结构，区分有语义边界的 Perspective 与仅呈现的 View，使用类型化 Relationships 表达跨视角联系，在 Kind 不足时扩展元模型；不限制 C4 或固定层数。用户显式项目方法优先，框架身份、父子精化、MECE、广度优先与确认纪律由共享语义写作/工作流承担。本项目方法保留 semantic-objects/realization 及 realization-process/collaboration-structure 维度，项目专属划分不成为所有项目默认要求。\n\n指导 SHALL 按实际工作需要读取，当前有效可用时复用，换项目、正文丢失或指导变化时重读；common 不预加载全部 references。业务规格写作前加载完整标准，Apply 仅消费 Contract 时不额外加载 4+N 编写规则。\n\nGit 提交模板 SHALL 支持 git.commitMessage.boundary/archive/merge 的用户路径覆盖，路径为项目根相对 POSIX 字符串。已配置时读取用户文件，否则分别读取 `archive/commit-boundary.md`、`archive/commit-archive.md`、`archive/commit-merge-summary.md`；Agent 生成相应提交前读取对应模板，不在主 skill 内联完整格式，不以 archive CLI 的推荐文字替代读取。boundary 模板说明 subject、Why、Changes、Implementation footer 及信息来源；archive 模板说明 subject/Why/Changes；merge 模板说明 merge/squash 汇总格式。Windows、macOS、Linux 的物理定位使用平台路径解析，声明路径保持 POSIX 记法。\n\n调试与代码退役 SHALL 分别按实际任务提供指导，不是连续的必经步骤。两份 reference 由 Apply 和 Reviewer 共用，入口只说明何时读取；常规新功能开发、预期的 TDD 红灯及常规审查不预读。新功能开发中若出现需要调查的意外故障，转为按需读取调试指导。\n\n`debugging/diagnosis.md` SHALL 指导诊断者检查完整错误、失败输入和相关输出，在编辑前选择能区分候选原因的检查；沿错误数据追到首次违反契约的职责。拟在报错调用方加 guard、fallback 或特例时，先核对它是否负责容错；调用方有容错职责可在本地修，上游违约就修上游。单个调用方测试变绿不证明修对位置。偶发故障一次重跑通过只说明本次未复现；尽量保留失败输入、环境或事件时序，证据不足则说明缺口，不规定重试次数。\n\n`implementation/code-retirement.md` SHALL 以 Expected Semantic Model 为依据按职责而非整个文件判断去留。目标明确移除的承诺，其专用实现、入口和 fallback 随本次 Change 移除；不以迁移未完、未来退出条件或假想消费者保留旧行为。仍承担其他有效承诺的部分保留。内部旧路径无剩余职责且调用证据支持时可在范围内移除。已发布接口在仓库中无调用方，不证明外部无人依赖；当前 Change 已明确授权相应的不兼容变更则按授权执行，无须重复询问，否则先说明影响，由用户决定。\n\n移除功能承诺不授权迁移、覆盖或删除已有用户数据。Change 已明确约定数据处置的对象、范围与结果时按约定实现，无须重复询问；未约定就保持数据不动，只有因此无法实现目标时才提出缺口请用户裁决。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Edge Cases and Exception Handling",
+              "body": "写入前 SHALL 校验全部 reference 文件名全局唯一及内容工具中立。文件名冲突须报告文件与来源且不写入；包含需专门转换的工具语法时报告 reference 与匹配内容，不写入该 reference。未登记用户文件保持原样，受管前缀本身不证明可删除。\n\n非法 Git 模板路径（绝对路径、.. 上溯、反斜杠或非字符串）SHALL 告警并省略覆盖，回退内置模板；合法路径在实际读取时不可用则报告读取问题，不假称指导已取得。配置选中的结构分解指导不可读时停止结构工作，不替换方法。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Key Acceptance Cases",
+              "body": "以下 Acceptance Cases SHALL 验证本 Contract 的机制、边界及可观察结果。",
+              "acceptanceCases": [
+                {
+                  "name": "唯一物理位置",
+                  "body": "不同工具生成的 skill 都用项目根标记指向 .xirang/references，同一指南只有一个项目级文件，skill 目录没有 references 副本。"
+                },
+                {
+                  "name": "保护用户内容",
+                  "body": "存在自定义方法及用户模板：update 后原样保留；被编辑的受管 reference 按模板刷新，显式 decomposition 配置不被替换。"
+                },
+                {
+                  "name": "默认和用户分解方法",
+                  "body": "默认方法文件可读并支持任意深度语义精化；配置其他合法方法路径时入口读取该路径，不用默认内容覆盖。"
+                },
+                {
+                  "name": "配置修改按需入口",
+                  "body": "普通 context 读取直接遵循 common；用户要求修改配置时，common 指向可读 edit reference，包含授权、范围、字段选择、保留内容、重读校验与报告协议。"
+                },
+                {
+                  "name": "文件名与工具中立校验",
+                  "body": "两个模板声明同名 reference 时，生成报告冲突且不写入；reference 含未转换工具语法时定位该文件并拒绝写入。"
+                },
+                {
+                  "name": "用户提交模板路由",
+                  "body": "git.commitMessage.archive: .xirang/references/my-boundary.md 指向合法用户文件时，归档制品提交前读取该文件，不读内置 archive 模板；未配置时读取对应内置文件。"
+                },
+                {
+                  "name": "跨平台与非法路径",
+                  "body": "Windows/POSIX 均能按项目根定位同一 reference；commitMessage 为绝对路径或含 .. 时省略覆盖并用内置路由，不影响其他合法配置。"
+                },
+                {
+                  "name": "Design Record 指导按用途载入",
+                  "body": "Explore 讨论设计时读取 `records/use.md`，记录用户确认时另读 `records/write.md`，不取得写作规则、覆盖门禁或绑定规则。Propose 进入时只读 `records/use.md`；发现 Change-context 记录需要选择、绑定或编译时读 `records/compile.md`；收尾覆盖检查时读 `records/coverage.md`。Build 进入时读 `records/use.md`，编译记录前读 `records/compile.md`，校验与审阅阶段读 `records/coverage.md`，复制 `record-source.md` 的规则只出现在 `build/review.md`。"
+                },
+                {
+                  "name": "按组子目录交付",
+                  "body": "至少配置一种 Agent 工具时，setup 或 update 交付全部 43 份分组 reference（含 `.xirang/references/debugging/diagnosis.md` 与 `.xirang/references/implementation/code-retirement.md`）。Propose 起草阶段的指导位于 `.xirang/references/propose/drafting.md`，四分区差量写作指导位于 `.xirang/references/artifacts/semantic-delta.md`；`.xirang/references/` 顶层不再生成 `xirang-*.md` 受管文件。Windows 与 POSIX 上得到相同的组目录与文件名，生成正文中的引用均为 POSIX 记法。\n\n`xirang setup --tools none` 只交付 15 份公共参考（含默认结构分解指导），不交付 Propose 等阶段专属参考，不安装任何工具 skill。无工具工作区的 update 不扩展交付范围。"
+                },
+                {
+                  "name": "旧平铺文件清理",
+                  "body": "已有项目含带托管标记的 `.xirang/references/xirang-artifact-tasks.md`、无托管标记但内容与已登记已知版本一致的 `.xirang/references/xirang-model-context.md`、用户已修改且无托管标记的 `.xirang/references/xirang-test-quality.md`，以及用户文件 `.xirang/references/c4.md`：update 删除前两个，保留后两个。"
+                },
+                {
+                  "name": "空路径的责任取决于契约",
+                  "body": "两例均为调用方收到空路径：生产方承诺永不返回空值时应修生产方；空值合法且调用方负责处理时应修调用方。各自用实际路径验证原故障与应保持的相邻行为，不能以复述根因或一律修改上游替代。"
+                },
+                {
+                  "name": "意外故障与偶发绿灯",
+                  "body": "新功能预期的 TDD 红灯不导致加载诊断 reference；随后发生独立的意外失败则读取。同一偶发故障重跑成功但没有修复证据时报告本次未复现，不报告问题已修复。\n\n在先退役、后来出现独立意外故障的场景，Apply 对照现状与目标后只读取退役指引；计划内红灯不触发诊断，观察到意外故障后才读取诊断。当前条件不满足却读取（包括提前读取），或条件满足而漏读，均不通过。"
+                },
+                {
+                  "name": "同一解析器仍承担有效职责",
+                  "body": "旧解析器不再负责新格式、但目标仍承诺读取用户已有的旧格式文件：只移除重复的新格式解析逻辑，保留旧格式读取能力。"
+                },
+                {
+                  "name": "取消 v1 支持而不处置已有文件",
+                  "body": "目标明确取消打开 v1 项目、未授权处置已有数据：删除专用 v1 读取器及 fallback，用户磁盘上的 `.v1` 文件保持原样。若受审提交仍能经旧 fallback 打开 v1，且升级时误删 `.v1` 文件，Reviewer 分别就残留路径和未授权删除报告提交证据；不代为修复。"
+                },
+                {
+                  "name": "已发布接口在仓库内没有调用方",
+                  "body": "已发布接口没有仓库内调用者，Change 又未授权破坏兼容：说明影响交用户决定，不据此删除；已有明确的不兼容变更授权则按授权范围执行，不重新请求同一授权。"
+                }
+              ]
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "identity": "agent-workbench-projection"
+      },
+      "value": [
+        {
+          "declaration": {
+            "identity": "agent-workbench-projection",
+            "kind": "capability-specification",
+            "parent": "project-tooling-configuration",
+            "title": "Agent 工作面投影与同步",
+            "definition": "Agent 工作面投影与同步是息壤按工具能力交付可用工作指导的能力。它按交付对象区分公共与阶段 skills、内部 Agent 制品和共享 references，并承担跨对象的登记、工具适配、确定性生成、受管同步与一致性验证；具体角色执行和用户语义决策由对应 Agent 承担。"
+          },
+          "sections": [
+            {
+              "name": "Scope and Non-goals",
+              "body": "Agent 工作面投影与同步 SHALL 按 tools 能力交付公共/阶段 skills、内部 Agent 制品和共享 references，并承担跨制品的登记、确定性生成、受管同步及一致性验证。具体角色执行、用户设计判断和项目实现由对应 Agent 承担。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Business Logic",
+              "body": "工作面 SHALL 从统一登记按工具能力生成各类指导，并在同步中保持内容一致性、用户边界及文件长度约束。\n\n#### 统一登记与交付\n\nsetup/update SHALL 使用同一清单和共享生成流程交付 common、六个阶段 skills、适用内部 Agent 制品及 references。阶段 ID 与 skill 名称/目录对应为 propose→xirang-propose、explore→xirang-explore、apply→xirang-apply-change、archive→xirang-archive-change、build→xirang-build、snack→xirang-snack，每个阶段登记一次。common 是公共入口，Reviewer/Optimizer/Experimenter 是内部角色，不形成额外阶段；成员不由 profile 选子集，不生成平行 command 工作面。\n\n受管新增、覆盖、替换和删除 SHALL 按显式登记名称及受管依据定位，保留用户文件，不按前缀、glob 或名称模式猜所有权。工具能力、安装路径和格式由显式元数据提供；跨平台通过路径 API 定位逻辑等价的文件。\n\n工具特有改写 SHALL 在共享管线按制品类型、适用条件、阶段和优先级确定性执行。支持 skills 的工具直接生成 skills，skill 变换不调用 command adapter；生成入口不独立实现隐式改写。\n\n#### 内容分工与一致性\n\ncommon SHALL 提供 Philosophy、统一语义依据、identity 基本约束、阶段选择、加载复用、配置使用规则及 context 查询。用户可从 common 选择阶段，也可直接进入阶段并补齐 common；保留已选阶段，不循环加载。阶段 skills 承担各自入口和推进，内部角色制品承担完整角色定义，references 承担完整专项指导。\n\n内置 references SHALL 唯一交付于项目根 `.xirang/references/<组>/<名>.md`，各工具目录不复制内容。配置 Agent 工具的工作面使 Apply 与适用的 Reviewer 制品按工作条件指向同一项目根的诊断和代码退役 reference；受管交付不表示在阶段或角色入口预读。语义写作、默认分解方法、方法编写、测试质量、配置修改、Design Record 和 Quality 指导各有唯一来源。动态数据分别通过 config project、status --change、quality status 查询；静态复用不取消模型、Record、配置、Git 或 Quality 的适用状态检查。\n\n同 Agent、同项目、当前仍有效可用的指导可复用，新 Agent、上下文丢失或指导变化时重读，不无条件预加载全部指导。配置修改 reference 为 `.xirang/references/configuration/edit.md`，common 在用户修改请求时引导加载。更新保留项目方法、用户文件及显式 decomposition 值。\n\n同一规范内容的工具投影 SHALL 行为等价，源模板与生成面同步。验证检查工作流登记、目录、导出、入口、公共依赖、读取路由、停止条件、权限和交接；普通散文或标题顺序不替代行为依据。\n\n#### 文件长度\n\n生成的每个 workflow SKILL.md SHALL 不超过 20,000 个字符，每个 reference 不超过 12,500 个字符。字符按 Unicode 码点计数，逐文件计算、覆盖所有已定义工具变体。超限诊断按文件与变体报告实际字符数、限值和超出量，按字符数降序；同文件同长度变体合并，不同长度分别列出。拆分/精简保持协议及可达入口，长度通过不证明行为改善。\n\n公共和阶段工作面 SHALL 从同一阶段登记交付 stageRules 的作用域与当前阶段查询入口；只查询本阶段，不把规则复制进内部角色或模型。受管生成继续按显式名称登记替换，在 Windows、macOS、Linux 上保持相同阶段规则语义。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Edge Cases and Exception Handling",
+              "body": "生成与同步 SHALL 对工具配置和能力定义不匹配给出可操作错误。未支持内部 Agent 制品的工具不生成该类型，但仍交付支持的 skills/references，Project Build 不因缺少 subagent 制品受阻。未登记或缺少受管依据的用户文件不得删除或覆盖；同名不构成所有权。不可用或失效指导不能凭已加载的历史记录替代，应重新取得所需内容。超限文件须明确报告，不能以目录总字符数掩盖单文件问题。",
+              "acceptanceCases": []
+            },
+            {
+              "name": "Key Acceptance Cases",
+              "body": "以下 Acceptance Cases SHALL 验证本 Contract 的机制、边界及可观察结果。",
+              "acceptanceCases": [
+                {
+                  "name": "统一固定工作面",
+                  "body": "对同一工具配置执行 setup/update，得到 common 和六个精确 skill 名称，包括 xirang-apply-change、xirang-archive-change；支持内部 Agent 的工具另有三个角色，入口均可解析。"
+                },
+                {
+                  "name": "工具变换与用户文件",
+                  "body": "同输入及工具定义生成同内容；匹配变换不影响其他工具。目录中同名非受管用户文件保持原样，自定义 decomposition 值不变。"
+                },
+                {
+                  "name": "Reference 唯一与按需加载",
+                  "body": "普通读取配置直接使用 common；用户要求修改时加载项目根 edit reference。各工具均定位同一个可读 reference，不产生目录内副本。"
+                },
+                {
+                  "name": "独立文件限值",
+                  "body": "skill 为 20,000 个字符，reference 为一行 12,500 个字符时均通过；在该 reference 末尾再加一个字符，只报告 reference 超限 1 个字符，不把两文件相加。"
+                },
+                {
+                  "name": "变体分组",
+                  "body": "Explore 的 default/claude/codex 均为 20,341 个字符时合并报告，超限 341 个字符；Propose 的 claude/codex 为 20,404、default 为 20,380 个字符时分别报告超限 404 与 380 个字符。"
+                },
+                {
+                  "name": "不支持内部 Agent 的工具",
+                  "body": "工具只支持 skills：仍交付公共和阶段指导，Build 可通过 Candidate 编写、校验、确认与提升推进。"
+                },
+                {
+                  "name": "跨平台阶段规则入口",
+                  "body": "Windows 与 POSIX 的工具目录分隔符不同，但生成的六个阶段均查询各自 stageRules.<阶段>；工作面按平台路径 API 定位，用户自定义未登记文件不受修改。"
+                }
+              ]
+            },
+            {
+              "name": "指导源文件与组装",
+              "body": "息壤交付的静态指导正文 SHALL 以随安装包发布的 Markdown + YAML frontmatter 源文件维护，代码只负责读取与组装，不内嵌正文。源文件位于安装包 `guidance/` 下：`skills/<skill>.md` 对应 common 与各阶段 SKILL.md，`agents/<agent>.md` 对应内部 Agent 制品，`references/<组>/<名>.md` 一一对应交付的 `.xirang/references/<组>/<名>.md`（含 `artifacts/` 下各制品写作指导），`fragments.md` 集中多处复用的短片段并按名称区分。一份交付文件对应一份源文件；只用一次的内容直接写入使用它的源文件；frontmatter 承载名称、描述等结构化信息。\n\n正文 SHALL 以单独成行的命名占位（如 `{{model-context-entry}}`）引入共享片段或程序生成内容，名称经代码中的显式清单解析为 `fragments.md` 中的片段或生成函数；不使用 HTML 注释或路径 include 表示引用。必须与代码保持一致的内容（如 Quality 命令的参数与输入形状、阶段表）SHALL 由程序生成，不另建源文件。源文件 SHALL 以 Node.js path API 相对安装包根定位，在 Windows、macOS、Linux 上一致。\n\n- 源文件引用清单中不存在的占位名：生成失败，报告源文件与占位名，不交付含未解析占位的内容。\n- 清单中某条目未被任何源文件使用：一致性验证报告该条目。\n- 交付正文引用的 `.xirang/references/` 路径不在交付集合中，或某份交付 reference 未被任何 skill、内部 Agent 制品或 reference 引用：一致性验证报告该路径或 reference。\n- 源文件缺失或不可读：报告该源文件路径，不以空内容代替。",
+              "acceptanceCases": []
+            }
+          ]
+        },
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "ref": {
+        "element": "optimization-execution",
+        "section": "失败尝试与正确性缺陷分流"
+      },
+      "value": {
+        "name": "失败尝试与正确性缺陷分流",
+        "body": "Opt SHALL 区分优化引入的问题、优化前已存在且被基线 Review 漏掉的当前 Change 正确性缺陷、无关历史问题及需求契约冲突。优化问题可修正或撤销；基线缺陷的证据 SHALL 交给主 Agent 判断并安排修复，可继续委托 Opt 或由主 Agent 处理，确认缺陷解决并完成针对问题及影响的独立 Review 前不得收尾，不得把真实缺陷作为可放弃优化。无关历史问题记录并告知，不自动扩大范围；需求契约冲突交给主 Agent 澄清，需要用户决策时询问用户，不擅改目标语义。可修复缺陷不造成永久 unsafe 锁定或要求用户手工重启。\n\n可选优化无法修好时 MAY 放弃；Opt SHALL 撤销问题改动、保留可靠结果，并交付原因和恢复后的测试证据。放弃记录当时保存，最终告知用户，未完成优化不阻塞正确且满足验证要求的 Change。收尾汇报 SHALL 一并列出已报告但未实施的机会及其预期收益与不实施理由；未执行 Opt 时说明原因。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "skill-generation",
+        "section": "阶段指导渐进开放"
+      },
+      "value": {
+        "name": "阶段指导渐进开放",
+        "body": "阶段指导 SHALL 按“何时需要”渐进开放，而不只看“终将读取”：只有进入该阶段即需要、且仅该阶段使用的内容并入阶段 skill 正文，避免先读 skill 再为必读正文另读一次；同一阶段内后续步骤或特定条件才需要的内容拆为 reference，skill 在该步骤或条件的触发处说明读取哪份 reference，处于前一步骤时不读取后续步骤的 reference；多个阶段共用的内容保留为 reference，不并入任何一个 skill。规则长短或是否详细本身不决定拆分，同一完整规则不在 skill 与 reference 两处维护。执行者所需的规则放在执行者实际读取的位置，不要求其翻阅其他阶段的写作指导推断自身职责；执行侧已有的规则不再复制。\n\n| 阶段 | skill 正文 | 按步骤或条件读取的 reference |\n|---|---|---|\n| Explore | 入口与边界、设计循环（Design loop）、已有 Change 的捕获 | 准备输出 Design Summary 时读 `explore/summary.md`（总结关口与交接） |\n| Propose | 准备：开头说明、Readiness boundary、入口提示片段、阶段权限表、设计输入、Documentation and gap handling，以及 Flow 第 1–4 步（确定 ID、收集证据、判断写作条件、确定 Change） | 准备通过后读 `propose/drafting.md`（Drafting and user review、Draft review risk check、第 5–9 步）；制品全部完成后读 `propose/closing.md`（第 10–12 步） |\n| Build | 准备：开头说明、设计输入、Guardrails，以及第 1–6 步（查找记录、检查已有 Candidate、选择探索范围、选择子 Agent 模型、初始化、写 build.md） | 编写读 `build/authoring.md`（第 7–10 步，含模型记法）；校验与审阅读 `build/review.md`（第 11–13 步，含复制记录到 Candidate）；用户确认后读 `build/promotion.md`（第 14–15 步） |\n| Snack | 分析：开头说明、输入与第 1–7 步（确定 Change 与模式、收集代码证据、对应到模型、判断 Contract 与结构影响） | 确定影响范围后读 `snack/reconcile.md`（第 8–14 步与 Output Hints） |\n| Apply | 准备（每次进入含续做）、实施纪律与 Contract 保证检查、Quality Coordinator | 只读所选隔离方式的一份 `apply/isolation-*.md`；诊断缺陷或意外失败时读 `debugging/diagnosis.md`；编辑前对照契约后、选择实现前，目标移除行为或替换实现而需核对旧路径职责时读 `implementation/code-retirement.md`；提前 partial Review 条件成立时读 `apply/partial-review.md`；Review 读 `quality/review.md`；处理 QUESTION 关口或 FAIL 时读 `quality/review-findings.md`；Opt 读 `quality/optimization.md`，存在措辞裁定时读 `quality/wording-clarification.md`；Seal 读 `quality/seal.md`；输出读 `apply/output.md` |\n| Archive | 选择 Change 与模式（第 1 步）、交付（第 3–4 步）、汇总（第 7 步与输出模板）、Guardrails | 用户明确要求放弃时读 `archive/abandon.md`（第 2 步）；在 Git 仓库中且 CLI 确实完成新交付后读 `archive/git-handoff.md`（第 5–6 步），其中生成提交前按需读取 commit message 模板 |\n\nPropose 准备阶段因决策缺口停止时 SHALL NOT 读取起草或收尾 reference。Build 常跨会话续做：续做时 skill SHALL 先判断当前所处阶段，只读取该阶段的 reference；审阅发现问题回到编写，等待用户确认前不读取提升 reference。Apply 续做可直接从 Opt 或 Seal 开始，Quality Coordinator 因 Review、Opt、Seal 共用而留在 skill，使任一入口都具备这些规则。common 与 Reviewer、Optimizer、Experimenter 内部 Agent 制品保持整份，不拆分为 reference。\n\nApply 在核对现有行为与目标 Contract 后、选择实现方案前，在同一决策点分别判定诊断与代码退役的触发条件。只读取当前证据满足条件的指引；两项都不满足时不读，出现改变当前任务判断的新证据时重新判定。\n\n已有缺陷报告、观察到需调查的缺陷或出现意外操作失败才读取诊断指引。为尚未实现的目标写出的预期红灯不触发诊断，包括验证 v1 应被拒绝的测试。若退役开始时没有诊断触发条件，则不读取诊断指引；途中出现意外故障时再读取。\n\n目标移除了现有职责，或使用替换路径后需要判定旧路径还承担什么职责，才读取退役指引；仅修复未改变的契约职责，或纯新增且不涉及旧路径，不触发退役。\n\n阶段转换处 SHALL 有明确的读取指引；skill、内部 Agent 制品与 reference 中出现的每个 `.xirang/references/` 路径都指向交付集合中存在的文件，且每份交付 reference 至少被一处引用。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "skill-generation",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "Apply 从 Seal 续做"
+      },
+      "value": {
+        "name": "Apply 从 Seal 续做",
+        "body": "Apply 恢复时 Review 与 Opt 已完成：Agent 读取 skill 后从 Seal 开始，只另读 `quality/seal.md`，仍具备 skill 中 Quality Coordinator 的共用规则，无需读取 `quality/review.md`。"
+      }
+    },
+    {
+      "ref": {
+        "element": "skill-generation",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "Apply 实施前读取实施指导"
+      },
+      "value": null
+    },
+    {
+      "ref": {
+        "element": "references-home",
+        "section": "Business Logic"
+      },
+      "value": {
+        "name": "Business Logic",
+        "body": "四分区差量的 Definition、Guidance、Template SHALL 从 semantic-delta 制品的写作指导源文件投影到项目根 `.xirang/references/artifacts/semantic-delta.md`，文件名与工作面入口一致，Windows、macOS、Linux 上均可按项目根定位。\n\n内置 reference SHALL 唯一物化于项目根 `.xirang/references/<组>/<名>.md`，源文件为安装包内 `guidance/references/<组>/<名>.md`，两者一一对应；各工具 skill 目录不保存副本。子目录本身表明由 Xirang 管理，文件名不带 `xirang-` 前缀；名称与所在组及职责一致，而不是沿用旧文件名。reference 按 Agent 当下正在做的事组织：阶段专属内容按阶段分组，跨阶段内容按动作分组，共 43 份：\n\n| 组 | reference |\n|---|---|\n| `artifacts/` | proposal、semantic-delta、design、tasks |\n| `model/` | context、authoring、business-specification、decomposition、decomposition-authoring |\n| `records/` | use、write、compile、coverage |\n| `explore/` | summary |\n| `propose/` | drafting、closing |\n| `build/` | authoring、review、promotion |\n| `snack/` | reconcile |\n| `apply/` | isolation-branch、isolation-worktree、isolation-current-branch、design-revision、partial-review、output |\n| `quality/` | review、review-findings、optimization、optimization-failure、wording-clarification、seal、cli、recovery |\n| `testing/` | test-quality |\n| `debugging/` | diagnosis |\n| `implementation/` | code-retirement |\n| `archive/` | abandon、git-handoff、commit-boundary、commit-archive、commit-merge-summary |\n| `configuration/` | edit |\n\n生成入口标明 project-root file，以项目根解析路径；skill、内部 Agent 制品、reference 与共享片段中的引用使用 POSIX 记法的 `.xirang/references/<组>/<名>.md`，物理定位经 Node.js path API 完成，Windows、macOS、Linux 上交付相同的子目录结构。内容与规范生成源一致，同一完整规则只在一个位置维护。\n\n同步 SHALL 逐文件覆盖清单内的受管文件，按需创建组子目录，不做目录级删除；清理只作用于显式登记及受管依据可确认的对象，不按名称模式猜测所有权。用户修改的受管文件按源模板重新交付，自定义方法和模板使用独立文件，留在 `.xirang/references/` 顶层或用户自选位置。\n\n此前平铺交付的 31 个 `.xirang/references/xirang-*.md` 文件名 SHALL 作为显式清理清单登记在同步器中。update 时，清单内文件仅在带有 Xirang 托管标记或内容与已登记的已知版本一致时删除；清单外文件、不满足受管依据的同名文件以及 `.xirang/references/` 顶层的用户文件一律保留。\n\n完整专项指导 SHALL 覆盖模型导航、语义写作及业务规格、结构分解及方法编写、测试质量、配置修改、Design Record、Quality 与恢复。Design Record 指导 SHALL 按动作分为四份：`records/use.md` 承载使用记录（读取、面向用户呈现、记录决定与 Summary 门禁），开始使用记录时以及 Propose、Build 进入时读取；`records/write.md` 承载写入记录（确认即记录、条目写入标准、写入协议），需要写入或修订记录时读取；`records/compile.md` 承载编译记录（Change 记录选择与绑定、写作规则），选择、绑定记录或把记录编入 Change 或 Candidate 时读取；`records/coverage.md` 承载覆盖门禁，在收尾的覆盖检查时读取。Explore 不读取编译与覆盖指导。把记录复制为 Candidate `record-source.md` 的规则仅 Build 使用，由 `build/review.md` 承载。共享语义写作指导规定当前状态、Declaration/Contract 边界、Section/Acceptance Case 与源意图忠实性；质量协作指导规定证据、角色委派、意见、Seal 与恢复。common 直接承载基本配置使用规则，用户修改请求按需读取 `configuration/edit.md`。\n\n默认结构分解指导 SHALL 交付为 `.xirang/references/model/decomposition.md`，可通过默认 decomposition 值解析读取，按领域概念、能力或用户目标形成任意深度结构，区分有语义边界的 Perspective 与仅呈现的 View，使用类型化 Relationships 表达跨视角联系，在 Kind 不足时扩展元模型；不限制 C4 或固定层数。用户显式项目方法优先，框架身份、父子精化、MECE、广度优先与确认纪律由共享语义写作/工作流承担。本项目方法保留 semantic-objects/realization 及 realization-process/collaboration-structure 维度，项目专属划分不成为所有项目默认要求。\n\n指导 SHALL 按实际工作需要读取，当前有效可用时复用，换项目、正文丢失或指导变化时重读；common 不预加载全部 references。业务规格写作前加载完整标准，Apply 仅消费 Contract 时不额外加载 4+N 编写规则。\n\nGit 提交模板 SHALL 支持 git.commitMessage.boundary/archive/merge 的用户路径覆盖，路径为项目根相对 POSIX 字符串。已配置时读取用户文件，否则分别读取 `archive/commit-boundary.md`、`archive/commit-archive.md`、`archive/commit-merge-summary.md`；Agent 生成相应提交前读取对应模板，不在主 skill 内联完整格式，不以 archive CLI 的推荐文字替代读取。boundary 模板说明 subject、Why、Changes、Implementation footer 及信息来源；archive 模板说明 subject/Why/Changes；merge 模板说明 merge/squash 汇总格式。Windows、macOS、Linux 的物理定位使用平台路径解析，声明路径保持 POSIX 记法。\n\n调试与代码退役 SHALL 分别按实际任务提供指导，不是连续的必经步骤。两份 reference 由 Apply 和 Reviewer 共用，入口只说明何时读取；常规新功能开发、预期的 TDD 红灯及常规审查不预读。新功能开发中若出现需要调查的意外故障，转为按需读取调试指导。\n\n`debugging/diagnosis.md` SHALL 指导诊断者检查完整错误、失败输入和相关输出，在编辑前选择能区分候选原因的检查；沿错误数据追到首次违反契约的职责。拟在报错调用方加 guard、fallback 或特例时，先核对它是否负责容错；调用方有容错职责可在本地修，上游违约就修上游。单个调用方测试变绿不证明修对位置。偶发故障一次重跑通过只说明本次未复现；尽量保留失败输入、环境或事件时序，证据不足则说明缺口，不规定重试次数。\n\n`implementation/code-retirement.md` SHALL 以 Expected Semantic Model 为依据按职责而非整个文件判断去留。目标明确移除的承诺，其专用实现、入口和 fallback 随本次 Change 移除；不以迁移未完、未来退出条件或假想消费者保留旧行为。仍承担其他有效承诺的部分保留。内部旧路径无剩余职责且调用证据支持时可在范围内移除。已发布接口在仓库中无调用方，不证明外部无人依赖；当前 Change 已明确授权相应的不兼容变更则按授权执行，无须重复询问，否则先说明影响，由用户决定。\n\n移除功能承诺不授权迁移、覆盖或删除已有用户数据。Change 已明确约定数据处置的对象、范围与结果时按约定实现，无须重复询问；未约定就保持数据不动，只有因此无法实现目标时才提出缺口请用户裁决。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "agent-workbench-projection",
+        "section": "Business Logic"
+      },
+      "value": {
+        "name": "Business Logic",
+        "body": "工作面 SHALL 从统一登记按工具能力生成各类指导，并在同步中保持内容一致性、用户边界及文件长度约束。\n\n#### 统一登记与交付\n\nsetup/update SHALL 使用同一清单和共享生成流程交付 common、六个阶段 skills、适用内部 Agent 制品及 references。阶段 ID 与 skill 名称/目录对应为 propose→xirang-propose、explore→xirang-explore、apply→xirang-apply-change、archive→xirang-archive-change、build→xirang-build、snack→xirang-snack，每个阶段登记一次。common 是公共入口，Reviewer/Optimizer/Experimenter 是内部角色，不形成额外阶段；成员不由 profile 选子集，不生成平行 command 工作面。\n\n受管新增、覆盖、替换和删除 SHALL 按显式登记名称及受管依据定位，保留用户文件，不按前缀、glob 或名称模式猜所有权。工具能力、安装路径和格式由显式元数据提供；跨平台通过路径 API 定位逻辑等价的文件。\n\n工具特有改写 SHALL 在共享管线按制品类型、适用条件、阶段和优先级确定性执行。支持 skills 的工具直接生成 skills，skill 变换不调用 command adapter；生成入口不独立实现隐式改写。\n\n#### 内容分工与一致性\n\ncommon SHALL 提供 Philosophy、统一语义依据、identity 基本约束、阶段选择、加载复用、配置使用规则及 context 查询。用户可从 common 选择阶段，也可直接进入阶段并补齐 common；保留已选阶段，不循环加载。阶段 skills 承担各自入口和推进，内部角色制品承担完整角色定义，references 承担完整专项指导。\n\n内置 references SHALL 唯一交付于项目根 `.xirang/references/<组>/<名>.md`，各工具目录不复制内容。配置 Agent 工具的工作面使 Apply 与适用的 Reviewer 制品按工作条件指向同一项目根的诊断和代码退役 reference；受管交付不表示在阶段或角色入口预读。语义写作、默认分解方法、方法编写、测试质量、配置修改、Design Record 和 Quality 指导各有唯一来源。动态数据分别通过 config project、status --change、quality status 查询；静态复用不取消模型、Record、配置、Git 或 Quality 的适用状态检查。\n\n同 Agent、同项目、当前仍有效可用的指导可复用，新 Agent、上下文丢失或指导变化时重读，不无条件预加载全部指导。配置修改 reference 为 `.xirang/references/configuration/edit.md`，common 在用户修改请求时引导加载。更新保留项目方法、用户文件及显式 decomposition 值。\n\n同一规范内容的工具投影 SHALL 行为等价，源模板与生成面同步。验证检查工作流登记、目录、导出、入口、公共依赖、读取路由、停止条件、权限和交接；普通散文或标题顺序不替代行为依据。\n\n#### 文件长度\n\n生成的每个 workflow SKILL.md SHALL 不超过 20,000 个字符，每个 reference 不超过 12,500 个字符。字符按 Unicode 码点计数，逐文件计算、覆盖所有已定义工具变体。超限诊断按文件与变体报告实际字符数、限值和超出量，按字符数降序；同文件同长度变体合并，不同长度分别列出。拆分/精简保持协议及可达入口，长度通过不证明行为改善。\n\n公共和阶段工作面 SHALL 从同一阶段登记交付 stageRules 的作用域与当前阶段查询入口；只查询本阶段，不把规则复制进内部角色或模型。受管生成继续按显式名称登记替换，在 Windows、macOS、Linux 上保持相同阶段规则语义。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "agent-prompt-guidance",
+        "section": "从契约出发的行为检查"
+      },
+      "value": {
+        "name": "从契约出发的行为检查",
+        "body": "Apply 与 Reviewer SHALL 从首次实现、首次修正和首次审查起使用同一套保证检查标准：\n\n- 以每项契约保证从用户起点出发的可观察结果为准；契约对不同情况要求不同结果时，分别核对各自的区分条件与结果。\n- 分析实现实际采用的机制，在 Contract、design 决定与项目声明的支持环境所覆盖的范围内，逐项列出可能使该保证失败的情况，覆盖四个维度：依赖该保证的每个入口；所接受输入的每种来源与形式；中断、部分完成或重复执行的操作可能留下的每种状态；每个受支持的运行环境。覆盖范围外的情况不要求证据，也不逐条写排除理由；design 中只有设计决定是情况来源，实现策略、背景、否决方案与风险说明不是。\n- 覆盖某项保证需要对外部格式或自然语言的特性做组合枚举、而不能落到有限的入口、输入形式、状态与环境上时，其覆盖范围无边界，无法被完整处理：不逐例枚举，而是提出有界读法作为范围问题交用户裁定，裁定前按有界读法判定。入口多、环境多不构成无边界，仍须逐项列全。\n- 措辞存在多种合理读法时，按其明确承诺的读法判定，较宽读法作为范围问题交用户裁定，不自行取最严读法。\n- 纳入的每种情况都须有证据，且该证据在这种情况被破坏时会失败。只验证顺利路径、只验证触发本次检查的路径，或以各步骤分别通过代替连续结果，都不满足本标准。\n\n同一提示词片段 SHALL 仅供 Apply 和 Reviewer 使用。Apply 在 Implementation Discipline 前取得它，Reviewer 在输入与 HEAD 检查后、独立审查前取得它。片段只给出上述维度、覆盖范围与完成标准，不列举具体领域示例，避免把检查限定在示例类别内。两个工作面按预期行为、区分条件和可观察结果判断是否满足契约，不以提示词是否逐字相同判定。\n\n无边界覆盖的判据 SHALL 另作一个共享片段，由上述保证检查片段引用，并同时供 Propose 约束其写出的保证范围；Apply、Reviewer 与 Propose 使用同一判据，各自只追加本处的处理动作。该判据片段同样不列举具体领域示例。\n\n- **默认配置须连续可用**\n  - 新项目生成默认配置，配置检查也单独通过\n  - 只有把实际生成的配置作为配置检查的输入并通过，才证明该保证成立；两个孤立成功不满足标准\n\n- **共享同一保证的入口一起核对**\n  - 保证为“来源路径不经过符号链接”，覆盖、复制、校验与提升四个入口都依赖它\n  - 清单列出四个入口及路径的每一级目录；只修复快照路径上的符号链接、未核对祖先目录，不满足标准\n\n- **未声明的环境不是必查情况**\n  - 保证为“partial 独立检出可复现自查依据”，项目上下文只声明 macOS、Linux、Windows 三个平台\n  - `core.filemode=false`、`.git/info/attributes` 覆盖与 POSIX 非 UTF-8 文件名不在 Contract、design 决定或声明的支持环境中，不是必查情况；“可复现”是否包含它们若存在多种合理读法，作为范围问题交用户，而不是判为缺陷\n\n- **无边界覆盖**\n  - 保证要求从任意损坏的 YAML 中诊断仍可确定的旧引用，或要求静态测试拦住提示词的任意同义改写\n  - 覆盖需要组合锚点、别名、合并与标签等 YAML 特性，或组合自然语言的表达方式，无法列完；检查提出有界读法（如“损坏时只报告 `CONFIG_UNREADABLE`”）交用户裁定并据此判定，不逐个枚举组合反例\n\n- **有界覆盖照常列全**\n  - 保证为合法的 v1 配置升级到 v2、损坏时只报告 `CONFIG_UNREADABLE`，或 `update` 刷新全部 24 种已配置工具的受管工作面\n  - 输入形式与入口有限，即使数量多也逐项列出每种情况，不作为无边界覆盖交用户",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "task-decomposition",
+        "section": "Apply Phase 0 SHALL 依据 task-level TDD 处理 pending task"
+      },
+      "value": {
+        "name": "Apply Phase 0 SHALL 依据 task-level TDD 处理 pending task",
+        "body": "Apply Phase 0 SHALL 读取 `tasks.md` 中的未完成目标及验证方向，以目标 Semantic Model、Change Plan、项目约束和当前实现证据动态确定实施步骤、代码范围、测试动作与顺序。选择下一个目标时，对用户明确要求的目标顺序 SHALL 遵守；没有明确要求时，按当前代码与测试证据决定顺序，`tasks.md` 中目标的列出顺序本身不构成要求的顺序；通常的技术依赖由 Apply 根据现场决定，不以额外编排规则替代 Contract。每个目标 SHALL 形成适用的实现和验证闭环，只有验证证据充分才更新该目标完成状态。\n\n- **处理未完成目标**\n  - tasks.md 含待实现目标\n  - Apply SHALL 读取目标与验证方向，确定具体实现与验证方式并取得证据\n\n- **实现纪律保持中性**\n  - apply skill 被加载\n  - skill SHALL 用 `Implementation Discipline` 提供不绑定执行主体、调度方式或临时材料的指导\n\n- **目标列出顺序不构成要求**\n  - tasks.md 按 G1、G2、G3 列出目标，用户未要求先后，当前代码显示 G3 是 G1 的前置\n  - Apply MAY 先实施 G3；用户明确要求先完成 G1 时 SHALL 先完成 G1\n\n- **准备在 skill 正文，后续步骤指向 reference**\n  - Apply 进入或续做时直接按 skill 正文完成准备\n  - 执行 Review、Optimization、Seal 或输出时 SHALL 读取 `.xirang/references/quality/` 或 `.xirang/references/apply/` 下对应 reference，skill 正文只保留触发条件与路径\n\n- **隔离方法只读取一个 reference**\n  - 已选择 branch、worktree 或 current-branch\n  - Apply SHALL 只读取所选的一份 `apply/isolation-*.md`，不读另两个互斥方法",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "references-home",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "按组子目录交付"
+      },
+      "value": {
+        "name": "按组子目录交付",
+        "body": "至少配置一种 Agent 工具时，setup 或 update 交付全部 43 份分组 reference（含 `.xirang/references/debugging/diagnosis.md` 与 `.xirang/references/implementation/code-retirement.md`）。Propose 起草阶段的指导位于 `.xirang/references/propose/drafting.md`，四分区差量写作指导位于 `.xirang/references/artifacts/semantic-delta.md`；`.xirang/references/` 顶层不再生成 `xirang-*.md` 受管文件。Windows 与 POSIX 上得到相同的组目录与文件名，生成正文中的引用均为 POSIX 记法。\n\n`xirang setup --tools none` 只交付 15 份公共参考（含默认结构分解指导），不交付 Propose 等阶段专属参考，不安装任何工具 skill。无工具工作区的 update 不扩展交付范围。"
+      }
+    },
+    {
+      "ref": {
+        "element": "apply-quality-integration",
+        "section": "Key Acceptance Cases",
+        "acceptanceCase": "同一保证再次失守时重新列出完整清单"
+      },
+      "value": {
+        "name": "同一保证再次失守时重新列出完整清单",
+        "body": "第 14 轮 finding 标注 `[candidate-commands / Business Logic: 来源路径不经过符号链接]`，指出恢复中的 Build 会经过快照路径上的符号链接。主 Agent 修正前为这项保证重新列出覆盖、复制、校验、提升四个入口及路径每一级目录，并评估让所有入口共用同一路径校验。只修补快照路径、在下一轮又被报出祖先目录是符号链接，不满足要求。"
+      }
+    },
+    {
+      "ref": {
+        "element": "apply-quality-integration",
+        "section": "Edge Cases and Exception Handling"
+      },
+      "value": {
+        "name": "Edge Cases and Exception Handling",
+        "body": "- 必需意见缺失或无效：不计为 PASS 或 FAIL。checkout 错误时用正确的 `projectRoot` 补审；HEAD 在审查中变化时，对已提交的目标版本重新取得所需意见，不合并不同提交的结果。错误的 full-change 委派同样需要重新委派。\n- 正式完整审查的有效 FAIL：主 Agent 把 findings 当作证据而非处方，逐条对照送审前的保证清单，说明漏检属于未列出、证据未测出、后来的改动破坏、需求变化或覆盖范围无边界中的哪一种；不同归因须能解释原故障。属于覆盖范围无边界时，先把范围问题连同有界读法交用户裁定，裁定结果须是写入规范原文的明确边界，再按该边界确定修正范围。finding 标注的保证此前已失守过时，先按恢复纪律处理。意见同时含 QUESTION 时，先取得用户裁定再确定修正范围。主 Agent 按需更新目标和 Required Corrections，完成修正并对受影响的保证重新自查后提交，再请求对该提交的一次独立完整审查。\n- 定点修订前立即绑定适用 Record（包括首份），绑定成功前不修改 Change 制品。绑定后在保存有效覆盖前中断：覆盖缺失或过期，重新进入 Apply 时按入口核对回到 Propose；不另设恢复路径。\n- partial 审查检出不合法（HEAD 不是 `baseCommit` 的后代，或不是本 Change 分支的祖先）：Reviewer 报告委派错误，不返回意见。主 Agent 清理已用毕的独立检出，不把委派错误计作 FAIL。partial 意见无论 PASS 或 FAIL 都不写入 Quality。\n- Opt 尝试失败：主 Agent SHALL 依据实际 Git 状态优先局部修正或撤销，验证并保留可靠工作；无法确认局部恢复时恢复到可确认基线，仍不能确认则停止。可选尝试在 opinion 中说明实际尝试、原因、处置、遗留问题，并最终告知用户；中断未交付不构成 opinion。已确认的基线缺陷不得作为已放弃的优化处理。\n- 缺少当前格式的 Quality 记录时不可从旧日志、快照或证据推断 PASS。无记录时取得独立基线 Review；已有不支持的 v4 或更旧格式时保留原样、报告诊断，等待用户决定。用户明确要求活动 Change 从头重验时，通过共享 Git recovery 指导，在旧流程停止后针对当前 checkout HEAD 重新委派 full-change Review，不传目标 commit 或新 `reviewId`，不重置 v5 Quality 历史。默认归档因 Seal 被拒时，由 Archive 报告诊断并交回 Apply，不自行恢复或重验。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "optimizer-smells"
+      },
+      "value": {
+        "identity": "optimizer-smells",
+        "kind": "element",
+        "parent": "optimization",
+        "title": "Optimizer Smells",
+        "definition": "Optimizer Smells 是 Optimization 发现机会时使用的开放评估维度与候选信号，独立表达结构、可读性、维护性、性能、资源、健壮性、封装、类型和扩展性等观察线索。它不定义固定清单、指标门槛或自动重构决定；是否值得实施由当前证据、收益、成本风险及授权范围共同判断。"
+      }
+    },
+    {
+      "ref": {
+        "element": "optimization-execution",
+        "section": "最优性检验执行"
+      },
+      "value": {
+        "name": "最优性检验执行",
+        "body": "通过基线 full-change Review 后，协调 Agent SHALL 默认委托干净上下文的 Optimizer 执行一次只读 inspection，再依据证据、项目目标、约束、预期收益、成本和风险授权一组相关改进或说明停止理由；无需先找到具体改法才委托检查。每批 implementation 交付后，协调者核对实际改动与验证证据，决定继续当前 Opt、请求新的干净上下文 inspection 或停止；后续实施保持明确授权范围，以实际进展和预期价值判断继续，不强制每轮重启或固定轮数。\n\n每批交付后，协调 Agent SHALL 核对并提交保留改动，再用真实 baseCommit/resultCommit 记录 Opt opinion；不要求每次编辑提交。Optimizer 负责受托修改、验证与报告，结果提交由协调者负责。没有保留改动时复用原提交，不创建空提交；baseCommit == resultCommit 仅表示未交付新的实现状态，不证明过程只读，尝试后完全撤销也可复用原提交并如实报告。不同提交表示新的交付状态，产生后续 Review 义务；不通过内容等价比较免除此义务。\n\n实际完成的只读检查或无改动工作 SHALL 使用 delivered，not_performed 仅表示 Opt 确实未运行，并记录简短理由。没有值得实施的机会，与发现机会但协调者选择不实施须区分；后一情况保留发现与实际取舍理由，不能写成未发现机会。",
+        "acceptanceCases": []
+      }
+    },
+    {
+      "ref": {
+        "element": "tool-invocation-references",
+        "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+      },
+      "value": {
+        "name": "Workflow 引用 SHALL 通过显式工具表面元数据渲染",
+        "body": "系统 SHALL 按 `workflowId` 识别共享清单中已登记的阶段，使用其显式 `skillDirName` 渲染工具 guidance 中的引用。阶段标识和交付名称各有一个来源，不另设同义阶段标识，不拼接或猜测 skill 名。只转换交付 skill 源中显式标记且阶段已登记的引用；未知阶段标记和普通文本原样保留。不为任意 Markdown 代码、转义或嵌套示例推断同形标记是否作为字面文字。\n\n对 `workflowId: archive`，实际交付名是 `xirang-archive-change`。下列提示以全新安装实际提供的入口为准，不依赖用户目录中可能残留的旧命令：\n\n| 工具 | 归档阶段的调用提示 |\n|---|---|\n| Codex | `$xirang-archive-change` |\n| Claude Code | `/xirang-archive-change`（工具原生 skill 调用） |\n| Pi | `/skill:xirang-archive-change` |\n| OpenCode 或其他没有已确认原生快捷语法的工具 | 中性文字明确写出 `xirang-archive-change`，不提示依赖旧命令文件的 `/xirang-archive`。 |\n\n整份交付指令 SHALL 对动作、触发条件和阶段切换授权保持一致，参数在 Markdown 中可见，且提示能定位实际安装的 skill。未获得有效 Seal 时，CLI 拒绝默认归档，Change 保持活动。此保证不包含真实 Agent 在不同客户端、模型或会话中必然遵循。以 OpenCode 的两个入口为例：\n\n- Apply 完成全部任务且 Seal 通过，给出归档指引，保留自然语言入口和 Change 名，不自动归档：Archive ready. Request Archive in natural language or invoke the `xirang-archive-change` skill with `<change-name>` to complete the workflow.\n- Propose 就绪检查发现孤立决策时留在当前阶段；需要较多设计工作时建议 Explore，不自动切换：confirm an isolated decision here or recommend the `xirang-explore` skill for substantial design work.\n\nApply 与 Propose SHALL 各自以阶段 skill 的交接决策表为唯一规则来源，其他交付指令引用该表。Apply 无有效 Seal 时不走默认交付；Seal 有效时，仅授权 Apply 则提示用户可请求归档，不自行执行；已授权归档（包括同一请求中明确授权）则按 Archive 的门禁交付，不要求再次授权。Propose 的孤立决策留在本阶段；较大设计缺口只建议 Explore，未授权时停在 Propose，不写依赖缺口的内容，授权后才切换。",
+        "acceptanceCases": []
+      }
+    }
+  ],
+  "checksum": "d0fb0c52ff25c8dfbcffdf9b05f549793e514a9dfcb11430808741d80dc8dfcc"
+}
