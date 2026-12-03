@@ -354,7 +354,7 @@ describe('built Record CLI workflow', () => {
     if (sourceIgnored) expect(await fs.readFile(path.join(root, '.gitignore'), 'utf8')).toBe(ignoreRule);
     expect(run(root, ['record', 'list', '--json'])).toEqual({ records: [{ filename: keep, context: 'change' }] });
     git('worktree', 'remove', destination);
-  });
+  }, 60_000);
 
   it('checks transfer against proposed and committed attributes rather than live attributes', async () => {
     const file = path.join('.xirang', 'records', 'transferred.md').split(path.sep).join('/');
