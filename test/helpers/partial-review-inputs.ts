@@ -172,15 +172,32 @@ export function partialReviewFixture(review: string, { materializeSymlinks = tru
   };
   const capture = (tasksApplicable = true) => captureInputs(changeDir, tasksApplicable, modelPaths, evidencePaths, readGroupInputs);
   type HistoryRead = (dir: string, args: string[]) => { cwd: string; exitCode: number | null; output: unknown };
-  const dispatch = (reviewCommit: string, groupCheck: unknown, detachedRoot: string, runXirang: HistoryRead, onRead?: () => void) =>
-    dispatchRule(cwd, detachedRoot, reviewCommit, groupCheck, 'example', runXirang,
-      (dir: string, ...args: string[]) => git('-C', dir, ...args).toString().trim(),
-      readCommittedInputs,
-      (dir: string, paths: string[], options: { includeUntracked: boolean }) => {
+  const dispatch = (reviewCommit: string, groupCheck: unknown, detachedRoot: string, runXirang: HistoryRead, onRead?: () => void) => {
+    // The dispatch rule defers on any thrown read; surface the underlying error
+    // so CI failures do not hide the cause behind a bare 'defer' result.
+    const failures: string[] = [];
+    const guarded = <A extends unknown[], R>(label: string, run: (...args: A) => R) =>
+      (...args: A): R => {
+        try {
+          return run(...args);
+        } catch (error) {
+          failures.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);
+          throw error;
+        }
+      };
+    const result = dispatchRule(cwd, detachedRoot, reviewCommit, groupCheck, 'example', runXirang,
+      guarded('gitAt', (dir: string, ...args: string[]) => git('-C', dir, ...args).toString().trim()),
+      guarded('readCommittedInputs', readCommittedInputs),
+      guarded('readCheckoutInputs', (dir: string, paths: string[], options: { includeUntracked: boolean }) => {
         onRead?.();
         return readInputs(dir, paths, options.includeUntracked);
-      },
+      }),
       isDeepStrictEqual);
+    if (result.action === 'defer' && failures.length > 0) {
+      console.error('[partial-review-fixture] defer caused by:', failures.join(' | '));
+    }
+    return result;
+  };
   const decide = (reviewCommit: string, groupCheck: unknown, prepare?: (path: string) => void) => {
     const path = checkout(reviewCommit);
     prepare?.(path);
