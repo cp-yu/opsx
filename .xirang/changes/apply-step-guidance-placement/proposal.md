@@ -24,6 +24,8 @@ None
 - `task-decomposition`: 实施纪律由实施循环读取的 reference 提供，不再由 Skill 正文提供。
 - `tool-invocation-references`: Apply 的交接决策表唯一规则来源由阶段 Skill 改为 `apply/output.md`，Apply 输出不再列工具专属的 Archive 快捷命令；Propose 不变。
 
+- `apply-workflow`: Apply 汇总在仅授权 Apply 且 Seal 有效时提供标准归档 skill 与目标 Change，不再要求按客户端生成快捷命令。
+
 ### Architecture Source
 
 #### Added Elements

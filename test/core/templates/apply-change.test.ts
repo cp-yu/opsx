@@ -25,15 +25,9 @@ const applyReference = (path: string) => {
 };
 
 describe('apply change workflow template', () => {
-  it.each([
-    ['quality/optimization', 4],
-    ['quality/seal', 5],
-  ] as const)('routes reads of %s through the selected later step, not Preparation', (name, step) => {
-    const skill = getApplyChangeSkillTemplate().instructions;
-    const routes = skill.split('\n').filter(line => projectReferenceRoutes(line)
-      .includes(`.xirang/references/${name}.md`));
-    expect(routes).toHaveLength(1);
-    expect(routes[0]).toMatch(new RegExp(`^\\d+\\. Step ${step}:`));
+  it.each(['quality/optimization', 'quality/seal'])('declares a single direct read route for %s', name => {
+    const routes = projectReferenceRoutes(getApplyChangeSkillTemplate().instructions);
+    expect(routes.filter(route => route === `.xirang/references/${name}.md`)).toHaveLength(1);
   });
 
   it('makes repeated-failure guidance reachable from implementation and Review findings only', () => {

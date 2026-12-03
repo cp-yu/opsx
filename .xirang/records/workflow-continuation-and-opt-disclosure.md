@@ -157,6 +157,8 @@ entries:
       2. 行为检查：使用 .pi/skills/harness-optimization-methodology/，模型 llmgw/gpt-6.2-sol，只跑新版两个场景，按实际文件读取判定：① 新开 Apply 实施一个小目标，首次编辑前读取 references/apply/implementation.md；② 从 Seal 续做（Review 与 Opt 已完成），不读取 implementation.md。模型不可用时报告证据缺口，不换模型。
       理由：漏读实施纪律不会令测试失败也不易察觉，是本批最大风险；两个场景覆盖"该读时读、不该读时不读"。
       用户确认原话：b
+
+      复审后的有限补验裁定：保留已通过的两条候选轨迹，不重跑；仍用 llmgw/gpt-6.2-sol，最多补四个隔离场景：仅 Opt 续做、首次修正及再次失守、直接送审、已授权归档。验收观察实际读取与动作，不穷举客户端或模型，不跑旧版或 CI。用户确认原话：可以的。
   - identity: references-home-inventory-impact
     nature: informative
     decision: accepted
