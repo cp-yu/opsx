@@ -114,15 +114,15 @@ describe('skill template length validation', () => {
 
   it('groups only identical lengths of the same file and reports the longest first', () => {
     const files = ['default', 'claude', 'codex'].flatMap(variant => [
-      skill(variant, 'x'.repeat(20_341)),
-      skill(variant, 'x'.repeat(variant === 'default' ? 20_380 : 20_404), 'xirang-propose'),
+      skill(variant, 'x'.repeat(MAX_SKILL_CHARACTERS + 41)),
+      skill(variant, 'x'.repeat(MAX_SKILL_CHARACTERS + (variant === 'default' ? 80 : 104)), 'xirang-propose'),
     ]);
     expect(formatOverLimitReport(files)?.split('\n')).toEqual([
       '6 skill template file variant(s) exceed configured character limits.',
       '',
-      '• xirang-propose/SKILL.md (claude, codex): 20404 characters (+404, limit 20000)',
-      '• xirang-propose/SKILL.md (default): 20380 characters (+380, limit 20000)',
-      '• xirang-explore/SKILL.md (default, claude, codex): 20341 characters (+341, limit 20000)',
+      `• xirang-propose/SKILL.md (claude, codex): ${MAX_SKILL_CHARACTERS + 104} characters (+104, limit ${MAX_SKILL_CHARACTERS})`,
+      `• xirang-propose/SKILL.md (default): ${MAX_SKILL_CHARACTERS + 80} characters (+80, limit ${MAX_SKILL_CHARACTERS})`,
+      `• xirang-explore/SKILL.md (default, claude, codex): ${MAX_SKILL_CHARACTERS + 41} characters (+41, limit ${MAX_SKILL_CHARACTERS})`,
     ]);
   });
 });
