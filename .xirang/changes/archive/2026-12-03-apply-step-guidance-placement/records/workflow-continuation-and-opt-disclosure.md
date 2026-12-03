@@ -1,6 +1,6 @@
 ---
-change: apply-step-guidance-placement
 entity: confirmed-design-record
+change: apply-step-guidance-placement
 semanticModelFingerprint: e4cedc9ca2570b3f048e0f731df0dfc4df744bb2429f7ed814f6394a974ac10c
 ---
 schemaVersion: 4
@@ -157,6 +157,10 @@ entries:
       2. 行为检查：使用 .pi/skills/harness-optimization-methodology/，模型 llmgw/gpt-6.2-sol，只跑新版两个场景，按实际文件读取判定：① 新开 Apply 实施一个小目标，首次编辑前读取 references/apply/implementation.md；② 从 Seal 续做（Review 与 Opt 已完成），不读取 implementation.md。模型不可用时报告证据缺口，不换模型。
       理由：漏读实施纪律不会令测试失败也不易察觉，是本批最大风险；两个场景覆盖"该读时读、不该读时不读"。
       用户确认原话：b
+
+      复审后的有限补验裁定：保留已通过的两条候选轨迹，不重跑；仍用 llmgw/gpt-6.2-sol，最多补四个隔离场景：仅 Opt 续做、首次修正及再次失守、直接送审、已授权归档。验收观察实际读取与动作，不穷举客户端或模型，不跑旧版或 CI。用户确认原话：可以的。
+
+      第三轮复审后的验收裁定：字符上限按真实交付文件计量，计入实际版本、托管标记和完整内容。模型行为验收仅限已批准的六条实际轨迹，不追加试跑。保留全部行为规则；同会话第二次修正时的指导复用、首次 Review 失败不读重复失守指引、实施中自查再次失守、未验证的交付改动下阻止直接 Seal 均不声称已实际观察。用户确认原话：可以。
   - identity: references-home-inventory-impact
     nature: informative
     decision: accepted
@@ -169,6 +173,14 @@ entries:
       Apply 的 Stage handoff 交接决策表移入 `references/apply/output.md`，并修改 Semantic Model tool-invocation-references：Apply 以 `apply/output.md` 中的交接决策表为唯一规则来源，其他交付指令引用该表；Propose 仍以其阶段 skill 的交接决策表为唯一规则来源，不变。决策表各行规则（missing/invalid Seal 停止默认交付；valid Seal + 仅授权 Apply 时提示可请求归档不自行执行；valid Seal + 已授权归档时按 Archive 门禁进入不再询问）不变。测试中 `xirang-apply-change#stage-handoff` 定位相应改为 output.md 中的表。
       背景：Propose 准备时发现 tool-invocation-references 规定"Apply 与 Propose SHALL 各自以阶段 skill 的交接决策表为唯一规则来源"（来自 7e387f73），与已确认的移表设计冲突；Apply 决策表仅被 output.md 引用、仅在 Step 6 使用，移入后仍保持唯一规则来源。未采用方案 A（表留在 Skill 正文）。
       用户确认原话：b
+  - identity: apply-handoff-neutral-invocation
+    nature: normative
+    decision: accepted
+    content: "Apply Step 6 在 Seal 有效且用户仅授权 Apply 时，输出只需给出工具中立的标准 Archive skill 调用入口：使用名为 xirang-archive-change 的已安装 skill，并标出对应的 Change 名；不列 /、$、/skill: 等工具专属快捷命令。用户仍可通过自然语言发起 Archive，但不要求输出额外提示这条路径。指引与交接决策表均在 apply/output.md。没有有效 Seal 不走默认交付，已有归档授权时按 Archive 自身门禁进入，不改变这些规则。其他工作流和 CLI 引导的工具专属转换保持不变。用户最新裁定原话：输出给出标准的  调用 archive skill路径即可。"
+  - identity: apply-seal-resume-guidance-bound
+    nature: normative
+    decision: accepted
+    content: Apply 恢复时若实现、Review 和 Opt 已完成而尚无 Seal，先完成准备检查（包括当前 Change、Record 覆盖、制品和语义就绪、隔离与证据适用性），再读取 quality/seal.md 并继续 Seal 和输出。准备期间可读取必需的通用指导，进入当前步骤后可按需读取其依赖（例如 Quality CLI schema），完成 Seal 后读取输出指引；不读取本次不执行的实施、Review 或 Opt 指引。只有准备完成并选定相应步骤后才读该步骤的指导；若重新发现未验证的改动，不拿原证据直接 Seal。
 structure:
   elements: []
   relationships: []

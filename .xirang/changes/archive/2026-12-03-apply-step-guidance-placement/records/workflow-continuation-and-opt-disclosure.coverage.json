@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "workflow-continuation-and-opt-disclosure.md",
-  "sourceVersion": "d8c9cb6fc5a08e92952283fc296a88af2625eb908a3667a538413f73ab3f36d1",
-  "targetFingerprint": "7d639de772be4e63a7a0e529607fcfd11c48222a9d1d7dbab811e10216630028",
-  "recordedAt": "2026-12-03T04:42:26.290Z",
+  "sourceVersion": "f9baf8fdc06158ddcb09ad1c7092c5f761d1aa350ae88256ee904d861be11b36",
+  "targetFingerprint": "7db0fc0abf5caeae9a23b15f64bcd659b420cc346b3fdc420035bdc3d5f992ed",
+  "recordedAt": "2026-12-03T10:50:29.639Z",
   "entries": [
     {
       "identity": "explore-continue-after-record",
@@ -431,6 +431,14 @@
             "acceptanceCase": "按组子目录交付"
           },
           "quote": "全部 45 份分组 reference"
+        },
+        {
+          "detail": "按交付文件逐个计量 Skill 与 reference，覆盖所有工具变体",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "生成的每个 workflow SKILL.md SHALL 不超过 20,000 个字符，每个 reference 不超过 12,500 个字符。字符按 Unicode 码点计数，逐文件计算、覆盖所有已定义工具变体。"
         }
       ]
     },
@@ -469,6 +477,119 @@
             "section": "阶段指导渐进开放"
           },
           "quote": "输出读 `apply/output.md`（含 Archive 交接决策表）"
+        }
+      ]
+    },
+    {
+      "identity": "apply-handoff-neutral-invocation",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Seal 有效且仅授权 Apply 时使用同一份中立指引",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Apply 在 Step 6、Seal 有效且只获 Apply 授权时，SHALL 使用同一份工具中立的归档指引"
+        },
+        {
+          "detail": "不列工具快捷命令，其他入口不受限",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "该指引不列工具专属快捷命令；其他 workflow 引用和 CLI 引导的渲染规则不受此限制。"
+        },
+        {
+          "detail": "决策表和共享指引同处输出 reference",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Apply SHALL 以其输出步骤 reference `.xirang/references/apply/output.md` 中的交接决策表为唯一规则来源"
+        },
+        {
+          "detail": "Seal 无效不默认交付，有归档授权遵循 Archive 门禁",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Apply 无有效 Seal 时不走默认交付；Seal 有效时，仅授权 Apply 则提示用户可请求归档，不自行执行；已授权归档（包括同一请求中明确授权）则按 Archive 的门禁交付，不要求再次授权。"
+        },
+        {
+          "detail": "标准 skill 入口及可见参数，无须另列自然语言路径",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "提示调用 `xirang-archive-change` skill，并保留可见的 `<change-name>` 参数；无须另列自然语言的归档入口。"
+        },
+        {
+          "detail": "仍可通过自然语言发起 Archive",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "用户仍可直接通过自然语言请求 Archive。"
+        },
+        {
+          "detail": "Apply 自身的完成指引与工具中立标准 skill 入口一致",
+          "location": {
+            "element": "apply-workflow",
+            "section": "Apply 完成时输出 archive 指引"
+          },
+          "quote": "提示调用 `xirang-archive-change` skill，并标出目标 Change 名。"
+        }
+      ]
+    },
+    {
+      "identity": "apply-seal-resume-guidance-bound",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Review 与 Opt 完成、尚无 Seal",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "Apply 恢复时 Review 与 Opt 已完成、尚无 Seal"
+        },
+        {
+          "detail": "先完成准备检查，再读取当前步骤",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "Agent 先完成当前 Change、Record 覆盖、制品、语义就绪、隔离和证据适用性检查，再读取 `quality/seal.md`。"
+        },
+        {
+          "detail": "通用与必需依赖可读、成功后读输出",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "允许读取准备所需的公共指导及当前步骤需要的依赖（例如 Quality CLI schema）；Seal 成功后读取输出指引。"
+        },
+        {
+          "detail": "不读本次未执行的步骤",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "不读取 `quality/review.md` 或 `apply/implementation.md`，也不读取 `quality/optimization.md`。"
+        },
+        {
+          "detail": "未验证变动阻止按原证据 Seal",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "若有影响交付的改动未经验证，不能用旧证据直接 Seal。"
         }
       ]
     }
@@ -1334,7 +1455,18 @@
         "body": "系统 SHALL 按 `workflowId` 识别共享清单中已登记的阶段，使用其显式 `skillDirName` 渲染工具 guidance 中的引用。阶段标识和交付名称各有一个来源，不另设同义阶段标识，不拼接或猜测 skill 名。只转换交付 skill 源中显式标记且阶段已登记的引用；未知阶段标记和普通文本原样保留。不为任意 Markdown 代码、转义或嵌套示例推断同形标记是否作为字面文字。\n\n对 `workflowId: archive`，实际交付名是 `xirang-archive-change`。下列提示以全新安装实际提供的入口为准，不依赖用户目录中可能残留的旧命令：\n\n| 工具 | 归档阶段的调用提示 |\n|---|---|\n| Codex | `$xirang-archive-change` |\n| Claude Code | `/xirang-archive-change`（工具原生 skill 调用） |\n| Pi | `/skill:xirang-archive-change` |\n| OpenCode 或其他没有已确认原生快捷语法的工具 | 中性文字明确写出 `xirang-archive-change`，不提示依赖旧命令文件的 `/xirang-archive`。 |\n\n整份交付指令 SHALL 对动作、触发条件和阶段切换授权保持一致，参数在 Markdown 中可见，且提示能定位实际安装的 skill。未获得有效 Seal 时，CLI 拒绝默认归档，Change 保持活动。此保证不包含真实 Agent 在不同客户端、模型或会话中必然遵循。以 OpenCode 的两个入口为例：\n\n- Apply 完成全部任务且 Seal 通过，给出归档指引，保留自然语言入口和 Change 名，不自动归档：Archive ready. Request Archive in natural language or invoke the `xirang-archive-change` skill with `<change-name>` to complete the workflow.\n- Propose 就绪检查发现孤立决策时留在当前阶段；需要较多设计工作时建议 Explore，不自动切换：confirm an isolated decision here or recommend the `xirang-explore` skill for substantial design work.\n\nApply 与 Propose SHALL 各自以阶段 skill 的交接决策表为唯一规则来源，其他交付指令引用该表。Apply 无有效 Seal 时不走默认交付；Seal 有效时，仅授权 Apply 则提示用户可请求归档，不自行执行；已授权归档（包括同一请求中明确授权）则按 Archive 的门禁交付，不要求再次授权。Propose 的孤立决策留在本阶段；较大设计缺口只建议 Explore，未授权时停在 Propose，不写依赖缺口的内容，授权后才切换。",
         "acceptanceCases": []
       }
+    },
+    {
+      "ref": {
+        "element": "apply-workflow",
+        "section": "Apply 完成时输出 archive 指引"
+      },
+      "value": {
+        "name": "Apply 完成时输出 archive 指引",
+        "body": "Apply 阶段在所有 task 完成且 Seal 通过后，SHALL 显式输出下一步操作指引，引导用户进入归档。Seal 返回有效且绑定 commit 对象存在时，apply SHALL 在汇总输出末尾给出 archive-ready call-to-action；指引 SHALL 引用 archive workflow 的工具适配 invocation，不在 workflow 模板 source text 中硬编码特定工具的 archive 调用语法。",
+        "acceptanceCases": []
+      }
     }
   ],
-  "checksum": "d0fb0c52ff25c8dfbcffdf9b05f549793e514a9dfcb11430808741d80dc8dfcc"
+  "checksum": "330b986b17f7a6fd2e882eb7abeabf56273ff622f0361da405db85a860cee570"
 }

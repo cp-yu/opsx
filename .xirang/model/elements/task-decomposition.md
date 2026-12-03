@@ -18,8 +18,8 @@ Apply Phase 0 SHALL 读取 `tasks.md` 中的未完成目标及验证方向，以
   - Apply SHALL 读取目标与验证方向，确定具体实现与验证方式并取得证据
 
 - **实现纪律保持中性**
-  - apply skill 被加载
-  - skill SHALL 用 `Implementation Discipline` 提供不绑定执行主体、调度方式或临时材料的指导
+  - Apply 进入实施循环
+  - 首次编辑或修正前读取的 `.xirang/references/apply/implementation.md` SHALL 用 `Implementation Discipline` 提供不绑定执行主体、调度方式或临时材料的指导
 
 - **目标列出顺序不构成要求**
   - tasks.md 按 G1、G2、G3 列出目标，用户未要求先后，当前代码显示 G3 是 G1 的前置
@@ -27,7 +27,7 @@ Apply Phase 0 SHALL 读取 `tasks.md` 中的未完成目标及验证方向，以
 
 - **准备在 skill 正文，后续步骤指向 reference**
   - Apply 进入或续做时直接按 skill 正文完成准备
-  - 执行 Review、Optimization、Seal 或输出时 SHALL 读取 `.xirang/references/quality/` 或 `.xirang/references/apply/` 下对应 reference，skill 正文只保留触发条件与路径
+  - 执行实施循环、Review、Optimization、Seal 或输出时 SHALL 读取 `.xirang/references/quality/` 或 `.xirang/references/apply/` 下对应 reference，skill 正文只保留触发条件与路径
 
 - **隔离方法只读取一个 reference**
   - 已选择 branch、worktree 或 current-branch

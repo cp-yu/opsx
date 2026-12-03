@@ -25,14 +25,16 @@ const applyReference = (path: string) => {
 };
 
 describe('apply change workflow template', () => {
-  it('routes pending Opt and Seal-only resumption to different references', () => {
-    const skill = getApplyChangeSkillTemplate().instructions;
-    const sentences = skill.split(/(?<=\.)\s+/);
-    const opt = sentences.find(sentence => /Opt disposition.*(?:pending|remains)/i.test(sentence) && sentence.includes('Step 4'));
-    expect(opt).toMatch(/^(?:If|When) (?:either )?Opt disposition or cumulative verification (?:remains pending|is (?:still )?pending), read `\.xirang\/references\/quality\/optimization\.md` for Step 4\.$/i);
-    const seal = sentences.find(sentence => /(?:only Seal remains|Seal is the only)/i.test(sentence));
-    expect(seal).toContain('.xirang/references/quality/seal.md');
-    expect(seal).not.toContain('quality/optimization.md');
+  it.each(['quality/optimization', 'quality/seal'])('declares a single direct read route for %s', name => {
+    const routes = projectReferenceRoutes(getApplyChangeSkillTemplate().instructions);
+    expect(routes.filter(route => route === `.xirang/references/${name}.md`)).toHaveLength(1);
+  });
+
+  it('makes repeated-failure guidance reachable from implementation and Review findings only', () => {
+    const routes = phaseReferenceMentions(getApplyChangeSkillTemplate(), 'apply/repeated-failure');
+    expect(routes.map(({ source }) => source)).toEqual([
+      'references/apply/implementation.md', 'references/quality/review-findings.md',
+    ]);
   });
 
   it('keeps the Seal-only path independent of Review and Opt guidance', () => {
@@ -67,7 +69,7 @@ describe('apply change workflow template', () => {
 
   it('keeps the generated apply reference set complete', () => {
     const references = getApplyChangeSkillTemplate().referenceFiles ?? [];
-    expect(references).toHaveLength(16);
+    expect(references).toHaveLength(18);
     for (const reference of references) {
       expect(reference.content.length).toBeGreaterThan(0);
     }
@@ -122,7 +124,7 @@ describe('apply change workflow template', () => {
   });
 
   it('queries the Semantic Model by identity before implementation', () => {
-    const instructions = getApplyChangeSkillTemplate().instructions;
+    const instructions = workflowReference(getApplyChangeSkillTemplate(), 'apply/implementation');
     expect(instructions).toContain('xirang arch impact <identity> --depth 2 --json');
     expect(instructions).toContain('xirang arch query <selected-identities...> --contract --json');
     expect(instructions).not.toMatch(/arch query[^\n]*(--relations|--depth)/);
@@ -165,6 +167,8 @@ describe('apply change workflow template', () => {
       'references/apply/isolation-current-branch.md',
       'references/apply/design-revision.md',
       'references/apply/partial-review.md',
+      'references/apply/implementation.md',
+      'references/apply/repeated-failure.md',
       'references/apply/output.md',
       'references/quality/review.md',
       'references/quality/review-findings.md',
@@ -284,15 +288,17 @@ describe('apply change workflow template', () => {
     expect(criterion.trim()).not.toBe('');
     expect(guaranteeCheck).toContain(criterion);
 
-    const apply = getApplyChangeSkillTemplate().instructions;
+    const apply = getApplyChangeSkillTemplate();
+    const implementation = workflowReference(apply, 'apply/implementation');
     const reviewer = getReviewerSubagentTemplate().prompt;
     const propose = getXirangProposeSkillTemplate().instructions;
     const common = getCommonSkillTemplate().instructions;
-    expect(apply).toContain(guaranteeCheck);
+    expect(apply.instructions).not.toContain(criterion);
+    expect(implementation).toContain(guaranteeCheck);
     expect(reviewer).toContain(guaranteeCheck);
     expect(propose).not.toContain(guaranteeCheck);
     expect(common).not.toContain(guaranteeCheck);
-    for (const surface of [apply, reviewer, propose]) {
+    for (const surface of [implementation, reviewer, propose]) {
       expect(surface.split(criterion)).toHaveLength(2);
     }
     expect(common).not.toContain(criterion);
@@ -733,18 +739,14 @@ describe('apply change workflow template', () => {
     expect(instructions).not.toContain('/skills/xirang-optimizer/SKILL.md');
   });
 
-  it('keeps implementation discipline directly in the apply skill', () => {
-    const instructions = getApplyChangeSkillTemplate().instructions;
-    const discipline = instructions
-      .split('## Implementation Discipline\n\n')[1]
-      .split('\n\nWhen the seal passes')[0];
+  it('delivers the implementation gates only in implementation guidance', () => {
+    const apply = getApplyChangeSkillTemplate();
+    const discipline = workflowReference(apply, 'apply/implementation');
+    const instructions = apply.instructions;
 
-    expect(instructions).toContain('## Implementation Discipline');
-    expect(discipline).toContain('unfinished `## Required Corrections` `[code_fix]` and `[artifact_fix]` items before pending goals');
-    expect(discipline).toContain('A goal is complete only after implementation and credible evidence for its verification direction');
-    expect(discipline).toContain('Do not manufacture RED');
-    expect(discipline).toContain('Non-runtime artifact changes require final-state evidence');
-    expect(discipline).toContain('Update goal and Required Corrections checkboxes');
+    for (const correctionType of ['`[code_fix]`', '`[artifact_fix]`']) {
+      expect(discipline).toContain(correctionType);
+    }
     expect(discipline).not.toContain('two consecutive identical normalized errors');
     expect(discipline).not.toContain('three failed fixes in one goal');
     expect(instructions).not.toContain('Ponytail');

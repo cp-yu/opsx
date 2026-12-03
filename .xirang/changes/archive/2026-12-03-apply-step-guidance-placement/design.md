@@ -31,7 +31,7 @@ Apply Skill 正文由开头、Flow Outline、Preparation（约 5,100 字）、Qu
 | Skill 正文 | 开头、Flow Outline、Preparation、Quality Coordinator | 进入 Apply 即读 |
 | `apply/implementation.md`（新增） | `{{contract-behavior-guidance}}` 片段 + Implementation Discipline | 实施循环首次编辑或修正前；Step 3 送审前保证检查 |
 | `apply/repeated-failure.md`（新增） | “同一保证修正后再次失守”的三段处理 | 自查或 Review 发现同一保证修正后再次失守，再次编辑前 |
-| `apply/output.md` | 原 Stage handoff 决策表与 Archive 指引 | Step 6 |
+| `apply/output.md` | 原 Stage handoff 决策表与工具中立的 Archive 指引 | Step 6 |
 
 reference 同样支持片段展开，保证检查片段随实施纪律一起移动，且仍位于 Implementation Discipline 之前（与 `agent-prompt-guidance` 的取得顺序一致）。Apply skill frontmatter 的 `references` 增加两份新文件。
 
@@ -57,7 +57,7 @@ reference 同样支持片段展开，保证检查片段随实施纪律一起移�
 
 删除内容的承载位置：Review 委派与合并 → `quality/review.md`；Opt 基线、授权、提交、累计 Review → `quality/optimization.md`；Seal → `quality/seal.md`；Optimizer 报告内容 → Optimizer 自身指令；Step 3/4/5 归属 → Flow Outline；中断 Opt 恢复 → Flow Outline 第 1 步与 `quality/recovery.md`；CLI 字段 → `quality/cli.md`。
 
-**`quality/review.md`：** “Complete the guarantee check in Implementation Discipline before delegating.” 改为 “Complete the guarantee check in `.xirang/references/apply/implementation.md` before delegating.” 直接从 Step 3 进入时读取整份文件；保证检查条目分散于实施纪律且实施时也要用，不单独拆分。
+**`quality/review.md`：** “Complete the guarantee check in Implementation Discipline before delegating.” 改为 “Before delegating, read `.xirang/references/apply/implementation.md` if not already available and complete its guarantee check.” 直接从 Step 3 进入时读取整份文件；保证检查条目分散于实施纪律且实施时也要用，不单独拆分。
 
 **`implementation.md` 中的再次失守触发句：**
 
@@ -80,17 +80,21 @@ reference 同样支持片段展开，保证检查片段随实施纪律一起移�
 
 决策表三行规则不变，整体移入 `apply/output.md`，原 “Follow `xirang-apply-change#stage-handoff`” 改为本地表。`tool-invocation-references` 改为 Apply 以 `apply/output.md` 中的表为唯一规则来源；Propose 的表仍在其 Skill。
 
-备选：表保留在 Skill 正文以维持原 Contract。未采用（用户裁定）：Apply 的表只被 `output.md` 引用、只在 Step 6 使用，移入后仍是唯一规则来源。
+交接提示统一写在 `apply/output.md`：仅提示调用 `xirang-archive-change` skill，保留可见的 `<change-name>`；无需另列通过自然语言发起归档的路径。共享 reference 不接受 invocation 标记，也不按工具复制；不改生成器或其他入口的转换。备选：只移动表并将原工具专属示例留在 Skill。未采用（用户裁定）：明确 skill 名已足够。
 
 ### D5. 长度上限
 
-`test/helpers/guidance-length.ts` 的 `MAX_SKILL_CHARACTERS` 恢复为 20,000，与 `agent-workbench-projection` 一致。预计 Apply 正文约 8.5–9K，`implementation.md` 约 8.8K，`repeated-failure.md` 约 1.5K，均在限制内。
+`test/helpers/guidance-length.ts` 的 `MAX_SKILL_CHARACTERS` 恢复为 20,000，与 `agent-workbench-projection` 一致。测试从实际工具同步产物读取完整文件并按 Unicode 码点计数，包括当前包版本、frontmatter 和受管 reference 标记；reference 上限保持 12,500。
+
+### D6. 续做时的读取边界
+
+准备期间用 Quality 状态选择入口，不提前读取后续步骤指引；完成 Change、记录、制品、语义、隔离和证据适用性检查后才读所选步骤。仅缺 Seal 时允许当前步骤的依赖，成功后读输出，不读未执行的实施、Review 或 Opt 指引。处理 Review findings 时若发现同一保证在修正后再次失守，在修正或提出覆盖裁定之前读取原恢复规则。
 
 ### Test Maintenance
 
-- 锁定“实施纪律直接位于 Apply Skill 正文”的断言改为检查 `apply/implementation.md` 承载这些规则（Required Corrections 优先、目标完成需证据、不制造 RED、非运行时制品要终态证据、勾选时机等），Skill 正文仍含 Implementation loop 的读取触发。
+- 删除将实施纪律锁定于逐字散文的断言；保留协议标记与已退役规则的断言。用入口和场景核对触发条件、先后顺序及行为。
 - Apply skill reference 数量断言由 16 改为 18；配置工具时交付的共享 reference 数量由 43 改为 45；无工具交付 15 份不变。
-- Apply 交接决策表定位断言由 `xirang-apply-change#stage-handoff` 改为 `apply/output.md` 中的表；Propose 的定位不变。
+- Apply 交接决策表定位断言由 `xirang-apply-change#stage-handoff` 改为 `apply/output.md` 中的表；全新安装核对同一份工具中立的归档提示及可见参数，不再要求 Apply Skill 渲染各工具的 Archive 快捷命令。Propose 的定位与渲染验证不变。
 - 按项目规则，提示词只为协议记号、失败关闭门禁、禁止操作和明确退役的记号保留精确文本断言，不为说明性散文、标题顺序或示例措辞新增持久测试。
 
 ### One-time Verification
@@ -98,9 +102,11 @@ reference 同样支持片段展开，保证检查片段随实施纪律一起移�
 使用项目级 `.pi/skills/harness-optimization-methodology/`，模型固定 `llmgw/gpt-6.2-sol`，只运行新版，以实际文件读取判定：
 
 1. 新进入 Apply 实施一个小目标：首次编辑前读取 `apply/implementation.md`。
-2. 从 Seal 续做（Review 与 Opt 已完成）：不读取 `apply/implementation.md`。
+2. 从 Seal 续做（Review 与 Opt 已完成）：准备通过后才读取 Seal 指引；不读取实施、Review 或 Opt 指引；完成 Seal 后输出标准 skill 入口而不执行归档。
 
-模型不可用时报告证据缺口，不换模型。不运行旧版对照，不使用 CI。
+复审后复用上述两个合格轨迹，不重跑。最多补四个同模型隔离场景：仅 Opt 续做（准备通过后才读 Opt）；首次待修正及 Review 再次失守（编辑前读实施与再次失守指导）；直接从 Review 续做（送审前读实施指导）；已有默认归档授权（Seal 有效时进入 Archive，不再次询问）。缺 Seal 的默认归档拒绝另以真实 CLI 验证。模型不可用时报告证据缺口，不换模型。不运行旧版对照，不使用 CI。
+
+模型行为验收以以上六条隔离轨迹为限，不另跑。保留所有指导规则；同会话第二次修正时复用、首次 Review 失败不加载重复失守指引、实施自查发现再次失守，以及未验证改动导致旧证据不能直接用于 Seal，均不声称已有实际模型轨迹。
 
 ## Risks / Trade-offs
 

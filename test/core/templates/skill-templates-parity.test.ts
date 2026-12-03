@@ -26,14 +26,14 @@ describe('skill templates split parity', () => {
 
     expect(rendered).toContain('name: "xirang-apply-change"');
     expect(rendered).toContain('## Flow Outline');
-    expect(rendered).toContain('## Implementation Discipline');
+    expect(rendered).toContain('.xirang/references/apply/implementation.md');
     expect(rendered).toContain('Implementation loop');
     expect(rendered).toContain('Step 3: Review');
     expect(rendered).toContain('Step 4: Optimization');
     expect(rendered).toContain('Step 5: Seal');
     expect(rendered).toContain('## Apply Step 1: Preparation');
     expect(rendered).toContain('.xirang/references/quality/review.md');
-    expect(template.referenceFiles).toHaveLength(16);
+    expect(template.referenceFiles).toHaveLength(18);
     expect(template.referenceFiles?.map((file) => file.path)).toEqual(expect.arrayContaining([
       'references/debugging/diagnosis.md',
       'references/implementation/code-retirement.md',
@@ -49,6 +49,8 @@ describe('skill templates split parity', () => {
       'references/quality/seal.md',
       'references/apply/output.md',
       'references/apply/partial-review.md',
+      'references/apply/implementation.md',
+      'references/apply/repeated-failure.md',
       'references/quality/review-findings.md',
       'references/quality/wording-clarification.md',
     ]));
@@ -66,6 +68,21 @@ describe('skill templates split parity', () => {
       runTransforms(instructions, { toolId: 'pi', workflowId, artifactType: 'skill' })
     );
     expect(readFileSync(path.resolve('.pi/skills', dirName, 'SKILL.md'), 'utf-8')).toBe(rendered);
+  });
+
+  it('keeps tracked Apply references equal to a fresh projection', async () => {
+    const projectPath = await mkdtemp(path.join(tmpdir(), 'xirang-apply-parity-'));
+    try {
+      const references = collectSharedReferenceFiles([{ template: getApplyChangeSkillTemplate(), workflowId: 'apply' }]);
+      await ArtifactSyncEngine.syncProjectReferences(projectPath, references);
+      for (const { fileName } of references) {
+        const relativePath = path.join('.xirang', 'references', fileName);
+        expect(await readFile(relativePath, 'utf8'), relativePath)
+          .toBe(await readFile(path.join(projectPath, relativePath), 'utf8'));
+      }
+    } finally {
+      await rm(projectPath, { recursive: true, force: true });
+    }
   });
 
   it('keeps the tracked Pi Reviewer and its shared references equal to a fresh projection', async () => {
