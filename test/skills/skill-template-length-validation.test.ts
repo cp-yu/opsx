@@ -1,52 +1,55 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import {
-  type SkillTemplateEntry,
-  generateSkillContent,
-  getInstallableSkillTemplates,
-} from '../../src/core/shared/skill-generation.js';
-import { runTransforms } from '../../src/core/templates/transforms/index.js';
+import { XIRANG_DIR_NAME } from '../../src/core/config.js';
+import { WorkflowManifestRegistry } from '../../src/core/templates/manifest/index.js';
+import { ArtifactSyncEngine } from '../../src/core/templates/sync-engine.js';
 import { ToolProfileRegistry } from '../../src/core/templates/tool-profile/index.js';
+import { createWorkflowArtifactPlan, getPlannedToolArtifacts } from '../../src/core/workflow-installation.js';
 
 import { characterCount, MAX_REFERENCE_CHARACTERS, MAX_SKILL_CHARACTERS } from '../helpers/guidance-length.js';
 
-const VARIANTS = [
-  { label: 'default', toolId: undefined },
-  ...ToolProfileRegistry.getToolsWithSkills().map(toolId => ({ label: toolId, toolId })),
-] as const;
-
-interface SkillFile {
-  dirName: string;
+interface GuidanceFile {
   variant: string;
   filePath: string;
   content: string;
   limit: number;
 }
 
-function collectSkillFiles(): SkillFile[] {
-  const templates = getInstallableSkillTemplates();
-  return VARIANTS.flatMap(({ label, toolId }) =>
-    templates.flatMap(({ dirName, template, workflowId }: SkillTemplateEntry) => [
-      {
-        dirName,
-        variant: label,
-        filePath: 'SKILL.md',
-        content: generateSkillContent(template, 'TEST', toolId ? (instructions) =>
-          runTransforms(instructions, { toolId, workflowId, artifactType: 'skill' }) : undefined),
-        limit: MAX_SKILL_CHARACTERS,
-      },
-      ...(template.referenceFiles ?? []).map((referenceFile) => ({
-        dirName,
-        variant: label,
-        filePath: referenceFile.path,
-        content: referenceFile.content,
-        limit: MAX_REFERENCE_CHARACTERS,
-      })),
-    ])
-  );
+async function collectDeliveredFiles(): Promise<GuidanceFile[]> {
+  const root = await mkdtemp(path.join(tmpdir(), 'xirang-guidance-length-'));
+  try {
+    const { version } = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string };
+    const workflows = WorkflowManifestRegistry.getAllWorkflowIds();
+    const plan = createWorkflowArtifactPlan(workflows);
+    const files: GuidanceFile[] = [];
+
+    for (const toolId of ToolProfileRegistry.getToolsWithSkills()) {
+      const projectPath = path.join(root, toolId);
+      const result = await ArtifactSyncEngine.syncOne({ toolId, projectPath, workflows, version, requireCompleteDelivery: true });
+      if (result.error) throw new Error(`Cannot measure ${toolId} guidance`, { cause: result.error });
+
+      const { skillFiles } = getPlannedToolArtifacts(projectPath, toolId, plan);
+      for (const file of skillFiles) {
+        const skill = path.basename(file) === 'SKILL.md';
+        files.push({
+          variant: toolId,
+          filePath: (skill ? path.join(path.basename(path.dirname(file)), 'SKILL.md')
+            : path.relative(path.join(projectPath, XIRANG_DIR_NAME), file)).split(path.sep).join('/'),
+          content: await readFile(file, 'utf8'),
+          limit: skill ? MAX_SKILL_CHARACTERS : MAX_REFERENCE_CHARACTERS,
+        });
+      }
+    }
+    return files;
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 }
 
-function formatOverLimitReport(files: SkillFile[]): string | undefined {
+function formatOverLimitReport(files: GuidanceFile[]): string | undefined {
   const overLimit = files
     .map(({ content, ...file }) => ({ ...file, characters: characterCount(content) }))
     .filter(({ characters, limit }) => characters > limit);
@@ -55,13 +58,12 @@ function formatOverLimitReport(files: SkillFile[]): string | undefined {
   }
 
   const byFile = new Map<string, Map<string, { characters: number; limit: number; variants: string[] }>>();
-  for (const { dirName, variant, filePath, characters, limit } of overLimit) {
-    const key = `${dirName}/${filePath}`;
-    const byLength = byFile.get(key) ?? new Map<string, { characters: number; limit: number; variants: string[] }>();
+  for (const { variant, filePath, characters, limit } of overLimit) {
+    const byLength = byFile.get(filePath) ?? new Map<string, { characters: number; limit: number; variants: string[] }>();
     const lengthKey = `${characters}:${limit}`;
     const existing = byLength.get(lengthKey) ?? { characters, limit, variants: [] };
     byLength.set(lengthKey, { ...existing, variants: [...existing.variants, variant] });
-    byFile.set(key, byLength);
+    byFile.set(filePath, byLength);
   }
 
   const rows = [...byFile.entries()]
@@ -87,25 +89,25 @@ function formatOverLimitReport(files: SkillFile[]): string | undefined {
 }
 
 describe('skill template length validation', () => {
-  it('keeps every generated skill file within the character limit', () => {
-    const report = formatOverLimitReport(collectSkillFiles());
+  it('keeps every delivered Skill and reference within its character limit', async () => {
+    const report = formatOverLimitReport(await collectDeliveredFiles());
 
     if (report) {
       throw new Error(report);
     }
   });
 
-  const skill = (variant: string, content: string, dirName = 'xirang-explore'): SkillFile => ({
-    dirName, variant, filePath: 'SKILL.md', content, limit: MAX_SKILL_CHARACTERS,
+  const skill = (variant: string, content: string, dirName = 'xirang-explore'): GuidanceFile => ({
+    variant, filePath: `${dirName}/SKILL.md`, content, limit: MAX_SKILL_CHARACTERS,
   });
-  const reference = (content: string): SkillFile => ({
-    dirName: 'xirang-explore', variant: 'default', filePath: 'references/example.md', content,
+  const reference = (content: string): GuidanceFile => ({
+    variant: 'default', filePath: 'references/example.md', content,
     limit: MAX_REFERENCE_CHARACTERS,
   });
 
   it('counts Unicode code points per file and rejects even a single overlong line', () => {
     const skillAtLimit = '🐛'.repeat(20_000);
-    const referenceAtLimit = '文'.repeat(MAX_REFERENCE_CHARACTERS);
+    const referenceAtLimit = '文'.repeat(12_500);
     expect(formatOverLimitReport([skill('default', skillAtLimit), reference(referenceAtLimit)])).toBeUndefined();
 
     const report = formatOverLimitReport([skill('default', skillAtLimit), reference(referenceAtLimit + '🐛')]);

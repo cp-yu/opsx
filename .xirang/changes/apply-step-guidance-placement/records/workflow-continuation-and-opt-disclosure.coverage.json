@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "workflow-continuation-and-opt-disclosure.md",
-  "sourceVersion": "cc54c3dae2ebb63f1f84bdc936cdc63cacee6c47dd2a189ef952a7a1199f63ac",
+  "sourceVersion": "f9baf8fdc06158ddcb09ad1c7092c5f761d1aa350ae88256ee904d861be11b36",
   "targetFingerprint": "7db0fc0abf5caeae9a23b15f64bcd659b420cc346b3fdc420035bdc3d5f992ed",
-  "recordedAt": "2026-12-03T09:27:08.414Z",
+  "recordedAt": "2026-12-03T10:50:29.639Z",
   "entries": [
     {
       "identity": "explore-continue-after-record",
@@ -431,6 +431,14 @@
             "acceptanceCase": "按组子目录交付"
           },
           "quote": "全部 45 份分组 reference"
+        },
+        {
+          "detail": "按交付文件逐个计量 Skill 与 reference，覆盖所有工具变体",
+          "location": {
+            "element": "agent-workbench-projection",
+            "section": "Business Logic"
+          },
+          "quote": "生成的每个 workflow SKILL.md SHALL 不超过 20,000 个字符，每个 reference 不超过 12,500 个字符。字符按 Unicode 码点计数，逐文件计算、覆盖所有已定义工具变体。"
         }
       ]
     },
@@ -1460,5 +1468,5 @@
       }
     }
   ],
-  "checksum": "8441f9353394939fb2a2f6b9b814878110b46637ccdc1a063a493094b2e9ec65"
+  "checksum": "330b986b17f7a6fd2e882eb7abeabf56273ff622f0361da405db85a860cee570"
 }

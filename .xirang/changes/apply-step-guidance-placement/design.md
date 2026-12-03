@@ -84,7 +84,7 @@ reference 同样支持片段展开，保证检查片段随实施纪律一起移�
 
 ### D5. 长度上限
 
-`test/helpers/guidance-length.ts` 的 `MAX_SKILL_CHARACTERS` 恢复为 20,000，与 `agent-workbench-projection` 一致。预计 Apply 正文约 8.5–9K，`implementation.md` 约 8.8K，`repeated-failure.md` 约 1.5K，均在限制内。
+`test/helpers/guidance-length.ts` 的 `MAX_SKILL_CHARACTERS` 恢复为 20,000，与 `agent-workbench-projection` 一致。测试从实际工具同步产物读取完整文件并按 Unicode 码点计数，包括当前包版本、frontmatter 和受管 reference 标记；reference 上限保持 12,500。
 
 ### D6. 续做时的读取边界
 
@@ -105,6 +105,8 @@ reference 同样支持片段展开，保证检查片段随实施纪律一起移�
 2. 从 Seal 续做（Review 与 Opt 已完成）：准备通过后才读取 Seal 指引；不读取实施、Review 或 Opt 指引；完成 Seal 后输出标准 skill 入口而不执行归档。
 
 复审后复用上述两个合格轨迹，不重跑。最多补四个同模型隔离场景：仅 Opt 续做（准备通过后才读 Opt）；首次待修正及 Review 再次失守（编辑前读实施与再次失守指导）；直接从 Review 续做（送审前读实施指导）；已有默认归档授权（Seal 有效时进入 Archive，不再次询问）。缺 Seal 的默认归档拒绝另以真实 CLI 验证。模型不可用时报告证据缺口，不换模型。不运行旧版对照，不使用 CI。
+
+模型行为验收以以上六条隔离轨迹为限，不另跑。保留所有指导规则；同会话第二次修正时复用、首次 Review 失败不加载重复失守指引、实施自查发现再次失守，以及未验证改动导致旧证据不能直接用于 Seal，均不声称已有实际模型轨迹。
 
 ## Risks / Trade-offs
 
