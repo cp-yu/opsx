@@ -1,5 +1,17 @@
 # xirang
 
+## 0.2.12
+
+### Patch Changes
+
+- **BREAKING**：设计记录生命周期重构：Record 在 Propose 入口绑定到一个 Change，跨 Explore/Propose/Apply 自由切换阶段保持活跃，所有归档模式随 Change 原样封存且不再做覆盖核对；覆盖结果按 Record 保存、只针对其相关范围；Build 复制 Record 字节为 Candidate 的 `record-source.md` 并校验来源配对。移除 `xirang record consume`，无兼容别名，由 `xirang record bind` 取代。
+- 工作流指导改为按阶段与动作按需交付：分组 references 在决策点按证据读取而非预加载；新增共享诊断与代码退役指引、重复审查失守的收敛边界；合并配置迁移使用版本化精确默认值，保留无关 YAML 值与格式。
+- Apply 修正与独立 Review 以完整用户契约为准：修正须重跑同一行为检查并覆盖受影响路径；Review 意见绑定实际 checkout 与待交付提交；按承诺范围收束审查、裁定与优化门禁。
+- Quality 支持纯措辞裁定后的首次 Opt：单独的措辞澄清记录关联 Git 提交与绑定 Record，不赋予澄清独立审查资格，也不收紧 Seal 选择。
+- tasks 支持一个 Goal 引用多个 Section 并按 Verify 定位验证方向；`validate` 报告本次 Delta 的覆盖缺口。
+- 统一 Markdown Section 语义：预览、正式模型、校验与交付共享同一结构与正文解释，规范关键词只针对本次 ADDED/MODIFIED 的目标 Section，作者原文在 Formal 与归档中原样保留；移除不参与正式校验的旧 schema。
+- 退役反馈入口与未交付模板：移除 feedback 命令，workflow 只保留显式阶段身份与安装名；新增模型行为评估方法并接入 Apply 触发。
+
 ## 0.2.11
 
 ### Patch Changes
