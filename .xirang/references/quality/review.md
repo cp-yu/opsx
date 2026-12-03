@@ -7,7 +7,7 @@ For every reviewKind, launch the Reviewer with its execution working directory s
 
 If a required opinion is missing or invalid, do not count it as PASS or FAIL. Follow the reported error: for a wrong checkout, resend the assignment with the correct projectRoot; if HEAD changed during review, wait until the intended changes are committed and request fresh opinions for that commit. Do not combine opinions from different commits.
 
-Complete the guarantee check in Implementation Discipline before delegating. Identify the reviewed commit alongside its guarantee list in the conversation before dispatch.
+Complete the guarantee check in `.xirang/references/apply/implementation.md` before delegating. Identify the reviewed commit alongside its guarantee list in the conversation before dispatch.
 
 Read `.xirang/references/quality/review-findings.md` when handling QUESTION or FAIL findings.
 

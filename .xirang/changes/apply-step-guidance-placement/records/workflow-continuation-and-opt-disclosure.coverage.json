@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "workflow-continuation-and-opt-disclosure.md",
-  "sourceVersion": "d8c9cb6fc5a08e92952283fc296a88af2625eb908a3667a538413f73ab3f36d1",
-  "targetFingerprint": "7d639de772be4e63a7a0e529607fcfd11c48222a9d1d7dbab811e10216630028",
-  "recordedAt": "2026-12-03T04:42:26.290Z",
+  "sourceVersion": "58cf05088787c1a5c950c72aed6aee5a134f7ad73da2f6ac5ca2a89046d3aef5",
+  "targetFingerprint": "0a430e49fb8761d4e4f108b63a78b468a3aacfdfee0585557d7c0d72775010a8",
+  "recordedAt": "2026-12-03T08:46:13.258Z",
   "entries": [
     {
       "identity": "explore-continue-after-record",
@@ -469,6 +469,60 @@
             "section": "阶段指导渐进开放"
           },
           "quote": "输出读 `apply/output.md`（含 Archive 交接决策表）"
+        }
+      ]
+    },
+    {
+      "identity": "apply-handoff-neutral-invocation",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Seal 有效且仅授权 Apply 时使用同一份中立指引",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Apply 在 Step 6、Seal 有效且只获 Apply 授权时，SHALL 使用同一份工具中立的归档指引"
+        },
+        {
+          "detail": "可直接说 archive",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "用户可以自然语言请求归档（例如只说 `archive`）"
+        },
+        {
+          "detail": "可调用已安装 skill，Change 参数可见",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "或调用 `xirang-archive-change` skill；提示中的 `<change-name>` 参数可见。"
+        },
+        {
+          "detail": "不列工具快捷命令，其他入口不受限",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "该指引不列工具专属快捷命令；其他 workflow 引用和 CLI 引导的渲染规则不受此限制。"
+        },
+        {
+          "detail": "决策表和共享指引同处输出 reference",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Apply SHALL 以其输出步骤 reference `.xirang/references/apply/output.md` 中的交接决策表为唯一规则来源"
+        },
+        {
+          "detail": "Seal 无效不默认交付，有归档授权遵循 Archive 门禁",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "Apply 无有效 Seal 时不走默认交付；Seal 有效时，仅授权 Apply 则提示用户可请求归档，不自行执行；已授权归档（包括同一请求中明确授权）则按 Archive 的门禁交付，不要求再次授权。"
         }
       ]
     }
@@ -1336,5 +1390,5 @@
       }
     }
   ],
-  "checksum": "d0fb0c52ff25c8dfbcffdf9b05f549793e514a9dfcb11430808741d80dc8dfcc"
+  "checksum": "737015f47b11b5e36805759788b73c4199c360b68f25235fe845a9a677387f45"
 }

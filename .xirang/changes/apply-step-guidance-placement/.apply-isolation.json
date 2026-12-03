@@ -1,0 +1,6 @@
+{
+  "method": "branch",
+  "branchName": "apply-step-guidance-placement",
+  "originalBranch": "main",
+  "baseCommit": "9d25084560cb3c3835f9ff0e70b3700028123242"
+}

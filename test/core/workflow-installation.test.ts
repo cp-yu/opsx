@@ -1038,17 +1038,19 @@ describe('workflow installation planning', () => {
       return { nodes, references };
     }
 
-    it('renders the installed Archive target together with its visible Change argument', async () => {
+    it('names the installed Archive skill with a visible Change argument in tool-neutral Apply output', async () => {
       const instructions = await installSkill('apply', 'xirang-apply-change');
       const name = 'xirang-archive-change';
-      const { nodes, references } = await installedReference(instructions, name);
-      expect(references).toEqual([prefix === null ? name : `${prefix}${name} <change-name>`]);
-      if (prefix === null) {
-        const invocation = nodes.find(({ type, children }) => type === 'paragraph' &&
-          children?.some(node => node.type === 'inlineCode' && node.value === name));
-        expect(invocation?.children?.filter(node => node.type === 'inlineCode').map(node => node.value))
-          .toEqual([name, '<change-name>']);
-      }
+      expect((await installedReference(instructions, name)).references).toEqual([]);
+      expect(instructions).not.toContain('[[invoke:archive');
+
+      const output = await fs.readFile(path.join(testDir, '.xirang', 'references', 'apply', 'output.md'), 'utf8');
+      const { nodes, references } = await installedReference(output, name);
+      expect(references).toEqual([name]);
+      const invocation = nodes.find(({ type, children }) => type === 'paragraph' &&
+        children?.some(node => node.type === 'inlineCode' && node.value === name));
+      expect(invocation?.children?.filter(node => node.type === 'inlineCode').map(node => node.value))
+        .toEqual([name, '<change-name>']);
     });
 
     it('renders the installed Explore target rather than an obsolete command', async () => {
@@ -1065,15 +1067,19 @@ describe('workflow installation planning', () => {
       expect(result.error).toBeUndefined();
     });
 
-    async function handoffRows(skill: string) {
-      const content = await fs.readFile(path.join(testDir, '.pi', 'skills', skill, 'SKILL.md'), 'utf8');
+    async function handoffRows(file: string, heading?: string) {
+      const content = await fs.readFile(file, 'utf8');
       const tree = unified().use(remarkParse).use(remarkGfm).parse(content);
-      const start = tree.children.findIndex(node => node.type === 'heading' &&
-        node.children.some(child => child.type === 'text' && child.value === 'Stage handoff'));
-      expect(start, skill).toBeGreaterThanOrEqual(0);
-      const section = tree.children.slice(start + 1);
-      const end = section.findIndex(node => node.type === 'heading');
-      const tables = (end < 0 ? section : section.slice(0, end)).filter(node => node.type === 'table');
+      let section = tree.children;
+      if (heading) {
+        const start = section.findIndex(node => node.type === 'heading' &&
+          node.children.some(child => child.type === 'text' && child.value === heading));
+        expect(start, file).toBeGreaterThanOrEqual(0);
+        section = section.slice(start + 1);
+        const end = section.findIndex(node => node.type === 'heading');
+        if (end >= 0) section = section.slice(0, end);
+      }
+      const tables = section.filter(node => node.type === 'table');
       expect(tables).toHaveLength(1);
       // Codes in the table are the cases and their outcomes, not a snapshot of explanatory prose.
       const [header, ...rows] = tables[0].children.map(row => row.children.map(cell =>
@@ -1082,7 +1088,7 @@ describe('workflow installation planning', () => {
     }
 
     it('decides default Archive for missing or invalid Seal and each existing authorization case', async () => {
-      const { rows } = await handoffRows('xirang-apply-change');
+      const { rows } = await handoffRows(path.join(testDir, '.xirang', 'references', 'apply', 'output.md'));
       expect(rows).toHaveLength(3);
       expect(rows).toEqual(expect.arrayContaining([
         [['invalid-seal', 'missing-seal'], ['any-authorization'], ['stop-default-delivery']],
@@ -1092,7 +1098,7 @@ describe('workflow installation planning', () => {
     });
 
     it('routes each explicit design gap to the proper outcome with and without Explore authorization', async () => {
-      const { header, rows } = await handoffRows('xirang-propose');
+      const { header, rows } = await handoffRows(path.join(testDir, '.pi', 'skills', 'xirang-propose', 'SKILL.md'), 'Stage handoff');
       expect(header).toEqual([[], ['explore-not-authorized'], ['explore-authorized']]);
       expect(rows).toHaveLength(2);
       expect(rows).toEqual(expect.arrayContaining([
@@ -1106,14 +1112,13 @@ describe('workflow installation planning', () => {
       ['records', 'write.md', 'xirang-propose'],
       ['propose', 'drafting.md', 'xirang-propose'],
       ['artifacts', 'design.md', 'xirang-propose'],
-      ['apply', 'output.md', 'xirang-apply-change'],
     ])('routes %s/%s to the installed %s handoff rule', async (folder, file, skill) => {
       const reference = await fs.readFile(path.join(testDir, '.xirang', 'references', folder, file), 'utf8');
       const nodes = [...markdownNodes(unified().use(remarkParse).parse(reference))];
       const locators = nodes.flatMap(node =>
         node.type === 'inlineCode' && node.value?.endsWith('#stage-handoff') ? [node.value] : []);
       expect(locators).toEqual([`${skill}#stage-handoff`]);
-      await handoffRows(skill);
+      await handoffRows(path.join(testDir, '.pi', 'skills', skill, 'SKILL.md'), 'Stage handoff');
     });
   });
 
@@ -1160,7 +1165,7 @@ describe('workflow installation planning', () => {
       const names = references.filter(entry => entry.isFile()).map(entry =>
         path.relative(testDir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'),
       );
-      expect(names).toHaveLength(43);
+      expect(names).toHaveLength(45);
       for (const name of names) expect(name).toMatch(/^\.xirang\/references\/[a-z-]+\/[a-z0-9-]+\.md$/);
 
       // A fresh tool workbench never receives a local copy, even in the grouped layout.

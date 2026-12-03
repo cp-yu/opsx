@@ -1,6 +1,6 @@
 ---
-change: apply-step-guidance-placement
 entity: confirmed-design-record
+change: apply-step-guidance-placement
 semanticModelFingerprint: e4cedc9ca2570b3f048e0f731df0dfc4df744bb2429f7ed814f6394a974ac10c
 ---
 schemaVersion: 4
@@ -169,6 +169,10 @@ entries:
       Apply 的 Stage handoff 交接决策表移入 `references/apply/output.md`，并修改 Semantic Model tool-invocation-references：Apply 以 `apply/output.md` 中的交接决策表为唯一规则来源，其他交付指令引用该表；Propose 仍以其阶段 skill 的交接决策表为唯一规则来源，不变。决策表各行规则（missing/invalid Seal 停止默认交付；valid Seal + 仅授权 Apply 时提示可请求归档不自行执行；valid Seal + 已授权归档时按 Archive 门禁进入不再询问）不变。测试中 `xirang-apply-change#stage-handoff` 定位相应改为 output.md 中的表。
       背景：Propose 准备时发现 tool-invocation-references 规定"Apply 与 Propose SHALL 各自以阶段 skill 的交接决策表为唯一规则来源"（来自 7e387f73），与已确认的移表设计冲突；Apply 决策表仅被 output.md 引用、仅在 Step 6 使用，移入后仍保持唯一规则来源。未采用方案 A（表留在 Skill 正文）。
       用户确认原话：b
+  - identity: apply-handoff-neutral-invocation
+    nature: normative
+    decision: accepted
+    content: "Apply Step 6 在 Seal 有效且用户仅授权 Apply 时，应提供工具中立的 Archive 指引：用户可以自然语言请求归档（例如只说 archive），或调用名为 xirang-archive-change 的 skill，且提示中 Change 名参数继续可见；不列 /、$、/skill: 等工具专属快捷命令。指引与交接决策表均在 apply/output.md。没有有效 Seal 不走默认交付，已有归档授权时按 Archive 自身门禁进入，不改变这些规则。其他工作流和 CLI 引导的工具专属转换保持不变。用户原话：实际上，我感觉B就ok了。 用户现在已经知道了怎么在自己的工具调用对应的skill， 无论是/ 还是$，同时用户完全可以只说archive， 这个细致末节的完全可以remove."
 structure:
   elements: []
   relationships: []

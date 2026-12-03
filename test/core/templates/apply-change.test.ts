@@ -67,7 +67,7 @@ describe('apply change workflow template', () => {
 
   it('keeps the generated apply reference set complete', () => {
     const references = getApplyChangeSkillTemplate().referenceFiles ?? [];
-    expect(references).toHaveLength(16);
+    expect(references).toHaveLength(18);
     for (const reference of references) {
       expect(reference.content.length).toBeGreaterThan(0);
     }
@@ -122,7 +122,7 @@ describe('apply change workflow template', () => {
   });
 
   it('queries the Semantic Model by identity before implementation', () => {
-    const instructions = getApplyChangeSkillTemplate().instructions;
+    const instructions = workflowReference(getApplyChangeSkillTemplate(), 'apply/implementation');
     expect(instructions).toContain('xirang arch impact <identity> --depth 2 --json');
     expect(instructions).toContain('xirang arch query <selected-identities...> --contract --json');
     expect(instructions).not.toMatch(/arch query[^\n]*(--relations|--depth)/);
@@ -165,6 +165,8 @@ describe('apply change workflow template', () => {
       'references/apply/isolation-current-branch.md',
       'references/apply/design-revision.md',
       'references/apply/partial-review.md',
+      'references/apply/implementation.md',
+      'references/apply/repeated-failure.md',
       'references/apply/output.md',
       'references/quality/review.md',
       'references/quality/review-findings.md',
@@ -284,15 +286,17 @@ describe('apply change workflow template', () => {
     expect(criterion.trim()).not.toBe('');
     expect(guaranteeCheck).toContain(criterion);
 
-    const apply = getApplyChangeSkillTemplate().instructions;
+    const apply = getApplyChangeSkillTemplate();
+    const implementation = workflowReference(apply, 'apply/implementation');
     const reviewer = getReviewerSubagentTemplate().prompt;
     const propose = getXirangProposeSkillTemplate().instructions;
     const common = getCommonSkillTemplate().instructions;
-    expect(apply).toContain(guaranteeCheck);
+    expect(apply.instructions).not.toContain(criterion);
+    expect(implementation).toContain(guaranteeCheck);
     expect(reviewer).toContain(guaranteeCheck);
     expect(propose).not.toContain(guaranteeCheck);
     expect(common).not.toContain(guaranteeCheck);
-    for (const surface of [apply, reviewer, propose]) {
+    for (const surface of [implementation, reviewer, propose]) {
       expect(surface.split(criterion)).toHaveLength(2);
     }
     expect(common).not.toContain(criterion);
@@ -733,13 +737,12 @@ describe('apply change workflow template', () => {
     expect(instructions).not.toContain('/skills/xirang-optimizer/SKILL.md');
   });
 
-  it('keeps implementation discipline directly in the apply skill', () => {
-    const instructions = getApplyChangeSkillTemplate().instructions;
-    const discipline = instructions
-      .split('## Implementation Discipline\n\n')[1]
-      .split('\n\nWhen the seal passes')[0];
+  it('delivers the implementation gates only in implementation guidance', () => {
+    const apply = getApplyChangeSkillTemplate();
+    const discipline = workflowReference(apply, 'apply/implementation');
+    const instructions = apply.instructions;
 
-    expect(instructions).toContain('## Implementation Discipline');
+    expect(instructions).not.toContain('## Implementation Discipline');
     expect(discipline).toContain('unfinished `## Required Corrections` `[code_fix]` and `[artifact_fix]` items before pending goals');
     expect(discipline).toContain('A goal is complete only after implementation and credible evidence for its verification direction');
     expect(discipline).toContain('Do not manufacture RED');

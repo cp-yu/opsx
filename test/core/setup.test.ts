@@ -539,7 +539,7 @@ context: |
       const content = await fs.readFile(skillFile, 'utf-8');
 
       expect(readSkillFrontmatter(content)).toMatchObject({ name: 'xirang-apply-change' });
-      expect(content).toMatch(/preserve.*canonical|template.*heading/i);
+      expect(content).toContain('.xirang/references/apply/implementation.md');
     });
 
     it('should embed generatedBy version in skill files', async () => {

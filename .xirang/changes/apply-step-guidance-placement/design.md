@@ -31,7 +31,7 @@ Apply Skill 正文由开头、Flow Outline、Preparation（约 5,100 字）、Qu
 | Skill 正文 | 开头、Flow Outline、Preparation、Quality Coordinator | 进入 Apply 即读 |
 | `apply/implementation.md`（新增） | `{{contract-behavior-guidance}}` 片段 + Implementation Discipline | 实施循环首次编辑或修正前；Step 3 送审前保证检查 |
 | `apply/repeated-failure.md`（新增） | “同一保证修正后再次失守”的三段处理 | 自查或 Review 发现同一保证修正后再次失守，再次编辑前 |
-| `apply/output.md` | 原 Stage handoff 决策表与 Archive 指引 | Step 6 |
+| `apply/output.md` | 原 Stage handoff 决策表与工具中立的 Archive 指引 | Step 6 |
 
 reference 同样支持片段展开，保证检查片段随实施纪律一起移动，且仍位于 Implementation Discipline 之前（与 `agent-prompt-guidance` 的取得顺序一致）。Apply skill frontmatter 的 `references` 增加两份新文件。
 
@@ -80,7 +80,7 @@ reference 同样支持片段展开，保证检查片段随实施纪律一起移�
 
 决策表三行规则不变，整体移入 `apply/output.md`，原 “Follow `xirang-apply-change#stage-handoff`” 改为本地表。`tool-invocation-references` 改为 Apply 以 `apply/output.md` 中的表为唯一规则来源；Propose 的表仍在其 Skill。
 
-备选：表保留在 Skill 正文以维持原 Contract。未采用（用户裁定）：Apply 的表只被 `output.md` 引用、只在 Step 6 使用，移入后仍是唯一规则来源。
+交接提示统一写在 `apply/output.md`：用户可以直接说 `archive`，或调用 `xirang-archive-change` skill，保留可见的 `<change-name>`。共享 reference 不接受 invocation 标记，也不按工具复制；不改生成器或其他入口的转换。备选：只移动表并将原工具专属示例留在 Skill。未采用（用户裁定）：自然语言或明确的 skill 名已足够。
 
 ### D5. 长度上限
 
@@ -90,7 +90,7 @@ reference 同样支持片段展开，保证检查片段随实施纪律一起移�
 
 - 锁定“实施纪律直接位于 Apply Skill 正文”的断言改为检查 `apply/implementation.md` 承载这些规则（Required Corrections 优先、目标完成需证据、不制造 RED、非运行时制品要终态证据、勾选时机等），Skill 正文仍含 Implementation loop 的读取触发。
 - Apply skill reference 数量断言由 16 改为 18；配置工具时交付的共享 reference 数量由 43 改为 45；无工具交付 15 份不变。
-- Apply 交接决策表定位断言由 `xirang-apply-change#stage-handoff` 改为 `apply/output.md` 中的表；Propose 的定位不变。
+- Apply 交接决策表定位断言由 `xirang-apply-change#stage-handoff` 改为 `apply/output.md` 中的表；全新安装核对同一份工具中立的归档提示及可见参数，不再要求 Apply Skill 渲染各工具的 Archive 快捷命令。Propose 的定位与渲染验证不变。
 - 按项目规则，提示词只为协议记号、失败关闭门禁、禁止操作和明确退役的记号保留精确文本断言，不为说明性散文、标题顺序或示例措辞新增持久测试。
 
 ### One-time Verification
