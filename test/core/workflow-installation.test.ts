@@ -246,10 +246,13 @@ describe('workflow installation planning', () => {
   });
 
   it('reports a failed config write without emitting a successful migration diagnostic', async () => {
-    const options = { cwd: testDir, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
+    // The CLI canonicalizes its cwd, so derive absolute expectations from the
+    // canonical form to stay string-identical on macOS's /var → /private symlink.
+    const base = nodeFs.realpathSync.native(testDir);
+    const options = { cwd: base, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
     const setup = await runCLI(['setup', '--tools', 'pi', '--project-definition', 'Migration write failure fixture.', '--json'], options);
     expect(setup.exitCode, setup.stderr).toBe(0);
-    const config = path.join(testDir, '.xirang', 'config.yaml');
+    const config = path.join(base, '.xirang', 'config.yaml');
     const original = 'configVersion: 1\ndecomposition: xirang-semantic-refinement.md\n';
     await fs.writeFile(config, original);
     const rename = nodeFs.renameSync;
@@ -312,12 +315,13 @@ describe('workflow installation planning', () => {
   });
 
   it.skipIf(process.platform === 'win32')('keeps a dangling preferred config active instead of migrating the fallback', async () => {
-    const options = { cwd: testDir, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
+    const base = nodeFs.realpathSync.native(testDir);
+    const options = { cwd: base, env: { XDG_CONFIG_HOME: path.join(testDir, 'config') } };
     const setupArgs = ['setup', '--tools', 'pi', '--project-definition', 'Dangling config fixture.', '--json'];
     const setup = await runCLI(setupArgs, options);
     expect(setup.exitCode, setup.stderr).toBe(0);
-    const preferred = path.join(testDir, '.xirang', 'config.yaml');
-    const fallback = path.join(testDir, '.xirang', 'config.yml');
+    const preferred = path.join(base, '.xirang', 'config.yaml');
+    const fallback = path.join(base, '.xirang', 'config.yml');
     const link = path.join('..', 'missing-team-config.yaml');
     const original = 'configVersion: 1\ncontext: fallback-only\ndecomposition: xirang-semantic-refinement.md\n';
     await fs.writeFile(fallback, original);

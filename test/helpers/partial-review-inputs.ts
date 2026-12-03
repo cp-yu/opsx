@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { devNull, tmpdir } from 'node:os';
+import { lstatSync, mkdirSync, mkdtempSync, existsSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { markdownDecision } from './markdown-script.js';
@@ -117,12 +117,18 @@ export function partialReviewFixture(review: string, { materializeSymlinks = tru
   const readCommittedInputs = (commit: string, paths: string[]) => {
     const pristine = mkdtempSync(join(root, 'committed-'));
     // A linked worktree would inherit info/attributes. Import only Git objects into a new repository.
+    // Real empty paths keep the overrides valid on every platform: the NUL device, an empty-string
+    // template dir and a missing hooks path all make `git init` fail on Windows runners.
+    const noAttributes = join(root, 'no-attributes');
+    if (!existsSync(noAttributes)) writeFileSync(noAttributes, '');
+    const emptyDir = join(root, 'no-hooks');
+    if (!existsSync(emptyDir)) mkdirSync(emptyDir);
     const isolatedGit = (dir: string, ...args: string[]) => execFileSync('git', [
-      '-c', 'core.attributesFile=' + devNull, '-c', 'init.templateDir=',
-      '-c', 'core.hooksPath=' + join(root, 'no-hooks'), ...args,
+      '-c', 'core.attributesFile=' + noAttributes, '-c', 'init.templateDir=' + emptyDir,
+      '-c', 'core.hooksPath=' + emptyDir, ...args,
     ], {
       cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env: {
-        ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1', GIT_ATTR_NOSYSTEM: '1',
+        ...process.env, GIT_CONFIG_GLOBAL: noAttributes, GIT_CONFIG_NOSYSTEM: '1', GIT_ATTR_NOSYSTEM: '1',
         GIT_CONFIG_COUNT: '0', GIT_CONFIG_PARAMETERS: undefined,
       },
     });
@@ -181,7 +187,10 @@ export function partialReviewFixture(review: string, { materializeSymlinks = tru
         try {
           return run(...args);
         } catch (error) {
-          failures.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);
+          const detail = error instanceof Error ? error.message : String(error);
+          const stderr = (error as { stderr?: Buffer | string }).stderr;
+          const tail = stderr ? String(stderr).trim().slice(0, 400) : '';
+          failures.push(`${label}: ${detail}${tail ? ` :: stderr: ${tail}` : ''}`);
           throw error;
         }
       };
