@@ -172,7 +172,11 @@ entries:
   - identity: apply-handoff-neutral-invocation
     nature: normative
     decision: accepted
-    content: "Apply Step 6 在 Seal 有效且用户仅授权 Apply 时，应提供工具中立的 Archive 指引：用户可以自然语言请求归档（例如只说 archive），或调用名为 xirang-archive-change 的 skill，且提示中 Change 名参数继续可见；不列 /、$、/skill: 等工具专属快捷命令。指引与交接决策表均在 apply/output.md。没有有效 Seal 不走默认交付，已有归档授权时按 Archive 自身门禁进入，不改变这些规则。其他工作流和 CLI 引导的工具专属转换保持不变。用户原话：实际上，我感觉B就ok了。 用户现在已经知道了怎么在自己的工具调用对应的skill， 无论是/ 还是$，同时用户完全可以只说archive， 这个细致末节的完全可以remove."
+    content: "Apply Step 6 在 Seal 有效且用户仅授权 Apply 时，输出只需给出工具中立的标准 Archive skill 调用入口：使用名为 xirang-archive-change 的已安装 skill，并标出对应的 Change 名；不列 /、$、/skill: 等工具专属快捷命令。用户仍可通过自然语言发起 Archive，但不要求输出额外提示这条路径。指引与交接决策表均在 apply/output.md。没有有效 Seal 不走默认交付，已有归档授权时按 Archive 自身门禁进入，不改变这些规则。其他工作流和 CLI 引导的工具专属转换保持不变。用户最新裁定原话：输出给出标准的  调用 archive skill路径即可。"
+  - identity: apply-seal-resume-guidance-bound
+    nature: normative
+    decision: accepted
+    content: Apply 恢复时若实现、Review 和 Opt 已完成而尚无 Seal，先完成准备检查（包括当前 Change、Record 覆盖、制品和语义就绪、隔离与证据适用性），再读取 quality/seal.md 并继续 Seal 和输出。准备期间可读取必需的通用指导，进入当前步骤后可按需读取其依赖（例如 Quality CLI schema），完成 Seal 后读取输出指引；不读取本次不执行的实施、Review 或 Opt 指引。只有准备完成并选定相应步骤后才读该步骤的指导；若重新发现未验证的改动，不拿原证据直接 Seal。
 structure:
   elements: []
   relationships: []

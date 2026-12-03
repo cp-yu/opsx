@@ -1092,7 +1092,7 @@ describe('workflow installation planning', () => {
       expect(rows).toHaveLength(3);
       expect(rows).toEqual(expect.arrayContaining([
         [['invalid-seal', 'missing-seal'], ['any-authorization'], ['stop-default-delivery']],
-        [['valid-seal'], ['apply-only'], ['offer-natural-language-or-skill']],
+        [['valid-seal'], ['apply-only'], ['offer-archive-skill']],
         [['valid-seal'], ['archive-already-authorized-separately', 'archive-authorized-in-same-request'], ['enter-archive-without-reasking']],
       ]));
     });

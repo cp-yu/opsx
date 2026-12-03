@@ -70,6 +70,21 @@ describe('skill templates split parity', () => {
     expect(readFileSync(path.resolve('.pi/skills', dirName, 'SKILL.md'), 'utf-8')).toBe(rendered);
   });
 
+  it('keeps tracked Apply references equal to a fresh projection', async () => {
+    const projectPath = await mkdtemp(path.join(tmpdir(), 'xirang-apply-parity-'));
+    try {
+      const references = collectSharedReferenceFiles([{ template: getApplyChangeSkillTemplate(), workflowId: 'apply' }]);
+      await ArtifactSyncEngine.syncProjectReferences(projectPath, references);
+      for (const { fileName } of references) {
+        const relativePath = path.join('.xirang', 'references', fileName);
+        expect(await readFile(relativePath, 'utf8'), relativePath)
+          .toBe(await readFile(path.join(projectPath, relativePath), 'utf8'));
+      }
+    } finally {
+      await rm(projectPath, { recursive: true, force: true });
+    }
+  });
+
   it('keeps the tracked Pi Reviewer and its shared references equal to a fresh projection', async () => {
     const projectPath = await mkdtemp(path.join(tmpdir(), 'xirang-guidance-parity-'));
     try {

@@ -25,14 +25,22 @@ const applyReference = (path: string) => {
 };
 
 describe('apply change workflow template', () => {
-  it('routes pending Opt and Seal-only resumption to different references', () => {
+  it.each([
+    ['quality/optimization', 4],
+    ['quality/seal', 5],
+  ] as const)('routes reads of %s through the selected later step, not Preparation', (name, step) => {
     const skill = getApplyChangeSkillTemplate().instructions;
-    const sentences = skill.split(/(?<=\.)\s+/);
-    const opt = sentences.find(sentence => /Opt disposition.*(?:pending|remains)/i.test(sentence) && sentence.includes('Step 4'));
-    expect(opt).toMatch(/^(?:If|When) (?:either )?Opt disposition or cumulative verification (?:remains pending|is (?:still )?pending), read `\.xirang\/references\/quality\/optimization\.md` for Step 4\.$/i);
-    const seal = sentences.find(sentence => /(?:only Seal remains|Seal is the only)/i.test(sentence));
-    expect(seal).toContain('.xirang/references/quality/seal.md');
-    expect(seal).not.toContain('quality/optimization.md');
+    const routes = skill.split('\n').filter(line => projectReferenceRoutes(line)
+      .includes(`.xirang/references/${name}.md`));
+    expect(routes).toHaveLength(1);
+    expect(routes[0]).toMatch(new RegExp(`^\\d+\\. Step ${step}:`));
+  });
+
+  it('makes repeated-failure guidance reachable from implementation and Review findings only', () => {
+    const routes = phaseReferenceMentions(getApplyChangeSkillTemplate(), 'apply/repeated-failure');
+    expect(routes.map(({ source }) => source)).toEqual([
+      'references/apply/implementation.md', 'references/quality/review-findings.md',
+    ]);
   });
 
   it('keeps the Seal-only path independent of Review and Opt guidance', () => {
@@ -742,12 +750,9 @@ describe('apply change workflow template', () => {
     const discipline = workflowReference(apply, 'apply/implementation');
     const instructions = apply.instructions;
 
-    expect(instructions).not.toContain('## Implementation Discipline');
-    expect(discipline).toContain('unfinished `## Required Corrections` `[code_fix]` and `[artifact_fix]` items before pending goals');
-    expect(discipline).toContain('A goal is complete only after implementation and credible evidence for its verification direction');
-    expect(discipline).toContain('Do not manufacture RED');
-    expect(discipline).toContain('Non-runtime artifact changes require final-state evidence');
-    expect(discipline).toContain('Update goal and Required Corrections checkboxes');
+    for (const correctionType of ['`[code_fix]`', '`[artifact_fix]`']) {
+      expect(discipline).toContain(correctionType);
+    }
     expect(discipline).not.toContain('two consecutive identical normalized errors');
     expect(discipline).not.toContain('three failed fixes in one goal');
     expect(instructions).not.toContain('Ponytail');

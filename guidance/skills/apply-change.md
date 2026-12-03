@@ -50,7 +50,7 @@ For workflow-managed artifact writes, load the matching `.xirang/references/arti
 ## Apply Step 1: Preparation
 
 1. Select the change. If no clear name is provided, infer only from explicit context; otherwise run `xirang list --json` and ask. Always announce "Using change: <name>".
-2. Run `xirang status --change "<name>" --json`, `xirang config project --select proseLanguage --select apply --json`. Query `xirang quality status "<name>" --json` only when current conclusions or missing Quality gates are needed. Read the effective `proseLanguage` and `apply.defaultIsolation` values. Use read-only Quality status to identify whether a passing full-change Review is missing or whether Seal is present. When a formal Review exists or may exist and its findings or rulings are not established, follow the QUESTION gate in `.xirang/references/quality/review-findings.md` before resuming corrections, Opt or Seal. Obtain a required full-change Review through Step 3 when needed. After any code change, reassess the actual state and any required incremental or supplemental Review. If Opt disposition or cumulative verification remains pending, read `.xirang/references/quality/optimization.md` for Step 4. If Opt is resolved, the required Reviews are complete, and only Seal remains, skip Step 4 and read `.xirang/references/quality/seal.md` for Step 5. For interrupted work, follow Quality Recovery. Do not infer freshness or execution evidence from the CLI.
+2. Run `xirang status --change "<name>" --json`, `xirang config project --select proseLanguage --select apply --json`. Read the effective `proseLanguage` and `apply.defaultIsolation`. Query `xirang quality status "<name>" --json` when current conclusions or missing Quality gates are needed. Use this read-only snapshot to plan the resume route, not to load implementation, Review, Opt, Seal or output guidance yet. Do not infer freshness or execution evidence from the CLI.
 3. On every entry, including resumption, read each bound record's coverage state from that status output. Missing or stale coverage: stop before implementation and return to Propose. Relevant model drift: stop and resolve the design with the user first. When the user requests or rules on a design change during Apply, read `.xirang/references/records/use.md` and `.xirang/references/records/write.md`, and record it before revising artifacts. If it stays within the Section or Sections the user names in one Element, follow `.xirang/references/apply/design-revision.md` to check eligibility and make the targeted revision; otherwise return to Propose before implementation continues.
 4. Load the shared Xirang Semantic Model context before reading change artifacts.
 {{model-context-entry}}
@@ -63,6 +63,12 @@ For workflow-managed artifact writes, load the matching `.xirang/references/arti
    - worktree: `.xirang/references/apply/isolation-worktree.md`
    - none/current branch: `.xirang/references/apply/isolation-current-branch.md`
    The selected reference is the complete method contract. You MUST NOT read the other two isolation references.
+
+### Resume after Preparation and isolation
+
+Do not enter a later step or read its reference until Preparation and any required isolation are complete. Reassess the current state and evidence, including after code changes; a prior Review or Seal is not proof that a changed implementation was verified. Before resuming corrections, Opt or Seal, follow the QUESTION gate in `.xirang/references/quality/review-findings.md` when formal Review findings or rulings are not established, and use that reference to handle FAIL findings.
+
+Follow the Flow Outline for the next applicable step, not for steps already complete: return to implementation for pending goals or corrections, or to Step 3 when full-change Review or a repair Review is required. If Opt disposition or cumulative verification remains pending after the baseline gates, enter Step 4. If Opt and required Reviews are complete, the evidence still applies and only Seal remains, enter Step 5 directly without reading the implementation, Review or Opt references. With a current Seal, proceed to Step 6.
 
 ## Quality Coordinator
 

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "filename": "workflow-continuation-and-opt-disclosure.md",
-  "sourceVersion": "58cf05088787c1a5c950c72aed6aee5a134f7ad73da2f6ac5ca2a89046d3aef5",
-  "targetFingerprint": "0a430e49fb8761d4e4f108b63a78b468a3aacfdfee0585557d7c0d72775010a8",
-  "recordedAt": "2026-12-03T08:46:13.258Z",
+  "sourceVersion": "1237352338c1cf13ecf44b5e1850217904f804fc69c44ce41af7b8833130bc93",
+  "targetFingerprint": "2269d0482dec6f39a72345e8ff2a1a66e1674079175dc1cc2346a73d7663a0d1",
+  "recordedAt": "2026-12-03T09:05:39.429Z",
   "entries": [
     {
       "identity": "explore-continue-after-record",
@@ -485,22 +485,6 @@
           "quote": "Apply 在 Step 6、Seal 有效且只获 Apply 授权时，SHALL 使用同一份工具中立的归档指引"
         },
         {
-          "detail": "可直接说 archive",
-          "location": {
-            "element": "tool-invocation-references",
-            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
-          },
-          "quote": "用户可以自然语言请求归档（例如只说 `archive`）"
-        },
-        {
-          "detail": "可调用已安装 skill，Change 参数可见",
-          "location": {
-            "element": "tool-invocation-references",
-            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
-          },
-          "quote": "或调用 `xirang-archive-change` skill；提示中的 `<change-name>` 参数可见。"
-        },
-        {
           "detail": "不列工具快捷命令，其他入口不受限",
           "location": {
             "element": "tool-invocation-references",
@@ -523,6 +507,73 @@
             "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
           },
           "quote": "Apply 无有效 Seal 时不走默认交付；Seal 有效时，仅授权 Apply 则提示用户可请求归档，不自行执行；已授权归档（包括同一请求中明确授权）则按 Archive 的门禁交付，不要求再次授权。"
+        },
+        {
+          "detail": "标准 skill 入口及可见参数，无须另列自然语言路径",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "提示调用 `xirang-archive-change` skill，并保留可见的 `<change-name>` 参数；无须另列自然语言的归档入口。"
+        },
+        {
+          "detail": "仍可通过自然语言发起 Archive",
+          "location": {
+            "element": "tool-invocation-references",
+            "section": "Workflow 引用 SHALL 通过显式工具表面元数据渲染"
+          },
+          "quote": "用户仍可直接通过自然语言请求 Archive。"
+        }
+      ]
+    },
+    {
+      "identity": "apply-seal-resume-guidance-bound",
+      "result": "covered",
+      "details": [
+        {
+          "detail": "Review 与 Opt 完成、尚无 Seal",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "Apply 恢复时 Review 与 Opt 已完成、尚无 Seal"
+        },
+        {
+          "detail": "先完成准备检查，再读取当前步骤",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "Agent 先完成当前 Change、Record 覆盖、制品、语义就绪、隔离和证据适用性检查，再读取 `quality/seal.md`。"
+        },
+        {
+          "detail": "通用与必需依赖可读、成功后读输出",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "允许读取准备所需的公共指导及当前步骤需要的依赖（例如 Quality CLI schema）；Seal 成功后读取输出指引。"
+        },
+        {
+          "detail": "不读本次未执行的步骤",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "不读取 `quality/review.md` 或 `apply/implementation.md`，也不读取 `quality/optimization.md`。"
+        },
+        {
+          "detail": "未验证变动阻止按原证据 Seal",
+          "location": {
+            "element": "skill-generation",
+            "section": "Key Acceptance Cases",
+            "acceptanceCase": "Apply 从 Seal 续做"
+          },
+          "quote": "若有影响交付的改动未经验证，不能用旧证据直接 Seal。"
         }
       ]
     }
@@ -1390,5 +1441,5 @@
       }
     }
   ],
-  "checksum": "737015f47b11b5e36805759788b73c4199c360b68f25235fe845a9a677387f45"
+  "checksum": "1822cc577bf248fd0dd4b330bc3ccab76c3e6570d2a75eea7fec7f005ecb7793"
 }

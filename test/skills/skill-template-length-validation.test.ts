@@ -6,13 +6,13 @@ import {
   getInstallableSkillTemplates,
 } from '../../src/core/shared/skill-generation.js';
 import { runTransforms } from '../../src/core/templates/transforms/index.js';
+import { ToolProfileRegistry } from '../../src/core/templates/tool-profile/index.js';
 
 import { characterCount, MAX_REFERENCE_CHARACTERS, MAX_SKILL_CHARACTERS } from '../helpers/guidance-length.js';
 
 const VARIANTS = [
   { label: 'default', toolId: undefined },
-  { label: 'claude', toolId: 'claude' },
-  { label: 'codex', toolId: 'codex' },
+  ...ToolProfileRegistry.getToolsWithSkills().map(toolId => ({ label: toolId, toolId })),
 ] as const;
 
 interface SkillFile {
@@ -24,8 +24,9 @@ interface SkillFile {
 }
 
 function collectSkillFiles(): SkillFile[] {
+  const templates = getInstallableSkillTemplates();
   return VARIANTS.flatMap(({ label, toolId }) =>
-    getInstallableSkillTemplates().flatMap(({ dirName, template, workflowId }: SkillTemplateEntry) => [
+    templates.flatMap(({ dirName, template, workflowId }: SkillTemplateEntry) => [
       {
         dirName,
         variant: label,
@@ -103,13 +104,16 @@ describe('skill template length validation', () => {
   });
 
   it('counts Unicode code points per file and rejects even a single overlong line', () => {
-    const skillAtLimit = '🐛'.repeat(MAX_SKILL_CHARACTERS);
+    const skillAtLimit = '🐛'.repeat(20_000);
     const referenceAtLimit = '文'.repeat(MAX_REFERENCE_CHARACTERS);
     expect(formatOverLimitReport([skill('default', skillAtLimit), reference(referenceAtLimit)])).toBeUndefined();
 
     const report = formatOverLimitReport([skill('default', skillAtLimit), reference(referenceAtLimit + '🐛')]);
     expect(report).not.toContain('SKILL.md');
     expect(report).toContain('references/example.md (default): 12501 characters (+1, limit 12500)');
+
+    const tooLongSkill = formatOverLimitReport([skill('default', skillAtLimit + '🐛')]);
+    expect(tooLongSkill).toContain('SKILL.md (default): 20001 characters (+1, limit 20000)');
   });
 
   it('groups only identical lengths of the same file and reports the longest first', () => {

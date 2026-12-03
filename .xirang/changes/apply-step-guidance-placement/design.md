@@ -57,7 +57,7 @@ reference 同样支持片段展开，保证检查片段随实施纪律一起移�
 
 删除内容的承载位置：Review 委派与合并 → `quality/review.md`；Opt 基线、授权、提交、累计 Review → `quality/optimization.md`；Seal → `quality/seal.md`；Optimizer 报告内容 → Optimizer 自身指令；Step 3/4/5 归属 → Flow Outline；中断 Opt 恢复 → Flow Outline 第 1 步与 `quality/recovery.md`；CLI 字段 → `quality/cli.md`。
 
-**`quality/review.md`：** “Complete the guarantee check in Implementation Discipline before delegating.” 改为 “Complete the guarantee check in `.xirang/references/apply/implementation.md` before delegating.” 直接从 Step 3 进入时读取整份文件；保证检查条目分散于实施纪律且实施时也要用，不单独拆分。
+**`quality/review.md`：** “Complete the guarantee check in Implementation Discipline before delegating.” 改为 “Before delegating, read `.xirang/references/apply/implementation.md` if not already available and complete its guarantee check.” 直接从 Step 3 进入时读取整份文件；保证检查条目分散于实施纪律且实施时也要用，不单独拆分。
 
 **`implementation.md` 中的再次失守触发句：**
 
@@ -80,15 +80,19 @@ reference 同样支持片段展开，保证检查片段随实施纪律一起移�
 
 决策表三行规则不变，整体移入 `apply/output.md`，原 “Follow `xirang-apply-change#stage-handoff`” 改为本地表。`tool-invocation-references` 改为 Apply 以 `apply/output.md` 中的表为唯一规则来源；Propose 的表仍在其 Skill。
 
-交接提示统一写在 `apply/output.md`：用户可以直接说 `archive`，或调用 `xirang-archive-change` skill，保留可见的 `<change-name>`。共享 reference 不接受 invocation 标记，也不按工具复制；不改生成器或其他入口的转换。备选：只移动表并将原工具专属示例留在 Skill。未采用（用户裁定）：自然语言或明确的 skill 名已足够。
+交接提示统一写在 `apply/output.md`：仅提示调用 `xirang-archive-change` skill，保留可见的 `<change-name>`；无需另列通过自然语言发起归档的路径。共享 reference 不接受 invocation 标记，也不按工具复制；不改生成器或其他入口的转换。备选：只移动表并将原工具专属示例留在 Skill。未采用（用户裁定）：明确 skill 名已足够。
 
 ### D5. 长度上限
 
 `test/helpers/guidance-length.ts` 的 `MAX_SKILL_CHARACTERS` 恢复为 20,000，与 `agent-workbench-projection` 一致。预计 Apply 正文约 8.5–9K，`implementation.md` 约 8.8K，`repeated-failure.md` 约 1.5K，均在限制内。
 
+### D6. 续做时的读取边界
+
+准备期间用 Quality 状态选择入口，不提前读取后续步骤指引；完成 Change、记录、制品、语义、隔离和证据适用性检查后才读所选步骤。仅缺 Seal 时允许当前步骤的依赖，成功后读输出，不读未执行的实施、Review 或 Opt 指引。处理 Review findings 时若发现同一保证在修正后再次失守，在修正或提出覆盖裁定之前读取原恢复规则。
+
 ### Test Maintenance
 
-- 锁定“实施纪律直接位于 Apply Skill 正文”的断言改为检查 `apply/implementation.md` 承载这些规则（Required Corrections 优先、目标完成需证据、不制造 RED、非运行时制品要终态证据、勾选时机等），Skill 正文仍含 Implementation loop 的读取触发。
+- 删除将实施纪律锁定于逐字散文的断言；保留协议标记与已退役规则的断言。用入口和场景核对触发条件、先后顺序及行为。
 - Apply skill reference 数量断言由 16 改为 18；配置工具时交付的共享 reference 数量由 43 改为 45；无工具交付 15 份不变。
 - Apply 交接决策表定位断言由 `xirang-apply-change#stage-handoff` 改为 `apply/output.md` 中的表；全新安装核对同一份工具中立的归档提示及可见参数，不再要求 Apply Skill 渲染各工具的 Archive 快捷命令。Propose 的定位与渲染验证不变。
 - 按项目规则，提示词只为协议记号、失败关闭门禁、禁止操作和明确退役的记号保留精确文本断言，不为说明性散文、标题顺序或示例措辞新增持久测试。
@@ -98,7 +102,7 @@ reference 同样支持片段展开，保证检查片段随实施纪律一起移�
 使用项目级 `.pi/skills/harness-optimization-methodology/`，模型固定 `llmgw/gpt-6.2-sol`，只运行新版，以实际文件读取判定：
 
 1. 新进入 Apply 实施一个小目标：首次编辑前读取 `apply/implementation.md`。
-2. 从 Seal 续做（Review 与 Opt 已完成）：不读取 `apply/implementation.md`。
+2. 从 Seal 续做（Review 与 Opt 已完成）：准备通过后才读取 Seal 指引；不读取实施、Review 或 Opt 指引；完成 Seal 后输出标准 skill 入口而不执行归档。
 
 模型不可用时报告证据缺口，不换模型。不运行旧版对照，不使用 CI。
 

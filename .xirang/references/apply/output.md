@@ -12,7 +12,7 @@ Use this decision table for default delivery. Archive still runs its own entry c
 | Seal | User authorization | Action |
 | --- | --- | --- |
 | `missing-seal`, `invalid-seal` | `any-authorization` | `stop-default-delivery` — do not announce readiness or start default Archive. |
-| `valid-seal` | `apply-only` | `offer-natural-language-or-skill` — give the handoff below without starting Archive. |
+| `valid-seal` | `apply-only` | `offer-archive-skill` — include the installed skill name and Change name in the output, without starting Archive. |
 | `valid-seal` | `archive-authorized-in-same-request`, `archive-already-authorized-separately` | `enter-archive-without-reasking` — proceed to Archive under the existing authorization. |
 
-> Archive ready. Request Archive in natural language or invoke the `xirang-archive-change` skill with `<change-name>` to complete the workflow.
+> Archive ready. Invoke the `xirang-archive-change` skill with `<change-name>` to complete the workflow.
