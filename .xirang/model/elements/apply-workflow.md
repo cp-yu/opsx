@@ -38,7 +38,7 @@ definition: Apply Workflow 定义 `xirang-apply-change` 如何处理 Apply 的�
 
 ### Section: Apply 完成时输出 archive 指引
 
-Apply 阶段在所有 task 完成且 Seal 通过后，SHALL 显式输出下一步操作指引，引导用户进入归档。Seal 返回有效且绑定 commit 对象存在时，apply SHALL 在汇总输出末尾给出 archive-ready call-to-action；指引 SHALL 引用 archive workflow 的工具适配 invocation，不在 workflow 模板 source text 中硬编码特定工具的 archive 调用语法。
+Apply 在所有目标及 Required Corrections 完成、Seal 有效且仅获 Apply 授权时，SHALL 在汇总末尾给出标准归档入口：提示调用 `xirang-archive-change` skill，并标出目标 Change 名。指引由 `.xirang/references/apply/output.md` 与交接决策表一并交付，不列工具专属快捷命令，不自行启动 Archive。用户已授权归档时按 Archive 的门禁进入，不重复询问；没有有效 Seal 时不宣布默认归档就绪，也不进入默认 Archive。
 
 ### Section: Apply 完成全部 Tasks 后统一进入 Change 级 Review
 
