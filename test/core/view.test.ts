@@ -791,7 +791,7 @@ describe('buildViewRuntimeSnapshot candidate-only refresh', () => {
     expect(after.changes).toBe(before.changes);
   });
 
-  it('refreshes only the Candidate through the watcher and keeps artifacts untouched', async ctx => {
+  it('refreshes only the Candidate through the watcher and keeps artifacts untouched', { repeats: process.env.XIRANG_MANIFEST_DIAG === 'observe' ? 39 : 0 }, async ctx => {
     if (!(await fsWatchSupported())) return ctx.skip();
     await writeProjectModel(tempDir, minimalModel());
     await writeChangeDelta(tempDir, 'test-change', {
@@ -808,24 +808,63 @@ describe('buildViewRuntimeSnapshot candidate-only refresh', () => {
       const artifactFile = path.join(likec4CacheDir(tempDir), 'model.c4');
       const artifactMtime = (await fs.stat(artifactFile)).mtimeMs;
 
-      await fs.writeFile(path.join(candidateRoot, 'build.md'), '# Build V2\n', 'utf8');
-
-      // The rebuild pipeline includes a LikeC4 recompile, which can exceed one second
-      // on slow CI filesystems (Windows); 500 x 20ms keeps the wait budget generous
-      // while fast hosts still exit on the first successful poll.
-      for (let attempt = 0; attempt < 500; attempt += 1) {
-        const after = await readManifest();
-        if (after.candidate?.sourceFingerprint !== before.candidate?.sourceFingerprint) {
-          // Candidate-only edits keep the formal-derived sources and artifacts untouched.
-          expect(after.model.sourceFingerprint).toBe(before.model.sourceFingerprint);
-          expect(after.changes['test-change']!.sourceFingerprint)
-            .toBe(before.changes['test-change']!.sourceFingerprint);
-          expect((await fs.stat(artifactFile)).mtimeMs).toBe(artifactMtime);
-          return;
+      const lock = process.env.XIRANG_MANIFEST_DIAG === 'hold';
+      const events: Array<string | null> = [];
+      const observer = watch(path.join(tempDir, '.xirang'), { recursive: true }, (_event, filename) => {
+        if (!filename || filename.toLowerCase().includes('candidate')) events.push(filename);
+      });
+      const rename = fs.rename.bind(fs);
+      const attempts: Array<{ code?: string; fingerprint?: string }> = [];
+      const spy = vi.spyOn(fs, 'rename').mockImplementation(async (from, to) => {
+        if (to !== options.changeManifestFile) return rename(from, to);
+        const entry: { code?: string; fingerprint?: string } = {};
+        attempts.push(entry);
+        const reader = lock ? await fs.open(options.changeManifestFile, 'r') : undefined;
+        try {
+          await rename(from, to);
+        } catch (error) {
+          entry.code = (error as NodeJS.ErrnoException).code;
+          try {
+            const staged = JSON.parse(await fs.readFile(from, 'utf8')) as ViewRuntimeSnapshot;
+            entry.fingerprint = staged.candidate?.sourceFingerprint;
+          } catch { /* preserve the original rename failure */ }
+          console.error('manifest-rename-error', JSON.stringify(entry));
+          throw error;
+        } finally {
+          await reader?.close();
         }
-        await new Promise(resolve => setTimeout(resolve, 20));
+      });
+      try {
+        await fs.writeFile(path.join(candidateRoot, 'build.md'), '# Build V2\n', 'utf8');
+
+        // The rebuild pipeline includes a LikeC4 recompile, which can exceed one second
+        // on slow CI filesystems (Windows); 500 x 20ms keeps the wait budget generous
+        // while fast hosts still exit on the first successful poll.
+        for (let attempt = 0; attempt < 500; attempt += 1) {
+          const after = await readManifest();
+          if (after.candidate?.sourceFingerprint !== before.candidate?.sourceFingerprint) {
+            // Candidate-only edits keep the formal-derived sources and artifacts untouched.
+            expect(after.model.sourceFingerprint).toBe(before.model.sourceFingerprint);
+            expect(after.changes['test-change']!.sourceFingerprint)
+              .toBe(before.changes['test-change']!.sourceFingerprint);
+            expect((await fs.stat(artifactFile)).mtimeMs).toBe(artifactMtime);
+            if (lock) console.error('manifest-probe-success', JSON.stringify({ events, attempts }));
+            return;
+          }
+          await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        const actual = await readManifest();
+        const direct = await buildViewRuntimeSnapshot(tempDir, { previous: before, onlyCandidate: true });
+        console.error('manifest-probe-failure', JSON.stringify({ events, attempts,
+          previous: before.candidate?.sourceFingerprint, persisted: actual.candidate?.sourceFingerprint,
+          direct: direct.candidate?.sourceFingerprint, valid: actual.candidate?.valid,
+          diagnostics: actual.candidate?.diagnostics, snapshotFiles: await fs.readdir(path.dirname(options.changeManifestFile)),
+        }));
+        throw new Error('Candidate edit did not refresh the live manifest');
+      } finally {
+        spy.mockRestore();
+        observer.close();
       }
-      throw new Error('Candidate edit did not refresh the live manifest');
     };
 
     await new ViewCommand(launch).execute(tempDir);

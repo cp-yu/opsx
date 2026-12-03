@@ -1,0 +1,33 @@
+name: Diagnose Windows manifest replacement
+on:
+  push:
+    branches: [diagnostics/windows-manifest-rename]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.3'
+      - name: Probe native watcher and open-target replacement
+        run: node test/diagnostics/manifest-replace-probe.mjs
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.15.0
+      - run: pnpm install --frozen-lockfile
+      - name: Candidate watcher naturally repeated
+        run: pnpm exec vitest run test/core/view.test.ts -t 'refreshes only the Candidate through the watcher'
+        env:
+          XIRANG_MANIFEST_DIAG: observe
+      - name: Candidate watcher with an open manifest handle
+        if: ${{ !cancelled() }}
+        run: |
+          pnpm exec vitest run test/core/view.test.ts -t 'refreshes only the Candidate through the watcher'
+          Write-Host "Contention probe exit code: $LASTEXITCODE"
+          exit 0
+        env:
+          XIRANG_MANIFEST_DIAG: hold
