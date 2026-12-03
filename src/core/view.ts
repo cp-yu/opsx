@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, promises as fs, watch, type FSWatcher } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { describeError, diagnostic } from '../utils/output.js';
 import { XIRANG_DIR_NAME } from './config.js';
 import { compileChangeDelta, readFormalSemanticModel } from './change-compiler.js';
 import { deriveLocalNames } from './likec4/local-names.js';
@@ -521,9 +523,26 @@ export async function buildViewRuntimeSnapshot(
 async function writeViewRuntimeSnapshot(snapshot: ViewRuntimeSnapshot, directory: string): Promise<string> {
   const target = path.join(directory, 'xirang-change-manifest.json');
   const temporary = `${target}.${process.pid}.${Date.now()}.tmp`;
-  await fs.writeFile(temporary, JSON.stringify(snapshot));
-  await fs.rename(temporary, target);
-  return target;
+  try {
+    await fs.writeFile(temporary, JSON.stringify(snapshot));
+    // On Windows an open reader can briefly prevent replacing the manifest.
+    for (let retryDelay = 10; ; retryDelay *= 2) {
+      try {
+        await fs.rename(temporary, target);
+        return target;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EPERM' || retryDelay > 80) throw error;
+        await delay(retryDelay);
+      }
+    }
+  } catch (error) {
+    try {
+      await fs.rm(temporary, { force: true });
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'Unable to publish or clean up the view manifest');
+    }
+    throw error;
+  }
 }
 
 /**
@@ -597,7 +616,9 @@ export class ViewCommand {
           if (all) await generateLikeC4Artifacts(projectRoot);
           await writeViewRuntimeSnapshot(next, snapshotDirectory);
           runtimeSnapshot = next;
-        }).catch(() => undefined);
+        }).catch(error => {
+          diagnostic(`View refresh failed: ${describeError(error)}`, 'VIEW_RUNTIME_REFRESH_FAILED', options.json);
+        });
       };
       try {
         sourceWatcher = watch(path.join(projectRoot, XIRANG_DIR_NAME), { recursive: true }, (_event, filename) => {

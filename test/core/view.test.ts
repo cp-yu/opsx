@@ -791,7 +791,7 @@ describe('buildViewRuntimeSnapshot candidate-only refresh', () => {
     expect(after.changes).toBe(before.changes);
   });
 
-  it('refreshes only the Candidate through the watcher and keeps artifacts untouched', async ctx => {
+  it.for(['none', 'transient EPERM', 'persistent EPERM'] as const)('refreshes only the Candidate through the watcher (rename failure: %s)', async (failure, ctx) => {
     if (!(await fsWatchSupported())) return ctx.skip();
     await writeProjectModel(tempDir, minimalModel());
     await writeChangeDelta(tempDir, 'test-change', {
@@ -807,28 +807,55 @@ describe('buildViewRuntimeSnapshot candidate-only refresh', () => {
       const before = await readManifest();
       const artifactFile = path.join(likec4CacheDir(tempDir), 'model.c4');
       const artifactMtime = (await fs.stat(artifactFile)).mtimeMs;
-
-      await fs.writeFile(path.join(candidateRoot, 'build.md'), '# Build V2\n', 'utf8');
-
-      // The rebuild pipeline includes a LikeC4 recompile, which can exceed one second
-      // on slow CI filesystems (Windows); 500 x 20ms keeps the wait budget generous
-      // while fast hosts still exit on the first successful poll.
-      for (let attempt = 0; attempt < 500; attempt += 1) {
-        const after = await readManifest();
-        if (after.candidate?.sourceFingerprint !== before.candidate?.sourceFingerprint) {
-          // Candidate-only edits keep the formal-derived sources and artifacts untouched.
-          expect(after.model.sourceFingerprint).toBe(before.model.sourceFingerprint);
-          expect(after.changes['test-change']!.sourceFingerprint)
-            .toBe(before.changes['test-change']!.sourceFingerprint);
-          expect((await fs.stat(artifactFile)).mtimeMs).toBe(artifactMtime);
-          return;
+      const buildFile = path.join(candidateRoot, 'build.md');
+      const originalRename = fs.rename.bind(fs);
+      let attempts = 0;
+      let blocked = failure === 'persistent EPERM';
+      const rename = vi.spyOn(fs, 'rename').mockImplementation(async (from, to) => {
+        if (to === options.changeManifestFile) {
+          attempts++;
+          if (blocked || (failure === 'transient EPERM' && attempts === 1)) {
+            throw Object.assign(new Error('EPERM: manifest is held open'), { code: 'EPERM' });
+          }
         }
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await originalRename(from, to);
+      });
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        await fs.writeFile(buildFile, '# Build V2\n', 'utf8');
+        if (blocked) {
+          await vi.waitFor(() => expect(error).toHaveBeenCalledWith(JSON.stringify({
+            code: 'VIEW_RUNTIME_REFRESH_FAILED', message: 'View refresh failed: EPERM: manifest is held open',
+          })), { timeout: 10_000, interval: 20 });
+          expect(attempts).toBe(5);
+          expect(await readManifest()).toEqual(before);
+          expect(await fs.readdir(path.dirname(options.changeManifestFile)))
+            .toEqual([path.basename(options.changeManifestFile)]);
+          blocked = false;
+          await fs.writeFile(buildFile, '# Build V3\n', 'utf8');
+        }
+
+        for (let attempt = 0; attempt < 500; attempt += 1) {
+          const after = await readManifest();
+          if (after.candidate?.sourceFingerprint !== before.candidate?.sourceFingerprint) {
+            expect(attempts).toBeGreaterThanOrEqual(failure === 'transient EPERM' ? 2 : 1);
+            expect(error).toHaveBeenCalledTimes(failure === 'persistent EPERM' ? 1 : 0);
+            expect(after.model.sourceFingerprint).toBe(before.model.sourceFingerprint);
+            expect(after.changes['test-change']!.sourceFingerprint)
+              .toBe(before.changes['test-change']!.sourceFingerprint);
+            expect((await fs.stat(artifactFile)).mtimeMs).toBe(artifactMtime);
+            return;
+          }
+          await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        throw new Error('Candidate edit did not refresh the live manifest');
+      } finally {
+        rename.mockRestore();
+        error.mockRestore();
       }
-      throw new Error('Candidate edit did not refresh the live manifest');
     };
 
-    await new ViewCommand(launch).execute(tempDir);
+    await new ViewCommand(launch).execute(tempDir, { json: true });
   });
 
   it('regenerates artifacts on a model edit through the watcher', async ctx => {
