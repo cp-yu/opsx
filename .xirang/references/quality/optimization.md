@@ -13,7 +13,7 @@ After each implementation delivery, inspect the actual changes and verification 
 
 Before Seal, obtain independent Review for all retained changes not yet reviewed. Choose full-change or incremental Review according to the cumulative changes and their impact; risk determines the scope, not whether Review occurs. You may review earlier when useful. Further changes require renewed Review of those changes and their impact.
 
-Record actual Opt deliveries, including inspections that produce no changes. Use `not_performed` only when Opt did not run. Preserve findings and reasons when you decline an identified opportunity. The Optimizer’s verification does not replace independent Review.
+Record actual Opt deliveries, including inspections that produce no changes. Use `not_performed` only when Opt did not run. Skipping inspection needs a reason that does not depend on what inspection would find, because inspection is how opportunities are found. Preserve findings and reasons when you decline an identified opportunity. The Optimizer’s verification does not replace independent Review.
 
 Supply mode=inspection for read-only discovery; mode=implementation authorizes one related group and its constraints. The Optimizer reports opportunities outside that group without implementing them. Do not automatically pass stageRules.apply to internal roles; pass task-relevant project constraints. You need not request a fresh inspection every batch or prove there are no further opportunities. Stop repetition without new evidence or substantive progress.
 

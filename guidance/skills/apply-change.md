@@ -45,6 +45,8 @@ For workflow-managed artifact writes, load the matching `.xirang/references/arti
 6. Step 5: Seal — read `.xirang/references/quality/seal.md`.
 7. Step 6: Output — read `.xirang/references/apply/output.md`.
 
+Once implementation is authorized, carry the flow through Step 6, including after completing a user-requested adjustment. Report progress alongside your next action, not as a standalone reply; a reply without a tool call ends your turn. End the turn only when a user decision is required, a gate blocks, you are waiting for a delegated child that will resume this session, or Step 6 output is complete.
+
 ## Apply Step 1: Preparation
 
 1. Select the change. If no clear name is provided, infer only from explicit context; otherwise run `xirang list --json` and ask. Always announce "Using change: <name>".
