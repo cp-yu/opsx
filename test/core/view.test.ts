@@ -819,7 +819,7 @@ describe('buildViewRuntimeSnapshot candidate-only refresh', () => {
         if (to !== options.changeManifestFile) return rename(from, to);
         const entry: { code?: string; fingerprint?: string } = {};
         attempts.push(entry);
-        const reader = lock ? await fs.open(options.changeManifestFile, 'r') : undefined;
+        const reader = lock && attempts.length === 1 ? await fs.open(options.changeManifestFile, 'r') : undefined;
         try {
           await rename(from, to);
         } catch (error) {
@@ -848,7 +848,13 @@ describe('buildViewRuntimeSnapshot candidate-only refresh', () => {
             expect(after.changes['test-change']!.sourceFingerprint)
               .toBe(before.changes['test-change']!.sourceFingerprint);
             expect((await fs.stat(artifactFile)).mtimeMs).toBe(artifactMtime);
-            if (lock) console.error('manifest-probe-success', JSON.stringify({ events, attempts }));
+            if (lock) {
+              expect(attempts[0]?.code).toBe('EPERM');
+              expect(attempts.length).toBeGreaterThanOrEqual(2);
+              expect(attempts.at(-1)?.code).toBeUndefined();
+              expect(await fs.readdir(path.dirname(options.changeManifestFile))).toEqual([path.basename(options.changeManifestFile)]);
+              console.error('manifest-probe-success', JSON.stringify({ events, attempts }));
+            }
             return;
           }
           await new Promise(resolve => setTimeout(resolve, 20));

@@ -23,11 +23,7 @@ jobs:
         run: pnpm exec vitest run test/core/view.test.ts -t 'refreshes only the Candidate through the watcher'
         env:
           XIRANG_MANIFEST_DIAG: observe
-      - name: Candidate watcher with an open manifest handle
-        if: ${{ !cancelled() }}
-        run: |
-          pnpm exec vitest run test/core/view.test.ts -t 'refreshes only the Candidate through the watcher'
-          Write-Host "Contention probe exit code: $LASTEXITCODE"
-          exit 0
+      - name: Candidate watcher retries after the first open-handle failure
+        run: pnpm exec vitest run test/core/view.test.ts -t 'refreshes only the Candidate through the watcher'
         env:
           XIRANG_MANIFEST_DIAG: hold
