@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { lstatSync, mkdirSync, mkdtempSync, existsSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, isAbsolute, join, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { markdownDecision } from './markdown-script.js';
 
@@ -15,19 +15,27 @@ export function partialReviewFixture(review: string, { materializeSymlinks = tru
   const nulPaths = (bytes: Buffer) => bytes.toString().split('\0').filter(Boolean);
   const readInputs = (dir: string, paths: string[], includeUntracked: boolean, committed = false) => {
     const inputs = new Map<string, { mode: string; bytes?: Buffer }>();
-    // Resolve Git metadata in the enclosing checkout, including for a path inside a submodule.
-    const modesByDirectory = new Map<string, Map<string, string>>();
+    // Batch mode lookups per enclosing repository, for this snapshot only.
+    const modesByRepository = new Map<string, Map<string, string>>();
     function trackedMode(path: string) {
-      const parent = dirname(path);
-      let modes = modesByDirectory.get(parent);
-      if (!modes) {
-        const entries = nulPaths(committed
-          ? git('-C', parent, 'ls-tree', '-z', 'HEAD')
-          : git('-C', parent, 'ls-files', '--stage', '-z'));
-        modes = new Map(entries.map(entry => [entry.slice(entry.indexOf('\t') + 1), entry.split(' ', 1)[0]]));
-        modesByDirectory.set(parent, modes);
+      let repository = dirname(path);
+      while (repository !== dir && !lstatSync(join(repository, '.git'), { throwIfNoEntry: false })) {
+        const parent = dirname(repository);
+        if (parent === repository) throw new Error(`Cannot find enclosing checkout for ${path}`);
+        repository = parent;
       }
-      return modes.get(basename(path));
+      let modes = modesByRepository.get(repository);
+      if (!modes) {
+        const entries = committed
+          ? git('-C', repository, 'ls-tree', '-rz', '--full-tree', 'HEAD')
+          : git('-C', repository, 'ls-files', '--full-name', '--stage', '-z');
+        // Keep Git's raw path bytes distinct, even for unselected non-UTF-8 names.
+        modes = new Map(entries.toString('latin1').split('\0').filter(Boolean)
+          .map(entry => [entry.slice(entry.indexOf('\t') + 1), entry.split(' ', 1)[0]]));
+        modesByRepository.set(repository, modes);
+      }
+      const gitPath = relative(repository, path).split(sep).join('/');
+      return modes.get(Buffer.from(gitPath).toString('latin1'));
     }
     function decodeName(raw: Buffer, context: string) {
       const name = raw.toString('utf8');
